@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "TelemetryEvent": {
+      "title": "TelemetryEvent",
+      "description": "Anonymous, zero-PII Winghound stage completion/defeat telemetry record tagged with gameVersion, balanceVersion, buildId, channel, and deviceClass. Grouped into four fixed-shape nested maps (stage, combat, loot, loadout) so strict zero-trust Firestore Security Rules stay well under the 1,000-expression budget.",
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique client-generated event ID matching the Firestore document ID."
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Ephemeral anonymous browser-session ID (sessionStorage only, zero PII)."
+        },
+        "gameVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Semantic game release version (e.g. 1.9.0)."
+        },
+        "balanceVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Balance tuning epoch version used to segment live telemetry."
+        },
+        "buildId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Short git SHA or build stamp."
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["github-pages", "aistudio", "local", "other"],
+          "description": "Deployment channel where the run occurred."
+        },
+        "deviceClass": {
+          "type": "string",
+          "enum": ["desktop", "touch"],
+          "description": "Primary input class for the run (desktop mouse/keyboard vs touch/mobile)."
+        },
+        "timestampIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40,
+          "description": "Client ISO-8601 timestamp string."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp enforced via request.time."
+        },
+        "stage": {
+          "type": "object",
+          "description": "Stage identity and outcome metrics: { id (matches ^(act[0-9]+-[1-4]|dark-([1-9]|[1-4][0-9]|50))$), code, name, actNumber, areaLevel, outcome, durationSec, combatSec }."
+        },
+        "combat": {
+          "type": "object",
+          "description": "Combat performance and damage breakdown: { stats: [waveReached, totalWaves, kills, damageDealt, effectiveDps, dpsVsModelRatio, bossCombatSec, bossDamageDealt, bossEffectiveDps], defense: [damageTakenRaw, damageTakenHull, damageTakenShield, hitsTaken, evades, minHullPct, endHullPct], damageByDepth: [d0, d1, d2, d3], damageByCat: [direct, secondary, dotZone], topProjectile, topDamageSource, projBreakdown (<= 8 'arch:dmg:shots:hits' strings, max 40 chars each), srcBreakdown (<= 8 'source:dmg' strings, max 56 chars each) }."
+        },
+        "loot": {
+          "type": "object",
+          "description": "Wave events and loot drop audit: { waveEvents, counts: [spawned, collected, weapon, module, cube, relic], maxWeaponIlvl, maxModCubeIlvl, weaponIlvlViolation }."
+        },
+        "loadout": {
+          "type": "object",
+          "description": "Build snapshot and anomaly flags: { summary, weaponIlvl, avgIlvl, flags, tier, modelDps, modelSwarmDps }."
+        }
+      },
+      "required": [
+        "eventId",
+        "sessionId",
+        "gameVersion",
+        "balanceVersion",
+        "buildId",
+        "channel",
+        "deviceClass",
+        "timestampIso",
+        "createdAt",
+        "stage",
+        "combat",
+        "loot",
+        "loadout"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Server-managed admin allowlist document authorizing read/export access to live telemetry.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/telemetry_events/{eventId}": {
+      "schema": {
+        "$ref": "#/entities/TelemetryEvent"
+      },
+      "description": "Anonymous write-only stage balance telemetry events; verified admin-only read/list/delete."
+    },
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Server-managed admin allowlist (no client writes, self-read only)."
+    }
+  }
+}

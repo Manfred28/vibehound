@@ -1,0 +1,549 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-sky-deep: #0B111E;
+  --color-cockpit: #151A24;
+  --color-cockpit-elevated: #1D2432;
+  --color-brass: #D4A048;
+  --color-brass-dim: #8A6830;
+  --color-ivory: #F4EFE6;
+  --color-muted: #9AA5B8;
+  --color-crimson: #F43F5E;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    background-color: #0B111E;
+    color: #F4EFE6;
+    font-family: var(--font-sans);
+    overflow: hidden;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #D4A048;
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.cursor-winghound-reticle {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%23090E1A' stroke-width='3.2' stroke-linecap='round' opacity='0.85'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M2 16h6M24 16h6M16 2v6M16 24v6'/%3E%3C/g%3E%3Cg fill='none' stroke='%23F5C563' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M2 16h6M24 16h6M16 2v6M16 24v6'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='2.1' fill='%23090E1A'/%3E%3Ccircle cx='16' cy='16' r='1.4' fill='%23FDE047'/%3E%3C/svg%3E") 16 16, crosshair;
+}
+
+@keyframes slowDrift {
+  0% {
+    transform: scale(1.03) translate3d(0px, 0px, 0px);
+  }
+  50% {
+    transform: scale(1.06) translate3d(-10px, -6px, 0px);
+  }
+  100% {
+    transform: scale(1.03) translate3d(0px, 0px, 0px);
+  }
+}
+
+.animate-sky-drift {
+  animation: slowDrift 26s ease-in-out infinite;
+}
+
+@keyframes bazaarLanternGlow {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes bazaarGoldTwinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: scale(0.55) rotate(0deg);
+  }
+  45% {
+    opacity: 0.96;
+    transform: scale(1.15) rotate(18deg);
+  }
+  70% {
+    opacity: 0.35;
+    transform: scale(0.75) rotate(32deg);
+  }
+}
+
+@keyframes bazaarMoteFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0px, 12px, 0px) scale(0.7);
+  }
+  25% {
+    opacity: 0.7;
+  }
+  75% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(8px, -24px, 0px) scale(1.05);
+  }
+}
+
+.bazaar-lantern-glow {
+  animation: bazaarLanternGlow 6.5s ease-in-out infinite;
+}
+
+.bazaar-gold-twinkle {
+  animation: bazaarGoldTwinkle 3.4s ease-in-out infinite;
+}
+
+.bazaar-mote-float {
+  animation: bazaarMoteFloat 7.5s ease-in-out infinite;
+}
+
+@keyframes radioChatterIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(10px, 6px, 0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0px, 0px, 0px);
+  }
+}
+
+.radio-chatter-enter {
+  animation: radioChatterIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes radioVuBar {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  45% {
+    transform: scaleY(1);
+  }
+  75% {
+    transform: scaleY(0.54);
+  }
+}
+
+.radio-vu-bar {
+  transform-origin: bottom center;
+  animation: radioVuBar 620ms ease-in-out infinite;
+}
+
+@keyframes radioPortraitTalk {
+  0%,
+  100% {
+    transform: scale(1.12) translate3d(0px, 0px, 0px);
+  }
+  30% {
+    transform: scale(1.145) translate3d(0px, -1px, 0px);
+  }
+  65% {
+    transform: scale(1.13) translate3d(0px, 0.5px, 0px);
+  }
+}
+
+@keyframes radioPortraitFierce {
+  0%,
+  100% {
+    transform: scale(1.16) translate3d(0px, 0px, 0px) rotate(0deg);
+  }
+  20% {
+    transform: scale(1.18) translate3d(-0.9px, -0.6px, 0px) rotate(-0.8deg);
+  }
+  45% {
+    transform: scale(1.175) translate3d(0.9px, 0.4px, 0px) rotate(0.7deg);
+  }
+  70% {
+    transform: scale(1.185) translate3d(-0.5px, -0.4px, 0px) rotate(-0.4deg);
+  }
+}
+
+@keyframes radioPortraitProud {
+  0%,
+  100% {
+    transform: scale(1.12) translate3d(0px, 0px, 0px) rotate(0deg);
+  }
+  40% {
+    transform: scale(1.155) translate3d(0px, -1.6px, 0px) rotate(1.1deg);
+  }
+  75% {
+    transform: scale(1.135) translate3d(0px, -0.4px, 0px) rotate(-0.6deg);
+  }
+}
+
+@keyframes radioPortraitSmug {
+  0%,
+  100% {
+    transform: scale(1.13) translate3d(0px, 0px, 0px) rotate(-0.6deg);
+  }
+  50% {
+    transform: scale(1.15) translate3d(0.8px, -1px, 0px) rotate(1.2deg);
+  }
+}
+
+@keyframes radioPortraitAlert {
+  0%,
+  100% {
+    transform: scale(1.13) translate3d(0px, 0px, 0px);
+  }
+  25% {
+    transform: scale(1.165) translate3d(-0.7px, -0.8px, 0px);
+  }
+  55% {
+    transform: scale(1.15) translate3d(0.7px, 0px, 0px);
+  }
+}
+
+.radio-portrait-talk {
+  animation: radioPortraitTalk 920ms ease-in-out infinite;
+  will-change: transform;
+}
+
+.radio-portrait-fierce {
+  animation: radioPortraitFierce 560ms ease-in-out infinite;
+  will-change: transform;
+}
+
+.radio-portrait-proud {
+  animation: radioPortraitProud 1350ms ease-in-out infinite;
+  will-change: transform;
+}
+
+.radio-portrait-smug {
+  animation: radioPortraitSmug 1600ms ease-in-out infinite;
+  will-change: transform;
+}
+
+.radio-portrait-alert {
+  animation: radioPortraitAlert 680ms ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes hangarEngineHum {
+  0%,
+  100% {
+    transform: scale(1.04) translate3d(0px, 0px, 0px);
+  }
+  25% {
+    transform: scale(1.042) translate3d(0.6px, -0.5px, 0px);
+  }
+  50% {
+    transform: scale(1.04) translate3d(-0.5px, 0.5px, 0px);
+  }
+  75% {
+    transform: scale(1.042) translate3d(0.4px, 0.3px, 0px);
+  }
+}
+
+.hangar-engine-hum {
+  animation: hangarEngineHum 3.8s ease-in-out infinite;
+}
+
+@keyframes hangarLampBreath {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+.hangar-lamp-breath {
+  animation: hangarLampBreath 5.5s ease-in-out infinite;
+}
+
+@keyframes forgeImpactFlash {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  16% {
+    opacity: 0.92;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+.forge-impact-flash {
+  animation: forgeImpactFlash 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes forgeImpactRing {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.28);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.85);
+  }
+}
+
+.forge-impact-ring {
+  animation: forgeImpactRing 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes forgeSparkFly {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(var(--spark-rot, 0deg)) scaleX(0.35);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(
+        calc(var(--spark-dx, 0px) * 0.22),
+        calc(var(--spark-dy, 0px) * 0.22),
+        0
+      )
+      rotate(var(--spark-rot, 0deg)) scaleX(1.15);
+  }
+  72% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(
+        var(--spark-dx, 0px),
+        calc(var(--spark-dy, 0px) + 28px),
+        0
+      )
+      rotate(var(--spark-rot, 0deg)) scaleX(0.35);
+  }
+}
+
+.forge-spark-streak {
+  transform-origin: left center;
+  animation: forgeSparkFly 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes forgeAnvilRecoil {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  20% {
+    transform: translate3d(0, 2px, 0) scale(0.994);
+  }
+  55% {
+    transform: translate3d(0, -1px, 0) scale(1.003);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.forge-anvil-recoil {
+  animation: forgeAnvilRecoil 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sky-drift,
+  .bazaar-lantern-glow,
+  .bazaar-gold-twinkle,
+  .bazaar-mote-float,
+  .radio-chatter-enter,
+  .radio-vu-bar,
+  .radio-portrait-talk,
+  .radio-portrait-fierce,
+  .radio-portrait-proud,
+  .radio-portrait-smug,
+  .radio-portrait-alert,
+  .hangar-engine-hum,
+  .hangar-lamp-breath,
+  .forge-impact-flash,
+  .forge-impact-ring,
+  .forge-spark-streak,
+  .forge-anvil-recoil {
+    animation: none;
+  }
+}
+
+/* ============================================================================
+ * 1930s Dieselpunk Aviation Tactile Game Buttons & Workshop Chrome
+ * ============================================================================ */
+
+.wh-btn-brass {
+  background: linear-gradient(180deg, #f3cd78 0%, #d4a048 52%, #a67222 100%);
+  color: #160e05;
+  border: 1px solid #fae1a4;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.6),
+    inset 0 -1px 0 rgba(78, 45, 7, 0.45),
+    0 3px 0 #5b390c,
+    0 6px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), filter 140ms ease, box-shadow 140ms ease;
+}
+
+.wh-btn-brass:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.72),
+    inset 0 -1px 0 rgba(78, 45, 7, 0.45),
+    0 4px 0 #5b390c,
+    0 8px 18px rgba(0, 0, 0, 0.55);
+}
+
+.wh-btn-brass:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 2px rgba(68, 38, 6, 0.5),
+    0 1px 0 #5b390c,
+    0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.wh-btn-steel {
+  background: linear-gradient(180deg, #273247 0%, #192131 55%, #111724 100%);
+  color: #e8e2d5;
+  border: 1px solid rgba(180, 152, 102, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 214, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 3px 0 #090d16,
+    0 5px 12px rgba(0, 0, 0, 0.4);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.wh-btn-steel:hover:not(:disabled) {
+  border-color: rgba(245, 176, 65, 0.78);
+  color: #fff8eb;
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 214, 0.22),
+    0 4px 0 #090d16,
+    0 7px 14px rgba(0, 0, 0, 0.5);
+}
+
+.wh-btn-steel:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.55),
+    0 1px 0 #090d16;
+}
+
+.wh-btn-crimson {
+  background: linear-gradient(180deg, #9f2538 0%, #781726 55%, #550e19 100%);
+  color: #fff4e8;
+  border: 1px solid rgba(251, 146, 160, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 224, 0.26),
+    0 3px 0 #34070e,
+    0 6px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), filter 140ms ease, box-shadow 140ms ease;
+}
+
+.wh-btn-crimson:hover:not(:disabled) {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.wh-btn-crimson:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #34070e;
+}
+
+.wh-btn-arcane {
+  background: linear-gradient(180deg, #7e4bd4 0%, #5b2ea6 55%, #3d1c75 100%);
+  color: #faf5ff;
+  border: 1px solid rgba(216, 180, 254, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(243, 232, 255, 0.3),
+    0 3px 0 #240f4a,
+    0 6px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), filter 140ms ease, box-shadow 140ms ease;
+}
+
+.wh-btn-arcane:hover:not(:disabled) {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.wh-btn-arcane:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #240f4a;
+}
+
+/* Heavy riveted oak & brass shelf plank */
+.wh-shelf-lip {
+  background: linear-gradient(180deg, #5d3d22 0%, #3d2614 48%, #26160b 100%);
+  border-top: 1px solid rgba(243, 205, 120, 0.42);
+  border-bottom: 2px solid #120904;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 231, 178, 0.22),
+    0 6px 14px rgba(0, 0, 0, 0.65);
+}
+
+/* Tactile riveted wooden supply crate tile */
+.wh-crate-tile {
+  background: linear-gradient(180deg, rgba(39, 28, 19, 0.94) 0%, rgba(25, 18, 13, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(243, 205, 120, 0.14),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 4px 10px rgba(0, 0, 0, 0.42);
+}
+
+/* Recessed round machined brass weapon socket */
+.wh-socket-well {
+  background: radial-gradient(circle at 38% 30%, #26211c 0%, #14110f 58%, #0a0908 100%);
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.9),
+    inset 0 -2px 4px rgba(243, 205, 120, 0.16),
+    0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+/* Subtle custom scrollbars for Hangar Cargo Hold */
+.hangar-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.hangar-scroll::-webkit-scrollbar-track {
+  background: rgba(11, 17, 30, 0.4);
+}
+
+.hangar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(212, 160, 72, 0.35);
+  border-radius: 3px;
+}
+
+.hangar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 160, 72, 0.55);
+}

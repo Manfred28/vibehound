@@ -1,0 +1,183 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== GLOBAL HARDENED PRIMITIVES ====================
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 8
+        && id.size() <= 64
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNum(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
+    }
+
+    function isNumTuple(arr, expectedLen, maxVal) {
+      return arr is list && arr.size() == expectedLen && isNum(arr[0], maxVal);
+    }
+
+    function isBoundedStrList(arr, maxCount, minItemLen, maxItemLen) {
+      return arr is list
+        && arr.size() <= maxCount
+        && (arr.size() == 0 || isStr(arr[0], minItemLen, maxItemLen));
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'whixxy213@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (
+          isSignedIn()
+          && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    // ==================== VALIDATION BLUEPRINT ====================
+    // Compact nested-map schema stays well under Firestore's 1,000-expression cap
+    // while enforcing strict fixed-key allowlists on every map, zero PII, size
+    // bounds, numeric ceilings, and server timestamp integrity.
+
+    function isValidStageMap(s) {
+      return s is map
+        && s.size() == 8
+        && s.keys().hasAll([
+          'id', 'code', 'name', 'actNumber', 'areaLevel',
+          'outcome', 'durationSec', 'combatSec'
+        ])
+        && s.keys().hasOnly([
+          'id', 'code', 'name', 'actNumber', 'areaLevel',
+          'outcome', 'durationSec', 'combatSec'
+        ])
+        && isStr(s.id, 4, 24)
+        && s.id.matches('^(act[0-9]+-[1-4]|dark-([1-9]|[1-4][0-9]|50))$')
+        && isStr(s.code, 3, 12)
+        && isStr(s.name, 1, 64)
+        && isNum(s.actNumber, 99) && s.actNumber >= 1
+        && isNum(s.areaLevel, 999) && s.areaLevel >= 1
+        && s.outcome in ['clear', 'death', 'retreat', 'timeout']
+        && isNum(s.durationSec, 7200)
+        && isNum(s.combatSec, 7200);
+    }
+
+    function isValidCombatMap(c) {
+      return c is map
+        && c.keys().hasAll([
+          'stats', 'defense', 'damageByDepth', 'damageByCat',
+          'topProjectile', 'topDamageSource'
+        ])
+        && c.keys().hasOnly([
+          'stats', 'defense', 'damageByDepth', 'damageByCat',
+          'topProjectile', 'topDamageSource', 'projBreakdown', 'srcBreakdown'
+        ])
+        && c.stats is list
+        && (c.stats.size() == 6 || c.stats.size() == 9)
+        && isNum(c.stats[0], 1000000000)
+        && isNumTuple(c.defense, 7, 100000000)
+        && isNumTuple(c.damageByDepth, 4, 1000000000)
+        && isNumTuple(c.damageByCat, 3, 1000000000)
+        && isStr(c.topProjectile, 0, 24)
+        && isStr(c.topDamageSource, 0, 48)
+        && (!('projBreakdown' in c) || isBoundedStrList(c.projBreakdown, 8, 3, 40))
+        && (!('srcBreakdown' in c) || isBoundedStrList(c.srcBreakdown, 8, 3, 56));
+    }
+
+    function isValidLootMap(l) {
+      return l is map
+        && l.size() == 5
+        && l.keys().hasAll([
+          'waveEvents', 'counts', 'maxWeaponIlvl', 'maxModCubeIlvl', 'weaponIlvlViolation'
+        ])
+        && l.keys().hasOnly([
+          'waveEvents', 'counts', 'maxWeaponIlvl', 'maxModCubeIlvl', 'weaponIlvlViolation'
+        ])
+        && isBoundedStrList(l.waveEvents, 4, 1, 32)
+        && isNumTuple(l.counts, 6, 200)
+        && isNum(l.maxWeaponIlvl, 999)
+        && isNum(l.maxModCubeIlvl, 999)
+        && l.weaponIlvlViolation is bool;
+    }
+
+    function isValidLoadoutMap(lo) {
+      return lo is map
+        && lo.keys().hasAll(['summary', 'weaponIlvl', 'avgIlvl', 'flags', 'tier', 'modelDps'])
+        && lo.keys().hasOnly(['summary', 'weaponIlvl', 'avgIlvl', 'flags', 'tier', 'modelDps', 'modelSwarmDps'])
+        && isStr(lo.summary, 1, 180)
+        && isNum(lo.weaponIlvl, 999) && lo.weaponIlvl >= 1
+        && isNum(lo.avgIlvl, 999)
+        && isBoundedStrList(lo.flags, 10, 1, 32)
+        && isStr(lo.tier, 0, 16)
+        && isNum(lo.modelDps, 100000000)
+        && (!('modelSwarmDps' in lo) || isNum(lo.modelSwarmDps, 100000000));
+    }
+
+    function isValidTelemetryEvent(data, docId) {
+      return data.size() == 13
+        && data.keys().hasAll([
+          'eventId', 'sessionId', 'gameVersion', 'balanceVersion', 'buildId',
+          'channel', 'deviceClass', 'timestampIso', 'createdAt',
+          'stage', 'combat', 'loot', 'loadout'
+        ])
+        && data.keys().hasOnly([
+          'eventId', 'sessionId', 'gameVersion', 'balanceVersion', 'buildId',
+          'channel', 'deviceClass', 'timestampIso', 'createdAt',
+          'stage', 'combat', 'loot', 'loadout'
+        ])
+        && data.eventId == docId
+        && isValidId(data.sessionId)
+        && isStr(data.gameVersion, 1, 32)
+        && isStr(data.balanceVersion, 1, 32)
+        && isStr(data.buildId, 1, 40)
+        && data.channel in ['github-pages', 'aistudio', 'local', 'other']
+        && data.deviceClass in ['desktop', 'touch']
+        && isStr(data.timestampIso, 10, 40)
+        && data.createdAt == request.time
+        && isValidStageMap(data.stage)
+        && isValidCombatMap(data.combat)
+        && isValidLootMap(data.loot)
+        && isValidLoadoutMap(data.loadout);
+    }
+
+    // ==================== COLLECTIONS ====================
+
+    // Anonymous write-only stage telemetry; verified admin-only read/list/delete.
+    match /telemetry_events/{eventId} {
+      allow create: if isValidId(eventId) && isValidTelemetryEvent(incoming(), eventId);
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    // Server-managed admin allowlist (no client writes, self-read only).
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}
