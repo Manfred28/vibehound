@@ -8,6 +8,7 @@ import { PilotPortraitMedallion } from './TactileChrome';
 interface HudOverlayProps {
   hud: HudSnapshot;
   runBrassScrip: number;
+  barrelSlotCount: number;
   muted: boolean;
   autoAimEnabled: boolean;
   isTouchDevice: boolean;
@@ -21,6 +22,7 @@ interface HudOverlayProps {
 export function HudOverlay({
   hud,
   runBrassScrip,
+  barrelSlotCount,
   muted,
   autoAimEnabled,
   isTouchDevice,
@@ -48,9 +50,12 @@ export function HudOverlay({
         {/* Top-Left: Barnaby Brass Medallion + Enamel Hull/Shield Gauges + Barrel-Roll Pilot Lamps */}
         <div className="relative flex flex-col gap-1 sm:gap-1.5 shrink-0">
           <div className="flex items-center">
-            {/* Overlapping Brass Portrait Medallion */}
+            {/* Overlapping Brass Portrait Medallion matched to active pilot */}
             <div className="relative z-20 -mr-3.5 sm:-mr-4">
-              <PilotPortraitMedallion sizeClass="w-11 h-11 sm:w-15 sm:h-15" />
+              <PilotPortraitMedallion
+                planeId={hud.planeId}
+                sizeClass="w-11 h-11 sm:w-15 sm:h-15"
+              />
             </div>
 
             {/* Riveted Brass Gauge Housing */}
@@ -265,38 +270,87 @@ export function HudOverlay({
 
       {/* BOTTOM DIEGETIC ROW: Compact Rotary Brass Barrel Cylinder + Radio Chatter + Touch Roll */}
       <div className="flex items-end justify-between gap-2 sm:gap-3">
-        {/* Bottom-Left: Miniature Rotary Brass Barrel Indicator & Quiet Flight Strip (desktop) */}
+        {/* Bottom-Left: Live Animated Rotary Brass Barrel Indicator & Quiet Flight Strip (desktop) */}
         <div className="hidden md:flex items-center gap-2.5">
-          <div className="wh-hud-bezel w-14 h-14 rounded-full flex items-center justify-center relative">
-            <svg viewBox="0 0 56 56" className="w-12 h-12" aria-hidden="true">
-              <circle cx="28" cy="28" r="24" fill="#3A2611" stroke="#F0CA74" strokeWidth="2.5" />
-              <circle cx="28" cy="28" r="5" fill="#B58435" stroke="#241508" strokeWidth="1.5" />
-              {[0, 1, 2, 3, 4, 5].map((i) => {
-                const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
-                const cx = 28 + Math.cos(ang) * 14.5;
-                const cy = 28 + Math.sin(ang) * 14.5;
-                const active = i === 0;
-                return (
-                  <circle
-                    key={i}
-                    cx={cx}
-                    cy={cy}
-                    r="4.6"
-                    fill={active ? '#FDE047' : '#191008'}
-                    stroke={active ? '#FFFBEB' : '#966B27'}
-                    strokeWidth="1.4"
-                  />
-                );
-              })}
-            </svg>
-          </div>
+          {(() => {
+            const chambers = Math.max(4, Math.min(8, barrelSlotCount || 4));
+            const activeIdx = hud.volleyCount % chambers;
+            const rotationDeg = -(hud.volleyCount * (360 / chambers));
+            const chamberRadius = chambers >= 8 ? 3.5 : chambers >= 6 ? 4.2 : 5.1;
+            const ringRadius = chambers >= 8 ? 15.8 : 14.6;
+            const blockCursor =
+              hud.castBlockCount > 1
+                ? (hud.castBlockCursor % hud.castBlockCount) + 1
+                : 1;
 
-          <div className="px-3 py-1.5 rounded-lg bg-[#20140A]/82 border border-[#B88735]/65 text-[11px] font-mono-tabular text-[#EAD8B8] shadow-md flex items-center gap-2">
-            <span className="text-[#F8CE6E] font-bold">Space / Shift</span>
-            <span>Barrel-Roll</span>
-            <span aria-hidden="true" className="text-[#8A6732]">·</span>
-            <span>Hostiles: {hud.enemiesRemaining}</span>
-          </div>
+            return (
+              <>
+                <div
+                  title={`${chambers}-Chamber Evolving Barrel · Volley #${hud.volleyCount}`}
+                  className="wh-hud-bezel w-14 h-14 rounded-full flex items-center justify-center relative"
+                >
+                  {/* Top brass firing-pin notch */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute -top-1 left-1/2 -translate-x-1/2 w-2.5 h-2 rounded-b-sm bg-gradient-to-b from-[#FFF3C4] to-[#C89132] border border-[#3C2208] z-10 shadow"
+                  />
+                  <svg
+                    viewBox="0 0 56 56"
+                    className="w-12 h-12 transition-transform duration-150 ease-out"
+                    style={{ transform: `rotate(${rotationDeg}deg)` }}
+                    aria-hidden="true"
+                  >
+                    <circle cx="28" cy="28" r="24" fill="#3A2611" stroke="#F0CA74" strokeWidth="2.5" />
+                    <circle cx="28" cy="28" r="5" fill="#B58435" stroke="#241508" strokeWidth="1.5" />
+                    {Array.from({ length: chambers }).map((_, i) => {
+                      const ang = (i / chambers) * Math.PI * 2 - Math.PI / 2;
+                      const cx = 28 + Math.cos(ang) * ringRadius;
+                      const cy = 28 + Math.sin(ang) * ringRadius;
+                      const isHot = i === activeIdx;
+                      const isNext = i === (activeIdx + 1) % chambers;
+                      return (
+                        <circle
+                          key={i}
+                          cx={cx}
+                          cy={cy}
+                          r={chamberRadius}
+                          fill={
+                            isHot
+                              ? '#FDE047'
+                              : isNext
+                                ? '#7C5119'
+                                : '#191008'
+                          }
+                          stroke={
+                            isHot
+                              ? '#FFFBEB'
+                              : isNext
+                                ? '#F4C96C'
+                                : '#966B27'
+                          }
+                          strokeWidth="1.35"
+                        />
+                      );
+                    })}
+                  </svg>
+                </div>
+
+                <div className="px-3 py-1.5 rounded-lg bg-[#20140A]/82 border border-[#B88735]/65 text-[11px] font-mono-tabular text-[#EAD8B8] shadow-md flex items-center gap-2">
+                  <span className="text-[#FCE09B] font-bold">
+                    {chambers}-CH
+                    {hud.castBlockCount > 1
+                      ? ` · B${blockCursor}/${hud.castBlockCount}`
+                      : ''}
+                  </span>
+                  <span aria-hidden="true" className="text-[#8A6732]">·</span>
+                  <span className="text-[#F8CE6E] font-bold">Space / Shift</span>
+                  <span>Roll</span>
+                  <span aria-hidden="true" className="text-[#8A6732]">·</span>
+                  <span>Hostiles: {hud.enemiesRemaining}</span>
+                </div>
+              </>
+            );
+          })()}
         </div>
 
         {/* Bottom-Right: Radio Chatter + Thumb-Sized Tactile Touch Roll Push-Button */}

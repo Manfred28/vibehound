@@ -797,6 +797,10 @@ export interface HudSnapshot {
   act: 1 | 2 | 3;
   nodeType: 'skirmish' | 'elite' | 'sky_event' | 'boss';
   combatElapsedSec: number;
+  planeId: StarterPlaneId;
+  castBlockCursor: number;
+  castBlockCount: number;
+  volleyCount: number;
 }
 
 export interface RunStats {

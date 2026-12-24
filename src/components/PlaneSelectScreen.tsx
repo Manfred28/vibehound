@@ -130,18 +130,10 @@ export function PlaneSelectScreen({
                 >
                   <div className="wh-leather-stitch rounded-lg px-2.5 sm:px-3.5 py-2 sm:py-2.5 flex items-center gap-2 sm:gap-3">
                     {unlocked ? (
-                      <div
-                        className="w-9 h-9 sm:w-11 sm:h-11 rounded-full shrink-0 flex items-center justify-center border-2 border-[#F5CC72] shadow-inner"
-                        style={{
-                          background: `radial-gradient(circle at 35% 30%, ${plane.accentColor}, #2B180A 90%)`,
-                        }}
-                      >
-                        {id === 'terrier' ? (
-                          <PilotPortraitMedallion sizeClass="w-8 h-8 sm:w-10 sm:h-10" />
-                        ) : (
-                          <PlaneTakeoff className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFF8EA] drop-shadow" />
-                        )}
-                      </div>
+                      <PilotPortraitMedallion
+                        planeId={id}
+                        sizeClass="w-9 h-9 sm:w-11 sm:h-11"
+                      />
                     ) : (
                       <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full shrink-0 flex items-center justify-center wh-brass-dial text-[#2B1705]">
                         <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -192,7 +184,7 @@ export function PlaneSelectScreen({
                       {activePlane.name}
                     </span>
                     <span className="text-[10.5px] font-mono-tabular text-sky-200 uppercase">
-                      Mark {selectedPlane === 'terrier' ? 'I' : selectedPlane === 'swift' ? 'II' : selectedPlane === 'broadhead' ? 'III' : 'IV'}
+                      {activePlane.pilotName}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-sky-100/90 leading-snug">

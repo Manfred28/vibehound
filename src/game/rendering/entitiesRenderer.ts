@@ -165,9 +165,22 @@ export function renderPlayer(
     ctx.stroke();
   }
 
-  const barnabySprite = atlas.units.player_barnaby;
+  const planeSpriteById = {
+    terrier: atlas.units.player_barnaby,
+    broadhead: atlas.units.player_broadhead,
+    swift: atlas.units.player_swift,
+    moth: atlas.units.player_moth,
+  } as const;
+  const scarfColorByPlane = {
+    terrier: '#F4EFE6',
+    broadhead: '#F43F5E',
+    swift: '#38BDF8',
+    moth: '#34D399',
+  } as const;
+  const chosenSprite = planeSpriteById[world.activePlaneId] ?? atlas.units.player_barnaby;
+  const barnabySprite = chosenSprite.ready ? chosenSprite : atlas.units.player_barnaby;
   if (barnabySprite.ready) {
-    // Barnaby sprite is illustrated facing UP (12 o'clock) -> align to p.aimAngle
+    // Player biplane sprites are illustrated facing UP (12 o'clock) -> align to p.aimAngle
     const recFrac = p.recoilTimer > 0 ? Math.min(1, p.recoilTimer / 0.11) : 0;
     const recPunch = recFrac * recFrac;
     const speed = Math.hypot(p.vx, p.vy);
@@ -182,7 +195,7 @@ export function renderPlayer(
     const bankSquash = 1 - Math.abs(p.bank) * 0.11;
     ctx.scale(bankSquash * (1 + recPunch * 0.05), 1 - recPunch * 0.055);
 
-    const drawW = 70;
+    const drawW = world.activePlaneId === 'broadhead' ? 74 : 70;
     const drawH = drawW * (barnabySprite.height / barnabySprite.width);
     const ox = -drawW * barnabySprite.pivotX;
     const oy = -drawH * barnabySprite.pivotY;
@@ -202,7 +215,7 @@ export function renderPlayer(
       ctx.stroke();
     }
 
-    // Animated billowing 1930s cream silk aviator scarf streaming behind Barnaby's cockpit
+    // Animated billowing 1930s silk aviator scarf matched to the active pilot
     const scarfLen = 22 + Math.min(14, speed * 0.04);
     const wave1 = Math.sin(p.scarfPhase) * 6.5 - p.bank * 6;
     const wave2 = Math.cos(p.scarfPhase * 1.18) * 9.5 - p.bank * 9;
@@ -214,7 +227,7 @@ export function renderPlayer(
     ctx.moveTo(3, scarfStartY);
     ctx.quadraticCurveTo(3 + wave1 * 0.65, scarfStartY + scarfLen * 0.52, 3 + wave2, scarfStartY + scarfLen);
     ctx.stroke();
-    ctx.strokeStyle = '#F4EFE6';
+    ctx.strokeStyle = scarfColorByPlane[world.activePlaneId] ?? '#F4EFE6';
     ctx.lineWidth = 3.1;
     ctx.beginPath();
     ctx.moveTo(3, scarfStartY);

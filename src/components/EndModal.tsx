@@ -4,8 +4,11 @@ import { getStarterPlane } from '../game/airframes/starterPlanes';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { getRelicDef } from '../game/relics/relicCatalog';
 import type { RunState } from '../game/types';
-import { SpeakerPortrait } from './RadioChatterOverlay';
-import { BrassCornerRivets, CrimsonRibbonBanner } from './TactileChrome';
+import {
+  BrassCornerRivets,
+  CrimsonRibbonBanner,
+  PilotPortraitMedallion,
+} from './TactileChrome';
 import { ToggleSwitch } from './ToggleSwitch';
 import { VisualClarityControls } from './VisualClarityControls';
 
@@ -53,7 +56,7 @@ export function EndModal({
           <BrassCornerRivets inset="inset-2" />
 
           <div className="flex items-center gap-3.5">
-            <SpeakerPortrait speakerId="barnaby" mood="neutral" sizeClass="w-14 h-14" />
+            <PilotPortraitMedallion planeId={run.planeId} sizeClass="w-14 h-14" />
             <div>
               <h2 className="font-display text-2xl font-bold text-[#FFF6E0]">
                 Sortie Paused
@@ -184,9 +187,8 @@ export function EndModal({
         />
 
         <div className="flex items-center gap-4">
-          <SpeakerPortrait
-            speakerId="barnaby"
-            mood={isVictory ? 'proud' : 'alert'}
+          <PilotPortraitMedallion
+            planeId={run.planeId}
             sizeClass="w-16 h-16 shrink-0"
           />
           <div className="min-w-0">

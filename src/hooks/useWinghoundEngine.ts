@@ -52,6 +52,10 @@ const INITIAL_HUD: HudSnapshot = {
   act: 1,
   nodeType: 'skirmish',
   combatElapsedSec: 0,
+  planeId: 'terrier',
+  castBlockCursor: 0,
+  castBlockCount: 1,
+  volleyCount: 0,
 };
 
 export function useWinghoundEngine(params: UseWinghoundEngineParams) {

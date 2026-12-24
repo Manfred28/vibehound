@@ -26,6 +26,7 @@ import {
 import { rollRelicOffer } from '../game/relics/relicCatalog';
 import {
   getRelicEncounterClearHullHeal,
+  getRelicHangarRepairFraction,
   getRelicNodeClearScripBonus,
   getRelicSkipDraftScripBonus,
 } from '../game/relics/relicHooks';
@@ -813,7 +814,9 @@ export function useRoguelikeRun(): RoguelikeRunController {
         prev.barrel.retrofits,
         prev.elitesSlain
       );
-      const heal = Math.round(def.maxHull * 0.4);
+      const heal = Math.round(
+        def.maxHull * getRelicHangarRepairFraction(prev.relicIds)
+      );
       const cleared = markNodeState(prev, prev.activeHangarNodeId, { cleared: true });
       return {
         ...cleared,

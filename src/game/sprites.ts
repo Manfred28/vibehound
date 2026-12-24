@@ -29,6 +29,9 @@ export type EnemyBulletStyle =
 
 export type UnitSpriteKey =
   | 'player_barnaby'
+  | 'player_broadhead'
+  | 'player_swift'
+  | 'player_moth'
   | 'tabby_scout'
   | 'calico_bomber'
   | 'siamese_sniper'
@@ -192,6 +195,27 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     maxDim: 272,
     pivotX: 0.5,
     pivotY: 0.44,
+  },
+  player_broadhead: {
+    src: './src/assets/images/plane_iron_broadhead_1798125436656.jpg',
+    articulatedKind: 'wing_dive',
+    maxDim: 272,
+    pivotX: 0.5,
+    pivotY: 0.48,
+  },
+  player_swift: {
+    src: './src/assets/images/plane_tesla_swift_1798125436507.jpg',
+    articulatedKind: 'wing_dive',
+    maxDim: 272,
+    pivotX: 0.5,
+    pivotY: 0.48,
+  },
+  player_moth: {
+    src: './src/assets/images/plane_alchemist_moth_1798125435508.jpg',
+    articulatedKind: 'wing_dive',
+    maxDim: 272,
+    pivotX: 0.5,
+    pivotY: 0.48,
   },
   tabby_scout: {
     src: './src/assets/images/cat_tabby_scout_1795831762437.jpg',
@@ -818,7 +842,7 @@ function bakeVoidTouchedCanvas(trimmed: HTMLCanvasElement): HTMLCanvasElement {
  * illustration, applies anti-aliased edge feathering + green spill suppression, and tight-crops
  * the silhouette.
  */
-function chromaKeyToTrimmedCanvas(
+export function chromaKeyToTrimmedCanvas(
   img: HTMLImageElement,
   maxDim: number
 ): { trimmed: HTMLCanvasElement; width: number; height: number } | null {

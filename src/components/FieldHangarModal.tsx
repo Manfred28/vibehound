@@ -3,6 +3,7 @@ import { useState } from 'react';
 import barnabyMechanicUrl from '../assets/images/hangar_barnaby_mechanic_1796735333085.jpg';
 import hangarWorkshopBg from '../assets/images/hangar_workshop_backdrop_1796735331921.jpg';
 import type { ChainReadoutSummary } from '../game/chainReadout';
+import { getRelicHangarRepairFraction } from '../game/relics/relicHooks';
 import type {
   CastPlan,
   FieldTuneUp,
@@ -46,7 +47,10 @@ export function FieldHangarModal({
   const [mode, setMode] = useState<'menu' | 'upgrade' | 'tuneup'>('menu');
   const [pendingEnchant, setPendingEnchant] = useState<FieldTuneUp | null>(null);
 
-  const repairAmount = Math.round(defenseProfile.maxHull * 0.4);
+  const repairFraction = getRelicHangarRepairFraction(run.relicIds);
+  const repairPct = Math.round(repairFraction * 100);
+  const repairAmount = Math.round(defenseProfile.maxHull * repairFraction);
+  const hasFieldCanteen = run.relicIds.includes('field_canteen');
   const hasUpgradeableModule =
     run.barrel.slots.some((m) => m && !m.upgraded) ||
     run.barrel.reserve.some((m) => !m.upgraded);
@@ -116,7 +120,12 @@ export function FieldHangarModal({
                   Patch Airframe
                 </div>
                 <p className="text-xs sm:text-[13px] text-[#2F1B0B] leading-relaxed font-medium">
-                  Restore <strong className="text-[#14583D]">+{repairAmount} Hull</strong> (40% of Max Hull) and return to the sky chart.
+                  Restore <strong className="text-[#14583D]">+{repairAmount} Hull</strong> ({repairPct}% of Max Hull) and return to the sky chart.
+                  {hasFieldCanteen && (
+                    <span className="block mt-1 text-[#14583D] font-bold">
+                      Field Canteen Relic: +15% bonus repair active.
+                    </span>
+                  )}
                 </p>
               </button>
 

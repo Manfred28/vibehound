@@ -201,7 +201,9 @@ export function applyRimeAndShatter(
     dealEnemyDamage(world, enemy, shatterDmg, archetype, depth, 'secondary', false);
     enemy.hitFlash = 0.14;
 
-    const splinterCount = 3 + Math.min(4, Math.max(0, Math.round(shatterSplintersAdd)));
+    const cryoPrismBonus = world.ownedRelicIds.has('cryo_prism') ? 4 : 0;
+    const splinterCount =
+      3 + Math.min(4, Math.max(0, Math.round(shatterSplintersAdd))) + cryoPrismBonus;
     const splinterDmg = Math.max(3, Math.round(shatterDmg * 0.18));
     spawnCryoSplinters(
       world,

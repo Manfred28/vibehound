@@ -363,6 +363,7 @@ export function App() {
             <HudOverlay
               hud={engine.hud}
               runBrassScrip={activeRun.brassScrip}
+              barrelSlotCount={activeRun.barrel.slotCount}
               muted={settings.saved.muted}
               autoAimEnabled={settings.saved.autoAimEnabled}
               isTouchDevice={isTouchDevice}

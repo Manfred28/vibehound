@@ -63,6 +63,10 @@ export function emitHudSnapshot(rt: EngineRuntime): void {
     act: enc?.act ?? 1,
     nodeType: enc?.nodeType ?? 'skirmish',
     combatElapsedSec: Number(w.stageCombatElapsedSec.toFixed(1)),
+    planeId: w.activePlaneId,
+    castBlockCursor: p.castBlockCursor,
+    castBlockCount: Math.max(1, w.castPlan?.blocks.length ?? 1),
+    volleyCount: w.volleyCount,
   };
 
   rt.callbacks.onHudUpdate(snapshot);

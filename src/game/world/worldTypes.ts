@@ -11,6 +11,7 @@ import type {
   Rarity,
   RelicId,
   RunStats,
+  StarterPlaneId,
   WaveModifierId,
 } from '../types';
 import type { WaveModifierSpec } from '../waveModifiers';
@@ -205,6 +206,7 @@ export interface EngineWorldState {
   squadFireTokens: SquadFireToken[];
 
   // Roguelike Encounter state
+  activePlaneId: StarterPlaneId;
   activeEncounter: CombatEncounterConfig | null;
   biomeRegularKinds: [EnemyKind, EnemyKind, EnemyKind];
   nextEnemyId: number;

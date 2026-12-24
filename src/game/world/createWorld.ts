@@ -332,6 +332,7 @@ export function createInitialWorldState(): EngineWorldState {
     lootDrops: [],
     clouds: [],
     squadFireTokens: [],
+    activePlaneId: 'terrier',
     activeEncounter: null,
     biomeRegularKinds: ['tabby_scout', 'calico_bomber', 'siamese_sniper'],
     nextEnemyId: 1,

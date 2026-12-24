@@ -135,3 +135,7 @@ export function getRelicNodeClearScripBonus(
   if (isElite && relicIds.includes('warrant_hunter')) bonus += 25;
   return bonus;
 }
+
+export function getRelicHangarRepairFraction(relicIds: readonly RelicId[]): number {
+  return relicIds.includes('field_canteen') ? 0.55 : 0.4;
+}

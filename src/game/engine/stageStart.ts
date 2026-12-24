@@ -52,6 +52,7 @@ export function startEncounter(
   w.crosswindStrength = 0;
 
   rt.biome = getBiomeActConfig(opts.encounter.biomeAct);
+  w.activePlaneId = opts.planeId;
   w.activeEncounter = opts.encounter;
   w.activeStage = {
     actNumber: opts.encounter.act,

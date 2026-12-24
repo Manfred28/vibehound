@@ -119,10 +119,13 @@ export function dealEnemyDamage(
   const overdriveMult = hasActiveBountyMutator(world, 'overdrive_airspace') ? 1.25 : 1;
   const empOverchargeMult = world.empOverchargeTimer > 0 ? 1.2 : 1;
   // Corroded universal hull-melt vulnerability: +3% damage taken per stack (up to +15% at 5 stacks)
-  const corrodedVulnMult =
-    (enemy.corrodedStacks ?? 0) > 0 && (enemy.corrodedTimer ?? 0) > 0
-      ? 1 + Math.min(5, enemy.corrodedStacks ?? 0) * 0.03
-      : 1;
+  const isCorroded = (enemy.corrodedStacks ?? 0) > 0 && (enemy.corrodedTimer ?? 0) > 0;
+  const corrodedVulnMult = isCorroded
+    ? 1 + Math.min(5, enemy.corrodedStacks ?? 0) * 0.03
+    : 1;
+  // Acid Reservoir relic: Corroded enemies take +15% extra damage from all sources
+  const acidReservoirMult =
+    isCorroded && world.ownedRelicIds.has('acid_reservoir') ? 1.15 : 1;
   const combinedMult =
     staggerMult *
     mawBossMult *
@@ -134,7 +137,8 @@ export function dealEnemyDamage(
     spawnWardMult *
     overdriveMult *
     empOverchargeMult *
-    corrodedVulnMult;
+    corrodedVulnMult *
+    acidReservoirMult;
   const scaledDmg =
     combinedMult !== 1 ? Math.max(1, Math.round(dmg * combinedMult)) : dmg;
 

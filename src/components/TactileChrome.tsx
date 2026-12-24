@@ -4,13 +4,72 @@
  * Barnaby portrait medallions, and dangling brass relic charms.)
  */
 import { Flag, Settings, Shield, X, XCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import barnabyPortraitUrl from '../assets/images/barnaby_pilot_portrait_v2_1797019761337.jpg';
 import dogPlaneUrl from '../assets/images/dog_barnaby_player_1795831769523.jpg';
+import mothPlaneUrl from '../assets/images/plane_alchemist_moth_1798125435508.jpg';
+import broadheadPlaneUrl from '../assets/images/plane_iron_broadhead_1798125436656.jpg';
+import swiftPlaneUrl from '../assets/images/plane_tesla_swift_1798125436507.jpg';
+import mottlePortraitUrl from '../assets/images/portrait_dr_mottle_1798125439092.jpg';
+import pippaPortraitUrl from '../assets/images/portrait_pippa_spark_1798125437388.jpg';
+import bruiserPortraitUrl from '../assets/images/portrait_sgt_bruiser_1798125437005.jpg';
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import { getRelicDef } from '../game/relics/relicCatalog';
+import { chromaKeyToTrimmedCanvas } from '../game/sprites';
 import type { FlatDefenseProfile, RelicId, RunState, StarterPlaneId } from '../game/types';
 import { BrassScripIcon } from './BrassScripIcon';
+
+export const PILOT_PORTRAIT_BY_PLANE: Record<StarterPlaneId, string> = {
+  terrier: barnabyPortraitUrl,
+  broadhead: bruiserPortraitUrl,
+  swift: pippaPortraitUrl,
+  moth: mottlePortraitUrl,
+};
+
+export const PLANE_SPRITE_BY_PLANE: Record<StarterPlaneId, string> = {
+  terrier: dogPlaneUrl,
+  broadhead: broadheadPlaneUrl,
+  swift: swiftPlaneUrl,
+  moth: mothPlaneUrl,
+};
+
+const chromaCutoutCache = new Map<string, string>();
+
+function useChromaCutoutUrl(src: string): string | null {
+  const [cutoutUrl, setCutoutUrl] = useState<string | null>(
+    () => chromaCutoutCache.get(src) ?? null
+  );
+
+  useEffect(() => {
+    const cached = chromaCutoutCache.get(src);
+    if (cached) {
+      setCutoutUrl(cached);
+      return;
+    }
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (cancelled) return;
+      try {
+        const res = chromaKeyToTrimmedCanvas(img, 360);
+        if (res) {
+          const url = res.trimmed.toDataURL('image/png');
+          chromaCutoutCache.set(src, url);
+          setCutoutUrl(url);
+        }
+      } catch {
+        // Fallback silently if canvas taint occurs
+      }
+    };
+    img.src = src;
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  return cutoutUrl;
+}
 
 /** Four embossed brass rivets anchored cleanly inside the corners of a plate or card. */
 export function BrassCornerRivets({ inset = 'inset-1.5' }: { inset?: string }) {
@@ -96,22 +155,31 @@ export function WaxSealStamp({
   );
 }
 
-/** Circular brass-rimmed Barnaby pilot medallion portrait. */
+/** Circular brass-rimmed pilot medallion portrait matched to the active starter airframe. */
 export function PilotPortraitMedallion({
+  planeId = 'terrier',
   sizeClass = 'w-12 h-12',
 }: {
+  planeId?: StarterPlaneId;
   sizeClass?: string;
 }) {
+  const plane = getStarterPlane(planeId);
+  const portraitSrc = PILOT_PORTRAIT_BY_PLANE[planeId] ?? barnabyPortraitUrl;
+  const cropClass =
+    planeId === 'terrier'
+      ? 'w-full h-full object-cover object-top scale-105'
+      : 'w-full h-full object-cover object-center scale-[1.15]';
+
   return (
     <div
       className={`relative ${sizeClass} rounded-full p-[3px] shrink-0 bg-gradient-to-b from-[#FCE29A] via-[#C38C30] to-[#5E3A0B] shadow-[0_4px_12px_rgba(0,0,0,0.7)]`}
     >
       <div className="w-full h-full rounded-full overflow-hidden bg-[#1D150D] ring-1 ring-[#3D2508]">
         <img
-          src={barnabyPortraitUrl}
-          alt="Barnaby the Terrier"
+          src={portraitSrc}
+          alt={plane.pilotName}
           referrerPolicy="no-referrer"
-          className="w-full h-full object-cover object-top scale-105"
+          className={cropClass}
         />
       </div>
     </div>
@@ -152,7 +220,10 @@ export function FlightStripBar({
         <div className="wh-leather-stitch rounded-lg px-2 sm:px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           {/* Left: Portrait + Act & Airframe */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <PilotPortraitMedallion sizeClass="w-9 h-9 sm:w-12 sm:h-12" />
+            <PilotPortraitMedallion
+              planeId={run.planeId}
+              sizeClass="w-9 h-9 sm:w-12 sm:h-12"
+            />
             <div className="min-w-0">
               <div className="font-display text-xs sm:text-base font-bold text-[#FFF6E0] leading-tight truncate max-w-[165px] sm:max-w-none">
                 Act {run.act} · {plane.name}
@@ -311,7 +382,7 @@ export function FlightStripBar({
 
 /**
  * Hand-crafted painted biplane diorama preview for the Aerodrome Hangar turntable.
- * Scales smoothly from compact mobile screens to full desktop hangar displays.
+ * Displays each airframe's bespoke chroma-keyed gouache biplane & pilot medallion.
  */
 export function HangarPlaneTurntable({
   planeId,
@@ -320,12 +391,9 @@ export function HangarPlaneTurntable({
   planeId: StarterPlaneId;
   accentColor: string;
 }) {
-  const filterByPlane: Record<StarterPlaneId, string> = {
-    terrier: 'contrast(1.06) saturate(1.08)',
-    swift: 'hue-rotate(-14deg) saturate(1.32) contrast(1.08)',
-    broadhead: 'saturate(0.65) contrast(1.18) brightness(0.95)',
-    moth: 'hue-rotate(195deg) saturate(1.15) contrast(1.1)',
-  };
+  const plane = getStarterPlane(planeId);
+  const rawSpriteSrc = PLANE_SPRITE_BY_PLANE[planeId] ?? dogPlaneUrl;
+  const cutoutUrl = useChromaCutoutUrl(rawSpriteSrc);
 
   return (
     <div className="relative flex flex-col items-center justify-center pointer-events-none select-none">
@@ -335,28 +403,46 @@ export function HangarPlaneTurntable({
         className="absolute -bottom-3 w-44 sm:w-56 h-10 sm:h-12 rounded-full blur-xl opacity-65"
         style={{ background: `radial-gradient(circle, ${accentColor}99 0%, transparent 72%)` }}
       />
-      {/* Painted Plane + Barnaby Standee */}
+      {/* Painted Plane + Pilot Medallion Standee */}
       <div className="relative flex items-end justify-center gap-3">
-        <div className="relative w-32 h-32 sm:w-52 sm:h-52 rounded-full p-1.5 sm:p-2 bg-gradient-to-b from-[#E5B85C]/90 via-[#8E6120]/90 to-[#3E260A]/95 shadow-[0_14px_30px_rgba(0,0,0,0.75)] ring-2 ring-[#FCE19D]/70">
-          <div className="w-full h-full rounded-full overflow-hidden bg-[#1D130B] relative">
-            <img
-              src={dogPlaneUrl}
-              alt="Selected biplane airframe"
-              referrerPolicy="no-referrer"
-              style={{ filter: filterByPlane[planeId] }}
-              className="w-full h-full object-cover scale-105 hangar-engine-hum"
+        <div className="relative w-36 h-36 sm:w-54 sm:h-54 rounded-full p-1.5 sm:p-2 bg-gradient-to-b from-[#E5B85C]/90 via-[#8E6120]/90 to-[#3E260A]/95 shadow-[0_14px_30px_rgba(0,0,0,0.75)] ring-2 ring-[#FCE19D]/70">
+          <div
+            className="w-full h-full rounded-full overflow-hidden relative flex items-center justify-center p-4 sm:p-6"
+            style={{
+              background: `radial-gradient(circle at 50% 42%, ${accentColor}38 0%, #24160B 66%, #120A05 100%)`,
+            }}
+          >
+            {/* Subtle wooden turntable compass rings */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-2.5 rounded-full border border-[#F5CC72]/25 pointer-events-none"
             />
+            <div
+              aria-hidden="true"
+              className="absolute inset-6 rounded-full border border-dashed border-[#F5CC72]/20 pointer-events-none"
+            />
+            {cutoutUrl && (
+              <img
+                src={cutoutUrl}
+                alt={`${plane.name} top-down biplane illustration`}
+                referrerPolicy="no-referrer"
+                className="relative z-10 w-full h-full object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.75)] hangar-engine-hum"
+              />
+            )}
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
                 background:
-                  'radial-gradient(circle at 50% 45%, transparent 55%, rgba(16, 10, 5, 0.55) 100%)',
+                  'radial-gradient(circle at 50% 45%, transparent 58%, rgba(14, 8, 4, 0.55) 100%)',
               }}
             />
           </div>
-          {/* Small Barnaby portrait medallion pinned on rim */}
-          <div className="absolute -bottom-1.5 -right-1.5 sm:-bottom-2 sm:-right-2">
-            <PilotPortraitMedallion sizeClass="w-12 h-12 sm:w-16 sm:h-16" />
+          {/* Pilot portrait medallion pinned on rim */}
+          <div className="absolute -bottom-1.5 -right-1.5 sm:-bottom-2 sm:-right-2 z-20">
+            <PilotPortraitMedallion
+              planeId={planeId}
+              sizeClass="w-12 h-12 sm:w-16 sm:h-16"
+            />
           </div>
         </div>
       </div>
