@@ -1,6 +1,6 @@
-import { ArrowRight, Check, Heart, PlusCircle } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Heart, PlusCircle } from 'lucide-react';
 import workbenchBg from '../assets/images/ui_bg_workbench_spoils_1798115711013.jpg';
-import type { ChainReadoutSummary } from '../game/chainReadout';
+import { previewRetrofitOnBarrel, type ChainReadoutSummary } from '../game/chainReadout';
 import type {
   CastPlan,
   NodeRewardState,
@@ -104,6 +104,9 @@ export function BossRewardModal({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {reward.retrofitChoices.map((ret) => {
                 const isInstalled = run.barrel.retrofits.includes(ret.id);
+                const preview = reward.retrofitPicked
+                  ? null
+                  : previewRetrofitOnBarrel(run.barrel, ret.id, run.relicIds);
                 return (
                   <button
                     key={ret.id}
@@ -146,6 +149,22 @@ export function BossRewardModal({
                       <p className="text-xs sm:text-[13px] text-sky-100/95 leading-relaxed">
                         {ret.description}
                       </p>
+
+                      {preview?.changesChain && (
+                        <p className="text-xs text-[#FFF9EC] leading-relaxed">
+                          <span className="font-bold text-[#FCE09B]">Your barrel: </span>
+                          {preview.headline}
+                        </p>
+                      )}
+                      {preview?.newWarnings.map((warning) => (
+                        <p
+                          key={warning}
+                          className="flex items-start gap-1.5 text-xs font-semibold text-amber-300 leading-relaxed"
+                        >
+                          <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                          <span>{warning}</span>
+                        </p>
+                      ))}
                     </div>
 
                     <div className="pt-2.5 border-t border-sky-200/25 text-[11px] font-mono-tabular font-semibold text-sky-200">

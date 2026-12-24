@@ -4,6 +4,7 @@
  */
 
 import { getStarterPlane } from '../airframes/starterPlanes';
+import { compileBarrelPlan } from '../chainCompiler';
 import type {
   BarrelState,
   ModuleArchetypeId,
@@ -162,6 +163,46 @@ export function rollModuleDraftChoices(opts: RollDraftOptions): ModuleItem[] {
   return picked.map((id) => createModuleItem(id, false));
 }
 
+function countDeadChambers(barrel: BarrelState): number {
+  const plan = compileBarrelPlan(barrel);
+  return plan.unusedSlotIndices.length + plan.unwiredTriggerIndices.length;
+}
+
+/**
+ * Seats a module in the first open chamber. A modifier, multicast or trigger that would
+ * be dead there (no projectile after it) goes in front of the nearest earlier projectile
+ * that makes it live instead, sliding the modules in between one chamber right.
+ * Enchantments are bound to chambers, so enchanted chambers are never shifted.
+ */
+function seatModuleInOpenChamber(
+  barrel: BarrelState,
+  incoming: ModuleItem,
+  openIdx: number
+): { barrel: BarrelState; targetSlot: number } {
+  const appendedSlots = [...barrel.slots];
+  appendedSlots[openIdx] = incoming;
+  const appended: BarrelState = { ...barrel, slots: appendedSlots };
+  if (incoming.kind === 'projectile') return { barrel: appended, targetSlot: openIdx };
+
+  const appendedDead = countDeadChambers(appended);
+  if (appendedDead <= countDeadChambers(barrel)) {
+    return { barrel: appended, targetSlot: openIdx };
+  }
+
+  for (let i = openIdx - 1; i >= 0; i -= 1) {
+    if (barrel.enchantments[i] || barrel.enchantments[openIdx]) break;
+    if (barrel.slots[i]?.kind !== 'projectile') continue;
+    const slots = [...barrel.slots];
+    slots.splice(openIdx, 1);
+    slots.splice(i, 0, incoming);
+    const candidate: BarrelState = { ...barrel, slots };
+    if (countDeadChambers(candidate) < appendedDead) {
+      return { barrel: candidate, targetSlot: i };
+    }
+  }
+  return { barrel: appended, targetSlot: openIdx };
+}
+
 export function addOrFuseModuleInBarrel(
   barrel: BarrelState,
   incoming: ModuleItem
@@ -190,16 +231,10 @@ export function addOrFuseModuleInBarrel(
     };
   }
 
-  // 2. First open barrel slot
+  // 2. First open barrel slot (modifiers and triggers seat where they are live)
   for (let i = 0; i < barrel.slotCount; i += 1) {
     if (!barrel.slots[i]) {
-      const nextSlots = [...barrel.slots];
-      nextSlots[i] = incoming;
-      return {
-        barrel: { ...barrel, slots: nextSlots },
-        result: 'slotted',
-        targetSlot: i,
-      };
+      return { ...seatModuleInOpenChamber(barrel, incoming, i), result: 'slotted' };
     }
   }
 

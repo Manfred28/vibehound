@@ -16,7 +16,7 @@ export const STARTER_PLANES: Record<StarterPlaneId, StarterPlaneDef> = {
     dashCharges: 1,
     dashCooldownSec: 0.9,
     heavyRoll: false,
-    startingModules: ['rivet_bolt', 'twin_barrel'],
+    startingModules: ['twin_barrel', 'rivet_bolt'],
     starterRelicId: 'lucky_aviator_scarf',
   },
   broadhead: {
@@ -30,7 +30,7 @@ export const STARTER_PLANES: Record<StarterPlaneId, StarterPlaneDef> = {
     dashCharges: 1,
     dashCooldownSec: 1.05,
     heavyRoll: true,
-    startingModules: ['flak_canister', 'heavy_brass'],
+    startingModules: ['heavy_brass', 'flak_canister'],
     starterRelicId: 'riveted_cowling',
   },
   swift: {
@@ -44,7 +44,7 @@ export const STARTER_PLANES: Record<StarterPlaneId, StarterPlaneDef> = {
     dashCharges: 2,
     dashCooldownSec: 0.75,
     heavyRoll: false,
-    startingModules: ['arc_spark', 'deadeye_lens'],
+    startingModules: ['deadeye_lens', 'arc_spark'],
     starterRelicId: 'slipstream_coil',
   },
   moth: {
@@ -58,7 +58,7 @@ export const STARTER_PLANES: Record<StarterPlaneId, StarterPlaneDef> = {
     dashCharges: 1,
     dashCooldownSec: 0.88,
     heavyRoll: false,
-    startingModules: ['vitriol_ampoule', 'rapid_breech'],
+    startingModules: ['rapid_breech', 'vitriol_ampoule'],
     starterRelicId: 'alchemical_condenser',
     unlockRequirementText: 'Win one full 3-Act run to unlock.',
   },

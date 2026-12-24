@@ -2,8 +2,16 @@
  * Plain-Language Chain Readout for the Pinned Barrel Dock (docs/ORDNANCE_RULES.md).
  */
 
+import { compileBarrelPlan } from './chainCompiler';
 import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
-import type { BarrelState, CastNode, CastPlan, TriggerType } from './types';
+import type {
+  BarrelState,
+  CastNode,
+  CastPlan,
+  RelicId,
+  RetrofitId,
+  TriggerType,
+} from './types';
 
 export interface ChainReadoutStep {
   blockNumber: number;
@@ -94,7 +102,32 @@ export function buildPlainLanguageChainReadout(
   const headline =
     steps.length === 1
       ? `${steps[0].summary} (${steps[0].fireRateText})`
-      : `${steps.length}-step cycling barrel · ${steps[0].summary}`;
+      : `${steps.length}-step cycle · ${steps
+          .map((s) => `${s.blockNumber}) ${s.summary} (${s.fireRateText})`)
+          .join(' · ')}`;
 
   return { steps, warnings, headline };
+}
+
+export interface RetrofitPreview {
+  headline: string;
+  changesChain: boolean;
+  newWarnings: string[];
+}
+
+/** What a retrofit would do to the barrel as it is wired right now, before it is bolted on. */
+export function previewRetrofitOnBarrel(
+  barrel: BarrelState,
+  retrofitId: RetrofitId,
+  relicIds: readonly RelicId[] = []
+): RetrofitPreview {
+  const readoutFor = (b: BarrelState) =>
+    buildPlainLanguageChainReadout(compileBarrelPlan(b, relicIds), b);
+  const current = readoutFor(barrel);
+  const next = readoutFor({ ...barrel, retrofits: [...barrel.retrofits, retrofitId] });
+  return {
+    headline: next.headline,
+    changesChain: next.headline !== current.headline,
+    newWarnings: next.warnings.filter((w) => !current.warnings.includes(w)),
+  };
 }
