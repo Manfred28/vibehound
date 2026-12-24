@@ -1,0 +1,392 @@
+/**
+ * Automated pilot for the headless engine (docs/VERIFICATION_RULES.md).
+ *
+ * 15 times a second it rolls out short keyboard paths (hold one direction, then another,
+ * optionally opening with a Barrel-Roll), scores each against the threats it can see, and flies the
+ * cheapest. It steers through the real key handlers, so speed, slows and i-frames are the engine's.
+ * A 0.27 s reaction delay and a cap on tracked bullets keep it from dodging like a machine; neither
+ * is calibrated against real players.
+ */
+import { ENEMY_BULLET_CAP, WORLD_H, WORLD_W } from '../../src/game/world/constants';
+import type { EnemyBullet } from '../../src/game/world/enemyBullets';
+import type { EngineWorldState } from '../../src/game/world/worldTypes';
+import { readThreats, type Threat } from './pilotThreats';
+
+export interface PilotCommand {
+  moveX: -1 | 0 | 1;
+  moveY: -1 | 0 | 1;
+  dash: boolean;
+}
+
+/** Engine frames between decisions, and the length of one rollout step. */
+export const PILOT_DECISION_FRAMES = 4;
+
+const STEP = PILOT_DECISION_FRAMES / 60;
+/** Reaction time: a decision reaches the controls this many steps later (0.27 s). */
+const REACTION_STEPS = 4;
+/** Bullets tracked at once, most urgent first: about what a person can follow. */
+const TRACKED_BULLETS = 4;
+const STEPS = REACTION_STEPS + 12;
+const FIRST_LEG = REACTION_STEPS + 4;
+const HORIZON = STEP * STEPS;
+const CRUISE_SPEED = 310;
+/** Fuselage plus inner wing reach; slightly wider than the real hitbox on purpose. */
+const HIT_PAD = 14;
+const NEAR_PAD = 14;
+const POST_HIT_INVULN = 0.55;
+
+const DIRS: ReadonlyArray<readonly [-1 | 0 | 1, -1 | 0 | 1]> = [
+  [0, 0],
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+];
+
+function angleGap(a: number, b: number): number {
+  let d = (a - b) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return Math.abs(d);
+}
+
+function distToSegment(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 > 0 ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2)) : 0;
+  return Math.hypot(px - x1 - dx * t, py - y1 - dy * t);
+}
+
+/** Closest approach of two points moving linearly over one step, given relative start and end. */
+function sweptDist(rx0: number, ry0: number, rx1: number, ry1: number): number {
+  return distToSegment(0, 0, rx0, ry0, rx1, ry1);
+}
+
+function outsideSanctuary(t: Extract<Threat, { kind: 'outside' }>, x: number, y: number, time: number): boolean {
+  const z = t.zone;
+  const dx = x - z.x;
+  const dy = y - z.y;
+  const dist = Math.hypot(dx, dy);
+  if (z.kind === 'ring') return dist > z.radius - 6;
+  if (dist < z.innerExclusionRadius + 6) return true;
+  const spun = z.sectorAngle + z.rotationSpeed * Math.max(0, time - t.from);
+  return angleGap(Math.atan2(dy, dx), spun) > z.sectorHalfAngle - 0.06;
+}
+
+/** Whether a threat connects while flying (x0, y0) -> (x1, y1) during [t0, t1]. */
+function connects(t: Threat, x0: number, y0: number, x1: number, y1: number, t0: number, t1: number): boolean {
+  switch (t.kind) {
+    case 'blast':
+    case 'box': {
+      if (t.at <= t0 || t.at > t1) return false;
+      const f = (t.at - t0) / (t1 - t0);
+      const dx = x0 + (x1 - x0) * f - t.x;
+      const dy = y0 + (y1 - y0) * f - t.y;
+      return t.kind === 'blast'
+        ? Math.hypot(dx, dy) <= t.r + HIT_PAD
+        : Math.abs(dx) <= t.hw + HIT_PAD && Math.abs(dy) <= t.hh + HIT_PAD;
+    }
+    case 'segment':
+      if (t.from > t1 || t.to < t0) return false;
+      return distToSegment(x1, y1, t.x1, t.y1, t.x2, t.y2) <= t.hw + HIT_PAD;
+    case 'sweep': {
+      if (t.from > t1 || t.to < t0) return false;
+      const span = Math.max(0.01, t.to - t.from);
+      const f = Math.max(0, Math.min(1, (t1 - t.from) / span));
+      const a = t.a0 + (t.a1 - t.a0) * f;
+      return (
+        distToSegment(x1, y1, t.x, t.y, t.x + Math.cos(a) * t.length, t.y + Math.sin(a) * t.length) <=
+        t.hw + HIT_PAD
+      );
+    }
+    case 'ring': {
+      if (t.from > t1 || t.to < t0) return false;
+      const r1 = t.r0 + t.speed * Math.max(0, t1 - t.from);
+      const r0 = t.r0 + t.speed * Math.max(0, t0 - t.from);
+      if (r0 > t.maxR) return false;
+      const d0 = Math.hypot(x0 - t.x, y0 - t.y) - r0;
+      const d1 = Math.hypot(x1 - t.x, y1 - t.y) - r1;
+      const reach = t.half + HIT_PAD;
+      if ((d0 * d1 > 0 && Math.abs(d1) > reach) || Math.hypot(x1 - t.x, y1 - t.y) <= t.safeR) return false;
+      const ang = Math.atan2(y1 - t.y, x1 - t.x);
+      return !t.gaps.some((g) => angleGap(ang, g + t.gapSpin * t1) <= t.gapHalf - 0.05);
+    }
+    case 'outside':
+      return t.from <= t1 && t.to >= t0 && outsideSanctuary(t, x1, y1, t1);
+    case 'body':
+      return (
+        sweptDist(x0 - t.x - t.vx * t0, y0 - t.y - t.vy * t0, x1 - t.x - t.vx * t1, y1 - t.y - t.vy * t1) <=
+        t.r + HIT_PAD
+      );
+    case 'slow':
+      return false;
+  }
+}
+
+/** Small cost for ending the rollout somewhere that is about to become dangerous. */
+function lingeringCost(t: Threat, x: number, y: number): number {
+  switch (t.kind) {
+    case 'blast': {
+      if (t.at <= HORIZON) return 0;
+      const inside = t.r + HIT_PAD - Math.hypot(x - t.x, y - t.y);
+      return inside > 0 ? 2 + (inside / t.r) * 5 : 0;
+    }
+    case 'box':
+      return t.at > HORIZON && Math.abs(x - t.x) < t.hw + HIT_PAD && Math.abs(y - t.y) < t.hh + HIT_PAD ? 5 : 0;
+    case 'segment': {
+      if (t.from <= HORIZON) return 0;
+      const inside = t.hw + HIT_PAD - distToSegment(x, y, t.x1, t.y1, t.x2, t.y2);
+      return inside > 0 ? 2 + (inside / (t.hw + HIT_PAD)) * 5 : 0;
+    }
+    case 'ring': {
+      // Line up with the gap before the ring arrives.
+      const dist = Math.hypot(x - t.x, y - t.y);
+      if (t.r0 + t.speed * Math.max(0, HORIZON - t.from) > dist || dist > t.maxR) return 0;
+      const ang = Math.atan2(y - t.y, x - t.x);
+      const miss = Math.min(...t.gaps.map((g) => angleGap(ang, g))) - t.gapHalf;
+      return miss > 0 ? Math.min(4, 1 + miss * 2) : 0;
+    }
+    case 'outside': {
+      if (!outsideSanctuary(t, x, y, HORIZON)) return 0;
+      const z = t.zone;
+      if (z.kind === 'ring') return 6 + (Math.hypot(x - z.x, y - z.y) - z.radius) * 0.03;
+      return 6 + angleGap(Math.atan2(y - z.y, x - z.x), z.sectorAngle) * 5;
+    }
+    default:
+      return 0;
+  }
+}
+
+interface RolloutState {
+  /** Cost of this stretch only. */
+  cost: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  safeUntil: number;
+}
+
+interface Leg {
+  dir: number;
+  dash: boolean;
+}
+
+export class SimPilot {
+  /** Predicted (x, y) for each nearby bullet at each step: index = bullet * (STEPS + 1) * 2. */
+  private readonly path = new Float64Array(TRACKED_BULLETS * (STEPS + 1) * 2);
+  private readonly reach = new Float64Array(TRACKED_BULLETS);
+  private readonly hurt = new Float64Array(TRACKED_BULLETS);
+  private bulletCount = 0;
+  private threats: Threat[] = [];
+  private last = 0;
+  private damageSeen = 0;
+  private dryDecisions = 0;
+  /** Preferred firing range, tightened when shots stop landing. */
+  private rangeMin = 230;
+  private rangeMax = 400;
+  /** Decisions already made but not yet flown, oldest first. */
+  private readonly pending: Leg[] = Array.from({ length: REACTION_STEPS }, () => ({ dir: 0, dash: false }));
+
+  decide(w: EngineWorldState): PilotCommand {
+    const p = w.player;
+    this.threats = readThreats(w);
+    this.readBullets(w);
+
+    // Twin shots straddle a parked target at long range: after 4 s without a hit, close in over 4 s.
+    this.dryDecisions = w.stageDamageDealt === this.damageSeen ? this.dryDecisions + 1 : 0;
+    this.damageSeen = w.stageDamageDealt;
+    const closing = Math.max(0, Math.min(1, (this.dryDecisions * STEP - 4) / 4));
+    this.rangeMin = 230 - 130 * closing;
+    this.rangeMax = 400 - 260 * closing;
+
+    // Fly out the decisions already on their way to the controls; choices start after them.
+    let start = { cost: 0, x: p.x, y: p.y, vx: p.vx, vy: p.vy, safeUntil: p.invulnTimer };
+    this.pending.forEach((leg, s) => {
+      start = this.rollout(w, leg.dir, leg.dash, s, s + 1, start, Infinity);
+    });
+
+    let best = Infinity;
+    let bestDir = 0;
+    let bestDash = false;
+
+    const tryLeg = (first: number, dash: boolean): void => {
+      const base = (dash ? 5 : 0) + (first === this.last ? 0 : 0.15);
+      const leg = this.rollout(w, first, dash, REACTION_STEPS, FIRST_LEG, start, best - base);
+      if (leg.cost + base >= best) return;
+      for (let second = 0; second < DIRS.length; second += 1) {
+        const limit = best - base - leg.cost;
+        const end = this.rollout(w, second, false, FIRST_LEG, STEPS, leg, limit);
+        const cost = base + leg.cost + end.cost;
+        if (cost >= best) continue;
+        const total = cost + this.positionCost(w, end.x, end.y);
+        if (total < best) {
+          best = total;
+          bestDir = first;
+          bestDash = dash;
+        }
+      }
+    };
+
+    for (let d = 0; d < DIRS.length; d += 1) tryLeg(d, false);
+    // Only consider spending a roll when every plain path gets hit.
+    if (best > 9 && p.dashCharges > 0 && p.dashTimer <= 0 && !this.pending.some((leg) => leg.dash)) {
+      for (let d = 1; d < DIRS.length; d += 1) tryLeg(d, true);
+    }
+
+    this.last = bestDir;
+    this.pending.push({ dir: bestDir, dash: bestDash });
+    const now = this.pending.shift()!;
+    return { moveX: DIRS[now.dir][0], moveY: DIRS[now.dir][1], dash: now.dash };
+  }
+
+  private readBullets(w: EngineWorldState): void {
+    const p = w.player;
+    const seen: { b: EnemyBullet; urgency: number }[] = [];
+    for (let i = 0; i < ENEMY_BULLET_CAP; i += 1) {
+      const b = w.enemyBullets[i];
+      if (!b.active || (b.piercesPlayer && b.hasHitPlayer)) continue;
+      const near = distToSegment(p.x, p.y, b.x, b.y, b.x + b.vx * HORIZON, b.y + b.vy * HORIZON) - b.radius;
+      if (near > CRUISE_SPEED * HORIZON + 90) continue;
+      // Urgent = passes close and gets here soon.
+      seen.push({ b, urgency: near + Math.hypot(b.x - p.x, b.y - p.y) - b.radius });
+    }
+    seen.sort((a, c) => a.urgency - c.urgency);
+
+    let n = 0;
+    for (const { b } of seen.slice(0, TRACKED_BULLETS)) {
+      const wavy = b.waveAmp > 0 && b.waveFreq > 0;
+      const vx = wavy ? b.baseVx : b.vx;
+      const vy = wavy ? b.baseVy : b.vy;
+      const hitR = b.radius * (b.radius >= 60 ? 0.95 : 0.88) + HIT_PAD;
+      const speed = Math.hypot(vx, vy) || 1;
+      const phase0 = Math.sin(b.waveAge * b.waveFreq + b.wavePhase);
+      const row = n * (STEPS + 1) * 2;
+      for (let s = 0; s <= STEPS; s += 1) {
+        const t = Math.min(s * STEP, b.lifetime);
+        const side = wavy
+          ? b.waveAmp * (Math.sin((b.waveAge + t) * b.waveFreq + b.wavePhase) - phase0)
+          : 0;
+        this.path[row + s * 2] = b.x + vx * t - (vy / speed) * side;
+        this.path[row + s * 2 + 1] = b.y + vy * t + (vx / speed) * side;
+      }
+      this.reach[n] = hitR;
+      this.hurt[n] = b.damage;
+      n += 1;
+    }
+    this.bulletCount = n;
+  }
+
+  private rollout(
+    w: EngineWorldState,
+    dir: number,
+    dash: boolean,
+    fromStep: number,
+    toStep: number,
+    from: RolloutState,
+    limit: number
+  ): RolloutState {
+    let { x, y, vx, vy, safeUntil } = from;
+    const def = w.defenseProfile;
+    const ab = w.arenaBounds;
+    const [ix, iy] = DIRS[dir];
+    const norm = ix !== 0 && iy !== 0 ? Math.SQRT1_2 : 1;
+    const speed = CRUISE_SPEED * def.moveSpeedMult * (w.player.webSlowed ? w.player.webSlowMult : 1);
+    // Crosswind pushes both the target velocity and the position (Sky Event handler).
+    const wind = w.crosswindDir * w.crosswindStrength;
+    const accel = 1 - Math.exp(-16 * STEP);
+    let cost = 0;
+
+    for (let s = fromStep; s < toStep; s += 1) {
+      const t0 = s * STEP;
+      const t1 = t0 + STEP;
+      const rollEnd = fromStep * STEP + def.dashDurationSec;
+      const rolling = dash && t0 < rollEnd;
+      if (rolling) {
+        vx = ix * norm * def.dashSpeed;
+        vy = iy * norm * def.dashSpeed;
+        safeUntil = Math.max(safeUntil, Math.min(t1, rollEnd));
+      } else {
+        vx += (ix * norm * speed + wind - vx) * accel;
+        vy += (iy * norm * speed - vy) * accel;
+      }
+      const nx = Math.max(ab.minX + 22, Math.min(ab.maxX - 22, x + (vx + (rolling ? 0 : wind)) * STEP));
+      const ny = Math.max(ab.minY + 22, Math.min(ab.maxY - 22, y + vy * STEP));
+
+      if (t1 > safeUntil) {
+        let hit = 0;
+        let graze = 0;
+        for (let i = 0; i < this.bulletCount; i += 1) {
+          const at = i * (STEPS + 1) * 2 + s * 2;
+          const r = this.reach[i];
+          const rx0 = x - this.path[at];
+          const ry0 = y - this.path[at + 1];
+          const span = r + NEAR_PAD + 70;
+          if (rx0 > span || rx0 < -span || ry0 > span || ry0 < -span) continue;
+          const d = sweptDist(rx0, ry0, nx - this.path[at + 2], ny - this.path[at + 3]);
+          if (d <= r) hit = Math.max(hit, this.hurt[i]);
+          else if (d <= r + NEAR_PAD) graze += (1 - (d - r) / NEAR_PAD) * 0.6;
+        }
+        for (const t of this.threats) {
+          if (t.damage > hit && connects(t, x, y, nx, ny, t0, t1)) hit = t.damage;
+          else if (t.kind === 'slow' && t.from <= t1 && t.to >= t0 && Math.hypot(nx - t.x, ny - t.y) <= t.r + 5) {
+            graze += 0.25;
+          }
+        }
+        cost += graze;
+        if (hit > 0) {
+          // Later hits are less certain, so they count for less.
+          cost += Math.max(6, hit) * (1.6 - t1 / HORIZON);
+          safeUntil = t1 + POST_HIT_INVULN;
+        }
+        if (cost >= limit) return { cost: Infinity, x, y, vx, vy, safeUntil };
+      }
+      x = nx;
+      y = ny;
+    }
+    return { cost, x, y, vx, vy, safeUntil };
+  }
+
+  /** Mild preferences: room to dodge, sensible firing range, objectives and pickups. */
+  private positionCost(w: EngineWorldState, x: number, y: number): number {
+    let cost = 0;
+    const wall = Math.min(x, WORLD_W - x, y, WORLD_H - y);
+    if (wall < 130) cost += ((130 - wall) / 130) * 3;
+
+    for (const t of this.threats) cost += lingeringCost(t, x, y);
+
+    let nearest = Infinity;
+    for (const e of w.enemies) {
+      if (e.hp > 0) nearest = Math.min(nearest, Math.hypot(e.x - x, e.y - y) - e.radius);
+    }
+    if (nearest < this.rangeMin) cost += ((this.rangeMin - nearest) / this.rangeMin) * 4;
+    else if (nearest < Infinity && nearest > this.rangeMax) cost += Math.min(3, (nearest - this.rangeMax) / 150);
+    if (nearest === Infinity) cost += Math.hypot(x - WORLD_W / 2, y - WORLD_H * 0.6) / 400;
+
+    // Fresh edge warnings: do not sit on the spawn point.
+    for (const s of w.spawnWarnings) {
+      const d = Math.hypot(s.x - x, s.y - y);
+      if (d < 200) cost += ((200 - d) / 200) * 2;
+    }
+
+    const hz = w.holdZone;
+    if (hz && !hz.completed) {
+      const out = Math.hypot(hz.x - x, hz.y - y) - (hz.radius - 30);
+      if (out > 0) cost += 3 + out / 60;
+    }
+
+    const wantsHull = w.player.hp < w.player.maxHp;
+    let lure = 0;
+    for (const d of w.lootDrops) {
+      const value = d.kind === 'repair_rivet' ? (wantsHull ? 2.5 : 0.2) : d.kind === 'overcharge_cell' ? 1.5 : 0.8;
+      const gap = Math.max(0, Math.hypot(d.x - x, d.y - y) - w.defenseProfile.pickupMagnetRadius);
+      lure = Math.max(lure, value * Math.max(0, 1 - gap / 700));
+    }
+    return cost - lure;
+  }
+}
