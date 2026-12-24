@@ -18,7 +18,7 @@ import {
   SWARM_TRIGGER_ICD_SEC,
   SWARM_TRIGGER_PROC_COEFF,
   isSwarmEnemyKind,
-} from '../progression';
+} from '../enemies/scaling';
 import { isActBossKind } from '../radioChatter';
 import type { ProjectileArchetype } from '../types';
 
@@ -107,7 +107,7 @@ export function dealEnemyDamage(
     world.player.maxShield > 0 &&
     world.player.shield / world.player.maxShield >= 0.6;
   const refractorMult = refractorActive
-    ? 1 + world.defenseProfile.cathedralRefractorDamageBonus
+    ? 1 + (world.defenseProfile.cathedralRefractorDamageBonus ?? 0)
     : 1;
   const aetherArcMult =
     world.defenseProfile.aetherDynamoAwakened &&

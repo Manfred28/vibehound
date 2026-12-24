@@ -8,7 +8,6 @@ import {
   resolveSpeakerPortraitUrl,
 } from '../game/radioChatter';
 import type { ActiveRadioDisplay } from '../hooks/useRadioChatter';
-import { FactionCrest } from './FactionCrest';
 
 interface SpeakerPortraitProps {
   speakerId: RadioSpeakerId;
@@ -84,14 +83,7 @@ export function SpeakerPortrait({
                 : undefined,
       }}
     >
-      {(!portraitUrl || failed) && speaker.crestId ? (
-        <div className={`w-full h-full ${imgMotionClass}`}>
-          <FactionCrest
-            crestId={speaker.crestId}
-            title={`${speaker.name}, ${speaker.role}`}
-          />
-        </div>
-      ) : portraitUrl && !failed ? (
+      {portraitUrl && !failed ? (
         <img
           src={portraitUrl}
           alt={`${speaker.name}, ${speaker.role}`}

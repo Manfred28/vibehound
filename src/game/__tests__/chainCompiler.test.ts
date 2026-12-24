@@ -1,209 +1,152 @@
 import { describe, expect, it } from 'vitest';
-import { createModuleItem, createWeaponItem } from '../catalog';
-import {
-  MAX_CHAIN_DEPTH,
-  applyAttackSpeedDiminishingReturns,
-  applyCooldownReductionDiminishingReturns,
-  applyCritChanceDiminishingReturns,
-  applyVortexAoeDiminishingReturns,
-  compileCastPlan,
-  getModifierSaturationWeight,
-  summarizeVoidDecay,
-} from '../chainCompiler';
+import { createStarterBarrel } from '../ordnance/draftPool';
+import { compileBarrelPlan, MAX_CHAIN_DEPTH } from '../chainCompiler';
+import { createModuleItem } from '../ordnance/moduleCatalog';
+import type { BarrelState } from '../types';
 
-describe('chainCompiler', () => {
-  it('compiles an empty weapon into a safe fallback primer block', () => {
-    const weapon = createWeaponItem('sopwith_rivet', 'standard', {
-      forcedSlots: 4,
-      forcedLockedSlots: {},
-      itemLevel: 10,
-    });
-    const plan = compileCastPlan(weapon, {});
-    expect(plan.blocks.length).toBeGreaterThanOrEqual(1);
-    expect(plan.blocks[0].damage).toBeGreaterThan(0);
-    expect(plan.maxDepth).toBe(0);
+function makeBarrel(slots: (ReturnType<typeof createModuleItem> | null)[], extra?: Partial<BarrelState>): BarrelState {
+  const base = createStarterBarrel('terrier');
+  return {
+    ...base,
+    slotCount: Math.max(4, slots.length),
+    slots,
+    enchantments: {},
+    retrofits: [],
+    ...extra,
+  };
+}
+
+describe('roguelike forward chain compiler (ORD-R1..R12)', () => {
+  it('compiles modifiers left-to-right onto the next projectile and flags trailing modifiers', () => {
+    const barrel = makeBarrel([
+      createModuleItem('heavy_brass', false),
+      createModuleItem('twin_barrel', false),
+      createModuleItem('rivet_bolt', false),
+      createModuleItem('rapid_breech', false),
+    ]);
+    const plan = compileBarrelPlan(barrel);
+    expect(plan.blocks).toHaveLength(1);
+    const root = plan.blocks[0].rootNodes[0];
+    expect(root.archetypeId).toBe('rivet_bolt');
+    expect(root.count).toBeGreaterThanOrEqual(2);
+    expect(root.damage).toBeGreaterThan(10);
+    expect(plan.unusedSlotIndices).toEqual([3]);
+    expect(plan.unwiredTriggerIndices).toEqual([]);
   });
 
-  it('applies upstream modifiers to the following projectile block', () => {
-    const weapon = createWeaponItem('sopwith_rivet', 'standard', {
-      forcedSlots: 4,
-      forcedLockedSlots: {},
-      itemLevel: 20,
-    });
-    const baseShot = createModuleItem('rivet_bolt', 'standard', false, 20);
-    const dmgMod = createModuleItem('heavy_brass', 'brass', false, 20);
+  it('wires triggers forward onto the preceding projectile and respects MAX_CHAIN_DEPTH', () => {
+    const barrel = makeBarrel([
+      createModuleItem('rivet_bolt', false),
+      createModuleItem('on_hit_trigger', false),
+      createModuleItem('arc_spark', false),
+      createModuleItem('on_crit_trigger', false),
+      createModuleItem('brass_nova', false),
+      createModuleItem('on_kill_trigger', false),
+      createModuleItem('prism_beam', false),
+      createModuleItem('on_expire_trigger', false),
+    ]);
+    const plan = compileBarrelPlan(barrel);
+    expect(plan.blocks).toHaveLength(1);
+    const root = plan.blocks[0].rootNodes[0];
+    expect(root.triggers).toHaveLength(1);
+    expect(root.triggers[0].type).toBe('on_hit');
+    expect(root.triggers[0].payload.archetypeId).toBe('arc_spark');
+    expect(root.triggers[0].payload.triggers[0].type).toBe('on_crit');
+    expect(root.triggers[0].payload.triggers[0].payload.archetypeId).toBe('brass_nova');
+    expect(MAX_CHAIN_DEPTH).toBe(3);
+    // Trailing trigger without a following projectile is flagged unwired
+    expect(plan.unwiredTriggerIndices).toContain(7);
+  });
 
-    const plainPlan = compileCastPlan(weapon, { 0: baseShot });
-    const buffedPlan = compileCastPlan(weapon, { 0: dmgMod, 1: baseShot });
-
-    expect(buffedPlan.blocks[0].damage).toBeGreaterThan(
-      plainPlan.blocks[0].damage
+  it('supports Looping Feed retrofit wrapping the last modifier onto slot 0', () => {
+    const plainBarrel = makeBarrel([
+      createModuleItem('rivet_bolt', false),
+      null,
+      null,
+      createModuleItem('heavy_brass', false),
+    ]);
+    const loopedBarrel = makeBarrel(
+      [
+        createModuleItem('rivet_bolt', false),
+        null,
+        null,
+        createModuleItem('heavy_brass', false),
+      ],
+      { retrofits: ['looping_feed'] }
+    );
+    const plain = compileBarrelPlan(plainBarrel, []);
+    const looped = compileBarrelPlan(loopedBarrel, []);
+    expect(looped.blocks[0].rootNodes[0].damage).toBeGreaterThan(
+      plain.blocks[0].rootNodes[0].damage
     );
   });
 
-  it('compiles trigger chains with depth <= MAX_CHAIN_DEPTH', () => {
-    const weapon = createWeaponItem('sopwith_rivet', 'ace', {
-      forcedSlots: 8,
-      forcedLockedSlots: {},
-      itemLevel: 40,
-    });
-    const p1 = createModuleItem('rivet_bolt', 'standard', false, 40);
-    const t1 = createModuleItem('on_hit_trigger', 'standard', false, 40);
-    const p2 = createModuleItem('rivet_bolt', 'standard', false, 40);
-    const t2 = createModuleItem('on_hit_trigger', 'standard', false, 40);
-    const p3 = createModuleItem('rivet_bolt', 'standard', false, 40);
-    const t3 = createModuleItem('on_hit_trigger', 'standard', false, 40);
-    const p4 = createModuleItem('rivet_bolt', 'standard', false, 40);
-
-    const plan = compileCastPlan(weapon, {
-      0: p1,
-      1: t1,
-      2: p2,
-      3: t2,
-      4: p3,
-      5: t3,
-      6: p4,
-    });
-
-    expect(plan.maxDepth).toBeGreaterThanOrEqual(1);
-    expect(plan.maxDepth).toBeLessThanOrEqual(MAX_CHAIN_DEPTH);
-    expect(plan.blocks[0].triggers.length).toBeGreaterThan(0);
-  });
-
-  it('enforces diminishing returns curves and modifier saturation', () => {
-    expect(getModifierSaturationWeight(0)).toBe(1.0);
-    expect(getModifierSaturationWeight(5)).toBeLessThan(1.0);
-    expect(getModifierSaturationWeight(99)).toBeGreaterThan(0);
-
-    expect(applyAttackSpeedDiminishingReturns(0)).toBe(0);
-    expect(applyAttackSpeedDiminishingReturns(2.0)).toBeLessThan(2.0);
-
-    expect(applyCooldownReductionDiminishingReturns(0)).toBe(0);
-    expect(applyCooldownReductionDiminishingReturns(0.95)).toBeLessThan(0.95);
-
-    expect(applyCritChanceDiminishingReturns(0)).toBe(0);
-    expect(applyCritChanceDiminishingReturns(1.5)).toBeLessThan(1.5);
-
-    expect(applyVortexAoeDiminishingReturns(1.0)).toBe(1.0);
-    expect(applyVortexAoeDiminishingReturns(3.0)).toBeLessThan(3.0);
-  });
-
-  it('anchors Endless Dark Void-Decay to stageAreaLevel even when camping an older weapon', () => {
-    const weapon55 = createWeaponItem('sparkcoil_detonator', 'ace', {
-      forcedSlots: 5,
-      forcedLockedSlots: {},
-      itemLevel: 55,
-    });
-    const slots = {
-      0: createModuleItem('tri_fan', 'ace', false, 55),
-      1: createModuleItem('arc_spark', 'ace', false, 55),
-      2: createModuleItem('on_hit_trigger', 'ace', false, 55),
-      3: createModuleItem('flak_canister', 'ace', false, 55),
-    };
-
-    const atLevel = compileCastPlan(weapon55, slots, undefined, undefined, 58);
-    expect(Object.keys(atLevel.slotCalibrationLag)).toHaveLength(0);
-
-    const campedDeep = compileCastPlan(weapon55, slots, undefined, undefined, 70);
-    expect(campedDeep.slotCalibrationLag[0]?.efficiencyMult).toBe(0.75);
-    expect(campedDeep.slotCalibrationLag[2]?.efficiencyMult).toBe(0.75);
-    expect(campedDeep.blocks[0].triggers[0].payload.damage).toBeLessThan(
-      atLevel.blocks[0].triggers[0].payload.damage
+  it('supports Twin Breech Split retrofit firing left and right halves simultaneously', () => {
+    const barrel = makeBarrel(
+      [
+        createModuleItem('rivet_bolt', false),
+        createModuleItem('heavy_brass', false),
+        createModuleItem('flak_canister', false),
+        createModuleItem('rapid_breech', false),
+      ],
+      { retrofits: ['twin_breech_split'] }
     );
+    const plan = compileBarrelPlan(barrel);
+    expect(plan.hasTwinBreechSplit).toBe(true);
+    expect(plan.blocks).toHaveLength(1);
+    expect(plan.blocks[0].rootNodes).toHaveLength(2);
+    expect(plan.blocks[0].rootNodes[0].archetypeId).toBe('rivet_bolt');
+    expect(plan.blocks[0].rootNodes[1].archetypeId).toBe('flak_canister');
   });
 
-  it('passes the carrier volley penalty to payloads and widens stacked Wingtip Pods spread', () => {
-    const weapon = createWeaponItem('sparkcoil_detonator', 'ace', {
-      forcedSlots: 6,
-      forcedLockedSlots: {},
-      itemLevel: 55,
-    });
-    const soloWtp = compileCastPlan(weapon, {
-      0: createModuleItem('wingtip_pods', 'ace', false, 55),
-      1: createModuleItem('arc_spark', 'ace', false, 55),
-    });
-    const stackedWtp = compileCastPlan(weapon, {
-      0: createModuleItem('tri_fan', 'ace', false, 55),
-      1: createModuleItem('wingtip_pods', 'ace', false, 55),
-      2: createModuleItem('arc_spark', 'ace', false, 55),
-    });
-    expect(soloWtp.blocks[0].wingtipConvergeDeg).toBeGreaterThan(0);
-    expect(stackedWtp.blocks[0].wingtipConvergeDeg).toBe(0);
-    expect(stackedWtp.blocks[0].spreadDeg).toBeGreaterThan(soloWtp.blocks[0].spreadDeg);
-
-    const singleCarrierChain = compileCastPlan(weapon, {
-      0: createModuleItem('arc_spark', 'ace', false, 55),
-      1: createModuleItem('on_hit_trigger', 'ace', false, 55),
-      2: createModuleItem('tri_fan', 'ace', false, 55),
-      3: createModuleItem('flak_canister', 'ace', false, 55),
-    });
-    const doubleMulticastChain = compileCastPlan(weapon, {
-      0: createModuleItem('tri_fan', 'ace', false, 55),
-      1: createModuleItem('arc_spark', 'ace', false, 55),
-      2: createModuleItem('on_hit_trigger', 'ace', false, 55),
-      3: createModuleItem('tri_fan', 'ace', false, 55),
-      4: createModuleItem('flak_canister', 'ace', false, 55),
-    });
-    const singleChildMult = singleCarrierChain.blocks[0].triggers[0].payload.chainDamageMult;
-    const doubleChildMult = doubleMulticastChain.blocks[0].triggers[0].payload.chainDamageMult;
-    // The child inherits part of the carrier volley's damage penalty; a two-multicast chain this short
-    // stays under the overload threshold...
-    expect(doubleChildMult).toBeLessThan(singleChildMult * 0.8);
-    expect(doubleMulticastChain.blocks[0].triggers[0].payload.overloadMult).toBe(1);
-    // ...and the three carriers still add up to more payload damage than one.
-    expect(doubleChildMult * 3).toBeGreaterThan(singleChildMult * 1.2);
+  it('supports Palindrome Feed relic precompiling reversed blocks', () => {
+    const barrel = makeBarrel([
+      createModuleItem('heavy_brass', false),
+      createModuleItem('rivet_bolt', false),
+      createModuleItem('arc_spark', false),
+      null,
+    ]);
+    const plan = compileBarrelPlan(barrel, ['palindrome_feed']);
+    expect(plan.reversedBlocks.length).toBeGreaterThan(0);
+    expect(plan.reversedBlocks[0].rootNodes[0].archetypeId).toBe('arc_spark');
   });
 
-  it('keeps back-to-back riveted projectiles very rare when rolling weapon locked slots', () => {
-    let multiLockedWeapons = 0;
-    let backToBackProjCount = 0;
-    for (let i = 0; i < 600; i += 1) {
-      const w = createWeaponItem('sopwith_rivet', 'ace', {
-        forcedSlots: 8,
-        itemLevel: 40,
-      });
-      const indices = Object.keys(w.lockedSlots)
-        .map(Number)
-        .sort((a, b) => a - b);
-      if (indices.length >= 2) {
-        multiLockedWeapons += 1;
-        for (let k = 1; k < indices.length; k += 1) {
-          if (
-            w.lockedSlots[indices[k - 1]]?.kind === 'projectile' &&
-            w.lockedSlots[indices[k]]?.kind === 'projectile'
-          ) {
-            backToBackProjCount += 1;
-            break;
-          }
-        }
-      }
-    }
-    expect(multiLockedWeapons).toBeGreaterThan(50);
-    expect(backToBackProjCount / multiLockedWeapons).toBeLessThan(0.06);
+  it('handles Welded Free Relay retrofit linking Slots 2 & 3 with an automatic On-Hit relay', () => {
+    const barrel = makeBarrel(
+      [
+        null,
+        createModuleItem('rivet_bolt', false),
+        createModuleItem('brass_nova', false),
+        null,
+      ],
+      { retrofits: ['welded_free_relay'] }
+    );
+    const plan = compileBarrelPlan(barrel);
+    expect(plan.blocks).toHaveLength(1);
+    const root = plan.blocks[0].rootNodes[0];
+    expect(root.archetypeId).toBe('rivet_bolt');
+    expect(root.triggers.length).toBeGreaterThanOrEqual(1);
+    expect(root.triggers[0].payload.archetypeId).toBe('brass_nova');
   });
 
-  it('summarizes Void-Decay total penalty percentage and max slot decay cleanly', () => {
-    expect(summarizeVoidDecay(undefined)).toEqual({
-      decayedSlotCount: 0,
-      totalDecayPct: 0,
-      maxSlotDecayPct: 0,
-    });
-    expect(summarizeVoidDecay({})).toEqual({
-      decayedSlotCount: 0,
-      totalDecayPct: 0,
-      maxSlotDecayPct: 0,
-    });
-    expect(
-      summarizeVoidDecay({
-        0: { gapIlvl: 15, efficiencyMult: 0.75, referenceIlvl: 60 },
-        3: { gapIlvl: 25, efficiencyMult: 0.55, referenceIlvl: 60 },
-      })
-    ).toEqual({
-      decayedSlotCount: 2,
-      totalDecayPct: 70,
-      maxSlotDecayPct: 45,
-    });
+  it('gives + upgraded modules meaningful mechanical punch over base modules', () => {
+    const baseBarrel = makeBarrel([
+      createModuleItem('twin_barrel', false),
+      createModuleItem('rivet_bolt', false),
+      null,
+      null,
+    ]);
+    const upBarrel = makeBarrel([
+      createModuleItem('twin_barrel', true),
+      createModuleItem('rivet_bolt', true),
+      null,
+      null,
+    ]);
+    const basePlan = compileBarrelPlan(baseBarrel);
+    const upPlan = compileBarrelPlan(upBarrel);
+    expect(upPlan.blocks[0].rootNodes[0].count).toBeGreaterThan(
+      basePlan.blocks[0].rootNodes[0].count
+    );
+    expect(upPlan.estimatedDps).toBeGreaterThan(basePlan.estimatedDps);
   });
 });
-
-

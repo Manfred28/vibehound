@@ -1,211 +1,139 @@
 /**
- * Drains the spawn queue and advances waves once they are cleared.
+ * Roguelike Wave Spawner, Edge Warnings, Sky Event Modifier Ticks, and Encounter Clear Flow.
  */
-import { soundEngine } from '../audio';
-import { buildFinalMawStageConfig } from '../campaign';
-import { ENEMY_ARCHETYPES } from '../enemyRegistry';
-import { WORLD_H, WORLD_W, spawnFloatingText } from '../engineState';
-import { isMawBossDepth } from '../mawUpgrades';
+import { buildWaveRosterForEncounter } from '../runMap/nodeEncounters';
+import { WAVE_MODIFIER_HANDLERS, WAVE_MODIFIERS } from '../waveModifiers';
 import { spawnEnemy } from './enemySpawner';
-import { emitHudSnapshot } from './hudSnapshot';
-import { spawnModifierBonusCrate } from './lootSystem';
-import { getActiveModifierHandler, getBountyWaveModifierHandler } from './modifierHandlers';
 import type { EngineRuntime } from './runtime';
-import {
-  SPAWN_WARNING_SEC,
-  nextSquadSpawn,
-  pickArenaSpawnEdge,
-  pickSafeEdgeSpawnPoint,
-  resolveOpenEdge,
-} from './spawnDirector';
-import { bankFloorSeals } from './stageFlow';
-import { buildRunStats } from './telemetryBuilder';
-import { countAliveRegularWaveEnemies, getDynamicSpawnRateMult } from './wavePacing';
-import { setupWave } from './waveSetup';
+import { nextSquadSpawn, SPAWN_WARNING_SEC } from './spawnDirector';
+import { buildRunStats } from './stageFlow';
 
-/** Ticks pending edge-spawn warnings and spawns each unit when its chevron countdown ends. */
-function updateSpawnWarnings(rt: EngineRuntime, dt: number): void {
+export function queueWaveForCurrentEncounter(rt: EngineRuntime): void {
   const w = rt.world;
-  for (let i = w.spawnWarnings.length - 1; i >= 0; i -= 1) {
-    const sw = w.spawnWarnings[i];
-    sw.timer -= dt;
-    if (sw.timer <= 0) {
-      w.spawnWarnings.splice(i, 1);
-      spawnEnemy(
-        rt,
-        sw.kind,
-        sw.isElite,
-        sw.edge,
-        { x: sw.x, y: sw.y },
-        Boolean(sw.isMiniboss),
-        sw.minibossName,
-        Boolean(sw.isTier2),
-        undefined,
-        undefined,
-        sw.anchorBearing
-      );
+  const enc = w.activeEncounter;
+  if (!enc) return;
+
+  w.waveSpawnQueue = [];
+  w.spawnSquad = null;
+  const roster = buildWaveRosterForEncounter(enc, w.wave);
+  for (const entry of roster) {
+    for (let i = 0; i < entry.count; i += 1) {
+      w.waveSpawnQueue.push({
+        kind: entry.kind,
+        delay: 0,
+        isElite: Boolean(entry.isElite),
+        isMiniboss: Boolean(entry.isMiniboss),
+      });
     }
+  }
+
+  // Lightly shuffle non-boss wave order for organic dogfight silhouettes
+  if (!enc.isBossNode && w.waveSpawnQueue.length > 2) {
+    for (let i = w.waveSpawnQueue.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = w.waveSpawnQueue[i];
+      w.waveSpawnQueue[i] = w.waveSpawnQueue[j];
+      w.waveSpawnQueue[j] = tmp;
+    }
+  }
+
+  w.waveSpawnTimer = 0.25;
+  w.waveBannerText = enc.isBossNode
+    ? `BOSS · ${enc.bossName ?? enc.title}`
+    : `WAVE ${w.wave} / ${w.totalStageWaves}`;
+  w.waveBannerTimer = 2.0;
+
+  // Activate Sky Event wave modifier on Wave 1 of Sky Event nodes
+  if (enc.nodeType === 'sky_event' && enc.skyEventModifier && w.wave === 1) {
+    const spec = WAVE_MODIFIERS[enc.skyEventModifier];
+    w.activeWaveModifier = spec;
+    w.stageModifierTriggered = true;
+    WAVE_MODIFIER_HANDLERS[enc.skyEventModifier]?.setupWave(rt.modifierCtx, w.wave);
   }
 }
 
 export function updateWaveSpawner(rt: EngineRuntime, dt: number): void {
   const w = rt.world;
-  const modHandler =
-    getActiveModifierHandler(rt.world) ?? getBountyWaveModifierHandler(rt.world);
-  updateSpawnWarnings(rt, dt);
+  const enc = w.activeEncounter;
+  if (!enc || !rt.running) return;
 
+  // Boss post-kill loot vacuum window -> emit victory
+  if (w.bossLootWindowSec > 0) {
+    w.bossLootWindowSec = Math.max(0, w.bossLootWindowSec - dt);
+    if (w.bossLootWindowSec <= 0 && !w.victoryEmittedForBoss) {
+      w.victoryEmittedForBoss = true;
+      rt.running = false;
+      rt.callbacks.onVictoryReady(buildRunStats(w, 'clear'));
+    }
+    return;
+  }
+
+  // Tick edge spawn warnings and materialize enemies when countdown finishes
+  for (let i = w.spawnWarnings.length - 1; i >= 0; i -= 1) {
+    const sw = w.spawnWarnings[i];
+    sw.timer -= dt;
+    if (sw.timer <= 0) {
+      spawnEnemy(
+        rt,
+        sw.kind,
+        sw.edge,
+        sw.isElite,
+        sw.isMiniboss,
+        { x: sw.x, y: sw.y },
+        sw.anchorBearing
+      );
+      w.spawnWarnings.splice(i, 1);
+    }
+  }
+
+  // Pop queued enemies onto edge warnings
   if (w.waveSpawnQueue.length > 0) {
-    const aliveRegular = countAliveRegularWaveEnemies(w.enemies);
-    const spawnRateMult = getDynamicSpawnRateMult(aliveRegular, w.waveSpawnQueue[0]);
-    w.waveSpawnTimer -= dt * spawnRateMult;
-    while (w.waveSpawnQueue.length > 0 && w.waveSpawnTimer <= 0) {
+    w.waveSpawnTimer -= dt;
+    if (w.waveSpawnTimer <= 0) {
       const next = w.waveSpawnQueue.shift()!;
-      // 360° arena: entries without an authored edge pick one now (Barnaby's current position
-      // matters for edge-hug avoidance), and walled edges are remapped to open ones.
-      const deferred = modHandler?.onQueuePop?.(rt.modifierCtx, next) ?? false;
-      const handlerForNext = ENEMY_ARCHETYPES[next.kind];
-      const usesEdgeWarning =
-        !deferred &&
-        next.swarmPackId === undefined &&
-        !(handlerForNext.isBoss && !next.isMiniboss) &&
-        next.kind !== 'treasure_cat';
-      // Unauthored regular spawns arrive as squadrons (shared edge + clustered hover anchors);
-      // authored edges (swarm modifier, escorts) keep their own layout.
-      const squadSlot = usesEdgeWarning && next.edge === undefined ? nextSquadSpawn(w) : null;
-      const edge = squadSlot?.edge ?? resolveOpenEdge(w, next.edge ?? pickArenaSpawnEdge(w));
-      if (usesEdgeWarning) {
-        // Every regular edge spawn gets a chevron warning and a safe entry point (>= 220px from Barnaby).
-        const pos = squadSlot ?? pickSafeEdgeSpawnPoint(w, edge);
+      if (next.kind.startsWith('boss_')) {
+        spawnEnemy(rt, next.kind, 'top', false, false);
+        w.waveSpawnTimer = 1.0;
+      } else {
+        const slot = nextSquadSpawn(w);
         w.spawnWarnings.push({
-          edge,
-          x: pos.x,
-          y: pos.y,
-          anchorBearing: squadSlot?.bearing,
           kind: next.kind,
-          isElite: Boolean(next.isElite),
-          isTier2: Boolean(next.isTier2),
-          isMiniboss: next.isMiniboss,
-          minibossName: next.minibossName,
+          edge: slot.edge,
+          x: slot.x,
+          y: slot.y,
+          anchorBearing: slot.bearing,
           timer: SPAWN_WARNING_SEC,
           maxTimer: SPAWN_WARNING_SEC,
+          isElite: Boolean(next.isElite),
+          isMiniboss: Boolean(next.isMiniboss),
         });
-      } else if (!deferred) {
-        spawnEnemy(
-          rt,
-          next.kind,
-          next.isElite,
-          edge,
-          undefined,
-          next.isMiniboss,
-          next.minibossName,
-          next.isTier2,
-          next.bossEvolutionTier,
-          next.swarmPackId !== undefined
-            ? {
-                packId: next.swarmPackId,
-                ribbonIndex: next.swarmRibbonIndex,
-                dir: next.swarmDir,
-              }
-            : undefined
-        );
+        w.waveSpawnTimer = enc.isEliteNode ? 0.65 : 0.72;
       }
-      w.waveSpawnTimer = w.waveSpawnQueue[0]?.delay ?? 0;
     }
     return;
   }
 
-  const modifierBlocking = modHandler ? modHandler.isBlockingWaveClear(w) : false;
-
-  if (w.awaitingMawBossDecision) {
+  // Wait until all enemies and warnings are cleared
+  if (w.enemies.length > 0 || w.spawnWarnings.length > 0) {
+    w.waveClearDelay = 0;
     return;
   }
 
-  if (
-    w.enemies.length === 0 &&
-    w.spawnWarnings.length === 0 &&
-    w.bossLootWindowSec <= 0 &&
-    !modifierBlocking
-  ) {
-    // If finale wave already resolved and emitted victory, stop advancing
-    if (w.victoryEmittedForBoss) {
-      return;
-    }
-    if (w.activeWaveModifier?.guaranteedClearCrate && !w.modifierClearCrateAwarded) {
-      w.modifierClearCrateAwarded = true;
-      spawnModifierBonusCrate(
-        w,
-        WORLD_W * 0.5,
-        WORLD_H * 0.48,
-        `${w.activeWaveModifier.name.toUpperCase()} — CACHE DROPPED!`
-      );
-      soundEngine.playBeaconSecured();
-      w.waveClearGraceSec = Math.max(w.waveClearGraceSec, 3.2);
-    }
-
-    if (w.activeWaveModifier) {
-      w.activeWaveModifier = null;
-      w.waveBannerText = null;
-      w.waveBannerTimer = 0;
-    }
-
-    // If the Gilded Baron was cracked this wave, pause auto-advance in a calm post-wave sky
-    // so the player can scoop loot, shop the Bazaar, or tune their Hangar before Next Wave.
-    if (w.crackedBaron) {
-      if (!w.awaitingBazaarWaveAdvance) {
-        w.awaitingBazaarWaveAdvance = true;
-        w.waveClearDelay = 0;
-        spawnFloatingText(
-          w,
-          w.crackedBaron.x,
-          w.crackedBaron.y - 54,
-          'BARON BAZAAR OPEN! [E] OR CLICK',
-          '#FDE047',
-          1.22
-        );
-        emitHudSnapshot(rt);
-      }
-      return;
-    }
-
+  // Advance to next wave or complete encounter
+  if (w.wave < w.totalStageWaves) {
     w.waveClearDelay += dt;
-    if (w.waveClearDelay >= w.waveClearGraceSec) {
+    if (w.waveClearDelay >= 0.85) {
       w.waveClearDelay = 0;
-      if (w.wave < w.totalStageWaves) {
-        w.wave += 1;
-        setupWave(rt, w.wave);
-      } else if (w.isFinalMawRun && !w.isSandboxRun && !isMawBossDepth(w.mawDepth)) {
-        // Seamless endless depth advance between non-boss Maw depths (floor shards stay on screen to scoop!)
-        const clearedDepth = w.mawDepth;
-        rt.callbacks.onMawDepthCleared?.({
-          depth: clearedDepth,
-          shardsBankedFromDepth: w.mawShardsCurrentDepth,
-          wasBossDepth: false,
-        });
-        w.mawDepth += 1;
-        w.mawShardsCurrentDepth = 0;
-        w.mawBossDefeatedThisDepth = false;
-        w.player.shield = w.player.maxShield;
-        w.player.esDelayTimer = 0;
-        w.player.hp = Math.min(
-          w.player.maxHp,
-          Math.round(w.player.hp + w.player.maxHp * 0.1)
-        );
-        const nextStage = buildFinalMawStageConfig(w.mawDepth);
-        w.activeStage = nextStage;
-        w.totalStageWaves = nextStage.totalWaves;
-        w.wave = 1;
-        soundEngine.playMawSonarPing();
-        setupWave(rt, 1);
-        emitHudSnapshot(rt);
-      } else {
-        // Safeguard if finale cleared without triggering loot window
-        if (w.isEternalLightRun && !w.isSandboxRun) {
-          bankFloorSeals(rt, true);
-        }
-        w.victoryEmittedForBoss = true;
-        rt.paused = true;
-        rt.callbacks.onVictoryReady(buildRunStats(rt.world, true));
-      }
+      w.wave += 1;
+      queueWaveForCurrentEncounter(rt);
     }
+    return;
+  }
+
+  // Final wave cleared
+  if (!w.victoryEmittedForBoss) {
+    w.victoryEmittedForBoss = true;
+    rt.running = false;
+    rt.callbacks.onVictoryReady(buildRunStats(w, 'clear'));
   }
 }

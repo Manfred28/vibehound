@@ -13,6 +13,7 @@ const SKY_EVENT_FRAME_STYLES: Record<WaveModifierId, string> = {
   swarm: 'bg-[#241118] border-rose-400/55',
   ace_squadron: 'bg-[#21180E] border-amber-400/55',
   flak_barrage: 'bg-[#23150E] border-orange-500/55',
+  high_altitude_crosswind: 'bg-[#0E1B24] border-sky-400/55',
 };
 
 function renderSkyEventGlyph(id: WaveModifierId) {

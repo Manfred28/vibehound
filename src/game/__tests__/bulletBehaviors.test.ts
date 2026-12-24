@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createModuleItem, createWeaponItem } from '../catalog';
-import { compileCastPlan } from '../chainCompiler';
+import { createStarterBarrel } from '../ordnance/draftPool';
+import { createModuleItem } from '../catalog';
+import { compileBarrelPlan } from '../chainCompiler';
 import {
   createDefaultPlayerBullet,
   createInitialWorldState,
@@ -166,19 +167,22 @@ describe('Cryo Rime/Shatter & Corrosive status mechanics', () => {
 });
 
 describe('zone pulse triggers & auto-aim targeting', () => {
-  it('invokes onEnemyDeath when a Napalm Pulse Relay Carbon-Arc beam kills an enemy', () => {
-    const weapon = createWeaponItem('sopwith_rivet', 'ace', {
-      forcedSlots: 4,
-      forcedLockedSlots: {},
-      itemLevel: 45,
-    });
-    const plan = compileCastPlan(weapon, {
-      0: createModuleItem('napalm_canister', 'ace', false, 45),
-      1: createModuleItem('fuse_timer_trigger', 'ace', false, 45),
-      2: createModuleItem('carbon_beam', 'ace', false, 45),
-    });
+  it('invokes onEnemyDeath when a Fire-Zone pulse Prism Beam kills an enemy', () => {
+    const barrel = {
+      ...createStarterBarrel('terrier'),
+      slotCount: 4,
+      slots: [
+        createModuleItem('incendiary_flare', false),
+        createModuleItem('on_expire_trigger', false),
+        createModuleItem('prism_beam', false),
+        null,
+      ],
+    };
+    const plan = compileBarrelPlan(barrel);
 
-    const pulseTriggers = plan.blocks[0].triggers.filter((t) => t.event === 'onTimer');
+    const pulseTriggers = plan.blocks[0].rootNodes[0].triggers.filter(
+      (t) => t.event === 'onExpire'
+    );
     expect(pulseTriggers.length).toBeGreaterThan(0);
 
     const world = createInitialWorldState();

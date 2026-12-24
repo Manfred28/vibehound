@@ -1,6 +1,11 @@
-import type { StageConfig } from '../campaign';
 import { ENEMY_ARCHETYPES } from '../enemyRegistry';
 import type { EnemyUnit, WaveSpawnEntry } from '../engineState';
+
+export interface WavePacingStageHint {
+  isEndlessDark?: boolean;
+  actNumber?: number;
+  stageIndex?: number;
+}
 
 /**
  * Counts currently alive standard wave combat enemies (excludes bosses, minibosses,
@@ -22,13 +27,6 @@ export function countAliveRegularWaveEnemies(enemies: readonly EnemyUnit[]): num
 /**
  * Cautious dynamic spawn-clock multiplier based on how many regular combat enemies
  * are currently alive in the arena.
- *
- * - 0..5 regular enemies alive: 1.0x (unchanged — fast/S-tier builds feel zero slowdown).
- * - 6+ regular enemies alive: smoothly eases spawn timer speed down to a 0.22x floor so
- *   waves never soft-lock or feel empty, while preventing non-S builds from being flooded
- *   by 12–16 simultaneous heavy emitters.
- * - Bosses, minibosses, and mid-ribbon swarm pack units always spawn at 1.0x so boss
- *   choreography and cohesive swarm ribbons are never stretched apart.
  */
 export function getDynamicSpawnRateMult(
   aliveRegularCount: number,
@@ -38,7 +36,6 @@ export function getDynamicSpawnRateMult(
   if (nextEntry.isMiniboss) return 1;
   const handler = ENEMY_ARCHETYPES[nextEntry.kind];
   if (handler.isBoss) return 1;
-  // Never break up an active swarm ribbon formation once its lead unit has entered.
   if (nextEntry.swarmPackId !== undefined && (nextEntry.swarmRibbonIndex ?? 0) > 0) {
     return 1;
   }
@@ -58,7 +55,7 @@ export function getDynamicSpawnRateMult(
  * tight intra-burst rhythms untouched.
  */
 export function getWaveMobCadenceRelax(
-  stage: Pick<StageConfig, 'isEndlessDark' | 'actNumber' | 'stageIndex'> | null | undefined,
+  stage: WavePacingStageHint | null | undefined,
   hasActiveBounty: boolean
 ): number {
   const isEarlyAct1 =

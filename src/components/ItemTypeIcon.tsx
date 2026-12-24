@@ -1,4 +1,6 @@
-import { DropBias, ModuleKind } from '../game/types';
+import type { ModuleKind } from '../game/types';
+
+export type DropBias = 'weapon' | 'module' | 'defense' | 'boss';
 
 export type ItemIconKind =
   | DropBias

@@ -1,7 +1,4 @@
 import { soundEngine } from '../audio';
-import { pickDropCategoryForBias } from '../campaign';
-import { getScaledEnemyAttack } from '../defenseCompiler';
-import { BOSS_RELIC_DROP_CHANCE } from '../defenseCatalog';
 import {
   clearEnemyBulletsNear,
   EnemyKind,
@@ -16,18 +13,16 @@ import {
   WORLD_H,
   WORLD_W,
 } from '../engineState';
-import { ENEMY_DROP_RATES, rollStageDropItemLevel } from '../progression';
 import type { SpriteAtlas } from '../sprites';
 import type { EnemyBehaviorContext, EnemySpawnInit } from './types';
 import { isBossKind } from './enemyMeta';
+import { getScaledEnemyAttack } from './scaling';
 import {
   legacyTopYToStandoffRadius,
   pickSafeEdgeSpawnPoint,
   pickStandoffPoint,
   resolveOpenEdge,
 } from '../engine/spawnDirector';
-
-import { rollBountyDropItemLevel } from '../bounties';
 
 
 /** Returns true when another Act/Void/Vault boss is still alive (used for Double Boss Bounties). */
@@ -343,91 +338,22 @@ export function retargetStandoff(
 
 export function rollFinaleDropLevel(
   e: EnemyUnit,
-  world: EngineWorldState,
-  isActBoss: boolean,
-  kind: 'weapon' | 'module' | 'cube' | 'relic'
+  _world: EngineWorldState,
+  _isActBoss: boolean,
+  _kind: 'weapon' | 'module' | 'cube' | 'relic'
 ): number {
-  // Active Bounty runs use dynamic frontier/tier scaling envelope (B/A/S-tier can push beyond current Endless Dark Lv!)
-  if (world.activeBounty) {
-    if (kind === 'relic') return e.level;
-    return rollBountyDropItemLevel(world.activeBounty.scaling, 'boss', isActBoss);
-  }
-  // STRICT RULE: Weapons NEVER drop above monster level (extra slots trivialize content).
-  // Modules and Power Cubes roll with intra-Act variance (+5..+9 next-Act chase on Act Bosses).
-  if (world.activeStage) {
-    return rollStageDropItemLevel(
-      world.activeStage.actNumber,
-      world.activeStage.stageIndex,
-      e.level,
-      kind,
-      'boss',
-      isActBoss,
-      Boolean(world.activeStage.isEndlessDark)
-    );
-  }
-  if (kind === 'weapon' || kind === 'relic') {
-    return e.level;
-  }
-  const chaseChance = isActBoss ? 0.45 : 0.25;
-  if (Math.random() >= chaseChance) return e.level;
-  if (isActBoss) {
-    return e.level + 5 + Math.floor(Math.random() * 5);
-  }
-  return e.level + 1;
+  return e.level;
 }
 
 export function spawnCanonicalBossSpoils(
-  e: EnemyUnit,
-  ctx: EnemyBehaviorContext,
-  primaryOffset: { dx: number; dy: number },
-  bonusOffset: { dx: number; dy: number },
-  relicOffset: { dx: number; dy: number },
-  isActBoss = true
+  _e: EnemyUnit,
+  _ctx: EnemyBehaviorContext,
+  _primaryOffset: { dx: number; dy: number },
+  _bonusOffset: { dx: number; dy: number },
+  _relicOffset: { dx: number; dy: number },
+  _isActBoss = true
 ): void {
-  const bias = ctx.world.activeStage?.dropBias ?? 'boss';
-  const primaryKind = pickDropCategoryForBias(
-    bias,
-    ctx.world.dropsSinceWeapon,
-    ctx.world.stageWeaponsSpawned
-  );
-  const primaryLevel = rollFinaleDropLevel(e, ctx.world, isActBoss, primaryKind);
-
-  ctx.spawnPhysicalLoot(
-    e.x + primaryOffset.dx,
-    e.y + primaryOffset.dy,
-    primaryKind,
-    primaryLevel,
-    isActBoss ? 'boss' : 'elite',
-    'brass',
-    isActBoss ? 0.25 : 0.3
-  );
-
-  // Minibosses drop 1 guaranteed spoil; Act Bosses have a modest 25% bonus spoil chance
-  const bonusChance = isActBoss ? ENEMY_DROP_RATES.boss_bonus : 0;
-  if (bonusChance > 0 && Math.random() < bonusChance) {
-    const altKinds = (['weapon', 'module', 'cube'] as const).filter(
-      (k) => k !== primaryKind && (k !== 'weapon' || ctx.world.stageWeaponsSpawned === 0)
-    );
-    const bonusKind = altKinds[Math.floor(Math.random() * altKinds.length)];
-    const bonusLevel = rollFinaleDropLevel(e, ctx.world, isActBoss, bonusKind);
-    ctx.spawnPhysicalLoot(
-      e.x + bonusOffset.dx,
-      e.y + bonusOffset.dy,
-      bonusKind,
-      bonusLevel,
-      'boss_bonus'
-    );
-  }
-
-  if (isActBoss && Math.random() < BOSS_RELIC_DROP_CHANCE) {
-    ctx.spawnPhysicalLoot(
-      e.x + relicOffset.dx,
-      e.y + relicOffset.dy,
-      'relic',
-      e.level,
-      'boss'
-    );
-  }
+  // Roguelike mode rewards bosses via Boss Reward Draft + Slot Expansion rather than physical crates.
 }
 
 export function handleMinibossDeathIfApplicable(
@@ -445,24 +371,9 @@ export function handleMinibossDeathIfApplicable(
     world,
     e.x,
     e.y - 24,
-    `${(e.minibossName ?? 'MINIBOSS').toUpperCase()} DOWN!`,
+    `${(e.minibossName ?? 'ELITE').toUpperCase()} DOWN!`,
     '#34D399',
     1.35
   );
-
-  spawnCanonicalBossSpoils(
-    e,
-    ctx,
-    { dx: -24, dy: 12 },
-    { dx: 30, dy: 18 },
-    { dx: 0, dy: 44 },
-    false
-  );
-
-  // Give player a crisp 6.5s physical scoop window before stage clear banks spoils
-  world.bossLootWindowSec = 6.5;
-  world.victoryEmittedForBoss = false;
-  world.waveBannerText = 'Target Eliminated — Scoop Stage Spoils!';
-  world.waveBannerTimer = 3.6;
   return true;
 }

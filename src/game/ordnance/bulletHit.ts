@@ -2,7 +2,7 @@
  * Everything that happens when a bullet touches an enemy.
  */
 import { soundEngine } from '../audio';
-import { getScaledEnemyAttack } from '../defenseCompiler';
+import { getScaledEnemyAttack } from '../enemies/scaling';
 import {
   ENEMY_BULLET_RADII,
   EnemyUnit,
@@ -16,6 +16,7 @@ import {
   spawnExplosionParticles,
 } from '../engineState';
 import { isActBossKind } from '../radioChatter';
+import { onRelicBulletHit } from '../relics/relicHooks';
 import {
   fireExpireTriggers,
   spawnForkChildren,
@@ -212,6 +213,9 @@ export function applyBulletHit(
   );
   e.hitFlash = isCrit ? 0.11 : 0.08;
   soundEngine.playHit();
+  if (!b.isShrapnel) {
+    onRelicBulletHit(world, e, b.sourceArchetype, isCrit, onEnemyDeath);
+  }
 
   // Rakan-hiss the Cursed (Act 4-1 Miniboss): emits 3 short-CD retaliatory spark-bolts when struck!
   if (

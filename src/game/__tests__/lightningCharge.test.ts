@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createModuleItem, createWeaponItem } from '../catalog';
-import { compileCastPlan } from '../chainCompiler';
+import { createStarterBarrel } from '../ordnance/draftPool';
+import { createModuleItem } from '../catalog';
+import { compileBarrelPlan } from '../chainCompiler';
 import { createInitialWorldState, PLAYER_BULLET_CAP, type EnemyUnit } from '../engineState';
 import {
   applyChargeStatus,
@@ -90,18 +91,19 @@ describe('Lightning Charge / Discharge & Ball Lightning (Phase 1 §5.2 / ORD-R12
   });
 
   it('enforces Ball Lightning cap 3, converts Pierce -> zap targets, Bounce -> expiry re-aim, and zaps enemies within 120px', () => {
-    const weapon = createWeaponItem('clockwork_rotary', 'ace', {
-      forcedSlots: 4,
-      forcedLockedSlots: {},
-      itemLevel: 45,
-    });
-    const plan = compileCastPlan(weapon, {
-      0: createModuleItem('piercing_nose', 'ace', false, 45),
-      1: createModuleItem('ricochet_rim', 'ace', false, 45),
-      2: createModuleItem('ball_lightning', 'ace', false, 45),
-    });
+    const barrel = {
+      ...createStarterBarrel('terrier'),
+      slotCount: 4,
+      slots: [
+        createModuleItem('pierce_choke', false),
+        createModuleItem('ricochet_fins', false),
+        createModuleItem('ball_lightning', false),
+        null,
+      ],
+    };
+    const plan = compileBarrelPlan(barrel);
 
-    const block = plan.blocks[0];
+    const block = plan.blocks[0].rootNodes[0];
     expect(block.projectileType).toBe('ball_lightning');
     // Pierce adds extra zap targets above base 2
     expect(block.ballZapTargets).toBeGreaterThan(2);

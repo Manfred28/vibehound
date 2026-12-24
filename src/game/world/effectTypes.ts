@@ -12,6 +12,7 @@ export interface ArcBolt {
   maxAge: number;
   overcharged: boolean;
   seed: number;
+  color?: string;
 }
 
 export type BlastRingShape =

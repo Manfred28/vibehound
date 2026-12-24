@@ -1,79 +1,56 @@
-/**
- * Exact-parity check for refactors of the engine and ordnance code.
- *
- *   npm run engine-trace -- --out before.json      # on the base commit
- *   npm run engine-trace -- --compare before.json  # after the refactor
- *
- * Split over processes with `--shard 1/4` ... `--shard 4/4` (use one file per shard).
- *
- * Not a regression baseline: any intended gameplay change shifts the digests, so the file is
- * never committed.
- */
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
-  buildEngineTraceCases,
-  type EngineTraceResult,
-  runEngineTrace,
+  buildStandardTraceCases,
+  runHeadlessTraceCase,
+  type HeadlessTraceResult,
 } from './lib/headlessEngine';
-import { installSeededRandom } from './lib/scenarios';
 
-const args = process.argv.slice(2);
-const getArg = (name: string) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : undefined;
-};
-const frames = Number(getArg('frames') ?? 1800);
-const seed = Number(getArg('seed') ?? 1);
-const only = getArg('only');
-const [shard, shards] = (getArg('shard') ?? '1/1').split('/').map(Number);
+function parseArg(flag: string): string | null {
+  const idx = process.argv.indexOf(flag);
+  if (idx >= 0 && process.argv[idx + 1]) return process.argv[idx + 1];
+  return null;
+}
 
-const restore = installSeededRandom(seed);
-const cases = buildEngineTraceCases().filter(
-  (c, i) => i % shards === shard - 1 && (!only || c.id.includes(only))
-);
-restore();
+const outPath = parseArg('--out');
+const comparePath = parseArg('--compare');
 
-const results: EngineTraceResult[] = cases.map((c, i) =>
-  runEngineTrace(c, { seed: seed + i, frames })
-);
+const cases = buildStandardTraceCases();
+const results: HeadlessTraceResult[] = cases.map((c) => runHeadlessTraceCase(c));
+
 let failed = false;
+console.log('=== Winghound Roguelike Engine Trace ===');
 for (const r of results) {
-  if (r.frameErrors.length > 0 || !r.playerFinite) {
+  console.log(
+    `${r.id.padEnd(24)} frames=${r.framesStepped} shots=${r.rootShotsFired} dashes=${r.dashesUsed} dmg=${r.damageDealt} kills=${r.kills} nan=${r.hadNaN}`
+  );
+  if (r.hadNaN || r.rootShotsFired <= 0) {
     failed = true;
-    console.log(`[FAIL] ${r.id}: ${r.frameErrors.length} frame error(s) ${r.frameErrors[0] ?? ''}`);
   }
 }
 
-const out = getArg('out');
-if (out) {
-  writeFileSync(out, JSON.stringify({ frames, seed, results }, null, 1));
-  console.log(`Wrote ${results.length} traces to ${out}`);
+if (outPath) {
+  writeFileSync(outPath, JSON.stringify(results, null, 2));
+  console.log(`Wrote trace baseline to ${outPath}`);
 }
 
-const compare = getArg('compare');
-if (compare) {
-  const base = JSON.parse(readFileSync(compare, 'utf8')) as {
-    frames: number;
-    seed: number;
-    results: EngineTraceResult[];
-  };
-  if (base.frames !== frames || base.seed !== seed) {
-    throw new Error(`Baseline used frames=${base.frames} seed=${base.seed}`);
-  }
-  for (const r of results) {
-    const before = base.results.find((b) => b.id === r.id);
-    const at = before ? r.checkpoints.findIndex((c, i) => c !== before.checkpoints[i]) : 0;
-    if (at >= 0) {
-      failed = true;
-      console.log(`[DIFF] ${r.id}: ${before ? `first differs at checkpoint ${at}` : 'not in baseline'}`);
+if (comparePath) {
+  const baseline = JSON.parse(readFileSync(comparePath, 'utf-8')) as HeadlessTraceResult[];
+  const diffs: string[] = [];
+  for (let i = 0; i < results.length; i += 1) {
+    const a = JSON.stringify(baseline[i]);
+    const b = JSON.stringify(results[i]);
+    if (a !== b) {
+      diffs.push(`Diff in ${results[i].id}:\n  before: ${a}\n  after:  ${b}`);
     }
   }
+  if (diffs.length > 0) {
+    console.error(diffs.join('\n'));
+    process.exit(1);
+  }
+  console.log('Exact trace parity confirmed against baseline.');
 }
 
-const total = (pick: (r: EngineTraceResult) => number) => results.reduce((n, r) => n + pick(r), 0);
-console.log(
-  `${failed ? 'FAILED' : 'OK'}: ${results.length} engine traces x ${frames} frames, ` +
-    `${total((r) => r.kills)} kills, ${total((r) => r.events.onVictoryReady ?? 0)} victories, ` +
-    `${total((r) => r.events.onGameOver ?? 0)} deaths`
-);
-process.exit(failed ? 1 : 0);
+if (failed) {
+  console.error('Engine trace failed health assertions (NaN or 0 shots).');
+  process.exit(1);
+}

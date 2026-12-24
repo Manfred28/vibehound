@@ -478,6 +478,29 @@ export class MusicEngine {
     this.syncPlayback();
   }
 
+  public setMuted(muted: boolean): void {
+    this.setMusicMuted(muted);
+  }
+
+  public setScene(
+    scene: 'title' | 'map' | 'combat' | 'boss' | 'bazaar',
+    act: number = 1
+  ): void {
+    if (scene === 'title') {
+      this.setTrack('menu');
+    } else if (scene === 'bazaar') {
+      this.setTrack('bazaar');
+    } else if (scene === 'boss') {
+      this.setTrack('boss');
+    } else if (scene === 'map') {
+      this.setTrack('menu');
+    } else {
+      const track: MusicTrackId =
+        act <= 1 ? 'act1' : act === 2 ? 'act3' : 'act4';
+      this.setTrack(track);
+    }
+  }
+
   public isMusicMuted(): boolean {
     return this.musicMuted;
   }
@@ -856,3 +879,6 @@ export class MusicEngine {
     src.stop(time + 0.045);
   }
 }
+
+export const musicEngine = new MusicEngine();
+

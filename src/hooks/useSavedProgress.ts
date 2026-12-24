@@ -1,270 +1,177 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { soundEngine } from '../game/audio';
-import {
-  clampPlayerOpacity,
-  migrateCampaignSave,
-  parseSavedProgress,
-} from '../game/persistence/saveMigration';
+import { musicEngine } from '../game/musicEngine';
 import { STORAGE_KEYS } from '../game/persistence/storageKeys';
-import {
-  CampaignSaveState,
-  RunStats,
-  SavedProgress,
-  VisualSettings,
-} from '../game/types';
+import type { VisualSettings } from '../game/types';
 
-function loadSavedProgress(): SavedProgress {
+export interface SavedUserSettings {
+  muted: boolean;
+  musicMuted: boolean;
+  autoAimEnabled: boolean;
+  autoFireEnabled: boolean;
+  radioChatterEnabled: boolean;
+  projectileOutlines: boolean;
+  showHitboxCore: boolean;
+  playerProjectileOpacity: number;
+  screenShake: boolean;
+  reducedFlash: boolean;
+}
+
+const DEFAULT_SETTINGS: SavedUserSettings = {
+  muted: false,
+  musicMuted: false,
+  autoAimEnabled: false,
+  autoFireEnabled: true,
+  radioChatterEnabled: true,
+  projectileOutlines: false,
+  showHitboxCore: false,
+  playerProjectileOpacity: 0.9,
+  screenShake: true,
+  reducedFlash: false,
+};
+
+function loadSettings(): SavedUserSettings {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS.PROGRESS);
-    if (!raw) return parseSavedProgress(null);
-    return parseSavedProgress(JSON.parse(raw));
+    const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<SavedUserSettings>;
+    return {
+      muted: Boolean(parsed.muted ?? DEFAULT_SETTINGS.muted),
+      musicMuted: Boolean(parsed.musicMuted ?? DEFAULT_SETTINGS.musicMuted),
+      autoAimEnabled: Boolean(parsed.autoAimEnabled ?? DEFAULT_SETTINGS.autoAimEnabled),
+      autoFireEnabled: parsed.autoFireEnabled ?? DEFAULT_SETTINGS.autoFireEnabled,
+      radioChatterEnabled:
+        parsed.radioChatterEnabled ?? DEFAULT_SETTINGS.radioChatterEnabled,
+      projectileOutlines: Boolean(
+        parsed.projectileOutlines ?? DEFAULT_SETTINGS.projectileOutlines
+      ),
+      showHitboxCore: Boolean(parsed.showHitboxCore ?? DEFAULT_SETTINGS.showHitboxCore),
+      playerProjectileOpacity: Math.max(
+        0.3,
+        Math.min(
+          1,
+          Number(parsed.playerProjectileOpacity ?? DEFAULT_SETTINGS.playerProjectileOpacity)
+        )
+      ),
+      screenShake: parsed.screenShake ?? DEFAULT_SETTINGS.screenShake,
+      reducedFlash: Boolean(parsed.reducedFlash ?? DEFAULT_SETTINGS.reducedFlash),
+    };
   } catch {
-    return parseSavedProgress(null);
+    return DEFAULT_SETTINGS;
   }
 }
 
-function saveProgress(progress: SavedProgress): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEYS.PROGRESS, JSON.stringify(progress));
-  } catch {
-    // Ignore storage quota / iframe restrictions
-  }
+export interface SavedProgressState {
+  saved: SavedUserSettings;
+  visualSettings: VisualSettings;
+  toggleMute: () => void;
+  toggleMusicMute: () => void;
+  toggleAutoAim: () => void;
+  toggleAutoFire: () => void;
+  toggleRadioChatter: () => void;
+  toggleProjectileOutlines: () => void;
+  toggleShowHitboxCore: () => void;
+  changePlayerOpacity: (opacity: number) => void;
+  toggleScreenShake: () => void;
+  toggleReducedFlash: () => void;
 }
 
-export function loadCampaignSave(): CampaignSaveState | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS.CAMPAIGN);
-    if (!raw) return null;
-    return migrateCampaignSave(JSON.parse(raw));
-  } catch {
-    return null;
-  }
-}
+export function useSavedProgress(): SavedProgressState {
+  const [saved, setSaved] = useState<SavedUserSettings>(() => loadSettings());
 
-export function saveCampaignState(state: CampaignSaveState): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEYS.CAMPAIGN, JSON.stringify(state));
-  } catch {
-    // Ignore storage quota / iframe restrictions
-  }
-}
-
-export function clearCampaignSave(): void {
-  try {
-    window.localStorage.removeItem(STORAGE_KEYS.CAMPAIGN);
-  } catch {
-    // Ignore storage quota / iframe restrictions
-  }
-}
-
-export function useSavedProgress() {
-  const [saved, setSaved] = useState<SavedProgress>(() => loadSavedProgress());
+  useEffect(() => {
+    soundEngine.setMuted(saved.muted);
+    musicEngine.setMuted(saved.muted || saved.musicMuted);
+    try {
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(saved));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [saved]);
 
   const visualSettings = useMemo<VisualSettings>(
     () => ({
       projectileOutlines: saved.projectileOutlines,
-      playerProjectileOpacity: saved.playerProjectileOpacity,
       showHitboxCore: saved.showHitboxCore,
+      playerProjectileOpacity: saved.playerProjectileOpacity,
+      screenShake: saved.screenShake,
+      reducedFlash: saved.reducedFlash,
     }),
-    [saved.projectileOutlines, saved.playerProjectileOpacity, saved.showHitboxCore]
+    [
+      saved.projectileOutlines,
+      saved.showHitboxCore,
+      saved.playerProjectileOpacity,
+      saved.screenShake,
+      saved.reducedFlash,
+    ]
   );
 
-  // Sync mute & music state into SoundEngine on mount & toggle
-  useEffect(() => {
-    soundEngine.setMuted(saved.muted);
-  }, [saved.muted]);
-
-  useEffect(() => {
-    soundEngine.setMusicMuted(saved.musicMuted);
-  }, [saved.musicMuted]);
-
-  type BooleanProgressKey = {
-    [K in keyof SavedProgress]: SavedProgress[K] extends boolean ? K : never;
-  }[keyof SavedProgress];
-
-  const toggleSetting = useCallback((key: BooleanProgressKey) => {
-    setSaved((prev) => {
-      const next: SavedProgress = { ...prev, [key]: !prev[key] };
-      saveProgress(next);
-      return next;
-    });
-  }, []);
-
-  const markFlag = useCallback((key: BooleanProgressKey) => {
-    setSaved((prev) => {
-      if (prev[key]) return prev;
-      const next: SavedProgress = { ...prev, [key]: true };
-      saveProgress(next);
-      return next;
-    });
-  }, []);
-
-  const recordHighScores = useCallback((stats: RunStats) => {
-    setSaved((prev) => {
-      const next: SavedProgress = {
-        ...prev,
-        bestScore: Math.max(prev.bestScore, stats.score),
-        bestWave: Math.max(prev.bestWave, stats.waveReached),
-      };
-      saveProgress(next);
-      return next;
-    });
-  }, []);
-
-  const toggleMute = useCallback(() => toggleSetting('muted'), [toggleSetting]);
-  const toggleMusicMute = useCallback(() => toggleSetting('musicMuted'), [toggleSetting]);
-  const toggleProjectileOutlines = useCallback(
-    () => toggleSetting('projectileOutlines'),
-    [toggleSetting]
+  const toggleMute = useCallback(
+    () => setSaved((prev) => ({ ...prev, muted: !prev.muted })),
+    []
   );
-  const toggleShowHitboxCore = useCallback(() => toggleSetting('showHitboxCore'), [toggleSetting]);
-  const toggleAutoAim = useCallback(() => toggleSetting('autoAimEnabled'), [toggleSetting]);
-  const toggleTelemetry = useCallback(() => toggleSetting('telemetryEnabled'), [toggleSetting]);
+  const toggleMusicMute = useCallback(
+    () => setSaved((prev) => ({ ...prev, musicMuted: !prev.musicMuted })),
+    []
+  );
+  const toggleAutoAim = useCallback(
+    () => setSaved((prev) => ({ ...prev, autoAimEnabled: !prev.autoAimEnabled })),
+    []
+  );
+  const toggleAutoFire = useCallback(
+    () => setSaved((prev) => ({ ...prev, autoFireEnabled: !prev.autoFireEnabled })),
+    []
+  );
   const toggleRadioChatter = useCallback(
-    () => toggleSetting('radioChatterEnabled'),
-    [toggleSetting]
-  );
-  const toggleExperimentalMythics = useCallback(
-    () => toggleSetting('experimentalMythics'),
-    [toggleSetting]
-  );
-  const toggleExtraDetails = useCallback(
-    () => toggleSetting('showExtraDetails'),
-    [toggleSetting]
-  );
-
-  const changePlayerOpacity = useCallback((opacity: number) => {
-    const clamped = clampPlayerOpacity(opacity);
-    setSaved((prev) => {
-      const next: SavedProgress = {
+    () =>
+      setSaved((prev) => ({
         ...prev,
-        playerProjectileOpacity: clamped,
-        bulletVisibilityTipDismissed: true,
-      };
-      saveProgress(next);
-      return next;
-    });
-  }, []);
-
-  const markTutorialCompleted = useCallback(() => markFlag('tutorialCompleted'), [markFlag]);
-  const markDefenseTutorialCompleted = useCallback(
-    () => markFlag('defenseTutorialCompleted'),
-    [markFlag]
+        radioChatterEnabled: !prev.radioChatterEnabled,
+      })),
+    []
   );
-  const markArmorTutorialCompleted = useCallback(
-    () => markFlag('armorTutorialCompleted'),
-    [markFlag]
-  );
-  const markOrbTutorialCompleted = useCallback(
-    () => markFlag('orbTutorialCompleted'),
-    [markFlag]
-  );
-  const markVoidDecayTutorialCompleted = useCallback(
-    () => markFlag('voidDecayTutorialCompleted'),
-    [markFlag]
-  );
-  const markBountyShopTutorialCompleted = useCallback(
-    () => markFlag('bountyShopTutorialCompleted'),
-    [markFlag]
-  );
-  const markBountyTutorialCompleted = useCallback(
-    () => markFlag('bountyTutorialCompleted'),
-    [markFlag]
-  );
-  const dismissFarmingTip = useCallback(() => markFlag('farmingTipDismissed'), [markFlag]);
-  const dismissBulletVisibilityTip = useCallback(
-    () => markFlag('bulletVisibilityTipDismissed'),
-    [markFlag]
-  );
-
-  const markSpotlightSeen = useCallback((spotlightId: string) => {
-    if (!spotlightId) return;
-    setSaved((prev) => {
-      if (prev.seenSpotlights.includes(spotlightId)) return prev;
-      const next: SavedProgress = {
+  const toggleProjectileOutlines = useCallback(
+    () =>
+      setSaved((prev) => ({
         ...prev,
-        seenSpotlights: [...prev.seenSpotlights, spotlightId],
-      };
-      saveProgress(next);
-      return next;
-    });
-  }, []);
-
-  const resetAllTutorials = useCallback(() => {
-    setSaved((prev) => {
-      const next: SavedProgress = {
+        projectileOutlines: !prev.projectileOutlines,
+      })),
+    []
+  );
+  const toggleShowHitboxCore = useCallback(
+    () =>
+      setSaved((prev) => ({ ...prev, showHitboxCore: !prev.showHitboxCore })),
+    []
+  );
+  const changePlayerOpacity = useCallback(
+    (opacity: number) =>
+      setSaved((prev) => ({
         ...prev,
-        tutorialCompleted: false,
-        defenseTutorialCompleted: false,
-        armorTutorialCompleted: false,
-        orbTutorialCompleted: false,
-        voidDecayTutorialCompleted: false,
-        bountyShopTutorialCompleted: false,
-        bountyTutorialCompleted: false,
-        farmingTipDismissed: false,
-        bulletVisibilityTipDismissed: false,
-        seenSpotlights: [],
-      };
-      saveProgress(next);
-      return next;
-    });
-  }, []);
-
-  const togglePlayerGuidance = useCallback(() => {
-    setSaved((prev) => {
-      const nextEnabled = !prev.playerGuidanceEnabled;
-      const next: SavedProgress = {
-        ...prev,
-        playerGuidanceEnabled: nextEnabled,
-        farmingTipDismissed: nextEnabled ? false : prev.farmingTipDismissed,
-      };
-      saveProgress(next);
-      return next;
-    });
-  }, []);
-
-  const setPlayerGuidanceEnabled = useCallback((enabled: boolean) => {
-    setSaved((prev) => {
-      if (prev.playerGuidanceEnabled === enabled) return prev;
-      const next: SavedProgress = {
-        ...prev,
-        playerGuidanceEnabled: enabled,
-        farmingTipDismissed: enabled ? false : prev.farmingTipDismissed,
-      };
-      saveProgress(next);
-      return next;
-    });
-  }, []);
+        playerProjectileOpacity: Math.max(0.3, Math.min(1, opacity)),
+      })),
+    []
+  );
+  const toggleScreenShake = useCallback(
+    () => setSaved((prev) => ({ ...prev, screenShake: !prev.screenShake })),
+    []
+  );
+  const toggleReducedFlash = useCallback(
+    () => setSaved((prev) => ({ ...prev, reducedFlash: !prev.reducedFlash })),
+    []
+  );
 
   return {
     saved,
     visualSettings,
-    toggleSetting,
-    recordHighScores,
     toggleMute,
     toggleMusicMute,
+    toggleAutoAim,
+    toggleAutoFire,
+    toggleRadioChatter,
     toggleProjectileOutlines,
     toggleShowHitboxCore,
     changePlayerOpacity,
-    toggleAutoAim,
-    markTutorialCompleted,
-    markDefenseTutorialCompleted,
-    markArmorTutorialCompleted,
-    markOrbTutorialCompleted,
-    markVoidDecayTutorialCompleted,
-    markBountyShopTutorialCompleted,
-    markBountyTutorialCompleted,
-    markSpotlightSeen,
-    resetAllTutorials,
-    dismissFarmingTip,
-    dismissBulletVisibilityTip,
-    toggleTelemetry,
-    toggleRadioChatter,
-    toggleExperimentalMythics,
-    toggleExtraDetails,
-    togglePlayerGuidance,
-    setPlayerGuidanceEnabled,
+    toggleScreenShake,
+    toggleReducedFlash,
   };
 }
-
-export type SavedProgressState = ReturnType<typeof useSavedProgress>;

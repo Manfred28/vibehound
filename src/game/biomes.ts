@@ -306,3 +306,16 @@ export const BIOME_ACT_REGISTRY: Record<BiomeActConfig['id'], BiomeActConfig> = 
   final_maw: FINAL_MAW_BIOME,
   eternal_light: ETERNAL_LIGHT_BIOME,
 };
+
+export function getBiomeActConfig(biomeAct: 1 | 2 | 3 | 4): BiomeActConfig {
+  switch (biomeAct) {
+    case 1:
+      return DEFAULT_BIOME_ACT;
+    case 2:
+      return CINDER_CAVERNS_BIOME;
+    case 3:
+      return MOLTEN_CORE_BIOME;
+    case 4:
+      return ETERNAL_LIGHT_BIOME;
+  }
+}

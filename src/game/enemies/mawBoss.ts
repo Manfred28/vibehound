@@ -1,7 +1,4 @@
 import { soundEngine } from '../audio';
-import { CRAFT_ORB_META, rollRandomCraftOrb } from '../craftOrbs';
-import { getScaledEnemyAttack } from '../defenseCompiler';
-import { spawnMythicChaseLoot, spawnSolarSignetDrop } from '../engine/lootSystem';
 import {
   clearEnemyBulletsNear,
   ENEMY_BULLET_RADII,
@@ -15,38 +12,21 @@ import {
   WORLD_W,
 } from '../engineState';
 import {
-  compileActiveMawBargains,
-  getCumulativeMawMutations,
-} from '../mawDeepEvents';
-import {
-  compileActiveMawCatalysts,
-  getMawAreaLevel,
-  getMawBossShardJackpot,
-  getMawBossSignetDropChance,
-  MAW_TAUNT_TIERS,
-  MAW_VOID_INVERSION_DEPTH,
-} from '../mawUpgrades';
-import { ENEMY_DROP_RATES } from '../progression';
-import {
   computeHitJolt,
   computeRecoilKinematics,
   computeSpawnScale,
   drawBossPhaseDamageOverlay,
 } from '../unitAnimations';
-import { drawUnitSpriteWithFlash, hasOtherLivingBoss, spawnCanonicalBossSpoils } from './shared';
+import { ENEMY_DROP_RATES, getScaledEnemyAttack } from './scaling';
+import { drawUnitSpriteWithFlash, hasOtherLivingBoss } from './shared';
 import type { EnemyArchetypeHandler, EnemyBehaviorContext } from './types';
 
-/**
- * Shared Final Maw Boss-Only Chase Drops reward flow used by both
- * Leviathan-Cat Charybdis and M-25+ Sunken Apex guest hijack bosses.
- */
 export function awardFinalMawBossRewards(
   e: EnemyUnit,
   ctx: EnemyBehaviorContext,
   displayTitle = 'CHARYBDIS'
 ): boolean {
   const world = ctx.world;
-  const ab = world.arenaBounds;
   world.bossesDefeated += 1;
   world.hitstopTimer = 0.085;
   world.shakeMagnitude = 16;
@@ -60,199 +40,10 @@ export function awardFinalMawBossRewards(
   spawnExplosionParticles(world, e.x, e.y, '#2DD4BF', 28);
   spawnExplosionParticles(world, e.x, e.y, '#F5B041', 22);
 
-  // Non-Maw (Direct Boss Sandbox, or a Final Maw contract: Phase 4) clean wrap
-  if (!world.isFinalMawRun || world.isSandboxRun) {
-    const otherBossAlive = hasOtherLivingBoss(world, e.id);
-    if (world.activeBounty && !world.isSandboxRun) {
-      // Contract sortie: Charybdis drops ordinary boss spoils into the strongbox (no Shard
-      // jackpot or Signet rolls; the strongbox pays the contract's Shards on clear).
-      spawnCanonicalBossSpoils(e, ctx, { dx: -30, dy: 16 }, { dx: 34, dy: 24 }, { dx: 0, dy: 58 }, true);
-    }
-    // Double Boss contracts: the stage ends only when the companion is down too.
-    if (!otherBossAlive) world.bossLootWindowSec = 3.2;
-    spawnFloatingText(
-      world,
-      e.x,
-      e.y - 24,
-      `${displayTitle} DEFEATED!`,
-      '#2DD4BF',
-      1.4
-    );
-    return true;
+  if (!hasOtherLivingBoss(world, e.id)) {
+    world.bossLootWindowSec = 1.6;
   }
-
-  // Final Maw Boss-Only Chase Drops: Solar Signet Key rolls, Craft Orbs, 5x Shard Jackpot & Keystone Relics!
-  // (Specialized Weapon Chassis are exclusive to L-10 Apex Solarius.)
-  const depth = world.mawDepth;
-  const areaLevel = Math.min(90, getMawAreaLevel(depth));
-  const taunt = MAW_TAUNT_TIERS[world.mawTauntTier];
-  const bonuses = world.mawBonuses;
-  const compiledBargains = compileActiveMawBargains(world.mawActiveBargains);
-  const compiledCatalysts = compileActiveMawCatalysts(
-    world.mawActiveCatalysts,
-    bonuses?.catalystPotencyMult ?? 1
-  );
-  const shardYieldMult =
-    (bonuses?.shardYieldMult ?? 1) *
-    compiledBargains.shardMult *
-    compiledCatalysts.shardMult;
-  const orbLuckBonus = Math.max(0, (bonuses?.orbLuckMult ?? 1) - 1);
-
-  world.mawBossesSlainRun += 1;
-  world.mawBossDefeatedThisDepth = true;
-
-  const clampLootX = (x: number, pad = 96) =>
-    Math.max(ab.minX + pad, Math.min(ab.maxX - pad, x));
-  const clampLootY = (y: number, padTop = 100, padBot = 165) =>
-    Math.max(ab.minY + padTop, Math.min(ab.maxY - padBot, y));
-
-  // 1. Solar Signet Boss Key (Guaranteed 1x on first Maw M-10 Void Inversion; otherwise 10%+ scaling roll)
-  const isFirstVoidInversion =
-    depth >= MAW_VOID_INVERSION_DEPTH &&
-    !world.mawPriorVoidBreach &&
-    !world.mawStarterSignetGranted;
-  const signetDropChance = getMawBossSignetDropChance(
-    depth,
-    world.mawTauntTier,
-    bonuses?.signetBossChanceAdd ?? 0,
-    compiledCatalysts.signetBossMult
-  );
-  let signetsDropped = 0;
-  if (isFirstVoidInversion) {
-    world.mawStarterSignetGranted = true;
-    signetsDropped = 1;
-    spawnSolarSignetDrop(
-      world,
-      clampLootX(e.x - 42, 110),
-      clampLootY(e.y, 110, 175),
-      1,
-      'VOID INVERSION · SOLAR SIGNET KEY!'
-    );
-  } else if (Math.random() < signetDropChance) {
-    signetsDropped = 1;
-    spawnSolarSignetDrop(
-      world,
-      clampLootX(e.x - 42, 110),
-      clampLootY(e.y, 110, 175),
-      1
-    );
-  }
-
-  // 2. Guaranteed Craft Orb + Predator Scent / Gilded Incense Catalyst bonus Orbs + extra Orb chance
-  const orbCount =
-    1 +
-    compiledBargains.extraBossOrbs +
-    compiledCatalysts.extraBossOrbs +
-    (Math.random() < Math.min(0.88, 0.25 + taunt.orbBonusChance + orbLuckBonus) ? 1 : 0);
-  for (let oi = 0; oi < orbCount; oi += 1) {
-    const orbId = rollRandomCraftOrb();
-    const orbMeta = CRAFT_ORB_META[orbId];
-    const ox = clampLootX(e.x + 30 + oi * 38, 86);
-    const oy = clampLootY(e.y + (oi % 2 === 0 ? -12 : 18), 96, 170);
-    world.lootDrops.push({
-      id: world.nextLootId++,
-      x: ox,
-      y: oy,
-      vx: 10 + oi * 5,
-      vy: 8,
-      age: 0,
-      maxAge: 36,
-      kind: 'orb',
-      rarity: orbMeta.rarity,
-      label: orbMeta.name,
-      craftOrbId: orbId,
-    });
-  }
-  world.mawOrbsDroppedRun += orbCount;
-
-  // 3. Physical 5× Abyssal Shard Jackpot crystals (5 gleaming shards bursting outward!)
-  const totalJackpot = getMawBossShardJackpot(depth, shardYieldMult, world.mawTauntTier);
-  const crystalCount = 5;
-  const perCrystal = Math.max(1, Math.floor(totalJackpot / crystalCount));
-  const remainder = totalJackpot - perCrystal * crystalCount;
-  for (let ci = 0; ci < crystalCount; ci += 1) {
-    const amt = perCrystal + (ci === 0 ? remainder : 0);
-    const a = (ci / crystalCount) * Math.PI * 2 - Math.PI / 2;
-    const sx = clampLootX(e.x + Math.cos(a) * 58, 60);
-    const sy = clampLootY(e.y + Math.sin(a) * 44, 64, 150);
-    world.lootDrops.push({
-      id: world.nextLootId++,
-      x: sx,
-      y: sy,
-      vx: Math.cos(a) * 26,
-      vy: Math.sin(a) * 20,
-      age: 0,
-      maxAge: 90,
-      kind: 'shard',
-      rarity: 'warden',
-      label: `${amt} Shards`,
-      shardAmount: amt,
-    });
-  }
-
-  // 4. Twin Endgame Synergy: M-10+ Bosses carry a repeat Keystone Relic chase drop chance!
-  if (depth >= 10) {
-    const mawRelicChance = Math.min(
-      0.55,
-      (depth >= 20 ? 0.28 : 0.18) + compiledBargains.chassisRelicLuckAdd
-    );
-    if (Math.random() < mawRelicChance) {
-      ctx.spawnPhysicalLoot(
-        clampLootX(e.x, 110),
-        clampLootY(e.y - 26, 100, 175),
-        'relic',
-        areaLevel,
-        'boss',
-        'mythic',
-        0.35
-      );
-    }
-  }
-
-  // 5. Experimental Mythic Chase Drops (strictly gated on experimentalMythics && deep Maw M-20+/M-25+)
-  if (world.experimentalMythics && depth >= 20) {
-    const mythicModChance = Math.min(0.09, 0.04 + Math.floor((depth - 20) / 5) * 0.015);
-    if (Math.random() < mythicModChance) {
-      spawnMythicChaseLoot(
-        world,
-        clampLootX(e.x - 42, 100),
-        clampLootY(e.y - 12, 96, 165),
-        'module',
-        areaLevel
-      );
-    }
-    if (depth >= 25) {
-      const mythicWeaponChance = Math.min(0.05, 0.025 + Math.floor((depth - 25) / 5) * 0.008);
-      if (Math.random() < mythicWeaponChance) {
-        spawnMythicChaseLoot(
-          world,
-          clampLootX(e.x + 42, 100),
-          clampLootY(e.y - 12, 96, 165),
-          'weapon',
-          areaLevel
-        );
-      }
-    }
-  }
-
-  ctx.onMawBossChaseDrop?.({
-    depth,
-    chassisDropped: false,
-    orbsDropped: orbCount,
-  });
-
-  world.bossLootWindowSec = 4.0;
-  spawnFloatingText(
-    world,
-    e.x,
-    e.y - 34,
-    signetsDropped > 0
-      ? `${displayTitle} SLAIN · +${totalJackpot} SHARDS & SOLAR SIGNET KEY!`
-      : `${displayTitle} SLAIN · +${totalJackpot} SHARDS & ${orbCount > 1 ? `${orbCount} ORBS` : 'CRAFT ORB'}!`,
-    signetsDropped > 0 ? '#FDE047' : '#2DD4BF',
-    1.36
-  );
-
+  spawnFloatingText(world, e.x, e.y - 24, `${displayTitle} DEFEATED!`, '#2DD4BF', 1.4);
   return true;
 }
 
@@ -688,24 +479,15 @@ export const bossMawLeviathanHandler: EnemyArchetypeHandler = {
       );
     }
 
-    // Maw contracts fight the contract depth's Charybdis (its cumulative trench mutations).
-    const mawDepth = world.isFinalMawRun
-      ? Math.max(1, world.mawDepth)
-      : world.activeBounty && world.activeStage?.mawDepth
-        ? Math.max(5, world.activeStage.mawDepth)
-        : 5;
-    const activeMuts = getCumulativeMawMutations(mawDepth);
-    const hasUndertow = activeMuts.includes('trench_undertow');
-    const hasTwinLure = activeMuts.includes('abyssal_twin_lure');
-    const hasAbyssalEddy = activeMuts.includes('abyssal_eddy');
-    const hasEchoLeviathan = activeMuts.includes('echo_leviathan');
-    const hasMaelstrom = activeMuts.includes('abyssal_maelstrom');
+    const hasUndertow = false;
+    const hasTwinLure = false;
+    const hasAbyssalEddy = false;
+    const hasEchoLeviathan = false;
+    const hasMaelstrom = false;
 
-    const compiledBargains = compileActiveMawBargains(world.mawActiveBargains);
-    const tauntTier = world.isFinalMawRun ? world.mawTauntTier : 0;
-    const depthPaceBonus = 1 + Math.min(0.24, Math.max(0, mawDepth - 5) * 0.0055);
-    const depthSpeedBonus = 1 + Math.min(0.18, Math.max(0, mawDepth - 5) * 0.004);
-    const speedBonus = (1 + tauntTier * 0.04) * depthSpeedBonus;
+    const compiledBargains = { extraLanterns: 0, extraJawRails: 0 };
+    const depthPaceBonus = 1;
+    const speedBonus = 1;
 
     // INSTANT FRAME-0 PHASE TRANSITIONS (zero pre-action delay, no isBusyInAction stall!)
     if (nextPhase > e.phase) {

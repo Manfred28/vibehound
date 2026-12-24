@@ -1,1404 +1,440 @@
-import { previewSchematicPayout } from './game/schematics';
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
-import { AirMailBriefingModal } from './components/AirMailBriefingModal';
-import { BazaarModal } from './components/BazaarModal';
-import { CampaignMap } from './components/CampaignMap';
+import { useCallback, useEffect, useState } from 'react';
+import { BossRewardModal } from './components/BossRewardModal';
 import { EndModal } from './components/EndModal';
-import { FinalMawModal } from './components/FinalMawModal';
-import { HangarModal } from './components/HangarModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { FieldHangarModal } from './components/FieldHangarModal';
 import { HudOverlay } from './components/HudOverlay';
-import { RadioChatterOverlay } from './components/RadioChatterOverlay';
+import { NodeRewardModal } from './components/NodeRewardModal';
+import { PlaneSelectScreen } from './components/PlaneSelectScreen';
 import { RotateToLandscapeOverlay } from './components/RotateToLandscapeOverlay';
+import { RunBazaarModal } from './components/RunBazaarModal';
+import { RunMapScreen } from './components/RunMapScreen';
+import { SettingsModal } from './components/SettingsModal';
 import { TitleScreen } from './components/TitleScreen';
-import { WarrantDossierModal } from './components/WarrantDossierModal';
-import { WarrantBoardModal } from './components/WarrantBoardModal';
-import { appraiseOffer, getBurnRefund, getFactionRank, getHeldWritCount, getRerouteCost, MAX_HELD_WRITS } from './game/warrantBoard';
-import {
-  computeBountyScalingForFrontier,
-  getBountyMaxAttempts,
-  getContractScalingFrontier,
-  getMaxActiveBounties,
-} from './game/bounties';
-import { setWarrantTelemetryEnabled } from './game/telemetry';
 import { SettingsProvider } from './contexts/SettingsContext';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { soundEngine } from './game/audio';
+import { compileBarrelPlan } from './game/chainCompiler';
+import { compileFlatDefenseProfile } from './game/flight/defense';
+import { musicEngine } from './game/musicEngine';
 import {
-  type AirMailBriefingSpec,
-  resolveAirMailBriefingForStageLaunch,
-  resolveFinalMawBriefing,
-  resolveVoidInversionBriefing,
-} from './game/airMailBriefings';
-import { evaluateBuildForAct } from './game/balanceAnalyzer';
-import {
-  buildWarrantDossier,
-  FIRST_WARRANT_DOSSIER_ID,
-  selectContractsNeedingDossier,
-  shouldShowWarrantDossier,
-  buildCaseDossier,
-  type WarrantDossierSpec,
-} from './game/warrantDossier';
-import { getRookTipChatter } from './game/radioChatter';
-import { FACTIONS } from './game/factions';
-import {
-  buildDevBTierKitForAct,
-  buildDevBTierKitForDarkDepth,
-  buildDevBTierKitForEndgameLevel,
-  buildFinalMawStageConfig,
-  type DevBTierKit,
-  getEndlessDarkStageConfig,
-  getEternalLightStageConfig,
-  getHighestUnlockedDarkStage,
-  getNextStageConfig,
-  getStageById,
-  getStageConfig,
-  isStageUnlocked,
-  StageConfig,
-} from './game/campaign';
-import { compileCastPlan } from './game/chainCompiler';
-import { compileDefenseProfile } from './game/defenseCompiler';
-import {
-  formatEternalLightStageId,
-  getHighestUnlockedLightStage,
-  isApexSolariusStage,
-} from './game/eternalLight';
-import { computeFarmingRecommendation } from './game/farmingAdvisor';
-import type { PlaytestStageRecord } from './game/playtestTypes';
-import type { BountyContract, BountyVariant, RelicId } from './game/types';
-import { usePlaytestLogger } from './hooks/usePlaytestLogger';
-import { useSavedProgress } from './hooks/useSavedProgress';
-import { useSortieLoadout } from './hooks/useSortieLoadout';
-import { useTutorials } from './hooks/useTutorials';
-import { useWinghoundEngine } from './hooks/useWinghoundEngine';
+  getBossDefeatChatter,
+  getBossIntroChatter,
+  getBossPhaseChatter,
+  getBossSpecialAttackChatter,
+} from './game/radioChatter';
+import type { AscensionLevel, RunStats, StarterPlaneId } from './game/types';
 import { useLandscapeGate } from './hooks/useLandscapeGate';
+import { useRadioChatter } from './hooks/useRadioChatter';
+import { useRoguelikeRun } from './hooks/useRoguelikeRun';
+import { useSavedProgress } from './hooks/useSavedProgress';
+import { useWinghoundEngine } from './hooks/useWinghoundEngine';
 
-function compileTransientSandboxLoadout(kit: DevBTierKit) {
-  const weapon =
-    kit.weapons.find((w) => w.id === kit.equippedWeaponId) ?? kit.weapons[0];
-  const castPlan = compileCastPlan(weapon, kit.openSlots);
-  const defenseProfile = compileDefenseProfile(
-    kit.defenseGrid,
-    kit.equippedRelics
+type AppScreen = 'title' | 'plane_select' | 'map' | 'combat' | 'victory' | 'defeat';
+
+export function App() {
+  const settings = useSavedProgress();
+  const runCtrl = useRoguelikeRun();
+  const [screen, setScreen] = useState<AppScreen>('title');
+  const [paused, setPaused] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [isTouchDevice] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      ('ontouchstart' in window || navigator.maxTouchPoints > 0)
   );
-  const relicSet = new Set<RelicId>();
-  for (const r of kit.equippedRelics) {
-    if (r) relicSet.add(r.relicId);
-  }
-  for (const r of kit.relicCargo) {
-    relicSet.add(r.relicId);
-  }
-  return {
-    weapon,
-    openSlots: kit.openSlots,
-    defenseGrid: kit.defenseGrid,
-    equippedRelics: kit.equippedRelics,
-    castPlan,
-    defenseProfile,
-    ownedRelicIds: Array.from(relicSet),
-  };
-}
 
-type TransientSandboxLoadout = ReturnType<typeof compileTransientSandboxLoadout>;
+  const isCombatActive = screen === 'combat' && !paused;
 
-interface RecentDefeatSnapshot {
-  stageId: string;
-  waveReached: number;
-  totalWaves: number;
-  damageTakenHull: number;
-  hitsTaken: number;
-  durationSec: number;
-}
+  const radio = useRadioChatter({
+    enabled: settings.saved.radioChatterEnabled,
+    isTicking: isCombatActive,
+  });
 
-export default function App() {
-  const settingsState = useSavedProgress();
-  const {
-    saved,
-    visualSettings,
-    recordHighScores,
-    toggleMute,
-    toggleAutoAim,
-    markTutorialCompleted,
-    markDefenseTutorialCompleted,
-    markArmorTutorialCompleted,
-    markOrbTutorialCompleted,
-    markVoidDecayTutorialCompleted,
-    markBountyShopTutorialCompleted,
-    markBountyTutorialCompleted,
-    markSpotlightSeen,
-    resetAllTutorials,
-    dismissFarmingTip,
-    dismissBulletVisibilityTip,
-    setPlayerGuidanceEnabled,
-  } = settingsState;
-
-  const loadout = useSortieLoadout();
-  const playtestLog = usePlaytestLogger(saved.telemetryEnabled);
-  const [recentDefeat, setRecentDefeat] = useState<RecentDefeatSnapshot | null>(null);
-  const [dismissedRecKey, setDismissedRecKey] = useState<string | null>(null);
-  const [mawModalOpen, setMawModalOpen] = useState(false);
-  const [mawModalInitialTab, setMawModalInitialTab] = useState<'console' | 'ledger'>('console');
-  const [pendingBriefing, setPendingBriefing] = useState<{
-    briefing: AirMailBriefingSpec;
-    action:
-      | { kind: 'stage'; stage: StageConfig }
-      | { kind: 'maw'; startDepth?: number; tauntTier?: 0 | 1 | 2 | 3 }
-      | { kind: 'select_stage'; stageId: string };
-  } | null>(null);
-  const [sandboxOverrideLoadout, setSandboxOverrideLoadout] =
-    useState<TransientSandboxLoadout | null>(null);
-  // Warrant Board (Phase 2): opened from the Campaign Map.
-  const [warrantBoardOpen, setWarrantBoardOpen] = useState(false);
-  // Warrant Dossiers (§4.5): queued when a writ offer is accepted (a contract is created).
-  const [dossierQueue, setDossierQueue] = useState<WarrantDossierSpec[]>([]);
-  const [dossierSinceMs] = useState(() => Date.now());
-  const dossierQueuedIdsRef = useRef(new Set<string>());
-  const firstWarrantQueuedRef = useRef(false);
-  // Authored Case File launch dossier (Phase 5): shown before launching, once per step.
-  const [pendingCaseDossier, setPendingCaseDossier] = useState<{
-    dossier: WarrantDossierSpec;
-    stage: StageConfig;
-  } | null>(null);
-
-  const handleRecordStageTelemetry = useCallback(
-    (record: PlaytestStageRecord) => {
-      playtestLog.recordStage(record);
-      if (record.outcome === 'death') {
-        setRecentDefeat({
-          stageId: record.stageId,
-          waveReached: record.waveReached,
-          totalWaves: record.totalWaves,
-          damageTakenHull: record.damageTakenHull ?? 0,
-          hitsTaken: record.hitsTaken,
-          durationSec: record.durationSec,
-        });
-        setDismissedRecKey(null);
-      } else if (record.outcome === 'clear') {
-        setRecentDefeat((prev) => (prev?.stageId === record.stageId ? null : prev));
+  const handleEncounterClear = useCallback(
+    (stats: RunStats) => {
+      const res = runCtrl.resolveCombatOutcome(stats);
+      if (res.outcome === 'victory') {
+        setScreen('victory');
+      } else {
+        setScreen('map');
       }
+      setPaused(false);
     },
-    [playtestLog]
+    [runCtrl]
   );
 
-  const getLoadoutTelemetryMeta = useCallback(
-    (
-      stage: StageConfig,
-      bountyOverride?: { enemyLevel: number } | null
-    ) => {
-      const slotTokens: string[] = [];
-      const slottedModules: NonNullable<typeof loadout.openSlots[number]>[] = [];
-      for (let i = 0; i < loadout.equippedWeapon.totalSlots; i += 1) {
-        const mod = loadout.equippedWeapon.lockedSlots[i] ?? loadout.openSlots[i] ?? null;
-        if (mod) {
-          slottedModules.push(mod);
-          slotTokens.push(mod.shortCode);
-        } else {
-          slotTokens.push('_');
-        }
-      }
-      const slottedCubes = loadout.defenseGrid.cells.filter((c) => c !== null);
-      const allLevels = [
-        loadout.equippedWeapon.itemLevel,
-        ...slottedModules.map((m) => m.itemLevel),
-        ...slottedCubes.map((c) => c.itemLevel),
-      ];
-      const avgLoadoutIlvl =
-        allLevels.reduce((s, n) => s + n, 0) / Math.max(1, allLevels.length);
-      const isBounty = Boolean(bountyOverride);
-      const actEval = evaluateBuildForAct(
-        loadout.castPlan,
-        loadout.equippedWeapon,
-        isBounty ? 5 : stage.actNumber,
-        isBounty ? 4 : stage.stageIndex,
-        {
-          areaLevelOverride: bountyOverride ? bountyOverride.enemyLevel : stage.areaLevel,
-          isEndlessDark: isBounty || Boolean(stage.isEndlessDark),
-          defenseProfile: loadout.defenseProfile,
-        }
-      );
-      const chainTag = slotTokens.length > 0 ? ` [${slotTokens.join('·')}]` : '';
-      const loadoutSummary = `${loadout.equippedWeapon.name} (Lv${loadout.equippedWeapon.itemLevel}/${loadout.equippedWeapon.totalSlots}s)${chainTag} · ${slottedCubes.length}cube`.slice(
-        0,
-        180
-      );
-      return {
-        loadoutSummary,
-        weaponIlvl: loadout.equippedWeapon.itemLevel,
-        avgLoadoutIlvl,
-        buildTier: actEval.tier,
-        buildDps: actEval.singleTargetDps,
-        buildSwarmDps: actEval.swarmDps,
-      };
+  const handleEncounterDefeat = useCallback(
+    (stats: RunStats) => {
+      runCtrl.resolveCombatOutcome(stats);
+      setPaused(false);
+      setScreen('defeat');
     },
-    [
-      loadout.castPlan,
-      loadout.defenseGrid.cells,
-      loadout.equippedWeapon,
-      loadout.openSlots,
-    ]
+    [runCtrl]
   );
 
-  const highestUnlockedDarkDepth = Math.max(
-    1,
-    getHighestUnlockedDarkStage(loadout.clearedStageIds)
-  );
-
-  const run = useWinghoundEngine({
-    visualSettings,
-    autoAimEnabled: saved.autoAimEnabled,
-    radioChatterEnabled: saved.radioChatterEnabled,
-    experimentalMythics: saved.experimentalMythics,
-    schematics: loadout.schematics,
-    awardSchematicReward: loadout.awardSchematicReward,
-    castPlan: loadout.castPlan,
-    equippedWeapon: loadout.equippedWeapon,
-    openSlots: loadout.openSlots,
-    defenseProfile: loadout.defenseProfile,
-    ownedRelicIds: loadout.ownedRelicIds,
-    selectedStageId: loadout.selectedStageId,
-    clearedStageIds: loadout.clearedStageIds,
-    baronSeenInActs: loadout.baronSeenInActs,
-    baronDryStagesInAct: loadout.baronDryStagesInAct,
-    seenChatterIds: loadout.seenChatterIds,
-    activeBounties: loadout.activeBounties,
-    firstBountyOrbAwarded: loadout.firstBountyOrbAwarded,
-    freeBountyGranted: loadout.freeBountyGranted,
-    highestUnlockedDarkDepth,
-    stampNewBounty: loadout.stampNewBounty,
-    consumeBountyContract: loadout.consumeBountyContract,
-    recordBountyFailedAttempt: loadout.recordBountyFailedAttempt,
-    commitBountyEscrow: loadout.commitBountyEscrow,
-    markFirstBountyOrbAwarded: loadout.markFirstBountyOrbAwarded,
-    markFreeBountyGranted: loadout.markFreeBountyGranted,
-    warrantBoard: loadout.warrantBoard,
-    grantWarrantWrits: loadout.grantWarrantWrits,
-    recordWarrantContractResult: loadout.recordWarrantContractResult,
-    recordCaseStepClear: loadout.recordCaseStepClear,
-    recordWarrantRivalEvent: loadout.recordWarrantRivalEvent,
-    postRequisitionSlip: loadout.postRequisitionSlip,
-    rollStageWarrant: loadout.rollStageWarrant,
-    recordBountyStrongboxIlvl: loadout.recordBountyStrongboxIlvl,
-    markChatterSeen: loadout.markChatterSeen,
-    recordHighScores,
-    toggleMute,
-    toggleAutoAim,
-    markCampaignActive: loadout.markCampaignActive,
-    collectLootImmediate: loadout.collectLootImmediate,
-    clearStageLootLog: loadout.clearStageLootLog,
-    recordStageClear: loadout.recordStageClear,
-    addBrassScrip: loadout.addBrassScrip,
-    spendBrassScrip: loadout.spendBrassScrip,
-    addPurchasedBazaarOffer: loadout.addPurchasedBazaarOffer,
-    recordBaronSeenInAct: loadout.recordBaronSeenInAct,
-    recordStageCompletedBaronPity: loadout.recordStageCompletedBaronPity,
-    mawProgress: loadout.mawProgress,
-    compiledMawBonuses: loadout.compiledMawBonuses,
-    eternalLightProgress: loadout.eternalLightProgress,
-    recordMawDepthCleared: loadout.recordMawDepthCleared,
-    consumeMawBlueprintPriority: loadout.consumeMawBlueprintPriority,
-    consumeArmedMawCatalysts: loadout.consumeArmedMawCatalysts,
-    consumeSolarSignet: loadout.consumeSolarSignet,
-    getLoadoutTelemetryMeta,
-    onRecordStageTelemetry: handleRecordStageTelemetry,
+  const engine = useWinghoundEngine({
+    visualSettings: settings.visualSettings,
+    autoAimEnabled: settings.saved.autoAimEnabled,
+    autoFireEnabled: settings.saved.autoFireEnabled,
+    onEncounterClear: handleEncounterClear,
+    onEncounterDefeat: handleEncounterDefeat,
+    onBossSpawned: (bossKind) => {
+      musicEngine.setScene('boss', runCtrl.run?.act ?? 1);
+      const tx = getBossIntroChatter(bossKind, []);
+      if (tx) radio.enqueueChatter(tx.transmission);
+    },
+    onBossPhaseShift: (bossKind, phase) => {
+      const tx = getBossPhaseChatter(bossKind, phase);
+      if (tx) radio.enqueueChatter(tx);
+    },
+    onBossSpecialChatter: (bossKind, attackId, castIndex) => {
+      const tx = getBossSpecialAttackChatter(bossKind, attackId, castIndex);
+      if (tx) radio.enqueueChatter(tx, { skipIfBusy: true });
+    },
+    onBossDefeated: (bossKind) => {
+      const tx = getBossDefeatChatter(bossKind, []);
+      if (tx) radio.enqueueChatter(tx.transmission);
+    },
   });
 
   const needsLandscape = useLandscapeGate(
-    run.phase === 'PLAYING',
-    run.isTouchDevice,
-    run.setCombatPaused
+    screen === 'combat',
+    isTouchDevice,
+    (shouldPause) => {
+      setPaused(shouldPause);
+      engine.setPaused(shouldPause);
+    }
   );
 
-  const handleOpenHangarMidRun = useCallback(() => {
-    run.openHangarMidRun();
-  }, [run]);
-
-  const handleDevFightBoss = useCallback(
-    (actNumber: number, useBenchmarkKit: boolean, startPhase: 1 | 2 | 3) => {
-      const bossStage = getStageConfig(actNumber, 4);
-      setRecentDefeat(null);
-      const overrideLoadout = useBenchmarkKit
-        ? compileTransientSandboxLoadout(buildDevBTierKitForAct(actNumber))
-        : undefined;
-      setSandboxOverrideLoadout(overrideLoadout ?? null);
-      run.launchStage(bossStage, {
-        startAtFinaleWave: true,
-        isSandboxRun: true,
-        sandboxStartPhase: startPhase,
-        overrideLoadout,
-      });
-    },
-    [run]
-  );
-
-  const handleDevFightTier2Boss = useCallback(
-    (
-      depth: 5 | 15 | 25 | 35 | 45,
-      useBenchmarkKit: boolean,
-      startPhase: 1 | 2 | 3
-    ) => {
-      const bossStage = getEndlessDarkStageConfig(depth);
-      setRecentDefeat(null);
-      const overrideLoadout = useBenchmarkKit
-        ? compileTransientSandboxLoadout(buildDevBTierKitForDarkDepth(depth))
-        : undefined;
-      setSandboxOverrideLoadout(overrideLoadout ?? null);
-      run.launchStage(bossStage, {
-        startAtFinaleWave: true,
-        isSandboxRun: true,
-        sandboxStartPhase: startPhase,
-        overrideLoadout,
-      });
-    },
-    [run]
-  );
-
-  const handleDevFightNyx = useCallback(
-    (
-      depth: 10 | 20 | 30 | 40 | 50,
-      useBenchmarkKit: boolean,
-      startPhase: 1 | 2 | 3
-    ) => {
-      const bossStage = getEndlessDarkStageConfig(depth);
-      setRecentDefeat(null);
-      const overrideLoadout = useBenchmarkKit
-        ? compileTransientSandboxLoadout(buildDevBTierKitForDarkDepth(depth))
-        : undefined;
-      setSandboxOverrideLoadout(overrideLoadout ?? null);
-      run.launchStage(bossStage, {
-        startAtFinaleWave: true,
-        isSandboxRun: true,
-        sandboxStartPhase: startPhase,
-        overrideLoadout,
-      });
-    },
-    [run]
-  );
-
-  const handleDevFightCharybdis = useCallback(
-    (
-      depth: 5 | 10 | 15 | 25 | 35,
-      useBenchmarkKit: boolean,
-      startPhase: 1 | 2 | 3
-    ) => {
-      const mawBossStage = buildFinalMawStageConfig(depth);
-      setRecentDefeat(null);
-      setMawModalOpen(false);
-      const overrideLoadout = useBenchmarkKit
-        ? compileTransientSandboxLoadout(
-            buildDevBTierKitForEndgameLevel(mawBossStage.areaLevel)
-          )
-        : undefined;
-      setSandboxOverrideLoadout(overrideLoadout ?? null);
-      run.launchStage(mawBossStage, {
-        startAtFinaleWave: true,
-        isSandboxRun: true,
-        sandboxStartPhase: startPhase,
-        overrideLoadout,
-      });
-    },
-    [run]
-  );
-
-  const handleDevUnlockFinalMaw = useCallback(() => {
-    loadout.applyDevUnlockFinalMaw();
-    run.dismissSortieDebrief();
-    setRecentDefeat(null);
-    setMawModalOpen(true);
-  }, [loadout, run]);
-
-  const handleDevUnlockEternalLight = useCallback(() => {
-    loadout.applyDevUnlockEternalLight();
-    run.dismissSortieDebrief();
-    setRecentDefeat(null);
-    setMawModalOpen(false);
-    loadout.selectStage(formatEternalLightStageId(1, 1));
-  }, [loadout, run]);
-
-  const handleDevGrantAllRelicsAndSeals = useCallback(() => {
-    loadout.grantDevAllRelicsAndSeals();
-  }, [loadout]);
-
-  const handleDevFightSolarius = useCallback(
-    (
-      aspect: 1 | 2,
-      crown: 1 | 3 | 5,
-      useBenchmarkKit: boolean,
-      startPhase: 1 | 2 | 3
-    ) => {
-      const stageNum = aspect === 1 ? 5 : 10;
-      const solariusStage = getEternalLightStageConfig(stageNum, crown);
-      setRecentDefeat(null);
-      setMawModalOpen(false);
-      const overrideLoadout = useBenchmarkKit
-        ? compileTransientSandboxLoadout(
-            buildDevBTierKitForEndgameLevel(solariusStage.areaLevel)
-          )
-        : undefined;
-      setSandboxOverrideLoadout(overrideLoadout ?? null);
-      run.launchStage(solariusStage, {
-        startAtFinaleWave: true,
-        isSandboxRun: true,
-        sandboxStartPhase: startPhase,
-        overrideLoadout,
-      });
-    },
-    [run]
-  );
-
-  const airMailBriefingsEnabled =
-    saved.radioChatterEnabled && saved.playerGuidanceEnabled;
-
+  // Sync adaptive WebAudio biome soundtrack with screen & Act
   useEffect(() => {
-    const fresh = selectContractsNeedingDossier(
-      loadout.activeBounties,
-      dossierSinceMs,
-      dossierQueuedIdsRef.current
-    );
-    if (fresh.length === 0) return;
-    let firstWarrantPending =
-      !loadout.seenChatterIds.includes(FIRST_WARRANT_DOSSIER_ID) &&
-      !firstWarrantQueuedRef.current;
-    const specs: WarrantDossierSpec[] = [];
-    for (const contract of fresh) {
-      dossierQueuedIdsRef.current.add(contract.id);
-      // Authored Case File steps show their own dossier on launch instead (§4.5).
-      if (contract.caseStepId) continue;
-      const isFirstWarrant = firstWarrantPending;
-      if (!shouldShowWarrantDossier({ isFirstWarrant, briefingsEnabled: airMailBriefingsEnabled })) {
-        continue;
+    const act = runCtrl.run?.act ?? 1;
+    if (screen === 'title' || screen === 'plane_select') {
+      musicEngine.setScene('title', 1);
+    } else if (screen === 'map') {
+      if (runCtrl.run?.activeBazaar) {
+        musicEngine.setScene('bazaar', act);
+      } else {
+        musicEngine.setScene('map', act);
       }
-      const issuerRank = contract.factionId
-        ? getFactionRank(loadout.warrantBoard, contract.factionId)
-        : 1;
-      specs.push(buildWarrantDossier(contract, { isFirstWarrant, issuerRank }));
-      if (isFirstWarrant) {
-        firstWarrantQueuedRef.current = true;
-        firstWarrantPending = false;
-      }
+    } else if (screen === 'combat') {
+      musicEngine.setScene(engine.hud.boss ? 'boss' : 'combat', act);
+    } else {
+      musicEngine.setScene('title', act);
     }
-    if (specs.length > 0) {
-      setDossierQueue((prev) => [...prev, ...specs]);
-    }
-  }, [
-    airMailBriefingsEnabled,
-    dossierSinceMs,
-    loadout.activeBounties,
-    loadout.seenChatterIds,
-    loadout.warrantBoard,
-  ]);
+  }, [screen, runCtrl.run?.act, runCtrl.run?.activeBazaar, engine.hud.boss]);
 
-  const visibleDossier = useMemo(() => {
-    if (run.phase !== 'CAMPAIGN_MAP' || pendingBriefing || mawModalOpen) return null;
-    return (
-      dossierQueue.find((d) => loadout.activeBounties.some((c) => c.id === d.contractId)) ?? null
-    );
-  }, [dossierQueue, loadout.activeBounties, mawModalOpen, pendingBriefing, run.phase]);
-
-  const dismissDossier = useCallback(
-    (dossier: WarrantDossierSpec, navigate: boolean) => {
-      if (dossier.seenId) loadout.markChatterSeen(dossier.seenId);
-      setDossierQueue((prev) => prev.filter((d) => d.id !== dossier.id));
-      if (navigate) {
-        setWarrantBoardOpen(false);
-        const stageCfg = getStageById(dossier.stageId);
-        if (stageCfg.isFinalMaw) {
-          setMawModalInitialTab('console');
-          setMawModalOpen(true);
-          return;
-        }
-        if (!stageCfg.isEndlessDark && !stageCfg.isEternalLight) {
-          loadout.selectAct(stageCfg.actNumber);
-        }
-        loadout.selectStage(stageCfg.id);
-      }
-    },
-    [loadout]
-  );
-
-  const handleLaunchStageWithBriefing = useCallback(
-    (stage: StageConfig) => {
-      const hasBounty = loadout.activeBounties.some((b) => b.stageId === stage.id);
-      // Authored Case File dossier: once per step, even with briefings off (it carries the plot).
-      const authored = loadout.activeBounties.find((b) => b.stageId === stage.id && b.caseStepId);
-      if (authored) {
-        const caseDossier = buildCaseDossier(authored);
-        if (caseDossier?.seenId && !loadout.seenChatterIds.includes(caseDossier.seenId)) {
-          setPendingCaseDossier({ dossier: caseDossier, stage });
-          return;
-        }
-      }
-      const briefing = resolveAirMailBriefingForStageLaunch({
-        stage,
-        seenChatterIds: loadout.seenChatterIds,
-        briefingsEnabled: airMailBriefingsEnabled,
-        isBountyRun: hasBounty,
-      });
-      if (briefing) {
-        setPendingBriefing({
-          briefing,
-          action: { kind: 'stage', stage },
-        });
+  // Global keyboard shortcuts during flight
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'KeyM' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        settings.toggleMute();
         return;
       }
-      run.launchStage(stage);
-    },
-    [airMailBriefingsEnabled, loadout.activeBounties, loadout.seenChatterIds, run]
-  );
+      if (screen !== 'combat') return;
 
-  const handleLaunchMawWithBriefing = useCallback(
-    (startDepth?: number, tauntTier?: 0 | 1 | 2 | 3) => {
-      setMawModalOpen(false);
-      const briefing = resolveFinalMawBriefing(
-        loadout.seenChatterIds,
-        airMailBriefingsEnabled
-      );
-      if (briefing) {
-        setPendingBriefing({
-          briefing,
-          action: { kind: 'maw', startDepth, tauntTier },
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        setPaused((prev) => {
+          const next = !prev;
+          engine.setPaused(next);
+          return next;
         });
-        return;
+      } else if (e.code === 'KeyQ') {
+        settings.toggleAutoAim();
+      } else if (e.code === 'KeyX') {
+        radio.dismissChatter();
       }
-      run.launchMawRun(startDepth, tauntTier);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [screen, engine, settings, radio]);
+
+  const handleLaunchNewRun = useCallback(
+    (planeId: StarterPlaneId, ascension: AscensionLevel) => {
+      soundEngine.unlock();
+      runCtrl.startNewRun(planeId, ascension);
+      setPaused(false);
+      setScreen('map');
     },
-    [airMailBriefingsEnabled, loadout.seenChatterIds, run]
+    [runCtrl]
   );
 
-  const handleSelectStageWithBriefing = useCallback(
-    (stageId: string) => {
-      const targetStage = getStageById(stageId);
-      const alreadyInLight = run.currentSelectedStage.isEternalLight;
-      if (targetStage.isEternalLight && !alreadyInLight) {
-        const voidBriefing = resolveVoidInversionBriefing(
-          loadout.seenChatterIds,
-          airMailBriefingsEnabled
+  const handleSelectMapNode = useCallback(
+    (nodeId: string) => {
+      soundEngine.unlock();
+      const result = runCtrl.enterMapNode(nodeId);
+      if (!result) return;
+
+      if (result.kind === 'combat') {
+        const nextRun = result.nextRun;
+        const def = compileFlatDefenseProfile(
+          nextRun.planeId,
+          nextRun.relicIds,
+          nextRun.airframeTweaks,
+          nextRun.barrel.retrofits,
+          nextRun.elitesSlain
         );
-        if (voidBriefing) {
-          setPendingBriefing({
-            briefing: voidBriefing,
-            action: { kind: 'select_stage', stageId },
-          });
-          return;
-        }
+        const plan = compileBarrelPlan(
+          nextRun.barrel,
+          nextRun.relicIds,
+          def.spreadReductionMult
+        );
+        radio.clearChatter();
+        setPaused(false);
+        setScreen('combat');
+        engine.startEncounter({
+          encounter: result.encounter,
+          planeId: nextRun.planeId,
+          currentHull: nextRun.hull,
+          castPlan: plan,
+          defenseProfile: def,
+          relicIds: nextRun.relicIds,
+        });
       }
-      loadout.selectStage(stageId);
     },
-    [
-      airMailBriefingsEnabled,
-      loadout,
-      run.currentSelectedStage.isEternalLight,
-    ]
+    [runCtrl, engine, radio]
   );
 
-  const handleEnterEternalLight = useCallback(() => {
-    setMawModalOpen(false);
-    const crown = loadout.eternalLightProgress.selectedCrown;
-    const highest = getHighestUnlockedLightStage(loadout.eternalLightProgress, crown);
-    const targetStageId = formatEternalLightStageId(highest, crown);
-    const voidBriefing = resolveVoidInversionBriefing(
-      loadout.seenChatterIds,
-      airMailBriefingsEnabled
-    );
-    if (voidBriefing) {
-      setPendingBriefing({
-        briefing: voidBriefing,
-        action: { kind: 'select_stage', stageId: targetStageId },
-      });
-      return;
-    }
-    loadout.selectStage(targetStageId);
-  }, [airMailBriefingsEnabled, loadout]);
+  const handleReturnTitle = useCallback(() => {
+    engine.stop();
+    setPaused(false);
+    setScreen('title');
+  }, [engine]);
 
-  const handleProceedPendingBriefing = useCallback(() => {
-    if (!pendingBriefing) return;
-    const { briefing, action } = pendingBriefing;
-    loadout.markChatterSeen(briefing.id);
-    setPendingBriefing(null);
-    if (action.kind === 'stage') {
-      run.launchStage(action.stage);
-    } else if (action.kind === 'maw') {
-      run.launchMawRun(action.startDepth, action.tauntTier);
-    } else if (action.kind === 'select_stage') {
-      loadout.selectStage(action.stageId);
-    }
-  }, [loadout, pendingBriefing, run]);
+  const handleAbandonRun = useCallback(() => {
+    engine.stop();
+    runCtrl.abandonRun();
+    setPaused(false);
+    setScreen('title');
+  }, [engine, runCtrl]);
 
-  /**
-   * Dev: a pending writ whose offers are all of `variant` (Phase 2: dev cheats grant writs).
-   * On a fresh save this only marks Stage 1-1 cleared (no dev jump, so Brass Scrip survives).
-   */
-  const handleDevSpawnBounty = useCallback(
-    (variant: BountyVariant) => {
-      setRecentDefeat(null);
-      const cleared = loadout.devEnsureWarrantBoardUsable();
-      if (loadout.devGrantWarrantWrit(variant, cleared)) setWarrantBoardOpen(true);
-    },
-    [loadout]
-  );
-
-  const handleDevGrantWrit = useCallback(() => {
-    loadout.devEnsureWarrantBoardUsable();
-    loadout.devGrantWarrantWrit();
-  }, [loadout]);
-
-  useEffect(() => {
-    setWarrantTelemetryEnabled(saved.telemetryEnabled);
-  }, [saved.telemetryEnabled]);
-
-  const warrantBoardVisible =
-    loadout.warrantBoard.everHeld || loadout.activeBounties.length > 0;
-
-  /** Underwriters Appraisal: same scaling a launch would use. */
-  const appraiseWarrantOffer = useCallback(
-    (offer: BountyContract) => {
-      const frontier = getContractScalingFrontier(offer.stageId, highestUnlockedDarkDepth);
-      const scaling = computeBountyScalingForFrontier(frontier, loadout.compiledMawBonuses);
-      return appraiseOffer(offer, scaling);
-    },
-    [highestUnlockedDarkDepth, loadout]
-  );
-
-  const locateWarrantStage = useCallback(
-    (stageId: string) => {
-      setWarrantBoardOpen(false);
-      const stageCfg = getStageById(stageId);
-      // Maw contracts are served from the Final Maw console (they sit on a fixed depth).
-      if (stageCfg.isFinalMaw) {
-        setMawModalInitialTab('console');
-        setMawModalOpen(true);
-        return;
-      }
-      if (!stageCfg.isEndlessDark && !stageCfg.isEternalLight) {
-        loadout.selectAct(stageCfg.actNumber);
-      }
-      loadout.selectStage(stageCfg.id);
-    },
-    [loadout]
-  );
-
-  const mapFarmingRecommendation = useMemo(() => {
-    if (!saved.playerGuidanceEnabled) return null;
-    if (run.phase !== 'CAMPAIGN_MAP') return null;
-    const stage = run.currentSelectedStage;
-    const shouldShowForStage =
-      recentDefeat?.stageId === stage.id ||
-      (stage.isBossStage && !loadout.clearedStageIds.includes(stage.id));
-    if (!shouldShowForStage) return null;
-
-    const rec = computeFarmingRecommendation({
-      targetStage: stage,
-      highestUnlockedAct: loadout.highestUnlockedAct,
-      clearedStageIds: loadout.clearedStageIds,
-      equippedWeapon: loadout.equippedWeapon,
-      openSlots: loadout.openSlots,
-      castPlan: loadout.castPlan,
-      defenseGrid: loadout.defenseGrid,
-      defenseProfile: loadout.defenseProfile,
-      lastDefeatStats: recentDefeat ?? undefined,
-    });
-    if (!rec) return null;
-    const recKey = `${stage.id}:${rec.recommendedStage.id}:${rec.gapKind}`;
-    return dismissedRecKey === recKey ? null : rec;
-  }, [
-    dismissedRecKey,
-    loadout.castPlan,
-    loadout.clearedStageIds,
-    loadout.defenseGrid,
-    loadout.defenseProfile,
-    loadout.equippedWeapon,
-    loadout.highestUnlockedAct,
-    loadout.openSlots,
-    recentDefeat,
-    run.currentSelectedStage,
-    run.phase,
-    saved.playerGuidanceEnabled,
-  ]);
-
-  const selectedStageRequiresMissingSignet =
-    Boolean(run.currentSelectedStage.isEternalLight) &&
-    isApexSolariusStage(run.currentSelectedStage.lightStageIndex ?? 0) &&
-    loadout.mawProgress.solarSignets < 1;
-
-  const canLaunchSelectedFromPreflight =
-    !selectedStageRequiresMissingSignet &&
-    isStageUnlocked(
-      run.currentSelectedStage,
-      loadout.highestUnlockedAct,
-      loadout.clearedStageIds
-    );
-
-  const tutorials = useTutorials({
-    saved,
-    visualSettings,
-    phase: run.phase,
-    hud: run.hud,
-    clearedStageIds: loadout.clearedStageIds,
-    equippedWeapon: loadout.equippedWeapon,
-    openSlots: loadout.openSlots,
-    cargo: loadout.cargo,
-    castPlan: loadout.castPlan,
-    defenseGrid: loadout.defenseGrid,
-    cubeCargo: loadout.cubeCargo,
-    craftOrbs: loadout.craftOrbs,
-    activeBounties: loadout.activeBounties,
-    warrantBoard: loadout.warrantBoard,
-    bazaarSession: run.bazaarSession,
-    enqueueChatter: run.enqueueChatter,
-    markTutorialCompleted,
-    markDefenseTutorialCompleted,
-    markArmorTutorialCompleted,
-    markOrbTutorialCompleted,
-    markVoidDecayTutorialCompleted,
-    markBountyShopTutorialCompleted,
-    markBountyTutorialCompleted,
-    markSpotlightSeen,
-    dismissBulletVisibilityTip,
-    resetAllTutorials,
-    assignSlot: loadout.assignSlot,
-    quickEquipModule: loadout.quickEquipModule,
-    swapSlots: loadout.swapSlots,
-    assignCubeCell: loadout.assignCubeCell,
-    quickEquipCube: loadout.quickEquipCube,
-  });
-
-  const selectedStageHasBounty = loadout.activeBounties.some(
-    (b) => b.stageId === run.currentSelectedStage.id
-  );
+  const activeRun = runCtrl.run;
 
   return (
-    <SettingsProvider value={settingsState}>
-    <main className="fixed inset-0 w-full h-full overflow-hidden bg-[#090E1A]">
-      {/* Isolated 60fps Canvas Viewport (always mounted so ref & pools stay clean) */}
-      <div className="absolute inset-0 touch-none">
-        <canvas
-          ref={run.canvasRef}
-          className={`block w-full h-full touch-none ${
-            run.phase === 'PLAYING' && !saved.autoAimEnabled && !run.isTouchDevice
-              ? 'cursor-winghound-reticle'
-              : 'cursor-default'
-          }`}
-        />
-      </div>
-
-      {/* Title Screen */}
-      {run.phase === 'TITLE_MENU' && (
-        <div className="absolute inset-0 z-20">
-          <TitleScreen
-            hasSavedCampaign={loadout.hasSavedCampaign}
-            highestUnlockedAct={loadout.highestUnlockedAct}
-            clearedStageCount={loadout.clearedStageIds.length}
-            onEnterCampaign={run.openCampaignMap}
-            onResetAndStartCampaign={() => {
-              loadout.resetCampaign();
-              setRecentDefeat(null);
-              run.openCampaignMap();
-            }}
-            isTouchDevice={run.isTouchDevice}
+    <ErrorBoundary>
+      <SettingsProvider value={settings}>
+        <div className="relative w-screen h-screen overflow-hidden bg-[#0B111E]">
+          {/* Always-mounted Winghound 2D Canvas */}
+          <canvas
+            ref={engine.canvasRef}
+            className={`block w-full h-full ${
+              screen === 'combat' ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
           />
-        </div>
-      )}
 
-      {/* Campaign Map Hub */}
-      {run.phase === 'CAMPAIGN_MAP' && (
-        <div className="absolute inset-0 z-20">
-          <CampaignMap
-            highestUnlockedAct={loadout.highestUnlockedAct}
-            clearedStageIds={loadout.clearedStageIds}
-            selectedAct={loadout.selectedAct}
-            selectedStageId={loadout.selectedStageId}
-            totalClears={loadout.totalClears}
-            totalKills={loadout.totalKills}
-            equippedWeapon={loadout.equippedWeapon}
-            castPlan={loadout.castPlan}
-            defenseProfile={loadout.defenseProfile}
-            cargoCount={loadout.cargo.length}
-            defenseCargoCount={loadout.cubeCargo.length + loadout.relicCargo.length}
-            brassScrip={loadout.brassScrip}
-            activeBounties={loadout.activeBounties}
-            maxActiveBounties={loadout.compiledMawBonuses.maxActiveBounties}
-            finalMawUnlocked={loadout.finalMawUnlocked}
-            mawProgress={loadout.mawProgress}
-            unseenMawUnlockCount={loadout.unseenMawUnlockIds.length}
-            onOpenFinalMaw={() => {
-              setMawModalInitialTab('console');
-              setMawModalOpen(true);
-            }}
-            eternalLightUnlocked={loadout.eternalLightUnlocked}
-            eternalLightProgress={loadout.eternalLightProgress}
-            onSelectEternalLightCrown={loadout.selectEternalLightCrown}
-            onSelectAct={loadout.selectAct}
-            onSelectStage={handleSelectStageWithBriefing}
-            onLaunchStage={handleLaunchStageWithBriefing}
-            onOpenHangar={run.openHangarFromMap}
-            onReturnTitle={run.returnTitle}
-            onResetCampaign={() => {
-              loadout.resetCampaign();
-              run.dismissSortieDebrief();
-              setRecentDefeat(null);
-              setMawModalOpen(false);
-              setPendingBriefing(null);
-            }}
-            onDevJumpAct={(actNum) => {
-              loadout.applyDevActJump(actNum);
-              run.dismissSortieDebrief();
-              setRecentDefeat(null);
-            }}
-            onDevJumpDark={(depth) => {
-              loadout.applyDevDarkJump(depth);
-              run.dismissSortieDebrief();
-              setRecentDefeat(null);
-            }}
-            onDevUnlockFinalMaw={handleDevUnlockFinalMaw}
-            onDevUnlockEternalLight={handleDevUnlockEternalLight}
-            onDevGrantAllRelicsAndSeals={handleDevGrantAllRelicsAndSeals}
-            onDevFightBoss={handleDevFightBoss}
-            onDevFightTier2Boss={handleDevFightTier2Boss}
-            onDevFightNyx={handleDevFightNyx}
-            onDevFightCharybdis={handleDevFightCharybdis}
-            onDevFightSolarius={handleDevFightSolarius}
-            onDevSpawnBounty={handleDevSpawnBounty}
-            onDevGrantWrit={handleDevGrantWrit}
-            onDevAddStanding={() => loadout.devAddStandingToAll(20)}
-            onDevUnlockAllSchematics={loadout.devUnlockAllSchematics}
-            onDevJumpCaseStep={(fileId, stepIndex) => {
-              setRecentDefeat(null);
-              loadout.devJumpToCaseFileStep(fileId, stepIndex);
-              setWarrantBoardOpen(true);
-            }}
-            onDevServeCaseFinale={() => {
-              // Dev: fly the accepted authored contract straight into its finale (e.g. the Rook duel).
-              const c = loadout.activeBounties.find((b) => b.caseStepId);
-              if (!c) return;
-              setRecentDefeat(null);
-              run.launchStage(getStageById(c.stageId), { startAtFinaleWave: true });
-            }}
-            onDevCompleteCaseFiles={() => {
-              setRecentDefeat(null);
-              loadout.devCompleteAllCaseFiles();
-              setWarrantBoardOpen(true);
-            }}
-            warrantBoardEntry={
-              warrantBoardVisible
-                ? {
-                    sealedWrits: loadout.warrantBoard.sealedWrits,
-                    pendingWrits: loadout.warrantBoard.pendingWrits.length,
-                    onOpen: () => setWarrantBoardOpen(true),
-                  }
-                : null
-            }
-            onDevGrantTestOrbs={loadout.grantTestCraftOrbs}
-            onDevGrantForgeNote={(id) => loadout.recoverForgeNote(id, 'dev')}
-            forgeNotesRecovered={loadout.forgeProgress.notesRecovered}
-            onDevGrantForgeKit={loadout.grantDevForgeKit}
-            onDevGrantMythicKit={loadout.grantMythicPrototypeKit}
-            onResetTutorials={tutorials.handleResetTutorials}
-            showBountyTutorial={tutorials.showBountyTutorial}
-            onDismissBountyTutorial={tutorials.handleDismissBountyTutorial}
-            playtestRecordCount={playtestLog.recordCount}
-            uploadedSessionCount={playtestLog.uploadedSessionCount}
-            lastUploadError={playtestLog.lastUploadError}
-            onExportPlaytestMd={playtestLog.exportMarkdown}
-            onExportPlaytestJson={playtestLog.exportJson}
-            onClearPlaytestLog={playtestLog.clearRecords}
-            showFarmingTip={tutorials.showFarmingTip}
-            onDismissFarmingTip={dismissFarmingTip}
-            farmingRecommendation={mapFarmingRecommendation}
-            onDismissRecommendation={
-              mapFarmingRecommendation
-                ? () =>
-                    setDismissedRecKey(
-                      `${run.currentSelectedStage.id}:${mapFarmingRecommendation.recommendedStage.id}:${mapFarmingRecommendation.gapKind}`
-                    )
-                : undefined
-            }
-            lastSortieDebrief={run.lastSortieDebrief}
-            stageLootCount={loadout.stageLootLog.length}
-            onDismissDebrief={run.dismissSortieDebrief}
-            emphasizeDebriefHangar={tutorials.emphasizeDebriefHangar}
-            sortieMode={run.sortieMode}
-            showBulletVisibilityTip={tutorials.showBulletVisibilityTip}
-            onDismissBulletVisibilityTip={tutorials.handleDismissBulletVisibilityTip}
-            onChangeSortieMode={run.setSortieMode}
-          />
-        </div>
-      )}
+          {/* Title Screen */}
+          {screen === 'title' && (
+            <div className="absolute inset-0 z-20">
+              <TitleScreen
+                meta={runCtrl.meta}
+                activeRun={
+                  activeRun && activeRun.status === 'active' ? activeRun : null
+                }
+                onContinueRun={() => {
+                  soundEngine.unlock();
+                  setScreen('map');
+                }}
+                onNewSortie={() => {
+                  soundEngine.unlock();
+                  setScreen('plane_select');
+                }}
+                isTouchDevice={isTouchDevice}
+              />
+            </div>
+          )}
 
-      {/* Low-Occlusion Combat HUD */}
-      {(run.phase === 'PLAYING' ||
-        run.phase === 'HANGAR' ||
-        run.phase === 'BAZAAR' ||
-        run.phase === 'PAUSED') && (() => {
-        const activeSandboxOverride =
-          run.isSandboxRun && sandboxOverrideLoadout ? sandboxOverrideLoadout : null;
-        return (
-          <HudOverlay
-            hud={run.hud}
-            onBriefingVisibleChange={run.setChatterHeld}
-            weapon={activeSandboxOverride?.weapon ?? loadout.equippedWeapon}
-            openSlots={activeSandboxOverride?.openSlots ?? loadout.openSlots}
-            castPlan={activeSandboxOverride?.castPlan ?? loadout.castPlan}
-            sortieMode={run.sortieMode}
-            muted={saved.muted}
-            autoAimEnabled={saved.autoAimEnabled}
-            isTouchDevice={run.isTouchDevice}
-            toasts={run.toasts}
-            onOpenHangar={handleOpenHangarMidRun}
-            onOpenBazaar={run.bazaarSession ? run.openBazaar : undefined}
-            onAdvanceBazaarWave={run.advanceWaveFromBazaar}
-            onTogglePause={run.togglePause}
-            onToggleMute={toggleMute}
-            onFinishBossLootEarly={run.finishBossLootEarly}
-            showTutorial={tutorials.showStageOneCombatHint}
-            onSkipTutorial={tutorials.handleSkipStageOneBriefing}
-            showDefensePickupLine={tutorials.showDefensePickupHudLine}
-            showDefenseCalmHighlight={tutorials.showDefenseCalmHighlight}
-            onSkipDefenseTutorial={tutorials.handleSkipDefenseTutorial}
-            showArmorTutorial={tutorials.showArmorTutorial}
-            onDismissArmorTutorial={tutorials.handleDismissArmorTutorial}
-            showBulletVisibilityTip={tutorials.showBulletVisibilityTip}
-            onDismissBulletVisibilityTip={tutorials.handleDismissBulletVisibilityTip}
-            activeChatter={run.activeChatter}
-            onDismissChatter={run.dismissChatter}
-            onSandboxJumpPhase={run.jumpSandboxBossPhase}
-            onSandboxRestart={run.restartSandboxBoss}
-            onContinueMawDeeper={run.continueMawAfterBoss}
-            onExtractFromMaw={run.extractFromMaw}
-            showExtraDetails={saved.showExtraDetails}
-          />
-        );
-      })()}
+          {/* Starter Plane & Ascension Selection */}
+          {screen === 'plane_select' && (
+            <div className="absolute inset-0 z-20">
+              <PlaneSelectScreen
+                meta={runCtrl.meta}
+                onLaunchRun={handleLaunchNewRun}
+                onBack={() => setScreen('title')}
+              />
+            </div>
+          )}
 
-      {/* Gilded Baron Bazaar Modal */}
-      {run.phase === 'BAZAAR' && run.bazaarSession && (
-        <BazaarModal
-          session={run.bazaarSession}
-          brassScrip={loadout.brassScrip}
-          activeBountiesCount={loadout.activeBounties.length}
-          maxActiveBounties={loadout.compiledMawBonuses.maxActiveBounties}
-          heldWrits={getHeldWritCount(loadout.warrantBoard)}
-          maxHeldWrits={MAX_HELD_WRITS}
-          weapons={loadout.weapons}
-          equippedWeapon={loadout.equippedWeapon}
-          cargo={loadout.cargo}
-          cubeCargo={loadout.cubeCargo}
-          onBuyOffer={run.buyBazaarOffer}
-          onBuyWarrant={run.buyBazaarWarrant}
-          onReroll={run.rerollBazaar}
-          onScrapWeapon={loadout.scrapWeapon}
-          onScrapModule={loadout.scrapModule}
-          onScrapCube={loadout.scrapCube}
-          onToggleWeaponLock={loadout.toggleWeaponLock}
-          onToggleModuleLock={loadout.toggleModuleLock}
-          onToggleCubeLock={loadout.toggleCubeLock}
-          onBulkScrap={loadout.bulkScrapSpare}
-          onClose={run.closeBazaar}
-          onDepartNextWave={run.advanceWaveFromBazaar}
-          showExtraDetails={saved.showExtraDetails}
-          showBountyShopTutorial={tutorials.showBountyShopTutorial}
-          onDismissBountyShopTutorial={tutorials.handleDismissBountyShopTutorial}
-          onSkipBountyTutorial={() => {
-            tutorials.handleDismissBountyShopTutorial();
-            tutorials.handleDismissBountyTutorial();
-          }}
-          craftOrbs={loadout.craftOrbs}
-          forgeNotes={loadout.forgeProgress.notesRecovered}
-          preferredClient={loadout.preferredClient}
-          onForgeSwap={loadout.performForgeSwap}
-        />
-      )}
+          {/* 3-Act Branching Sky Chart */}
+          {screen === 'map' &&
+            activeRun &&
+            runCtrl.castPlan &&
+            runCtrl.defenseProfile &&
+            runCtrl.chainReadout && (
+              <div className="absolute inset-0 z-20">
+                <RunMapScreen
+                  run={activeRun}
+                  castPlan={runCtrl.castPlan}
+                  defenseProfile={runCtrl.defenseProfile}
+                  chainReadout={runCtrl.chainReadout}
+                  reachableNodeIds={runCtrl.reachableNodeIds}
+                  onSelectNode={handleSelectMapNode}
+                  onOpenSettings={() => setShowSettings(true)}
+                  onAbandonRun={handleAbandonRun}
+                  onSwapSlots={runCtrl.swapBarrelSlots}
+                  onMoveSlotToReserve={runCtrl.moveSlotToReserve}
+                  onSwapSlotWithReserve={runCtrl.swapSlotWithReserve}
+                  onDiscardReserve={runCtrl.discardReserveModule}
+                  onDiscardSlot={runCtrl.discardSlotModule}
+                />
 
-      {/* Campaign Base or Mid-Stage Hangar & Ordnance/Defense Workbench */}
-      {(run.phase === 'PREFLIGHT' || run.phase === 'HANGAR') && (() => {
-        const inspectSandboxOverride =
-          run.phase === 'HANGAR' && run.isSandboxRun && sandboxOverrideLoadout
-            ? sandboxOverrideLoadout
-            : null;
-        return (
-        <HangarModal
-          mode={run.hangarModalMode}
-          isMidStageHangar={run.isMidStageHangar}
-          sortieMode={run.sortieMode}
-          areaLevel={
-            run.phase === 'PREFLIGHT'
-              ? run.currentSelectedStage.areaLevel
-              : run.hud.waveEnemyLevel
-          }
-          brassScrip={loadout.brassScrip}
-          weapons={
-            inspectSandboxOverride ? [inspectSandboxOverride.weapon] : loadout.weapons
-          }
-          equippedWeapon={inspectSandboxOverride?.weapon ?? loadout.equippedWeapon}
-          openSlots={inspectSandboxOverride?.openSlots ?? loadout.openSlots}
-          weaponLoadouts={loadout.weaponLoadouts}
-          cargo={loadout.cargo}
-          castPlan={inspectSandboxOverride?.castPlan ?? loadout.castPlan}
-          defenseGrid={inspectSandboxOverride?.defenseGrid ?? loadout.defenseGrid}
-          cubeCargo={loadout.cubeCargo}
-          equippedRelics={
-            inspectSandboxOverride?.equippedRelics ?? loadout.equippedRelics
-          }
-          relicCargo={loadout.relicCargo}
-          defenseProfile={
-            inspectSandboxOverride?.defenseProfile ?? loadout.defenseProfile
-          }
-          onSelectWeapon={loadout.selectWeapon}
-          onAssignSlot={tutorials.handleHangarAssignSlot}
-          onSwapSlots={tutorials.handleHangarSwapSlots}
-          onUnequipSlot={loadout.unequipSlot}
-          onQuickEquipModule={tutorials.handleHangarQuickEquipModule}
-          onToggleWeaponLock={loadout.toggleWeaponLock}
-          onToggleModuleLock={loadout.toggleModuleLock}
-          onToggleCubeLock={loadout.toggleCubeLock}
-          onScrapWeapon={loadout.scrapWeapon}
-          onScrapModule={loadout.scrapModule}
-          onScrapCube={loadout.scrapCube}
-          onAssignCubeCell={tutorials.handleHangarAssignCubeCell}
-          onSwapCubeCells={loadout.swapCubeCells}
-          onUnequipCubeCell={loadout.unequipCubeCell}
-          onQuickEquipCube={tutorials.handleHangarQuickEquipCube}
-          onAssignRelicSlot={loadout.assignRelicSlot}
-          onUnequipRelicSlot={loadout.unequipRelicSlot}
-          onQuickEquipRelic={loadout.quickEquipRelic}
-          solarSeals={loadout.eternalLightProgress.solarSeals}
-          eternalLightUnlocked={loadout.eternalLightUnlocked}
-          finalMawUnlocked={loadout.finalMawUnlocked}
-          highestUnlockedAct={loadout.highestUnlockedAct}
-          onToggleRelicLock={loadout.toggleRelicLock}
-          onSalvageRelicForSeals={loadout.salvageRelicForSeals}
-          onAwakenRelic={loadout.awakenKeystoneRelic}
-          onEtchRelicImprints={loadout.etchKeystoneRelicImprints}
-          playerGuidanceEnabled={saved.playerGuidanceEnabled}
-          compiledMawBonuses={loadout.compiledMawBonuses}
-          onDisablePlayerGuidance={() => setPlayerGuidanceEnabled(false)}
-          onClose={run.closeHangar}
-          launchLabel={
-            selectedStageHasBounty
-              ? `Launch Bounty (${run.currentSelectedStage.code})`
-              : `Launch ${run.currentSelectedStage.code}`
-          }
-          onLaunchSortie={
-            run.phase === 'PREFLIGHT' && canLaunchSelectedFromPreflight
-              ? () => handleLaunchStageWithBriefing(run.currentSelectedStage)
-              : undefined
-          }
-          firstHangarLesson={tutorials.firstHangarLesson}
-          seenSpotlights={tutorials.seenSpotlights}
-          onSpotlightShown={tutorials.onSpotlightShown}
-          onDismissSpotlight={tutorials.onDismissSpotlight}
-          craftOrbs={loadout.craftOrbs}
-          forgeUnlocked={loadout.forgeUnlocked}
-          showOrbTutorial={tutorials.showOrbTutorial}
-          onDismissOrbTutorial={tutorials.handleDismissOrbTutorial}
-          showVoidDecayTutorial={tutorials.showVoidDecayTutorial}
-          onDismissVoidDecayTutorial={tutorials.handleDismissVoidDecayTutorial}
-          onApplyCraftOrbToWeapon={loadout.applyCraftOrbToWeapon}
-          onApplyCraftOrbToLockedSlot={loadout.applyCraftOrbToLockedSlot}
-          onApplyCraftOrbToModule={loadout.applyCraftOrbToModule}
-          onApplyCraftOrbLockUpgrade={loadout.applyCraftOrbLockUpgrade}
-          onApplyCraftOrbToCube={loadout.applyCraftOrbToCube}
-          drafting={{
-            progress: loadout.schematics,
-            clearedStageIds: loadout.clearedStageIds,
-            brassScrip: loadout.brassScrip,
-            onBuy: loadout.buySchematic,
-            onClaim: loadout.claimSchematic,
-          }}
-          forgeV2={{
-            context: loadout.forgeContext,
-            brassScrip: loadout.brassScrip,
-            pendingCalibration: loadout.forgeProgress.pendingCalibration,
-            onStartCalibration: loadout.startCalibration,
-            onResolveCalibration: loadout.resolveCalibration,
-            onApplyGraft: loadout.applyGraft,
-            onApplyInfusion: loadout.applyInfusion,
-            onApplyMasterwork: loadout.applyMasterwork,
-          }}
-          showExtraDetails={saved.showExtraDetails}
-        />
-        );
-      })()}
+                {/* Post-Combat Node Reward / Draft Modal */}
+                {activeRun.pendingReward &&
+                  activeRun.pendingReward.nodeType !== 'boss' && (
+                    <NodeRewardModal
+                      run={activeRun}
+                      reward={activeRun.pendingReward}
+                      castPlan={runCtrl.castPlan}
+                      chainReadout={runCtrl.chainReadout}
+                      onDraftModule={runCtrl.draftRewardModule}
+                      onSkipModule={runCtrl.skipRewardModule}
+                      onClaimRelic={runCtrl.claimRewardRelic}
+                      onPickTuneUp={runCtrl.pickRewardTuneUp}
+                      onContinue={runCtrl.finishRewardAndContinue}
+                      onSwapSlots={runCtrl.swapBarrelSlots}
+                      onMoveSlotToReserve={runCtrl.moveSlotToReserve}
+                      onSwapSlotWithReserve={runCtrl.swapSlotWithReserve}
+                      onDiscardReserve={runCtrl.discardReserveModule}
+                      onDiscardSlot={runCtrl.discardSlotModule}
+                    />
+                  )}
 
-      {/* The Final Maw Console & Abyssal Refit Ledger */}
-      {run.phase === 'CAMPAIGN_MAP' && mawModalOpen && (
-        <FinalMawModal
-          mawProgress={loadout.mawProgress}
-          compiledBonuses={loadout.compiledMawBonuses}
-          highestDefeatedCrown={loadout.eternalLightProgress.highestDefeatedCrown}
-          unseenMawUnlockIds={loadout.unseenMawUnlockIds}
-          eternalLightUnlocked={loadout.eternalLightUnlocked}
-          onEnterEternalLight={handleEnterEternalLight}
-          onSelectStartDepth={loadout.selectMawStartDepth}
-          onSelectTauntTier={loadout.selectMawTauntTier}
-          onToggleCatalyst={loadout.toggleMawCatalyst}
-          onMarkUnlocksSeen={loadout.markMawUnlocksSeen}
-          onPurchaseUpgrade={loadout.purchaseMawUpgrade}
-          onLaunchDescent={handleLaunchMawWithBriefing}
-          activeBounties={loadout.activeBounties}
-          maxAttempts={getBountyMaxAttempts(loadout.compiledMawBonuses)}
-          onServeContract={(stageId) => {
-            setMawModalOpen(false);
-            handleLaunchStageWithBriefing(getStageById(stageId));
-          }}
-          onOpenHangar={() => {
-            setMawModalOpen(false);
-            run.openHangarFromMap();
-          }}
-          onClose={() => setMawModalOpen(false)}
-          initialTab={mawModalInitialTab}
-        />
-      )}
+                {/* Act 1 & Act 2 Boss Expansion + Airframe Retrofit Modal */}
+                {activeRun.pendingReward &&
+                  activeRun.pendingReward.nodeType === 'boss' && (
+                    <BossRewardModal
+                      run={activeRun}
+                      reward={activeRun.pendingReward}
+                      castPlan={runCtrl.castPlan}
+                      chainReadout={runCtrl.chainReadout}
+                      onPickRetrofit={runCtrl.pickBossRetrofit}
+                      onAdvanceAct={runCtrl.finishRewardAndContinue}
+                      onSwapSlots={runCtrl.swapBarrelSlots}
+                      onMoveSlotToReserve={runCtrl.moveSlotToReserve}
+                      onSwapSlotWithReserve={runCtrl.swapSlotWithReserve}
+                      onDiscardReserve={runCtrl.discardReserveModule}
+                      onDiscardSlot={runCtrl.discardSlotModule}
+                    />
+                  )}
 
-      {/* Once-Per-Realm Air-Mail Briefing Dispatch Card */}
-      {pendingBriefing && (
-        <AirMailBriefingModal
-          briefing={pendingBriefing.briefing}
-          onProceed={handleProceedPendingBriefing}
-          onCancel={() => setPendingBriefing(null)}
-        />
-      )}
+                {/* Sky Bazaar Modal */}
+                {activeRun.activeBazaar && (
+                  <RunBazaarModal
+                    run={activeRun}
+                    stock={activeRun.activeBazaar}
+                    castPlan={runCtrl.castPlan}
+                    defenseProfile={runCtrl.defenseProfile}
+                    chainReadout={runCtrl.chainReadout}
+                    onBuyModule={runCtrl.buyBazaarModule}
+                    onBuyRelic={runCtrl.buyBazaarRelic}
+                    onBuyRepair={runCtrl.buyBazaarRepair}
+                    onLeave={runCtrl.leaveBazaar}
+                    onSwapSlots={runCtrl.swapBarrelSlots}
+                    onMoveSlotToReserve={runCtrl.moveSlotToReserve}
+                    onSwapSlotWithReserve={runCtrl.swapSlotWithReserve}
+                    onDiscardReserve={runCtrl.discardReserveModule}
+                    onDiscardSlot={runCtrl.discardSlotModule}
+                  />
+                )}
 
-      {/* Warrant Board (Campaign Map only) */}
-      {warrantBoardOpen && run.phase === 'CAMPAIGN_MAP' && (
-        <WarrantBoardModal
-          board={loadout.warrantBoard}
-          activeBounties={loadout.activeBounties}
-          previewSchematicPayout={(id) =>
-            previewSchematicPayout(loadout.schematics, id, loadout.clearedStageIds)
-          }
-          maxActiveBounties={getMaxActiveBounties(loadout.compiledMawBonuses)}
-          maxAttempts={getBountyMaxAttempts(loadout.compiledMawBonuses)}
-          brassScrip={loadout.brassScrip}
-          rerouteCost={getRerouteCost(loadout.warrantFrontierLevel)}
-          burnRefund={getBurnRefund(loadout.warrantFrontierLevel, loadout.compiledMawBonuses)}
-          onClose={() => setWarrantBoardOpen(false)}
-          onUnseal={() => {
-            const res = loadout.unsealSealedWrit();
-            // Rook's Tips (§5.3a): he introduces the extra offer over the radio.
-            if (res.ok && res.rookTip) {
-              run.enqueueChatter(
-                getRookTipChatter(FACTIONS[res.rookTip.factionId].shortName, res.rookTip.markName)
-              );
-            }
-            return res;
-          }}
-          caseFileViews={loadout.caseFileViews}
-          onAcceptCaseStep={(stepId, secondary) => {
-            const res = loadout.acceptCaseFileStep(stepId, secondary);
-            if (res.ok && tutorials.showBountyTutorial) {
-              tutorials.handleDismissBountyTutorial();
-            }
-            return res;
-          }}
-          onAccept={(writId, offerId, chosen) => {
-            const res = loadout.acceptWarrantOffer(writId, offerId, chosen);
-            if (res.ok && tutorials.showBountyTutorial) {
-              tutorials.handleDismissBountyTutorial();
-            }
-            return res;
-          }}
-          onBurn={loadout.burnBountyContract}
-          onReroute={loadout.rerouteWarrantWrit}
-          onBuyRequisition={loadout.buyRequisition}
-          onLocate={locateWarrantStage}
-          appraise={appraiseWarrantOffer}
-          craftOrbs={loadout.craftOrbs}
-          forgeNotes={loadout.forgeProgress.notesRecovered}
-          preferredClient={loadout.preferredClient}
-          onForgeSwap={loadout.performForgeSwap}
-          shardYieldMult={loadout.compiledMawBonuses.shardYieldMult}
-        />
-      )}
+                {/* Field Hangar Rest Node Modal */}
+                {activeRun.activeHangarNodeId && (
+                  <FieldHangarModal
+                    run={activeRun}
+                    castPlan={runCtrl.castPlan}
+                    defenseProfile={runCtrl.defenseProfile}
+                    chainReadout={runCtrl.chainReadout}
+                    onRepairHull={runCtrl.hangarRepairHull}
+                    onUpgradeModule={runCtrl.hangarUpgradeModule}
+                    onApplyTuneUp={runCtrl.hangarApplyTuneUp}
+                    onLeave={runCtrl.leaveHangar}
+                    onSwapSlots={runCtrl.swapBarrelSlots}
+                    onMoveSlotToReserve={runCtrl.moveSlotToReserve}
+                    onSwapSlotWithReserve={runCtrl.swapSlotWithReserve}
+                    onDiscardReserve={runCtrl.discardReserveModule}
+                    onDiscardSlot={runCtrl.discardSlotModule}
+                  />
+                )}
+              </div>
+            )}
 
-      {/* Authored Case File dossier on launch (Phase 5): Launch sortie / Later */}
-      {pendingCaseDossier && run.phase === 'CAMPAIGN_MAP' && (
-        <WarrantDossierModal
-          key={pendingCaseDossier.dossier.id}
-          dossier={pendingCaseDossier.dossier}
-          onStamp={() => {
-            const { dossier, stage } = pendingCaseDossier;
-            if (dossier.seenId) loadout.markChatterSeen(dossier.seenId);
-            setPendingCaseDossier(null);
-            setWarrantBoardOpen(false);
-            setMawModalOpen(false);
-            run.launchStage(stage);
-          }}
-          onClose={() => setPendingCaseDossier(null)}
-        />
-      )}
-
-      {/* Warrant Dossier (pre-sortie only; never shown over combat) */}
-      {visibleDossier && (
-        <WarrantDossierModal
-          key={visibleDossier.id}
-          dossier={visibleDossier}
-          onStamp={() => dismissDossier(visibleDossier, true)}
-          onClose={() => dismissDossier(visibleDossier, false)}
-        />
-      )}
-
-      {needsLandscape && <RotateToLandscapeOverlay />}
-
-      {/* Pause Modal */}
-      {run.phase === 'PAUSED' && (
-        <EndModal
-          mode="paused"
-          stage={run.activeStage}
-          stats={run.endStats}
-          onResume={run.togglePause}
-          onReturnMap={run.retreatToCampaignMap}
-          onReturnTitle={run.returnTitle}
-          showBulletVisibilityTip={tutorials.showBulletVisibilityTip}
-          onDismissBulletVisibilityTip={tutorials.handleDismissBulletVisibilityTip}
-          isBountyRun={Boolean(run.hud.bountyInfo)}
-          bountyRetriesAfterRetreat={
-            run.hud.bountyInfo
-              ? Math.max(
-                  0,
-                  (run.hud.bountyInfo.maxAttempts ?? 1) -
-                    (run.hud.bountyInfo.attemptNumber ?? 1)
-                )
-              : 0
-          }
-          isSandboxRun={run.isSandboxRun}
-          onSandboxJumpPhase={run.jumpSandboxBossPhase}
-          onSandboxRestart={run.restartSandboxBoss}
-        />
-      )}
-
-      {/* Final Maw Descent Debrief Modal (Victory Extraction or Defeat in Abyss) */}
-      {(run.phase === 'VICTORY' || run.phase === 'GAME_OVER') &&
-        run.endStats.mawOutcome && (
-          <EndModal
-            mode="maw_debrief"
-            stage={run.activeStage}
-            stats={run.endStats}
-            onResume={run.openCampaignMap}
-            onReturnMap={run.openCampaignMap}
-            onReturnTitle={run.returnTitle}
-            onOpenMawConsole={() => {
-              run.openCampaignMap();
-              setMawModalInitialTab('console');
-              setMawModalOpen(true);
-            }}
-          />
-        )}
-
-      {/* The Eternal Light Spire Debrief Modal (Victory Clear or Defeat on Spire) */}
-      {(run.phase === 'VICTORY' || run.phase === 'GAME_OVER') &&
-        run.endStats.lightOutcome && (() => {
-          const nextStage = getNextStageConfig(run.activeStage);
-          const nextRequiresMissingSignet =
-            Boolean(nextStage.isEternalLight) &&
-            isApexSolariusStage(nextStage.lightStageIndex ?? 0) &&
-            loadout.mawProgress.solarSignets < 1;
-          const retryRequiresMissingSignet =
-            Boolean(run.activeStage.isEternalLight) &&
-            isApexSolariusStage(run.activeStage.lightStageIndex ?? 0) &&
-            loadout.mawProgress.solarSignets < 1;
-          const canAdvanceNext =
-            run.endStats.lightOutcome.cleared &&
-            nextStage.id !== run.activeStage.id &&
-            !nextRequiresMissingSignet;
-          return (
-            <EndModal
-              mode="light_debrief"
-              stage={run.activeStage}
-              stats={run.endStats}
-              solarSignets={loadout.mawProgress.solarSignets}
-              onResume={run.openCampaignMap}
-              onReturnMap={run.openCampaignMap}
-              onReturnTitle={run.returnTitle}
-              nextLightStageLabel={
-                canAdvanceNext ? `Ascend to ${nextStage.code}` : undefined
-              }
-              onLaunchNextLightStage={
-                canAdvanceNext
-                  ? () => {
-                      if (nextStage.lightCrown) {
-                        loadout.selectEternalLightCrown(nextStage.lightCrown);
-                      }
-                      loadout.selectStage(nextStage.id);
-                      run.launchStage(nextStage);
-                    }
-                  : undefined
-              }
-              onRetryLightStage={
-                retryRequiresMissingSignet
-                  ? undefined
-                  : () => run.launchStage(run.activeStage)
-              }
-              onOpenMawConsole={() => {
-                run.openCampaignMap();
-                setMawModalInitialTab(
-                  (run.endStats.lightOutcome?.newlyUnlockedMawIds?.length ?? 0) > 0
-                    ? 'ledger'
-                    : 'console'
-                );
-                setMawModalOpen(true);
+          {/* Active Combat HUD */}
+          {screen === 'combat' && activeRun && (
+            <HudOverlay
+              hud={engine.hud}
+              runBrassScrip={activeRun.brassScrip}
+              muted={settings.saved.muted}
+              autoAimEnabled={settings.saved.autoAimEnabled}
+              isTouchDevice={isTouchDevice}
+              activeChatter={radio.activeChatter}
+              onDismissChatter={radio.dismissChatter}
+              onToggleMute={settings.toggleMute}
+              onTogglePause={() => {
+                setPaused((prev) => {
+                  const next = !prev;
+                  engine.setPaused(next);
+                  return next;
+                });
               }}
-              onOpenHangarFromDebrief={() => {
-                run.openCampaignMap();
-                run.openHangarFromMap();
+              onTriggerDash={engine.triggerDash}
+            />
+          )}
+
+          {/* Pause Overlay */}
+          {screen === 'combat' && paused && activeRun && (
+            <EndModal
+              mode="paused"
+              run={activeRun}
+              chainReadout={runCtrl.chainReadout}
+              onResume={() => {
+                setPaused(false);
+                engine.setPaused(false);
+              }}
+              onNewSortie={() => {
+                engine.stop();
+                setPaused(false);
+                setScreen('plane_select');
+              }}
+              onReturnTitle={handleReturnTitle}
+            />
+          )}
+
+          {/* Victory / Defeat Debrief */}
+          {(screen === 'victory' || screen === 'defeat') && activeRun && (
+            <EndModal
+              mode={screen}
+              run={activeRun}
+              chainReadout={runCtrl.chainReadout}
+              newlyUnlocked={runCtrl.lastRunUnlocks}
+              onNewSortie={() => {
+                runCtrl.abandonRun();
+                setScreen('plane_select');
+              }}
+              onReturnTitle={() => {
+                runCtrl.abandonRun();
+                setScreen('title');
               }}
             />
-          );
-        })()}
+          )}
 
-      {/* Standard / Endless Dark / Bounty Defeat Screen */}
-      {run.phase === 'GAME_OVER' &&
-        !run.endStats.mawOutcome &&
-        !run.endStats.lightOutcome && (() => {
-          let emptyWeaponSlots = 0;
-          for (let i = 0; i < loadout.equippedWeapon.totalSlots; i += 1) {
-            if (!loadout.equippedWeapon.lockedSlots[i] && !loadout.openSlots[i]) {
-              emptyWeaponSlots += 1;
-            }
-          }
-          const equippedCubeCount = loadout.defenseGrid.cells.filter(Boolean).length;
-          return (
-            <EndModal
-              mode="defeat"
-              stage={run.activeStage}
-              stats={run.endStats}
-              defeatLoadout={{
-                weaponItemLevel: loadout.equippedWeapon.itemLevel,
-                maxHp: loadout.defenseProfile.maxHull,
-                maxShield: loadout.defenseProfile.maxShield,
-                armor: loadout.defenseProfile.armor,
-                evasion: loadout.defenseProfile.evasion,
-                equippedCubeCount,
-                emptyWeaponSlots,
-              }}
-              onResume={run.openCampaignMap}
-              onReturnMap={run.openCampaignMap}
-              onReturnTitle={run.returnTitle}
-              onRetryStage={
-                run.endStats.bountyOutcome &&
-                !run.endStats.bountyOutcome.contractPreserved
-                  ? undefined
-                  : () => run.launchStage(run.activeStage)
-              }
-              onOpenHangarFromDebrief={() => {
-                run.openCampaignMap();
-                run.openHangarFromMap();
+          {/* Global Flight Settings Modal */}
+          {showSettings && (
+            <SettingsModal
+              onClose={() => setShowSettings(false)}
+              onResetMeta={() => {
+                engine.stop();
+                runCtrl.resetMetaProgress();
+                setScreen('title');
               }}
             />
-          );
-        })()}
+          )}
 
-      {/* Keep ongoing Cockpit Radio Chatter visible & finishing cleanly when returning to Map after Boss Clear */}
-      {run.phase === 'CAMPAIGN_MAP' && run.activeChatter && (
-        <div className="pointer-events-none fixed bottom-4 right-4 z-40 max-w-[calc(100vw-24px)] sm:max-w-[412px]">
-          <RadioChatterOverlay
-            chatter={run.activeChatter}
-            isTouchDevice={run.isTouchDevice}
-            onDismiss={run.dismissChatter}
-          />
+          {/* Mobile Portrait Landscape Gate */}
+          {needsLandscape && <RotateToLandscapeOverlay />}
         </div>
-      )}
-    </main>
-    </SettingsProvider>
+      </SettingsProvider>
+    </ErrorBoundary>
   );
 }
+
+export default App;

@@ -1,7 +1,9 @@
-import { Eye, Map, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Eye, Map, PlaneTakeoff, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import keyArtUrl from '../assets/images/winghound_title_keyart_1795805156202.jpg';
 import { useSettings } from '../contexts/SettingsContext';
+import { getStarterPlane } from '../game/airframes/starterPlanes';
+import type { MetaSaveState, RunState } from '../game/types';
 import { VERSION_COMPACT } from '../game/version';
 import { VisualClarityControls } from './VisualClarityControls';
 
@@ -11,39 +13,38 @@ if (typeof window !== 'undefined') {
 }
 
 interface TitleScreenProps {
-  hasSavedCampaign: boolean;
-  highestUnlockedAct: number;
-  clearedStageCount: number;
-  onEnterCampaign: () => void;
-  onResetAndStartCampaign: () => void;
+  meta: MetaSaveState;
+  activeRun: RunState | null;
+  onContinueRun: () => void;
+  onNewSortie: () => void;
   isTouchDevice: boolean;
 }
 
 export function TitleScreen({
-  hasSavedCampaign,
-  highestUnlockedAct,
-  clearedStageCount,
-  onEnterCampaign,
-  onResetAndStartCampaign,
+  meta,
+  activeRun,
+  onContinueRun,
+  onNewSortie,
   isTouchDevice,
 }: TitleScreenProps) {
   const {
     saved,
     visualSettings,
-    toggleMute: onToggleMute,
-    toggleMusicMute: onToggleMusicMute,
-    toggleProjectileOutlines: onToggleProjectileOutlines,
-    changePlayerOpacity: onChangePlayerOpacity,
-    toggleTelemetry: onToggleTelemetry,
-    toggleRadioChatter: onToggleRadioChatter,
+    toggleMute,
+    toggleMusicMute,
+    toggleProjectileOutlines,
+    changePlayerOpacity,
+    toggleRadioChatter,
   } = useSettings();
-  const { muted, musicMuted, telemetryEnabled, radioChatterEnabled } = saved;
+  const { muted, musicMuted, radioChatterEnabled } = saved;
   const [showVisuals, setShowVisuals] = useState(false);
-  const [confirmNewCampaign, setConfirmNewCampaign] = useState(false);
   const [artRetryCount, setArtRetryCount] = useState(0);
   const [artFailed, setArtFailed] = useState(false);
+
   const hasCustomVisuals =
-    visualSettings.projectileOutlines || visualSettings.playerProjectileOpacity < 0.99;
+    visualSettings.projectileOutlines ||
+    visualSettings.showHitboxCore ||
+    visualSettings.playerProjectileOpacity < 0.99;
 
   useEffect(() => {
     setArtFailed(false);
@@ -51,7 +52,11 @@ export function TitleScreen({
   }, []);
 
   const heroArtSrc =
-    artRetryCount > 0 ? `${keyArtUrl}${keyArtUrl.includes('?') ? '&' : '?'}r=${artRetryCount}` : keyArtUrl;
+    artRetryCount > 0
+      ? `${keyArtUrl}${keyArtUrl.includes('?') ? '&' : '?'}r=${artRetryCount}`
+      : keyArtUrl;
+
+  const activePlane = activeRun ? getStarterPlane(activeRun.planeId) : null;
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#0B111E] select-none">
@@ -82,7 +87,7 @@ export function TitleScreen({
         )}
       </div>
 
-      {/* Measured contrast scrim strictly protecting the left 45% negative space for legibility */}
+      {/* Measured contrast scrim protecting the left 45% negative space */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -100,11 +105,11 @@ export function TitleScreen({
 
       {/* Minimal top-right visual clarity & audio toggles */}
       <div className="absolute top-6 right-7 z-20 flex items-center gap-2.5">
-        {saved.bestScore > 0 && (
+        {meta.bestScore > 0 && (
           <div className="hidden sm:flex items-center gap-1.5 h-10 px-3 rounded-lg bg-[#0D1320]/85 backdrop-blur-[2px] border border-[#D4A048]/40 text-xs text-[#E5DEC9] font-mono-tabular shadow-md shadow-black/45">
-            <span className="text-[#C8BCA6]">High Score</span>
+            <span className="text-[#C8BCA6]">Best Score</span>
             <strong className="text-[#F5C563] font-bold">
-              {saved.bestScore.toLocaleString()}
+              {meta.bestScore.toLocaleString()}
             </strong>
           </div>
         )}
@@ -113,7 +118,7 @@ export function TitleScreen({
           <button
             type="button"
             onClick={() => setShowVisuals((v) => !v)}
-            aria-label="Bullet outlines and opacity settings"
+            aria-label="Visual clarity and audio settings"
             aria-expanded={showVisuals}
             className={`wh-btn-steel flex items-center gap-2 h-10 px-3 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
               showVisuals || hasCustomVisuals
@@ -129,8 +134,8 @@ export function TitleScreen({
             <div className="absolute right-0 mt-2 w-[280px] rounded-xl bg-[#131823]/96 border border-[#D4A048]/45 p-4 shadow-2xl shadow-black/70 space-y-3.5">
               <VisualClarityControls
                 settings={visualSettings}
-                onToggleOutlines={onToggleProjectileOutlines}
-                onChangeOpacity={onChangePlayerOpacity}
+                onToggleOutlines={toggleProjectileOutlines}
+                onChangeOpacity={changePlayerOpacity}
                 compact
                 idPrefix="title"
               />
@@ -140,14 +145,14 @@ export function TitleScreen({
                     Biome Music
                   </div>
                   <div className="text-[10px] text-[#9AA5B8] leading-snug">
-                    Adaptive 1930s aviation, boss &amp; bazaar score
+                    Adaptive 1930s aviation &amp; boss score
                   </div>
                 </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={!musicMuted}
-                  onClick={onToggleMusicMute}
+                  onClick={toggleMusicMute}
                   className={`px-2.5 py-1 rounded-md border text-[11px] font-mono-tabular font-semibold transition-colors cursor-pointer shrink-0 ${
                     !musicMuted
                       ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200'
@@ -163,14 +168,14 @@ export function TitleScreen({
                     Radio Chatter
                   </div>
                   <div className="text-[10px] text-[#9AA5B8] leading-snug">
-                    Act story, boss &amp; drop banter (X to dismiss)
+                    Boss &amp; sortie banter (X to dismiss)
                   </div>
                 </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={radioChatterEnabled}
-                  onClick={onToggleRadioChatter}
+                  onClick={toggleRadioChatter}
                   className={`px-2.5 py-1 rounded-md border text-[11px] font-mono-tabular font-semibold transition-colors cursor-pointer shrink-0 ${
                     radioChatterEnabled
                       ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200'
@@ -180,36 +185,13 @@ export function TitleScreen({
                   {radioChatterEnabled ? 'ON' : 'OFF'}
                 </button>
               </div>
-              <div className="pt-3 border-t border-[#242E42] flex items-center justify-between gap-2.5">
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-[#E2E8F0]">
-                    Balance Telemetry
-                  </div>
-                  <div className="text-[10px] text-[#9AA5B8] leading-snug">
-                    Anonymous flight stats only
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={telemetryEnabled}
-                  onClick={onToggleTelemetry}
-                  className={`px-2.5 py-1 rounded-md border text-[11px] font-mono-tabular font-semibold transition-colors cursor-pointer shrink-0 ${
-                    telemetryEnabled
-                      ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200'
-                      : 'bg-[#182030] border-[#32405B] text-[#9AA5B8]'
-                  }`}
-                >
-                  {telemetryEnabled ? 'ON' : 'OFF'}
-                </button>
-              </div>
             </div>
           )}
         </div>
 
         <button
           type="button"
-          onClick={onToggleMute}
+          onClick={toggleMute}
           aria-label={muted ? 'Unmute audio' : 'Mute audio'}
           className="wh-btn-steel flex items-center justify-center w-10 h-10 rounded-lg cursor-pointer shrink-0"
         >
@@ -217,18 +199,15 @@ export function TitleScreen({
         </button>
       </div>
 
-      {/* Left Focal Anchor: Bespoke SVG Title Lockup + Campaign Launch Controls */}
+      {/* Left Focal Anchor: Bespoke SVG Title Lockup + Roguelike Launch Controls */}
       <div className="relative z-10 h-full flex flex-col justify-between px-6 sm:px-14 py-6 sm:py-9 max-w-[600px]">
-        {/* Top quiet aviation logbook line */}
         <div className="flex items-center gap-2.5 text-xs tracking-wide text-[#D4A048]/90">
-          <span>360° Bullet-Hell</span>
+          <span>360° Aerial Roguelike</span>
           <span aria-hidden="true">·</span>
-          <span>Modular Ordnance Campaign</span>
+          <span>Drafted Ordnance Barrel</span>
         </div>
 
-        {/* Center Title Lockup & Actions */}
         <div className="my-auto py-4">
-          {/* Bespoke Winged Brass Insignia SVG Lockup */}
           <svg
             viewBox="0 0 460 124"
             className="w-full max-w-[420px] h-auto mb-5"
@@ -278,51 +257,57 @@ export function TitleScreen({
           </svg>
 
           <p className="text-[15px] leading-relaxed text-[#E2E8F0]/90 max-w-[42ch] mb-6">
-            Chart sorties across Twilight Airspace and the Cinder Caverns, keep every drop immediately, and chain modules into sky-clearing builds.
+            Fly a scrappy 1930s dogfight across a 3-Act sky chart. Barrel-roll through telegraphs, draft 1-of-3 ordnance modules, and rewire one evolving barrel into a wild aerial machine.
           </p>
 
-          {/* Saved Campaign Status Line */}
-          {hasSavedCampaign && (
-            <div className="mb-6 text-xs font-mono-tabular text-[#CBD5E1] flex items-center gap-2">
-              <span className="text-emerald-300 font-semibold">Saved Logbook</span>
+          {/* Active Run or Meta Logbook Summary */}
+          {activeRun && activePlane ? (
+            <div className="mb-6 text-xs font-mono-tabular text-[#CBD5E1] flex flex-wrap items-center gap-2">
+              <span className="text-emerald-300 font-semibold">Active Sortie</span>
               <span aria-hidden="true" className="text-[#475569]">·</span>
-              <span>Act {highestUnlockedAct} Unlocked</span>
+              <span>{activePlane.name}</span>
               <span aria-hidden="true" className="text-[#475569]">·</span>
-              <span>{clearedStageCount} Stages Cleared</span>
+              <span>Act {activeRun.act}</span>
+              <span aria-hidden="true" className="text-[#475569]">·</span>
+              <span>{activeRun.barrel.slotCount} Slots</span>
             </div>
+          ) : (
+            meta.totalRuns > 0 && (
+              <div className="mb-6 text-xs font-mono-tabular text-[#CBD5E1] flex flex-wrap items-center gap-2">
+                <span className="text-[#F5C563] font-semibold">Pilot Logbook</span>
+                <span aria-hidden="true" className="text-[#475569]">·</span>
+                <span>{meta.totalWins} Wins</span>
+                <span aria-hidden="true" className="text-[#475569]">·</span>
+                <span>Ascension {meta.maxUnlockedAscension}</span>
+              </div>
+            )
           )}
 
-          {/* Primary Campaign CTA + Optional Reset */}
+          {/* Primary Actions */}
           <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={onEnterCampaign}
-              className="wh-btn-brass min-h-[48px] px-7 py-3 rounded-lg font-bold text-sm tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Map className="w-4 h-4 text-[#231405]" />
-              <span>{hasSavedCampaign ? 'Continue Campaign' : 'Start Campaign'}</span>
-            </button>
-
-            {hasSavedCampaign && (
+            {activeRun && (
               <button
                 type="button"
-                onClick={() => {
-                  if (!confirmNewCampaign) {
-                    setConfirmNewCampaign(true);
-                    return;
-                  }
-                  setConfirmNewCampaign(false);
-                  onResetAndStartCampaign();
-                }}
-                onMouseLeave={() => setConfirmNewCampaign(false)}
-                className={`min-h-[48px] px-4 py-3 rounded-lg font-semibold text-sm flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                  confirmNewCampaign ? 'wh-btn-crimson' : 'wh-btn-steel'
-                }`}
+                onClick={onContinueRun}
+                className="wh-btn-brass min-h-[48px] px-7 py-3 rounded-lg font-bold text-sm tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>{confirmNewCampaign ? 'Confirm Reset' : 'New Campaign'}</span>
+                <Map className="w-4 h-4 text-[#231405]" />
+                <span>Continue Run</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={onNewSortie}
+              className={`${
+                activeRun ? 'wh-btn-steel' : 'wh-btn-brass'
+              } min-h-[48px] px-6 py-3 rounded-lg font-bold text-sm tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer`}
+            >
+              <PlaneTakeoff
+                className={`w-4 h-4 ${activeRun ? 'text-[#F5C563]' : 'text-[#231405]'}`}
+              />
+              <span>New Sortie</span>
+            </button>
           </div>
         </div>
 
@@ -332,19 +317,19 @@ export function TitleScreen({
             <>
               <span>Drag Left Move</span>
               <span aria-hidden="true">·</span>
-              <span>Drag Right Aim (Auto-Fire)</span>
+              <span>Drag Right Aim</span>
               <span aria-hidden="true">·</span>
-              <span>Hangar</span>
+              <span className="text-[#F5C563]">Tap Roll Button to Dodge</span>
             </>
           ) : (
             <>
               <span>WASD Move</span>
               <span aria-hidden="true">·</span>
-              <span>Mouse Aim (Auto-Fire)</span>
+              <span>Mouse Aim</span>
               <span aria-hidden="true">·</span>
-              <span className="text-[#F5C563]">Q Auto-Aim</span>
+              <span className="text-[#F5C563]">Space / Shift Barrel-Roll</span>
               <span aria-hidden="true">·</span>
-              <span>Tab Hangar</span>
+              <span>Q Auto-Aim</span>
               <span aria-hidden="true">·</span>
               <span>Esc Pause</span>
             </>
@@ -352,7 +337,6 @@ export function TitleScreen({
         </div>
       </div>
 
-      {/* Quiet Build Version Stamp */}
       <div className="pointer-events-none absolute bottom-4 right-5 z-10 text-[11px] font-mono-tabular text-[#9AA5B8]/75">
         {VERSION_COMPACT}
       </div>

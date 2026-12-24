@@ -2,10 +2,10 @@
  * Single source of truth for all localStorage keys and save schema versions.
  */
 export const STORAGE_KEYS = {
+  META: 'winghound_roguelike_meta_v1',
+  ACTIVE_RUN: 'winghound_roguelike_run_v1',
+  SETTINGS: 'winghound_settings_v1',
   PROGRESS: 'winghound_progress_v1',
-  CAMPAIGN: 'winghound_campaign_v3',
-  PLAYTEST_LOG: 'winghound_playtest_log_v1',
-  DEV_HOVER_INFO: 'winghound_dev_hover_info_v1',
 } as const;
 
-export const CAMPAIGN_SAVE_VERSION = 6 as const;
+export const ROGUELIKE_SAVE_VERSION = 1 as const;

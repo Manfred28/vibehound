@@ -4,9 +4,9 @@ import type {
   EngineWorldState,
   SpawnEdge,
 } from '../engineState';
-import type { RarityRollSource } from '../progression';
 import type { SpriteAtlas } from '../sprites';
 import type { Rarity, WeaponSpecialtyId } from '../types';
+import type { RarityRollSource } from './scaling';
 
 export const TREASURE_CAT_SPEED = 56;
 export const BOSS_ESCORT_RESPAWN_SEC = 14.0;
@@ -42,7 +42,16 @@ export interface EnemyBehaviorContext {
     isTier2?: boolean,
     bossEvolutionTier?: 1 | 2 | 3 | 4 | 5
   ) => void;
-  spawnPhysicalLoot: (
+  damagePlayer?: (
+    rawDamage: number,
+    enemyAccuracy: number,
+    isHeavy: boolean,
+    isBoss: boolean
+  ) => void;
+  onEnemyDeath?: (e: EnemyUnit) => void;
+  onBossPhaseChange?: (bossKind: EnemyKind, phase: 2 | 3) => void;
+  onBossSpecialAttack?: (bossKind: EnemyKind, attackId: string, castIndex: number) => void;
+  spawnPhysicalLoot?: (
     x: number,
     y: number,
     kind: 'weapon' | 'module' | 'cube' | 'relic',

@@ -1,0 +1,12 @@
+# Evolving Barrel & Ordnance Rules (`ORDNANCE_RULES`)
+
+1. **Strictly One Evolving Barrel**: Every run starts with 4 open slots. Beating Act 1 Boss grants `+2` slots (6 total); beating Act 2 Boss grants `+2` slots (8 total).
+2. **Two Module States Only**: Base and `+` (Upgraded). No item levels (iLvl) or 4-tier rarity stat multipliers. Duplicate Fusion automatically upgrades an owned Base module to `+` when drafted or bought.
+3. **2-Slot Wing Reserve**: Replaces ARPG cargo stash. Holds up to 2 spare modules (3 with `extra_wing_clamp`) so players can bank combo pieces until they unlock slots or partners.
+4. **Forward Chain Compiler**: Deterministic left-to-right compilation. Modifiers/Multicasts attach to the next Projectile; Triggers link the preceding carrier Projectile to the following payload Projectile (max depth `3`).
+5. **60fps Overcharge Compression**: Preserved as the frame-budget safety guardrail when huge trigger chains exceed active projectile budgets — folds excess spawns into boosted Overcharged shots rather than imposing harsh ARPG DPS ceilings.
+6. **Draft Safety & Tag-Gated Payoffs**:
+   - Room 1 draft guarantees at least 1 Projectile and 1 Modifier/Multicast.
+   - `fire_payoff`, `frost_payoff`, and `acid_payoff` modules never enter the draft pool until a matching enabler is owned.
+   - Non-fusion `trigger` modules stay gated until the player owns at least 2 Projectiles.
+7. **Ordnance Role Invariants (`ORD-R1..R12`)**: Every module blueprint has an entry in `MODULE_ROLES`. Secondary damage (`ORD-R12`) never crits, applies Charge, or recurses.

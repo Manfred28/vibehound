@@ -1,5 +1,4 @@
 import { soundEngine } from '../audio';
-import { getScaledEnemyAttack } from '../defenseCompiler';
 import {
   ENEMY_BULLET_RADII,
   spawnEnemyBullet,
@@ -7,13 +6,12 @@ import {
   WORLD_H,
   WORLD_W,
 } from '../engineState';
-import { getEternalLightCrownMeta } from '../eternalLight';
-import { ENEMY_DROP_RATES } from '../progression';
 import {
   computeHitJolt,
   computeRecoilKinematics,
   computeSpawnScale,
 } from '../unitAnimations';
+import { ENEMY_DROP_RATES, getScaledEnemyAttack } from './scaling';
 import {
   drawUnitSpriteWithFlash,
   handleMinibossDeathIfApplicable,
@@ -21,9 +19,8 @@ import {
 } from './shared';
 import type { EnemyArchetypeHandler } from './types';
 
-function getLightCadenceMult(crown: number | undefined, isEternalLight: boolean): number {
-  if (!isEternalLight) return 1.0;
-  return getEternalLightCrownMeta(crown ?? 1).enemyCadenceMult;
+function getLightCadenceMult(_crown: number | undefined, _isEternalLight: boolean): number {
+  return 1.0;
 }
 
 /**

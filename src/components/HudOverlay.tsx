@@ -1,557 +1,258 @@
-import { useEffect, useState } from 'react';
-import { ArrowDownCircle, Compass, Lock, LogOut, Pause, RotateCcw, Volume2, VolumeX, Wrench } from 'lucide-react';
-import { MAW_BARGAIN_SPECS, MAW_MUTATION_SPECS } from '../game/mawDeepEvents';
-import { getMawShardDepthMultiplier, MAW_TAUNT_TIERS } from '../game/mawUpgrades';
-import {
-  DEFENSE_STAGE_COPY,
-  STAGE_ONE_COMBAT_COPY,
-} from '../game/tutorialCopy';
-import {
-  CastPlan,
-  HudSnapshot,
-  MawBargainId,
-  ModuleItem,
-  PickupToast,
-  RARITY_META,
-  SortieMode,
-  WeaponItem,
-} from '../game/types';
+import { Pause, Volume2, VolumeX, Wind, Zap } from 'lucide-react';
+import type { HudSnapshot } from '../game/types';
 import type { ActiveRadioDisplay } from '../hooks/useRadioChatter';
-import { HudEncounterStrip } from './hud/HudEncounterStrip';
-import { HudOrdnanceStrip } from './hud/HudOrdnanceStrip';
-import { ItemLevelBadge } from './ItemLevelBadge';
-import { ItemRarityBadge } from './ItemRarityBadge';
+import { BrassScripIcon } from './BrassScripIcon';
 import { RadioChatterOverlay } from './RadioChatterOverlay';
 
 interface HudOverlayProps {
   hud: HudSnapshot;
-  weapon: WeaponItem;
-  openSlots: Record<number, ModuleItem | null>;
-  castPlan: CastPlan;
-  sortieMode: SortieMode;
+  runBrassScrip: number;
   muted: boolean;
   autoAimEnabled: boolean;
   isTouchDevice: boolean;
-  toasts: PickupToast[];
-  onOpenHangar: () => void;
-  onOpenBazaar?: () => void;
-  onAdvanceBazaarWave?: () => void;
+  activeChatter: ActiveRadioDisplay | null;
+  onDismissChatter: () => void;
   onTogglePause: () => void;
   onToggleMute: () => void;
-  onFinishBossLootEarly: () => void;
-  showTutorial?: boolean;
-  onSkipTutorial?: () => void;
-  showDefensePickupLine?: boolean;
-  showDefenseCalmHighlight?: boolean;
-  onSkipDefenseTutorial?: () => void;
-  showArmorTutorial?: boolean;
-  onDismissArmorTutorial?: () => void;
-  showBulletVisibilityTip?: boolean;
-  onDismissBulletVisibilityTip?: () => void;
-  activeChatter: ActiveRadioDisplay | null;
-  /** Called when an in-combat briefing banner appears/disappears so ambient radio chatter can wait behind it. */
-  onBriefingVisibleChange?: (visible: boolean) => void;
-  onDismissChatter: () => void;
-  onSandboxJumpPhase?: (phase: 1 | 2 | 3) => void;
-  onSandboxRestart?: () => void;
-  onContinueMawDeeper?: (bargainId?: MawBargainId) => void;
-  onExtractFromMaw?: () => void;
-  showExtraDetails?: boolean;
+  onTriggerDash: () => void;
 }
 
 export function HudOverlay({
   hud,
-  weapon,
-  openSlots,
-  castPlan,
-  sortieMode,
+  runBrassScrip,
   muted,
   autoAimEnabled,
   isTouchDevice,
-  toasts,
-  onOpenHangar,
-  onOpenBazaar,
-  onAdvanceBazaarWave,
+  activeChatter,
+  onDismissChatter,
   onTogglePause,
   onToggleMute,
-  onFinishBossLootEarly,
-  showTutorial = false,
-  onSkipTutorial,
-  showDefensePickupLine = false,
-  showDefenseCalmHighlight = false,
-  onSkipDefenseTutorial,
-  showArmorTutorial = false,
-  onDismissArmorTutorial,
-  showBulletVisibilityTip = false,
-  onDismissBulletVisibilityTip,
-  activeChatter,
-  onBriefingVisibleChange,
-  onDismissChatter,
-  onSandboxJumpPhase,
-  onSandboxRestart,
-  onContinueMawDeeper,
-  onExtractFromMaw,
-  showExtraDetails = false,
+  onTriggerDash,
 }: HudOverlayProps) {
-  const [selectedBargain, setSelectedBargain] = useState<MawBargainId | null>(null);
-  const awaitingMawDecision = Boolean(hud.mawInfo?.awaitingBossDecision);
-  useEffect(() => {
-    if (!awaitingMawDecision) {
-      setSelectedBargain(null);
-    }
-  }, [awaitingMawDecision]);
-
   const hpPct =
     hud.maxHp > 0 ? Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)) : 0;
-  const esPct =
+  const shieldPct =
     hud.maxShield > 0
       ? Math.max(0, Math.min(100, (hud.shield / hud.maxShield) * 100))
       : 0;
-  const hullStateColor =
-    hpPct <= 25
-      ? 'text-rose-400'
-      : hpPct <= 55
-        ? 'text-amber-300'
-        : 'text-[#F4EFE6]';
-
-  const showTutorialBanner =
-    showTutorial && hud.stageId === 'act1-1' && !hud.boss && hud.bossLootWindowSec <= 0;
-
-  const showDefenseTutorialBanner =
-    !showTutorialBanner &&
-    showDefensePickupLine &&
-    !hud.boss &&
-    hud.bossLootWindowSec <= 0;
-
-  const showArmorTutorialBanner =
-    !showTutorialBanner &&
-    !showDefenseTutorialBanner &&
-    showArmorTutorial &&
-    !hud.boss &&
-    hud.bossLootWindowSec <= 0;
-
-  const showBulletVisibilityBanner =
-    !showTutorialBanner &&
-    !showDefenseTutorialBanner &&
-    !showArmorTutorialBanner &&
-    showBulletVisibilityTip &&
-    !hud.waveModifier &&
-    !hud.bountyInfo &&
-    !hud.boss &&
-    hud.bossLootWindowSec <= 0;
-
-  // Non-blocking accent pulse on the HUD Hangar button during calm windows only (zero combat pauses).
-  const hangarHighlightAccent: 'sky' | 'emerald' | 'cyan' | null =
-    showDefenseCalmHighlight && !hud.boss && hud.bossLootWindowSec <= 0
-      ? 'emerald'
-      : null;
-
-  const tutorialStepText = STAGE_ONE_COMBAT_COPY.hudBody;
-  const defenseTutorialStepText = DEFENSE_STAGE_COPY.pickupHudLine;
-
-  const anyBriefingBanner =
-    showTutorialBanner ||
-    showDefenseTutorialBanner ||
-    showArmorTutorialBanner ||
-    showBulletVisibilityBanner;
-  useEffect(() => {
-    onBriefingVisibleChange?.(anyBriefingBanner);
-  }, [anyBriefingBanner, onBriefingVisibleChange]);
-  useEffect(() => () => onBriefingVisibleChange?.(false), [onBriefingVisibleChange]);
-
-  const hasActiveBoss = Boolean(
-    (hud.bosses && hud.bosses.length > 0) || hud.boss
-  );
-
-  const hasEncounterStrip = Boolean(
-    hasActiveBoss ||
-      hud.bountyInfo ||
-      hud.awaitingBazaarWaveAdvance ||
-      (!hasActiveBoss && hud.waveModifier && hud.bossLootWindowSec <= 0) ||
-      hud.bossLootWindowSec > 0 ||
-      (hud.waveBannerText && hud.bossLootWindowSec <= 0 && !hasActiveBoss) ||
-      showTutorialBanner ||
-      showDefenseTutorialBanner ||
-      showArmorTutorialBanner ||
-      showBulletVisibilityBanner
-  );
-
-  const encounterStripProps = {
-    hud,
-    isTouchDevice,
-    showTutorialBanner,
-    showDefenseTutorialBanner,
-    showArmorTutorialBanner,
-    showBulletVisibilityBanner,
-    tutorialStepText,
-    defenseTutorialStepText,
-    onOpenHangar,
-    onOpenBazaar,
-    onAdvanceBazaarWave,
-    onFinishBossLootEarly,
-    onSkipTutorial,
-    onSkipDefenseTutorial,
-    onDismissArmorTutorial,
-    onDismissBulletVisibilityTip,
-    showExtraDetails,
-  };
+  const bossPct =
+    hud.boss && hud.boss.maxHp > 0
+      ? Math.max(0, Math.min(100, (hud.boss.hp / hud.boss.maxHp) * 100))
+      : 0;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-1.5 sm:p-2.5 select-none">
-      {/* TOP STACK: Row 1 (Compact Defense Left · Desktop Center · Actions Right) + Row 2 (Mobile Encounter Bar) */}
-      <div className="flex flex-col">
-        <div className="flex items-start justify-between gap-2 sm:gap-3">
-          {/* Top-Left Cluster: Ultra-compact translucent edge-hugging status bar */}
-          <div
-            className={`bg-[#0B101B]/82 backdrop-blur-[2px] border rounded-md px-2 py-1.5 flex-1 min-w-0 max-w-[216px] sm:flex-none sm:w-[234px] transition-opacity duration-200 ${
-              hpPct <= 35 ? 'border-rose-500/75' : 'border-[#D4A048]/30'
-            } ${hud.hudDangerTopLeft && hpPct > 50 ? 'opacity-65' : 'opacity-100'}`}
-          >
-            {/* Line 1: Stage Code · Lv · Wave · Hostiles */}
-            <div className="flex items-center justify-between gap-1.5 text-[10.5px] font-mono-tabular leading-none mb-1">
-              <span className="text-[#F4EFE6] font-semibold truncate">
-                {hud.mawInfo
-                  ? `MAW M-${hud.mawInfo.depth} · Lv${hud.mawInfo.areaLevel}`
-                  : hud.lightInfo
-                    ? `L-${hud.lightInfo.stageNum} · C${hud.lightInfo.crownRoman} · Lv${hud.lightInfo.areaLevel}`
-                    : `${hud.stageLabel.split(' ')[0]} · Lv${hud.waveEnemyLevel}`}
-              </span>
-              <span className="text-[#CBD5E1] shrink-0" title="Current wave and enemies remaining">
-                Wave {hud.wave}/{hud.totalWaves} ·{' '}
-                <strong className="text-[#F4EFE6] font-semibold">
-                  {hud.enemiesRemaining} left
-                </strong>
-              </span>
-            </div>
-            {hud.mawInfo && (
-              <div className="space-y-0.5 mb-1">
-                <div className="flex items-center justify-between gap-1 text-[9.5px] font-mono-tabular leading-none text-teal-200">
-                  <span>
-                    +{hud.mawInfo.shardsThisRun.toLocaleString()} Shards
-                    {(hud.mawInfo.signetsThisRun ?? 0) > 0 && (
-                      <span className="text-[#FDE047]">
-                        {' '}· +{hud.mawInfo.signetsThisRun} Signet
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-[#F5C563]">
-                    {hud.mawInfo.tauntTier > 0
-                      ? MAW_TAUNT_TIERS[hud.mawInfo.tauntTier].label
-                      : hud.mawInfo.sunkenApexName
-                        ? 'Sunken Apex'
-                        : hud.mawInfo.isBossDepth
-                          ? 'Boss Floor'
-                          : `${getMawShardDepthMultiplier(hud.mawInfo.depth).toFixed(1)}×`}
-                  </span>
-                </div>
-                {(hud.mawInfo.activeEventName ||
-                  (hud.mawInfo.activeBargains && hud.mawInfo.activeBargains.length > 0) ||
-                  (hud.mawInfo.activeCatalysts && hud.mawInfo.activeCatalysts.length > 0)) && (
-                  <div className="flex items-center justify-between gap-1 text-[9px] font-mono-tabular leading-none text-[#94A3B8]">
-                    <span className="truncate text-cyan-200/90">
-                      {hud.mawInfo.activeEventName ??
-                        (hud.mawInfo.activeCatalysts && hud.mawInfo.activeCatalysts.length > 0
-                          ? `${hud.mawInfo.activeCatalysts.length} Catalyst${hud.mawInfo.activeCatalysts.length === 1 ? '' : 's'} Active`
-                          : 'Abyssal Pacts')}
-                    </span>
-                    {hud.mawInfo.activeBargains && hud.mawInfo.activeBargains.length > 0 && (
-                      <span className="shrink-0 text-amber-300/95">
-                        {hud.mawInfo.activeBargains.length} Pact
-                        {hud.mawInfo.activeBargains.length === 1 ? '' : 's'}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-            {hud.lightInfo && (
-              <div className="flex items-center justify-between gap-1 text-[9.5px] font-mono-tabular leading-none mb-1 text-amber-200">
-                <span>
-                  +{hud.lightInfo.sealsThisRun.toLocaleString()} Seals
-                  {(hud.lightInfo.catalystsThisRun ?? 0) > 0 && (
-                    <span className="text-teal-300">
-                      {' '}· +{hud.lightInfo.catalystsThisRun} Cat.
-                    </span>
-                  )}
-                </span>
-                <span className="text-[#FDE68A]">
-                  {hud.lightInfo.solariusAspect
-                    ? `Solarius ${hud.lightInfo.solariusAspect === 2 ? 'Apex' : 'I'}`
-                    : `Crown ${hud.lightInfo.crownRoman} · ${hud.lightInfo.sealMult}×`}
-                </span>
-              </div>
-            )}
-
-            {/* Inline Energy Shield Bar (when Max Shield > 0) */}
-            {hud.maxShield > 0 && (
-              <div className="relative w-full h-3.5 rounded-xs bg-[#132133]/85 overflow-hidden mb-1">
-                <div
-                  className={`h-full transition-[width] duration-75 ${
-                    hud.shieldRecharging
-                      ? 'bg-gradient-to-r from-sky-500/90 to-cyan-300/90'
-                      : 'bg-sky-500/85'
-                  }`}
-                  style={{ width: `${esPct}%` }}
-                />
-                <div className="absolute inset-0 px-1.5 flex items-center justify-between text-[9.5px] sm:text-[10px] font-mono-tabular font-semibold leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
-                  <span className="text-sky-100">
-                    SHIELD{hud.shieldRecharging ? ' ↑' : ''}
-                  </span>
-                  <span className="text-[#F8FAFC]">
-                    {hud.shield}/{hud.maxShield}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Inline Hull HP Bar */}
-            <div className="relative w-full h-4 rounded-xs bg-[#261B26]/85 overflow-hidden mb-1">
-              <div
-                className={`h-full transition-[width] duration-75 ${
-                  hpPct <= 25
-                    ? 'bg-rose-500/90'
-                    : hpPct <= 55
-                      ? 'bg-amber-400/90'
-                      : 'bg-gradient-to-r from-rose-600/90 to-amber-500/90'
-                }`}
-                style={{ width: `${hpPct}%` }}
-              />
-              <div className="absolute inset-0 px-1.5 flex items-center justify-between text-[9.5px] sm:text-[10px] font-mono-tabular font-semibold leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
-                <span className="text-[#F8FAFC]">HULL</span>
-                <span className={hullStateColor}>
-                  {hud.hp}/{hud.maxHp}
-                </span>
-              </div>
-            </div>
-
-            {/* Micro Footer: Stage Name (or ARM / EVA when Extra Details is ON) + Cooldowns + Score */}
-            <div className="flex items-center justify-between gap-1.5 text-[9.5px] font-mono-tabular leading-none">
-              <div className="flex items-center gap-1.5 truncate text-[#9AA5B8]">
-                {showExtraDetails && hud.armor > 0 && (
-                  <span className="text-amber-300">A {hud.armorLightMitPct}%</span>
-                )}
-                {showExtraDetails && hud.evasion > 0 && (
-                  <span className="text-emerald-300">E {hud.evadePct}%</span>
-                )}
-                {hud.hasAegisFuse && (
-                  <span className={hud.aegisCooldownSec <= 0 ? 'text-sky-300' : 'text-[#64748B]'}>
-                    {hud.aegisCooldownSec <= 0 ? 'AEG' : `A${Math.ceil(hud.aegisCooldownSec)}`}
-                  </span>
-                )}
-                {hud.hasSilkScarf && (
-                  <span className={hud.scarfCooldownSec <= 0 ? 'text-emerald-300' : 'text-[#64748B]'}>
-                    {hud.scarfCooldownSec <= 0 ? 'SCF' : `S${Math.ceil(hud.scarfCooldownSec)}`}
-                  </span>
-                )}
-                {hud.hasCoreMantle && (
-                  <span className={hud.coreMantleCooldownSec <= 0 ? 'text-orange-300' : 'text-[#64748B]'}>
-                    {hud.coreMantleCooldownSec <= 0 ? 'COR' : `C${Math.ceil(hud.coreMantleCooldownSec)}`}
-                  </span>
-                )}
-                {hud.hasSolarAstrolabe && (
-                  <span className={(hud.solarAstrolabeCooldownSec ?? 0) <= 0 ? 'text-amber-200' : 'text-[#64748B]'}>
-                    {(hud.solarAstrolabeCooldownSec ?? 0) <= 0
-                      ? 'AST'
-                      : `AT${Math.ceil(hud.solarAstrolabeCooldownSec ?? 0)}`}
-                  </span>
-                )}
-                {hud.hasCathedralRefractor && (
-                  <span
-                    className={
-                      (hud.cathedralRefractorCooldownSec ?? 0) > 0
-                        ? 'text-[#64748B]'
-                        : hud.cathedralRefractorActive
-                          ? 'text-amber-300 font-semibold'
-                          : 'text-sky-300/75'
-                    }
-                  >
-                    {(hud.cathedralRefractorCooldownSec ?? 0) > 0
-                      ? `RF${Math.ceil(hud.cathedralRefractorCooldownSec ?? 0)}`
-                      : 'REF'}
-                  </span>
-                )}
-                {(!showExtraDetails || (hud.armor === 0 && hud.evasion === 0)) && (
-                  <span className="truncate">{hud.stageLabel.split(' ').slice(1).join(' ')}</span>
-                )}
-              </div>
-              <span className="text-[#F5B041] shrink-0">{hud.score.toLocaleString()}</span>
-            </div>
-          </div>
-
-          {/* Desktop Top-Center: Boss/Miniboss Bar OR Bounty Strip OR Wave Modifier */}
-          <div
-            className={`hidden sm:flex flex-1 flex-col items-center max-w-[490px] min-w-0 transition-opacity duration-200 ${
-              hud.hudDangerTopCenter ? 'opacity-40' : 'opacity-100'
-            }`}
-          >
-            <HudEncounterStrip {...encounterStripProps} />
-          </div>
-
-          {/* Top-Right Interactive Actions (>= 44x44px hitboxes on mobile, compact on desktop) */}
-          <div className="pointer-events-auto relative flex items-center gap-1 sm:gap-1.5 shrink-0">
-            <button
-              type="button"
-              data-tutorial-target="hud-hangar-btn"
-              onClick={onOpenHangar}
-              className={`relative min-h-[44px] sm:min-h-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md backdrop-blur-[2px] border text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                hangarHighlightAccent === 'emerald'
-                  ? 'bg-emerald-950/90 border-emerald-400 ring-2 ring-emerald-400/80 text-emerald-100 shadow-[0_0_16px_rgba(52,211,153,0.55)]'
-                  : 'bg-[#0E1420]/76 border-[#D4A048]/40 hover:border-[#D4A048] text-[#F4EFE6]'
-              }`}
-            >
-              {hangarHighlightAccent && (
-                <span className="pointer-events-none absolute -bottom-2.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded text-[8.5px] font-mono-tabular font-bold uppercase tracking-wide shadow bg-emerald-400 text-[#071318]">
-                  Click!
-                </span>
-              )}
-              {sortieMode === 'locked_loadout' ? (
-                <Lock className="w-3.5 h-3.5 text-[#D4A048]" />
-              ) : (
-                <Wrench className="w-3.5 h-3.5 text-[#D4A048]" />
-              )}
-              <span>
-                {sortieMode === 'locked_loadout' ? 'Inspect' : 'Hangar'}
-              </span>
-              {!isTouchDevice && (
-                <span className="hidden sm:inline text-[#9AA5B8]">(Tab)</span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleMute}
-              aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-              className="flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded-md bg-[#0E1420]/76 backdrop-blur-[2px] border border-[#333A48] hover:border-[#D4A048] text-[#CBD5E1] hover:text-[#F4EFE6] transition-colors cursor-pointer"
-            >
-              {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={onTogglePause}
-              aria-label="Pause game"
-              className="flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded-md bg-[#0E1420]/76 backdrop-blur-[2px] border border-[#333A48] hover:border-[#D4A048] text-[#CBD5E1] hover:text-[#F4EFE6] transition-colors cursor-pointer"
-            >
-              <Pause className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Direct Boss Sandbox Quick-Control Strip (visible only in Sandbox mode) */}
-        {hud.isSandboxRun && (
-          <div className="pointer-events-auto mt-1.5 flex items-center justify-end gap-1 flex-wrap">
-            <div className="inline-flex items-center gap-1 rounded-md bg-[#0B101B]/86 backdrop-blur-[2px] border border-sky-400/45 px-2 py-1 text-[10.5px] font-mono-tabular">
-              <span className="text-sky-300 font-bold uppercase tracking-wide pr-1">
-                SANDBOX
-              </span>
-              {onSandboxRestart && (
-                <button
-                  type="button"
-                  onClick={onSandboxRestart}
-                  className="min-h-[28px] px-2 rounded bg-[#162033] hover:bg-[#1E2C45] border border-sky-400/40 text-sky-100 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Reset</span>
-                </button>
-              )}
-              {onSandboxJumpPhase &&
-                ([1, 2, 3] as const).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => onSandboxJumpPhase(p)}
-                    className={`min-h-[28px] px-2 rounded border font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
-                      hud.boss?.phase === p
-                        ? 'bg-sky-500/30 border-sky-300 text-sky-100'
-                        : 'bg-[#121926] hover:bg-[#1C2639] border-[#2E3B52] text-[#CBD5E1]'
-                    }`}
-                  >
-                    P{p}
-                  </button>
-                ))}
-            </div>
-          </div>
-        )}
-
-        {/* Mobile Row 2: Full-width Boss/Miniboss Bar / Wave Modifier / Wave Banner */}
-        {hasEncounterStrip && (
-          <div className="sm:hidden mt-1.5 w-full flex flex-col items-center gap-1">
-            <HudEncounterStrip {...encounterStripProps} />
-          </div>
-        )}
-      </div>
-
-      {/* BOTTOM BAR: Mobile stacks Toasts/RadioChatter above Ordnance; Desktop keeps side-by-side */}
-      <div className="relative flex flex-col gap-1.5 md:flex-row md:items-end md:justify-between md:gap-2">
-        {/* Desktop-only Bottom-Left Weapon Chain Strip (fades while danger is underneath it) */}
+    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2.5 sm:p-4 select-none">
+      {/* TOP BAR */}
+      <div className="flex items-start justify-between gap-3">
+        {/* Top-Left: Flat Hull, Start Shield, Barrel-Roll Charges, Overcharge */}
         <div
-          className={`hidden md:block min-w-0 transition-opacity duration-200 ${
-            hud.hudDangerBottomLeft ? 'opacity-35' : 'opacity-100'
+          className={`w-[228px] sm:w-[252px] rounded-lg bg-[#0B111E]/84 backdrop-blur-[2px] border px-3 py-2 space-y-1.5 ${
+            hpPct <= 30 ? 'border-rose-500/80' : 'border-[#D4A048]/35'
           }`}
         >
-          <HudOrdnanceStrip
-            hud={hud}
-            weapon={weapon}
-            openSlots={openSlots}
-            castPlan={castPlan}
-            autoAimEnabled={autoAimEnabled}
-            showExtraDetails={showExtraDetails}
-          />
-        </div>
+          {/* Encounter & Wave Line */}
+          <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular leading-none">
+            <span className="font-semibold text-[#FAF2E2] truncate">
+              Act {hud.act} · {hud.encounterTitle}
+            </span>
+            <span className="text-[#CBD5E1] shrink-0">
+              W{hud.wave}/{hud.totalWaves}
+            </span>
+          </div>
 
-        {/* Toasts + Radio Chatter (+ Desktop Drops) */}
-        <div className="flex flex-col items-end gap-1.5 w-full md:w-auto md:ml-auto min-w-0 md:max-w-[412px]">
-          {toasts.slice(-2).map((t) => {
-            const meta = RARITY_META[t.rarity];
-            return (
+          {/* Start-of-Fight Shield Bar */}
+          {hud.maxShield > 0 && (
+            <div className="relative w-full h-3.5 rounded-xs bg-[#122033]/90 overflow-hidden">
               <div
-                key={t.id}
-                className="max-w-full sm:max-w-[320px] bg-[#0B101B]/88 border border-[#D4A048]/35 rounded-md px-2 py-1 text-[10.5px] sm:text-[11px] flex items-center gap-1.5"
-              >
-                <span className={`font-semibold shrink-0 ${meta.textClass}`}>
-                  {t.kind === 'weapon'
-                    ? 'Weapon'
-                    : t.kind === 'relic'
-                      ? 'Relic'
-                      : t.kind === 'cube'
-                        ? 'Cube'
-                        : t.kind === 'scrip'
-                          ? 'Bazaar'
-                          : t.kind === 'orb'
-                            ? 'Forge Tool'
-                            : t.kind === 'warrant'
-                              ? 'Warrant'
-                              : t.kind === 'shard'
-                                ? 'Shards'
-                                : t.kind === 'seal'
-                                  ? 'Solar Seal'
-                                  : t.kind === 'signet'
-                                    ? 'Solar Signet'
-                                    : t.kind === 'catalyst'
-                                      ? 'Catalyst'
-                                      : 'Module'}
-                </span>
-                {t.itemLevel !== undefined && (
-                  <ItemLevelBadge level={t.itemLevel} size="xs" />
-                )}
-                {(t.kind === 'weapon' ||
-                  t.kind === 'module' ||
-                  t.kind === 'cube' ||
-                  t.kind === 'relic') && (
-                  <ItemRarityBadge
-                    rarity={t.rarity}
-                    size="2xs"
-                    variant="short"
-                  />
-                )}
-                <span aria-hidden="true" className="text-[#64748B]">·</span>
-                <span className="text-[#F4EFE6] truncate">
-                  {t.label}
+                className="h-full bg-sky-400/90 transition-[width] duration-75"
+                style={{ width: `${shieldPct}%` }}
+              />
+              <div className="absolute inset-0 px-1.5 flex items-center justify-between text-[10px] font-mono-tabular font-semibold text-[#F8FAFC] drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
+                <span>SHIELD</span>
+                <span>
+                  {hud.shield}/{hud.maxShield}
                 </span>
               </div>
-            );
-          })}
+            </div>
+          )}
 
+          {/* Flat Hull Bar */}
+          <div className="relative w-full h-4 rounded-xs bg-[#261822]/90 overflow-hidden">
+            <div
+              className={`h-full transition-[width] duration-75 ${
+                hpPct <= 25
+                  ? 'bg-rose-500'
+                  : hpPct <= 55
+                    ? 'bg-amber-400'
+                    : 'bg-gradient-to-r from-rose-600 to-amber-500'
+              }`}
+              style={{ width: `${hpPct}%` }}
+            />
+            <div className="absolute inset-0 px-1.5 flex items-center justify-between text-[10px] font-mono-tabular font-bold text-[#FAF2E2] drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
+              <span>HULL</span>
+              <span>
+                {hud.hp}/{hud.maxHp}
+              </span>
+            </div>
+          </div>
+
+          {/* Barrel-Roll Charges + Scrip Footer */}
+          <div className="flex items-center justify-between gap-2 pt-0.5 text-[10.5px] font-mono-tabular">
+            <div className="flex items-center gap-1.5">
+              <Wind
+                className={`w-3.5 h-3.5 ${
+                  hud.isDashing
+                    ? 'text-[#FDE047]'
+                    : hud.dashCharges > 0
+                      ? 'text-sky-300'
+                      : 'text-[#64748B]'
+                }`}
+              />
+              <div className="flex items-center gap-1">
+                {Array.from({ length: hud.maxDashCharges }).map((_, i) => {
+                  const ready = i < hud.dashCharges;
+                  const recharging = i === hud.dashCharges;
+                  return (
+                    <div
+                      key={i}
+                      className="w-7 h-2 rounded-xs bg-[#1A2436] overflow-hidden border border-[#334155]"
+                    >
+                      <div
+                        className={`h-full transition-[width] duration-75 ${
+                          ready ? 'bg-sky-300' : 'bg-sky-500/60'
+                        }`}
+                        style={{
+                          width: ready
+                            ? '100%'
+                            : recharging
+                              ? `${Math.round(hud.dashCooldownProgress * 100)}%`
+                              : '0%',
+                        }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <span className="inline-flex items-center gap-1 text-[#F5C563] font-semibold">
+              <BrassScripIcon className="w-3 h-3" />
+              <span>{runBrassScrip + hud.brassScripRun}</span>
+            </span>
+          </div>
+
+          {/* Overcharge Cell Buff Indicator */}
+          {hud.overchargeCellTimer > 0 && (
+            <div className="flex items-center justify-between text-[10.5px] font-mono-tabular text-sky-200 pt-0.5 border-t border-[#1F2A3E]">
+              <span className="inline-flex items-center gap-1 font-semibold">
+                <Zap className="w-3 h-3 text-sky-300" />
+                <span>OVERCHARGE</span>
+              </span>
+              <span>{hud.overchargeCellTimer.toFixed(1)}s</span>
+            </div>
+          )}
+        </div>
+
+        {/* Top-Center: Boss Bar OR Sky Event Banner OR Wave Banner */}
+        <div className="hidden sm:flex flex-1 flex-col items-center max-w-[460px] gap-1.5">
+          {hud.boss && (
+            <div className="w-full rounded-lg bg-[#140F17]/90 border border-[#D4A048]/60 px-3.5 py-2 space-y-1.5 shadow-lg shadow-black/50">
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <span className="font-display font-bold text-[#FAF2E2] truncate">
+                  {hud.boss.name}
+                </span>
+                <span className="font-mono-tabular text-[11px] text-[#F5C563] shrink-0">
+                  Phase {hud.boss.phase} · {hud.boss.hp.toLocaleString()}/
+                  {hud.boss.maxHp.toLocaleString()}
+                </span>
+              </div>
+              <div className="w-full h-3 rounded-xs bg-[#2A1620] overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-rose-600 via-orange-500 to-amber-400 transition-[width] duration-75"
+                  style={{ width: `${bossPct}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {!hud.boss && hud.waveModifier && (
+            <div className="w-full rounded-lg bg-[#0D1524]/90 border border-sky-400/50 px-3.5 py-2 space-y-1">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span
+                  className="font-display font-bold"
+                  style={{ color: hud.waveModifier.accentHex ?? '#7DD3FC' }}
+                >
+                  {hud.waveModifier.name}
+                </span>
+                {hud.waveModifier.statusLabel && (
+                  <span className="font-mono-tabular text-[11px] font-semibold text-[#FAF2E2]">
+                    {hud.waveModifier.statusLabel}
+                  </span>
+                )}
+              </div>
+              {hud.waveModifier.shortRule && (
+                <div className="text-[11px] text-[#CBD5E1]">
+                  {hud.waveModifier.shortRule}
+                </div>
+              )}
+              {typeof hud.waveModifier.progress === 'number' && (
+                <div className="w-full h-1.5 rounded-xs bg-[#1B273A] overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-400 transition-[width] duration-100"
+                    style={{
+                      width: `${Math.round(hud.waveModifier.progress * 100)}%`,
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {!hud.boss && hud.waveBannerText && (
+            <div className="px-4 py-1.5 rounded-md bg-[#0C121F]/88 border border-[#D4A048]/45 text-xs font-display font-bold tracking-wide text-[#F5C563]">
+              {hud.waveBannerText}
+            </div>
+          )}
+        </div>
+
+        {/* Top-Right: Mute & Pause */}
+        <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
+          {!isTouchDevice && autoAimEnabled && (
+            <div className="px-2.5 h-9 rounded-md bg-[#0E1420]/82 border border-[#D4A048]/45 flex items-center text-[11px] font-mono-tabular font-semibold text-[#F5C563]">
+              Auto-Aim (Q)
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={onToggleMute}
+            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+            className="flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-md bg-[#0E1420]/82 border border-[#334155] hover:border-[#D4A048] text-[#CBD5E1] hover:text-[#FAF2E2] transition-colors cursor-pointer"
+          >
+            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={onTogglePause}
+            aria-label="Pause sortie"
+            className="flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-md bg-[#0E1420]/82 border border-[#334155] hover:border-[#D4A048] text-[#CBD5E1] hover:text-[#FAF2E2] transition-colors cursor-pointer"
+          >
+            <Pause className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* BOTTOM BAR: Touch Barrel-Roll Button + Radio Chatter + Quiet Control Hint */}
+      <div className="flex items-end justify-between gap-3">
+        <div className="hidden md:flex items-center gap-2 text-[11px] font-mono-tabular text-[#CBD5E1]/85 bg-[#0B111E]/72 border border-[#243043] rounded-md px-2.5 py-1">
+          <span className="text-[#F5C563]">Space / Shift</span>
+          <span>Barrel-Roll</span>
+          <span aria-hidden="true" className="text-[#475569]">·</span>
+          <span>Q Auto-Aim</span>
+          <span aria-hidden="true" className="text-[#475569]">·</span>
+          <span>Hostiles: {hud.enemiesRemaining}</span>
+        </div>
+
+        <div className="flex items-end gap-3 ml-auto">
           {activeChatter && (
             <RadioChatterOverlay
               chatter={activeChatter}
@@ -560,219 +261,26 @@ export function HudOverlay({
             />
           )}
 
-          {/* Desktop Drops Counter */}
-          <div className="hidden md:flex items-center gap-2">
-            <div
-              className={`flex bg-[#0B101B]/72 backdrop-blur-[2px] border rounded-md px-2.5 py-1 text-[10px] font-mono-tabular text-[#CBD5E1] items-center gap-1.5 ${
-                hud.bountyInfo ? 'border-rose-500/50' : 'border-[#333A48]/80'
+          {isTouchDevice && (
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                onTriggerDash();
+              }}
+              aria-label="Barrel-Roll Dodge"
+              className={`pointer-events-auto w-16 h-16 rounded-full border-2 flex flex-col items-center justify-center font-mono-tabular text-[10px] font-bold shadow-lg ${
+                hud.dashCharges > 0
+                  ? 'bg-[#12273D]/90 border-sky-300 text-sky-100'
+                  : 'bg-[#111722]/75 border-[#334155] text-[#64748B]'
               }`}
             >
-              {hud.bountyInfo ? (
-                <span className="text-rose-200">
-                  Strongbox{' '}
-                  <strong className="text-[#F4EFE6]">
-                    {hud.bountyInfo.escrowItemCount + hud.bountyInfo.escrowOrbCount}
-                  </strong>
-                </span>
-              ) : (
-                <span>
-                  Drops{' '}
-                  <strong className="text-[#F4EFE6]">{hud.lootCollectedCount}</strong>
-                </span>
-              )}
-              {hud.dropsOnField > 0 && (
-                <>
-                  <span aria-hidden="true" className="text-[#64748B]">·</span>
-                  <span className="text-amber-300 font-semibold">
-                    {hud.dropsOnField} in sky
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Mobile-only Dedicated Bottom Row: Compact Weapon/Drops Strip */}
-        <div className="md:hidden flex items-end justify-between gap-2 w-full">
-          <div className="min-w-0 flex-1">
-            <HudOrdnanceStrip
-              hud={hud}
-              weapon={weapon}
-              openSlots={openSlots}
-              castPlan={castPlan}
-              autoAimEnabled={autoAimEnabled}
-              showExtraDetails={showExtraDetails}
-            />
-          </div>
+              <Wind className="w-5 h-5" />
+              <span>ROLL</span>
+            </button>
+          )}
         </div>
       </div>
-
-      {/* Post-Charybdis / Sunken Apex Final Maw Boss Decision Overlay */}
-      {hud.mawInfo?.awaitingBossDecision && (() => {
-        const mawInfo = hud.mawInfo;
-        const offers = mawInfo.bargainOffers ?? [];
-        const activeBargains = mawInfo.activeBargains ?? [];
-        const activeMutations = mawInfo.activeMutations ?? [];
-        const stackLookup = new Map<MawBargainId, number>();
-        for (const id of activeBargains) {
-          stackLookup.set(id, (stackLookup.get(id) ?? 0) + 1);
-        }
-        return (
-          <div className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-[#04080F]/76 p-4">
-            <div className="w-full max-w-[540px] max-h-[90vh] overflow-y-auto rounded-2xl bg-[#0A121D]/96 border-2 border-teal-400/65 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.88)] space-y-4">
-              <div className="space-y-1">
-                <div className="text-[11px] font-mono-tabular uppercase tracking-wider text-teal-300">
-                  The Final Maw · Depth M-{mawInfo.depth} Cleared
-                </div>
-                <h3 className="font-display text-xl sm:text-2xl font-bold text-[#FAF2E2]">
-                  {mawInfo.sunkenApexName
-                    ? `${mawInfo.sunkenApexName} Defeated`
-                    : 'Leviathan-Cat Charybdis Defeated'}
-                </h3>
-                <p className="text-xs text-[#B6C7D8] leading-snug">
-                  All Abyssal Shards and Boss Chase Spoils from this floor are banked permanently. Press deeper for steeper multipliers, or extract safely to spend Shards on Refits.
-                </p>
-              </div>
-
-              {mawInfo.voidInversionJustBreached && (
-                <div className="px-3.5 py-2.5 rounded-xl bg-[#1A160B] border border-[#F5C563]/70 text-xs text-[#FDE68A] flex items-start gap-2.5">
-                  <Compass className="w-4 h-4 text-[#F5C563] shrink-0 mt-0.5" />
-                  <div className="leading-snug">
-                    <strong className="text-[#FFFBEB]">Void Inversion Breached + Starter Solar Signet Granted!</strong>{' '}
-                    <strong className="text-teal-200">The Eternal Light</strong> is now open on the Campaign Chart, and your first <strong className="text-[#FFFBEB]">Solar Signet</strong> key is ready for L-10 Apex Solarius.
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3 py-2.5 border-y border-[#1F3044] font-mono-tabular text-xs">
-                <div>
-                  <div className="text-[10px] uppercase tracking-wide text-[#8DA2B8]">
-                    Shards Banked (Run)
-                  </div>
-                  <div className="text-base font-bold text-teal-200">
-                    +{mawInfo.shardsThisRun.toLocaleString()}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[10px] uppercase tracking-wide text-[#8DA2B8]">
-                    Next Descent Floor
-                  </div>
-                  <div className="text-base font-bold text-[#F5C563]">
-                    M-{mawInfo.depth + 1} (Lv {mawInfo.areaLevel + 1})
-                  </div>
-                </div>
-              </div>
-
-              {offers.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono-tabular font-bold uppercase tracking-wide text-amber-300">
-                      Abyssal Bargains · Optional Run Pact
-                    </span>
-                    <span className="text-[10px] text-[#94A3B8]">
-                      {selectedBargain ? 'Click again to decline' : 'Pick 1 or descend clean'}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-1 gap-2">
-                    {offers.map((id) => {
-                      const spec = MAW_BARGAIN_SPECS[id];
-                      const currentStacks = stackLookup.get(id) ?? 0;
-                      const isSelected = selectedBargain === id;
-                      return (
-                        <button
-                          key={id}
-                          type="button"
-                          onClick={() =>
-                            setSelectedBargain((prev) => (prev === id ? null : id))
-                          }
-                          className={`w-full text-left rounded-xl border px-3 py-2.5 transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-[#122633] border-amber-300 ring-1 ring-amber-300/70'
-                              : 'bg-[#0D1826]/90 border-[#22354C] hover:border-teal-400/60 hover:bg-[#102030]'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span
-                              className="font-display font-bold"
-                              style={{ color: spec.accentHex }}
-                            >
-                              {spec.name}
-                            </span>
-                            <span className="font-mono-tabular text-[10px] text-[#CBD5E1]">
-                              Stack {currentStacks}/{spec.maxStacks}
-                              {isSelected ? ' → +1' : ''}
-                            </span>
-                          </div>
-                          <div className="mt-1 text-[11px] text-rose-200/90 leading-snug">
-                            Risk: {spec.downside}
-                          </div>
-                          <div className="mt-0.5 text-[11px] text-teal-200/95 leading-snug">
-                            Boon: {spec.upside}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {(activeBargains.length > 0 || activeMutations.length > 0) && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] font-mono-tabular text-[#9AA5B8]">
-                  {stackLookup.size > 0 && (
-                    <span>
-                      Active Pacts:{' '}
-                      <span className="text-amber-200">
-                        {Array.from(stackLookup.entries())
-                          .map(([id, stacks]) => `${MAW_BARGAIN_SPECS[id].name} ×${stacks}`)
-                          .join(', ')}
-                      </span>
-                    </span>
-                  )}
-                  {activeMutations.length > 0 && (
-                    <span>
-                      Maw Mutations:{' '}
-                      <span className="text-teal-200">
-                        {activeMutations.map((m) => MAW_MUTATION_SPECS[m].name).join(' · ')}
-                      </span>
-                    </span>
-                  )}
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center justify-end gap-2.5">
-                {onExtractFromMaw && (
-                  <button
-                    type="button"
-                    onClick={onExtractFromMaw}
-                    className="wh-btn-steel min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  >
-                    <LogOut className="w-4 h-4 text-teal-300" />
-                    <span>Extract to Maw Console</span>
-                  </button>
-                )}
-                {onContinueMawDeeper && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const chosen = selectedBargain ?? undefined;
-                      setSelectedBargain(null);
-                      onContinueMawDeeper(chosen);
-                    }}
-                    className="wh-btn-brass min-h-[42px] px-5 py-2 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  >
-                    <ArrowDownCircle className="w-4 h-4 text-[#231405]" />
-                    <span>
-                      {selectedBargain
-                        ? `Seal Pact & Descend to M-${mawInfo.depth + 1}`
-                        : `Descend to M-${mawInfo.depth + 1}`}
-                    </span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
     </div>
   );
 }

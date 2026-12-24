@@ -1,5 +1,5 @@
 import { AudioSampleBank, SfxPlaybackOverrides, SfxSampleKey } from './audioSamples';
-import { MusicEngine, MusicTrackId } from './musicEngine';
+import { musicEngine, MusicTrackId } from './musicEngine';
 import { ProjectileArchetype, Rarity } from './types';
 
 export type { MusicTrackId };
@@ -8,7 +8,7 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
-  private music = new MusicEngine();
+  private music = musicEngine;
   private samples = new AudioSampleBank(() => this.music.onSampleManifestReady());
   private muted = false;
   private lastShotTime = 0;
@@ -1439,6 +1439,32 @@ class SoundEngine {
       osc.start(start);
       osc.stop(start + 0.2);
     });
+  }
+
+  public playBarrelRoll(): void {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(540, now + 0.09);
+    osc.frequency.exponentialRampToValueAtTime(190, now + 0.22);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.25);
+    this.playNoiseBurst(now, 0.18, 0.14, 'bandpass', 1400, 480, 1.4);
+  }
+
+  public playPickup(): void {
+    this.playLootPickup('common', false);
+  }
+
+  public playExplosion(isBig = false): void {
+    this.playEnemyExplode(isBig);
   }
 }
 

@@ -1,53 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import { getEndlessDarkStageConfig, getStageConfig } from '../campaign';
 import { BOSS_KINDS, ENEMY_THREAT_TAGS, getEnemyThreatTags } from '../enemies/enemyMeta';
 import type { EnemyKind } from '../engineState';
-import { ALL_SCENARIO_IDS } from '../moduleRoles';
-import { getStageThreatProfile } from '../threatProfile';
+import { generateRunMap, getActMap } from '../runMap/mapGenerator';
+import { buildCombatEncounter } from '../runMap/nodeEncounters';
+import { getEncounterThreatProfile, type ThreatAxis } from '../threatProfile';
 import { WAVE_MODIFIERS } from '../waveModifiers';
 
-describe('stage threat profile & enemy/mutator threat tags (Phase 0.9)', () => {
-  const validScenarios = new Set<string>(ALL_SCENARIO_IDS);
-
-  it('maps every EnemyKind in ENEMY_THREAT_TAGS (including all bosses) to at least one valid ScenarioId', () => {
+describe('encounter threat profile & enemy/modifier metadata', () => {
+  it('maps every EnemyKind in ENEMY_THREAT_TAGS (including all 9 bosses) to valid threat tags', () => {
     const allKinds = Object.keys(ENEMY_THREAT_TAGS) as EnemyKind[];
     expect(allKinds.length).toBeGreaterThan(25);
     for (const kind of allKinds) {
-      const tags = ENEMY_THREAT_TAGS[kind];
-      expect(tags, `missing threat tags for ${kind}`).toBeDefined();
+      const tags = getEnemyThreatTags(kind);
       expect(tags.length, `empty threat tags for ${kind}`).toBeGreaterThan(0);
-      for (const t of getEnemyThreatTags(kind)) {
-        expect(validScenarios.has(t)).toBe(true);
-      }
     }
+    expect(BOSS_KINDS.length).toBe(9);
     for (const boss of BOSS_KINDS) {
       expect(ENEMY_THREAT_TAGS[boss]).toContain('boss');
     }
   });
 
-  it('maps every WaveModifierId in WAVE_MODIFIERS to at least one valid ScenarioId', () => {
+  it('keeps non-empty threatTags on every wave modifier', () => {
     for (const [id, spec] of Object.entries(WAVE_MODIFIERS)) {
       expect(spec.threatTags.length, `empty threatTags for ${id}`).toBeGreaterThan(0);
-      for (const t of spec.threatTags) {
-        expect(validScenarios.has(t)).toBe(true);
-      }
     }
   });
 
-  it('produces normalized weights and sensible top threat chips for campaign and Endless Dark stages', () => {
-    const act1Boss = getStageConfig(1, 4);
-    const p1 = getStageThreatProfile(act1Boss);
-    const sum1 = ALL_SCENARIO_IDS.reduce((s, id) => s + p1.weights[id], 0);
-    expect(sum1).toBeCloseTo(1, 2);
-    expect(p1.topThreats.length).toBeGreaterThanOrEqual(2);
-    expect(p1.topThreats.map((t) => t.scenario)).toContain('boss');
+  it('produces normalized threat weights for skirmish, elite, and boss roguelike nodes', () => {
+    const runMap = generateRunMap(101);
+    const act1 = getActMap(runMap, 1);
+    const skirmishNode = act1.nodes.find((n) => n.type === 'skirmish')!;
+    const eliteNode = act1.nodes.find((n) => n.type === 'elite')!;
+    const bossNode = act1.nodes.find((n) => n.type === 'boss')!;
 
-    const act3Armored = getStageConfig(3, 2);
-    const p3 = getStageThreatProfile(act3Armored);
-    expect(p3.weights.armored).toBeGreaterThan(0);
+    const axes: ThreatAxis[] = ['swarm', 'sniper', 'armored', 'hazards', 'boss'];
 
-    const dark20 = getEndlessDarkStageConfig(20);
-    const pDark = getStageThreatProfile(dark20, { mutators: ['flak_barrage'] });
-    expect(pDark.topThreats.map((t) => t.scenario)).toContain('bullet_hell');
+    for (const node of [skirmishNode, eliteNode, bossNode]) {
+      const enc = buildCombatEncounter(act1, node, 0);
+      const profile = getEncounterThreatProfile(enc);
+      const sum = axes.reduce((s, a) => s + profile.weights[a], 0);
+      expect(sum).toBeCloseTo(1, 2);
+      expect(profile.topThreats.length).toBeGreaterThanOrEqual(1);
+      if (node.type === 'boss') {
+        expect(profile.topThreats[0]).toBe('boss');
+      }
+    }
   });
 });

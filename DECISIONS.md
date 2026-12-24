@@ -1,0 +1,17 @@
+# Winghound Roguelike Remix — Architecture Decision Records
+
+## ADR-001: Replace PoE ARPG Defense Stack with Hades/Brotato Flat Hull + Barrel-Roll
+- **Context**: Armor formulas, Evasion entropy, Accuracy, slow ES recharge, and the 3x3 Power Cube grid turned dogfighting into a spreadsheet soak check.
+- **Decision**: Every Starter Plane has flat readable Hull (80–120 HP), 0.55s post-hit invulnerability, and an active Barrel-Roll dash (~0.22s i-frames, ~0.9s base cooldown). Survivability upgrades are simple flat Brotato numbers (+Hull, +Start Shield, +Dash Charge, Flat DR).
+
+## ADR-002: Strictly One Evolving Barrel (4 -> 6 -> 8 Slots) with Base / + States Only
+- **Context**: Multi-weapon chassis RNG, item levels, 4-tier rarity multipliers, and cargo management created inventory homework between stages.
+- **Decision**: One evolving barrel per run with deterministic left-to-right forward compilation. Modules exist only as Base or `+` (Upgraded via Duplicate Fusion or Field Hangar). A 2-slot Wing Reserve replaces cargo stash.
+
+## ADR-003: Draft Safety & Tag-Gated Status Payoffs
+- **Context**: Unwirable triggers or orphan status payoffs can brick Act 1 builds.
+- **Decision**: Room 1 drafts guarantee at least 1 Projectile and 1 Modifier/Multicast. Fire, Frost, and Acid payoff modules stay locked out of the draft pool until a matching enabler is owned. Non-fusion Triggers stay gated until the barrel owns at least 2 Projectiles.
+
+## ADR-004: 3-Act Branching Sky Chart & Strictly Horizontal Meta
+- **Context**: Linear 16-stage campaign + Endless Dark stretched runs too thin and rewarded grind over run decisions.
+- **Decision**: Each run traverses 3 branching Acts (Skirmish, Ace Elite, Sky Event, Bazaar, Field Hangar, Act Boss). All 9 bosses rotate cleanly across the 3 Acts. Meta progression is strictly horizontal: Pack 1 modules, 4th Starter Plane (Alchemist's Moth), and Solar Crown Ascension Ranks 0–5.

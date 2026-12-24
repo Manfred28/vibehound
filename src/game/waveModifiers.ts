@@ -1,5 +1,5 @@
 import { soundEngine } from './audio';
-import { getScaledEnemyAttack } from './defenseCompiler';
+import { getEnemyLevel, getScaledEnemyAttack } from './enemies/scaling';
 import { TREASURE_CAT_SPEED } from './enemyRegistry';
 import {
   distToPlayerHitbox,
@@ -14,7 +14,6 @@ import {
   WORLD_H,
   WORLD_W,
 } from './engineState';
-import { getEnemyLevel } from './progression';
 import type { ScenarioId } from './moduleRoles';
 import { WaveModifierHudInfo, WaveModifierId } from './types';
 
@@ -124,6 +123,22 @@ export const WAVE_MODIFIERS: Record<WaveModifierId, WaveModifierSpec> = {
     spawnDelayMult: 0.92,
     accentHex: '#F97316',
   },
+  high_altitude_crosswind: {
+    id: 'high_altitude_crosswind',
+    name: 'High-Altitude Crosswind',
+    shortRule: 'Periodic gale gusts push aircraft laterally — weave with Barrel-Roll',
+    bannerSubtitle: 'Shearing high-altitude crosswinds sweeping across the sky',
+    lootSummary: 'Field Tune-Up Reward',
+    threatTags: ['bullet_hell', 'ring_360'],
+    dropChanceMult: 1.2,
+    rarityLuckBoost: 0.5,
+    guaranteedClearCrate: false,
+    bonusCrateCount: 0,
+    clearCrateMinRarity: 'brass',
+    enemyCountMult: 1.0,
+    spawnDelayMult: 0.96,
+    accentHex: '#7DD3FC',
+  },
 };
 
 export const ALL_WAVE_MODIFIER_IDS: WaveModifierId[] = [
@@ -132,6 +147,7 @@ export const ALL_WAVE_MODIFIER_IDS: WaveModifierId[] = [
   'swarm',
   'ace_squadron',
   'flak_barrage',
+  'high_altitude_crosswind',
 ];
 
 /**
@@ -780,10 +796,9 @@ const swarmModifierHandler: WaveModifierHandler = {
       return lightKind;
     };
 
-    const stage = world.activeStage;
-    const fixedT2Pack = stage?.isEndlessDark ? (stage.tier2PackKinds ?? []) : [];
-    const hasT2Pack = fixedT2Pack.length > 0;
-    let t2Cursor = waveNum % Math.max(1, fixedT2Pack.length);
+    const fixedT2Pack: EnemyKind[] = [];
+    const hasT2Pack = false;
+    let t2Cursor = 0;
 
     let idx = 0;
     for (let b = 0; b < burstCount && idx < totalEnemies; b += 1) {
@@ -1006,10 +1021,9 @@ const flakBarrageModifierHandler: WaveModifierHandler = {
           distToPlayerHitbox(world.player, z.x, z.y) <= z.radius
         ) {
           const waveLv =
-            world.activeBounty?.scaling.enemyAttackLevel ??
             world.activeBounty?.scaling.enemyLevel ??
             world.activeStage?.areaLevel ??
-            getEnemyLevel(world.wave, false, false);
+            getEnemyLevel(world.wave);
           // Heavy anti-air shell impact (scales crisply with Area Level)
           const atk = getScaledEnemyAttack('body_collision', waveLv, false);
           ctx.damagePlayer(atk.damage, atk.accuracy, true, false);
@@ -1143,10 +1157,56 @@ const flakBarrageModifierHandler: WaveModifierHandler = {
   },
 };
 
+const crosswindModifierHandler: WaveModifierHandler = {
+  spec: WAVE_MODIFIERS.high_altitude_crosswind,
+  alertTone: 'event',
+
+  setupWave({ world }) {
+    world.crosswindTimer = 4.5;
+    world.crosswindDir = Math.random() < 0.5 ? 1 : -1;
+    world.crosswindStrength = 72;
+    return false;
+  },
+
+  update({ world }, dt) {
+    world.crosswindTimer -= dt;
+    if (world.crosswindTimer <= 0) {
+      world.crosswindTimer = 5.0;
+      world.crosswindDir = world.crosswindDir >= 0 ? -1 : 1;
+    }
+    if (world.player.dashTimer <= 0) {
+      world.player.x = Math.max(
+        world.arenaBounds.minX + 24,
+        Math.min(
+          world.arenaBounds.maxX - 24,
+          world.player.x + world.crosswindDir * world.crosswindStrength * dt
+        )
+      );
+    }
+  },
+
+  isBlockingWaveClear() {
+    return false;
+  },
+
+  getHudInfo(world) {
+    const mod = this.spec;
+    return {
+      id: mod.id,
+      name: mod.name,
+      shortRule: mod.shortRule,
+      lootSummary: mod.lootSummary,
+      accentHex: mod.accentHex,
+      statusLabel: world.crosswindDir >= 0 ? 'GALE EAST →' : '← GALE WEST',
+    };
+  },
+};
+
 export const WAVE_MODIFIER_HANDLERS: Record<WaveModifierId, WaveModifierHandler> = {
   hold_the_line: holdTheLineHandler,
   treasure_cat: treasureCatModifierHandler,
   swarm: swarmModifierHandler,
   ace_squadron: aceSquadronModifierHandler,
   flak_barrage: flakBarrageModifierHandler,
+  high_altitude_crosswind: crosswindModifierHandler,
 };

@@ -1,5 +1,5 @@
 import { soundEngine } from '../audio';
-import { getScaledEnemyAttack } from '../defenseCompiler';
+import { ENEMY_DROP_RATES, getScaledEnemyAttack } from './scaling';
 import { ALL_SPAWN_EDGES, isEdgeOpen, pickSafeEdgeSpawnPoint } from '../engine/spawnDirector';
 import {
   clearEnemyBulletsNear,
@@ -20,7 +20,6 @@ import type {
   RookLane,
   SpawnEdge,
 } from '../engineState';
-import { ENEMY_DROP_RATES } from '../progression';
 import {
   computeHitJolt,
   computeRecoilKinematics,

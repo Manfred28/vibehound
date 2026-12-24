@@ -8,7 +8,7 @@ import {
   type EnemyUnit,
   type EngineWorldState,
 } from '../engineState';
-import { getCanonicalEnemyHp } from '../progression';
+import { getCanonicalEnemyHp } from '../enemies/scaling';
 
 function spawnSolarius(world: EngineWorldState): {
   boss: EnemyUnit;

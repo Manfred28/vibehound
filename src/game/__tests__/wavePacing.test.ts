@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { BIOME_ACT_REGISTRY } from '../biomes';
-import { getEndlessDarkStageConfig, getStageConfig } from '../campaign';
 import type { EnemyKind, EnemyUnit } from '../engineState';
 import {
   countAliveRegularWaveEnemies,
@@ -68,15 +67,15 @@ describe('wavePacing', () => {
     ).toBe(0.22);
   });
 
-  it('applies a slight shot cooldown relaxation across early campaign, campaign, and Endless Dark', () => {
-    const earlyAct1 = getStageConfig(1, 1);
-    const act3 = getStageConfig(3, 2);
-    const d30 = getEndlessDarkStageConfig(30);
+  it('applies a slight shot cooldown relaxation across early Act 1 and later acts', () => {
+    const earlyAct1 = { actNumber: 1, stageIndex: 1, isEndlessDark: false };
+    const act3 = { actNumber: 3, stageIndex: 2, isEndlessDark: false };
+    const darkHint = { actNumber: 3, stageIndex: 4, isEndlessDark: true };
 
     expect(getWaveMobCadenceRelax(earlyAct1, false)).toBe(1.32);
     expect(getWaveMobCadenceRelax(earlyAct1, true)).toBe(1.27);
     expect(getWaveMobCadenceRelax(act3, false)).toBe(1.27);
-    expect(getWaveMobCadenceRelax(d30, false)).toBe(1.28);
+    expect(getWaveMobCadenceRelax(darkHint, false)).toBe(1.28);
   });
 
   it('does not escalate biome prelude wave counts or spawn delays on Boss stages', () => {

@@ -1,6 +1,4 @@
 import { soundEngine } from '../audio';
-import { pickDropCategoryForBias } from '../campaign';
-import { BOSS_RELIC_DROP_CHANCE } from '../defenseCatalog';
 import {
   spawnBlastRing,
   spawnExplosionParticles,
@@ -8,13 +6,13 @@ import {
   spawnParticle,
   WORLD_W,
 } from '../engineState';
-import { ENEMY_DROP_RATES } from '../progression';
 import {
   computeHitJolt,
   computeSpawnScale,
   drawSpinningPropBlur,
 } from '../unitAnimations';
-import { drawUnitSpriteWithFlash, rollFinaleDropLevel } from './shared';
+import { ENEMY_DROP_RATES } from './scaling';
+import { drawUnitSpriteWithFlash } from './shared';
 import { TREASURE_CAT_SPEED } from './types';
 import type { EnemyArchetypeHandler } from './types';
 
@@ -109,24 +107,8 @@ export const treasureCatHandler: EnemyArchetypeHandler = {
       world.treasureTracker.status = 'defeated';
     }
 
-    // Credit immediate Brass Scrip purse & spawn the cracked Baron barge dock (opens Bazaar after wave clear)
     ctx.onBaronDefeated?.(e.x, e.y, e.level);
-
-    // 1 guaranteed Brass+ spoil crate alongside the Scrip purse & 6-slot Bazaar (weapons strictly capped at e.level)
-    const bias = world.activeStage?.dropBias ?? 'boss';
-    const firstKind = pickDropCategoryForBias(
-      bias,
-      world.dropsSinceWeapon,
-      world.stageWeaponsSpawned
-    );
-    const firstLevel = rollFinaleDropLevel(e, world, true, firstKind);
-    ctx.spawnPhysicalLoot(e.x + 28, e.y + 18, firstKind, firstLevel, 'boss', 'brass', 0.45);
-
-    if (Math.random() < Math.min(0.95, BOSS_RELIC_DROP_CHANCE * 1.6)) {
-      ctx.spawnPhysicalLoot(e.x, e.y + 42, 'relic', e.level, 'boss');
-    }
-
-    world.waveClearGraceSec = Math.max(world.waveClearGraceSec, 3.8);
+    world.waveClearGraceSec = Math.max(world.waveClearGraceSec, 2.5);
     return true;
   },
 

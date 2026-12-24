@@ -1,5 +1,3 @@
-import { CRAFT_ORB_META } from '../craftOrbs';
-import { CUBE_TYPE_META } from '../defenseCatalog';
 import { ENEMY_ARCHETYPES } from '../enemyRegistry';
 import {
   getPlayerWingEndpoints,
@@ -8,7 +6,6 @@ import {
   PLAYER_WING_RADIUS,
   type EngineWorldState,
 } from '../engineState';
-import { MAW_CATALYST_SPECS } from '../mawUpgrades';
 import type { SpriteAtlas, UnitSpriteKey } from '../sprites';
 import { RARITY_META } from '../types';
 import { drawMuzzleFlash, drawSpinningPropBlur } from '../unitAnimations';
@@ -16,378 +13,32 @@ import { drawMuzzleFlash, drawSpinningPropBlur } from '../unitAnimations';
 export function renderLootDrops(
   ctx: CanvasRenderingContext2D,
   world: EngineWorldState,
-  atlas: SpriteAtlas
+  _atlas: SpriteAtlas
 ): void {
-  const projCoreColors: Record<string, string> = {
-    rivet: '#F5B041',
-    flak: '#F97316',
-    flare: '#FB923C',
-    arc: '#38BDF8',
-    sawtooth: '#E2E8F0',
-    napalm: '#EF4444',
-    glaive: '#FDE047',
-    mine: '#F59E0B',
-    vortex: '#0EA5E9',
-    mortar: '#EA580C',
-    soul_lance: '#FB7185',
-    beam: '#FEF08A',
-    orbital: '#FBBF24',
-    siren: '#F43F5E',
-    chaff: '#34D399',
-    hoarfrost: '#67E8F9',
-    cryo_spire: '#38BDF8',
-    glacial_pincer: '#A5F3FC',
-    vitriol: '#A3E635',
-    caustic_bellows: '#84CC16',
-    blight_wasp: '#BEF264',
-    ball_lightning: '#38BDF8',
-  };
-
   for (const drop of world.lootDrops) {
-    if (drop.kind === 'shard') {
-      const bobY = Math.sin(world.totalTime * 4.6 + drop.id * 1.4) * 3.4;
-      const shimmer = 0.85 + Math.sin(world.totalTime * 7.2 + drop.id) * 0.15;
-      ctx.save();
-      ctx.translate(drop.x, drop.y + bobY);
-
-      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
-      glow.addColorStop(0, 'rgba(45, 212, 191, 0.55)');
-      glow.addColorStop(0.55, 'rgba(13, 148, 136, 0.22)');
-      glow.addColorStop(1, 'rgba(13, 148, 136, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(0, 0, 24, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Faceted abyssal crystal prism (teal hull + gilded core)
-      ctx.rotate(Math.sin(world.totalTime * 2.8 + drop.id) * 0.18);
-      ctx.fillStyle = '#0F766E';
-      ctx.strokeStyle = '#5EEAD4';
-      ctx.lineWidth = 1.9;
-      ctx.beginPath();
-      ctx.moveTo(0, -13 * shimmer);
-      ctx.lineTo(8.5, -2);
-      ctx.lineTo(5.5, 11 * shimmer);
-      ctx.lineTo(-5.5, 11 * shimmer);
-      ctx.lineTo(-8.5, -2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#2DD4BF';
-      ctx.beginPath();
-      ctx.moveTo(0, -10 * shimmer);
-      ctx.lineTo(4.5, -1);
-      ctx.lineTo(0, 8 * shimmer);
-      ctx.lineTo(-4.5, -1);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#FEF08A';
-      ctx.beginPath();
-      ctx.moveTo(0, -5);
-      ctx.lineTo(2.4, 0);
-      ctx.lineTo(0, 4);
-      ctx.lineTo(-2.4, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-      continue;
-    }
-
-    if (drop.kind === 'seal') {
-      const bobY = Math.sin(world.totalTime * 4.4 + drop.id * 1.5) * 3.2;
-      const shimmer = 0.88 + Math.sin(world.totalTime * 7.6 + drop.id) * 0.12;
-      ctx.save();
-      ctx.translate(drop.x, drop.y + bobY);
-
-      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
-      glow.addColorStop(0, 'rgba(254, 240, 138, 0.62)');
-      glow.addColorStop(0.52, 'rgba(245, 176, 65, 0.28)');
-      glow.addColorStop(1, 'rgba(245, 176, 65, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(0, 0, 26, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 8-point gilded sunburst Solar Seal medallion
-      ctx.rotate(world.totalTime * 0.7 + drop.id);
-      ctx.fillStyle = '#B45309';
-      ctx.strokeStyle = '#FEF08A';
-      ctx.lineWidth = 1.7;
-      ctx.beginPath();
-      for (let k = 0; k < 16; k += 1) {
-        const a = (k / 16) * Math.PI * 2;
-        const r = (k % 2 === 0 ? 12.5 : 6.4) * shimmer;
-        if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#FFFBEB';
-      ctx.beginPath();
-      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      continue;
-    }
-
-    if (drop.kind === 'signet') {
-      const bobY = Math.sin(world.totalTime * 4.0 + drop.id * 1.2) * 3.8;
-      const shimmer = 0.92 + Math.sin(world.totalTime * 6.8 + drop.id) * 0.1;
-      ctx.save();
-      ctx.translate(drop.x, drop.y + bobY);
-
-      const glow = ctx.createRadialGradient(0, 0, 3, 0, 0, 34);
-      glow.addColorStop(0, 'rgba(255, 251, 235, 0.78)');
-      glow.addColorStop(0.45, 'rgba(246, 213, 122, 0.36)');
-      glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(0, 0, 34, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Ornate gilded Solar Signet Key (ring bow + twin star prongs + prismatic core)
-      ctx.rotate(Math.sin(world.totalTime * 2.2 + drop.id) * 0.16);
-      ctx.strokeStyle = '#FFFBEB';
-      ctx.fillStyle = '#D97706';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.arc(0, -6, 7.5 * shimmer, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#FEF08A';
-      ctx.fillRect(-2.4, 1, 4.8, 13.5);
-      ctx.fillRect(2.4, 7.5, 5.2, 2.6);
-      ctx.fillRect(2.4, 11.5, 3.6, 2.4);
-
-      ctx.fillStyle = '#2DD4BF';
-      ctx.beginPath();
-      ctx.arc(0, -6, 3.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      continue;
-    }
-
-    if (drop.kind === 'catalyst' && drop.catalystId) {
-      const spec = MAW_CATALYST_SPECS[drop.catalystId];
-      const bobY = Math.sin(world.totalTime * 4.2 + drop.id * 1.4) * 3.4;
-      ctx.save();
-      ctx.translate(drop.x, drop.y + bobY);
-
-      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 28);
-      glow.addColorStop(0, `${spec.accentHex}99`);
-      glow.addColorStop(0.55, `${spec.accentHex}33`);
-      glow.addColorStop(1, 'rgba(15, 23, 42, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(0, 0, 28, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Brass-capped luminous Maw Catalyst ampoule
-      ctx.fillStyle = '#1E293B';
-      ctx.strokeStyle = spec.accentHex;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(-7, -11, 14, 22, 5);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = spec.accentHex;
-      ctx.beginPath();
-      ctx.roundRect(-4.5, -5, 9, 13, 3);
-      ctx.fill();
-
-      ctx.fillStyle = '#F6D57A';
-      ctx.fillRect(-5, -13.5, 10, 3.5);
-      ctx.restore();
-      continue;
-    }
-
-    const meta = RARITY_META[drop.rarity];
-    const orbMeta = drop.kind === 'orb' && drop.craftOrbId ? CRAFT_ORB_META[drop.craftOrbId] : null;
-    const accentHex =
-      drop.kind === 'warrant'
-        ? '#F43F5E'
-        : orbMeta
-          ? orbMeta.accentHex
-          : meta.hex;
-    const isWarden = drop.rarity === 'warden';
-    const remaining = drop.maxAge - drop.age;
-    const urgent = remaining <= 6;
-    const pulse = 1 + Math.sin(world.totalTime * (urgent ? 14 : 5) + drop.id) * 0.1;
-    const bobY = Math.sin(world.totalTime * 3.8 + drop.id * 1.3) * 3.2;
-    const sway = Math.sin(world.totalTime * 2.4 + drop.id) * 0.085;
-
+    const bobY = Math.sin(world.totalTime * 4.6 + drop.id * 1.4) * 3.0;
+    const pulse = 1 + Math.sin(world.totalTime * 6.5 + drop.id) * 0.08;
     ctx.save();
     ctx.translate(drop.x, drop.y + bobY);
 
-    // Warm rarity radial aura glow beneath crate (elevated double-radiance for Sky Warden / Orbs / Warrants)
-    const auraR =
-      drop.kind === 'warrant' || drop.kind === 'orb' || isWarden
-        ? 34
-        : drop.kind === 'relic' || drop.kind === 'weapon'
-          ? 28
-          : 24;
-    const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, auraR);
-    aura.addColorStop(0, `${accentHex}55`);
-    aura.addColorStop(0.62, `${accentHex}22`);
-    aura.addColorStop(1, `${accentHex}00`);
-    ctx.fillStyle = aura;
-    ctx.beginPath();
-    ctx.arc(0, 0, auraR, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Extra gilded crown ring for Sky Warden drops & Bounty Warrants
-    if (isWarden || drop.kind === 'warrant') {
-      ctx.save();
-      ctx.rotate(world.totalTime * (drop.kind === 'warrant' ? 1.4 : 0.9));
-      ctx.strokeStyle = drop.kind === 'warrant' ? 'rgba(253, 224, 71, 0.8)' : 'rgba(253, 224, 71, 0.72)';
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([6, 5]);
+    if (drop.kind === 'scrip_coin') {
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
+      glow.addColorStop(0, 'rgba(245, 176, 65, 0.58)');
+      glow.addColorStop(0.6, 'rgba(212, 160, 72, 0.22)');
+      glow.addColorStop(1, 'rgba(212, 160, 72, 0)');
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(0, 0, 26 * pulse, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-    }
-
-    // Urgency countdown arc in final 6s so players feel real risk-reward pressure!
-    if (urgent) {
-      const frac = Math.max(0, remaining / 6);
-      ctx.strokeStyle = '#FB7185';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.arc(0, 0, 24, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2);
-      ctx.stroke();
-    } else {
-      ctx.strokeStyle = `${accentHex}77`;
-      ctx.lineWidth = isWarden || drop.kind === 'orb' || drop.kind === 'warrant' ? 1.9 : 1.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, 20 * pulse, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    const spriteKey: UnitSpriteKey =
-      drop.kind === 'warrant'
-        ? 'loot_warrant_scroll'
-        : drop.kind === 'orb'
-          ? 'loot_craft_orb'
-          : drop.kind === 'weapon'
-            ? 'loot_weapon'
-            : drop.kind === 'relic'
-              ? 'loot_relic'
-              : drop.kind === 'cube'
-                ? 'loot_cube'
-                : 'loot_module';
-    const lootSprite = atlas.units[spriteKey];
-
-    if (lootSprite?.ready) {
-      ctx.save();
-      ctx.rotate(sway);
-      const baseW =
-        drop.kind === 'warrant' || drop.kind === 'orb'
-          ? 44
-          : drop.kind === 'relic' || drop.kind === 'weapon'
-            ? 42
-            : 38;
-      const drawW = baseW * (0.96 + (pulse - 1) * 0.55);
-      const drawH = drawW * (lootSprite.height / lootSprite.width);
-      ctx.drawImage(
-        lootSprite.canvas,
-        -drawW * lootSprite.pivotX,
-        -drawH * lootSprite.pivotY,
-        drawW,
-        drawH
-      );
-      ctx.restore();
-
-      // Pillar jewel pip on Power Cubes, projectile-hue pip on Attack Modules, orb accent pip on Orbs
-      if (drop.kind === 'orb' && orbMeta) {
-        ctx.fillStyle = '#0F172A';
-        ctx.beginPath();
-        ctx.arc(13, 12, 5.8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = orbMeta.accentHex;
-        ctx.beginPath();
-        ctx.arc(13, 12, 4.0, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (drop.kind === 'cube' && drop.cube) {
-        const cubeColor = CUBE_TYPE_META[drop.cube.cubeType].hex;
-        ctx.fillStyle = '#0F172A';
-        ctx.beginPath();
-        ctx.arc(12, 11, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = cubeColor;
-        ctx.beginPath();
-        ctx.arc(12, 11, 3.8, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (drop.kind === 'module' && drop.module?.projectileType) {
-        const coreColor = projCoreColors[drop.module.projectileType] ?? meta.hex;
-        ctx.fillStyle = '#0F172A';
-        ctx.beginPath();
-        ctx.arc(12, 11, 5.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = coreColor;
-        ctx.beginPath();
-        ctx.arc(12, 11, 3.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (drop.kind === 'warrant') {
-      ctx.fillStyle = '#3F0E16';
-      ctx.strokeStyle = '#F5B041';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.roundRect(-13, -8, 26, 16, 4);
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#F43F5E';
-      ctx.beginPath();
-      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (drop.kind === 'orb') {
-      ctx.fillStyle = '#1E1136';
-      ctx.strokeStyle = accentHex;
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.arc(0, 0, 12.5 * pulse, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#FEF9C3';
-      ctx.beginPath();
-      ctx.arc(-2, -2, 4.2, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (drop.kind === 'weapon') {
-      // Procedural fallback while sprite decodes
-      ctx.fillStyle = '#1B2230';
-      ctx.strokeStyle = meta.hex;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      for (let k = 0; k < 6; k += 1) {
-        const a = (k / 6) * Math.PI * 2 - Math.PI / 6;
-        const r = 13.5 * pulse;
-        if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
 
-      ctx.fillStyle = meta.hex;
-      ctx.fillRect(-6, -2, 12, 4);
-      ctx.fillStyle = '#FFFBEB';
-      ctx.fillRect(-2, -5, 4, 10);
-    } else if (drop.kind === 'relic') {
-      ctx.fillStyle = '#0F2520';
-      ctx.strokeStyle = '#34D399';
-      ctx.lineWidth = 2.6;
+      // Stamped octagonal Brass Scrip coin
+      ctx.fillStyle = '#B45309';
+      ctx.strokeStyle = '#FEF08A';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       for (let k = 0; k < 8; k += 1) {
         const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
-        const r = 14.5 * pulse;
+        const r = 9.5 * pulse;
         if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
         else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
       }
@@ -397,41 +48,64 @@ export function renderLootDrops(
 
       ctx.fillStyle = '#F5B041';
       ctx.beginPath();
-      ctx.moveTo(0, -7);
-      ctx.lineTo(6.5, 0);
-      ctx.lineTo(0, 7);
-      ctx.lineTo(-6.5, 0);
-      ctx.closePath();
+      ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
       ctx.fill();
-    } else if (drop.kind === 'cube' && drop.cube) {
-      const cubeColor = CUBE_TYPE_META[drop.cube.cubeType].hex;
-      ctx.fillStyle = '#141B29';
-      ctx.strokeStyle = meta.hex;
-      ctx.lineWidth = 2.1;
-      ctx.fillRect(-9.5, -9.5, 19, 19);
-      ctx.strokeRect(-9.5, -9.5, 19, 19);
-
-      ctx.fillStyle = cubeColor;
-      ctx.fillRect(-5, -5, 10, 10);
       ctx.fillStyle = '#FFFBEB';
-      ctx.fillRect(-2, -2, 4, 4);
-    } else {
-      const coreColor =
-        drop.module?.projectileType
-          ? (projCoreColors[drop.module.projectileType] ?? meta.hex)
-          : meta.hex;
-      ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = '#18202E';
-      ctx.strokeStyle = meta.hex;
+      ctx.fillRect(-1.2, -3.5, 2.4, 7);
+    } else if (drop.kind === 'repair_rivet') {
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+      glow.addColorStop(0, 'rgba(52, 211, 153, 0.62)');
+      glow.addColorStop(0.6, 'rgba(16, 185, 129, 0.24)');
+      glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Painted emerald Hull Repair Rivet badge
+      ctx.fillStyle = '#065F46';
+      ctx.strokeStyle = '#6EE7B7';
       ctx.lineWidth = 2;
-      ctx.fillRect(-8.5, -8.5, 17, 17);
-      ctx.strokeRect(-8.5, -8.5, 17, 17);
-      ctx.fillStyle = coreColor;
-      ctx.fillRect(-3.8, -3.8, 7.6, 7.6);
-      if (drop.module?.kind === 'projectile') {
-        ctx.fillStyle = '#FFFBEB';
-        ctx.fillRect(-1.5, -1.5, 3, 3);
-      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 11 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ECFDF5';
+      ctx.fillRect(-6, -2.2, 12, 4.4);
+      ctx.fillRect(-2.2, -6, 4.4, 12);
+    } else if (drop.kind === 'overcharge_cell') {
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+      glow.addColorStop(0, 'rgba(56, 189, 248, 0.65)');
+      glow.addColorStop(0.6, 'rgba(14, 165, 233, 0.25)');
+      glow.addColorStop(1, 'rgba(14, 165, 233, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Brass-capped electric Overcharge Cell
+      ctx.fillStyle = '#0C4A6E';
+      ctx.strokeStyle = '#7DD3FC';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-7, -10.5, 14, 21, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(-4.5, -5.5, 9, 11);
+      ctx.fillStyle = '#F5B041';
+      ctx.fillRect(-5, -13, 10, 3);
+    } else {
+      const meta = RARITY_META[drop.rarity] ?? RARITY_META.common;
+      ctx.fillStyle = '#18202E';
+      ctx.strokeStyle = meta.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     }
 
     ctx.restore();

@@ -1,12 +1,4 @@
 import { soundEngine } from '../audio';
-import { rollSpecializedWeaponDrop, rollWeaponDrop } from '../catalog';
-import { getScaledEnemyAttack } from '../defenseCompiler';
-import {
-  spawnMawCatalystDrop,
-  spawnMythicChaseLoot,
-  spawnPhysicalLoot,
-  spawnSolarSealDrop,
-} from '../engine/lootSystem';
 import {
   clearEnemyBulletsNear,
   ENEMY_BULLET_RADII,
@@ -19,20 +11,12 @@ import {
 } from '../engineState';
 import type { EnemyUnit, EngineWorldState } from '../engineState';
 import {
-  ETERNAL_LIGHT_NON_APEX_ILVL_CAP,
-  getEternalLightCrownMeta,
-  getEternalLightMobSealDrop,
-  isApexSolariusStage,
-  rollApexSolariusDropIlvl,
-  rollMawCatalystDrop,
-} from '../eternalLight';
-import { ENEMY_DROP_RATES } from '../progression';
-import {
   computeHitJolt,
   computeRecoilKinematics,
   computeSpawnScale,
   drawBossPhaseDamageOverlay,
 } from '../unitAnimations';
+import { ENEMY_DROP_RATES, getScaledEnemyAttack } from './scaling';
 import { drawUnitSpriteWithFlash } from './shared';
 import type { EnemyArchetypeHandler, EnemyBehaviorContext } from './types';
 
@@ -588,10 +572,9 @@ export const bossSolariusLightHandler: EnemyArchetypeHandler = {
 
   update(e, ctx, dt, angleToPlayer) {
     const world = ctx.world;
-    const crown = world.lightCrown ?? 1;
-    const crownMeta = getEternalLightCrownMeta(crown);
-    const cadence = world.isEternalLightRun ? crownMeta.enemyCadenceMult : 1.0;
+    const cadence = 1.0;
     const isApex = (world.lightSolariusAspect ?? 2) === 2;
+    const crown = 0;
     const hpRatio = e.hp / Math.max(1, e.maxHp);
     const nextPhase: 1 | 2 | 3 = hpRatio <= 0.34 ? 3 : hpRatio <= 0.67 ? 2 : 1;
     const px = world.player.x;
@@ -804,222 +787,8 @@ export const bossSolariusLightHandler: EnemyArchetypeHandler = {
     spawnExplosionParticles(world, e.x, e.y, '#FEF08A', 30);
     spawnExplosionParticles(world, e.x, e.y, '#F5B041', 24);
 
-    if (world.isSandboxRun) {
-      world.bossLootWindowSec = 3.2;
-      spawnFloatingText(world, e.x, e.y - 28, 'SOLARIUS DEFEATED!', '#FEF08A', 1.42);
-      return true;
-    }
-
-    const crown = world.lightCrown ?? 1;
-    const stageNum = world.lightStageIndex ?? (world.lightSolariusAspect === 1 ? 5 : 10);
-    const isApex = isApexSolariusStage(stageNum);
-    const crownMeta = getEternalLightCrownMeta(crown);
-    const apexWardenBonus = isApex ? (world.mawBonuses?.apexSolariusWardenBoost ?? 0) : 0;
-    const totalWardenBoost =
-      crownMeta.wardenBoost + apexWardenBonus + (world.mawBonuses?.wardenLuckAdd ?? 0);
-
-    // 1. Physical Solar Seal sunburst drops (5 gleaming sunburst seals bursting outward!)
-    const bossSeals = getEternalLightMobSealDrop(crown, 'boss');
-    const burstCount = 5;
-    const perBurst = Math.max(1, Math.floor(bossSeals / burstCount));
-    const rem = bossSeals - perBurst * burstCount;
-    for (let bi = 0; bi < burstCount; bi += 1) {
-      const a = (bi / burstCount) * Math.PI * 2 - Math.PI / 2;
-      spawnSolarSealDrop(
-        world,
-        Math.max(72, Math.min(WORLD_W - 72, e.x + Math.cos(a) * 56)),
-        Math.max(72, Math.min(WORLD_H - 155, e.y + Math.sin(a) * 44)),
-        perBurst + (bi === 0 ? rem : 0)
-      );
-    }
-
-    // 2. Guaranteed 1st-clear dupe-protected Keystone Relic per Crown (L-5 & L-10), OR high repeat chase roll
-    const shouldDropRelic =
-      world.lightFirstClearForStage || Math.random() < crownMeta.solariusRelicChance;
-    if (shouldDropRelic) {
-      spawnPhysicalLoot(
-        world,
-        Math.max(120, Math.min(WORLD_W - 120, e.x)),
-        Math.max(110, Math.min(WORLD_H - 175, e.y - 18)),
-        'relic',
-        isApex ? rollApexSolariusDropIlvl(crown) : ETERNAL_LIGHT_NON_APEX_ILVL_CAP,
-        'boss',
-        'mythic',
-        0.5
-      );
-      world.lightRelicsDroppedRun += 1;
-    }
-
-    // 3. Eternal -> Maw Consumable Catalysts (1x guaranteed on L-5, 2x guaranteed on L-10 Apex)
-    const catalystCount = isApex ? 2 : 1;
-    for (let ci = 0; ci < catalystCount; ci += 1) {
-      const catId = rollMawCatalystDrop(crown);
-      const offsetX = catalystCount === 1 ? -76 : ci === 0 ? -94 : 94;
-      spawnMawCatalystDrop(
-        world,
-        Math.max(84, Math.min(WORLD_W - 84, e.x + offsetX)),
-        Math.max(88, Math.min(WORLD_H - 155, e.y - 26)),
-        catId
-      );
-    }
-
-    // 4. Gear Drops:
-    // - L-5 (No key required): Capped strictly at iLvl 90 (1 bonus item, NO Specialized Chassis).
-    // - L-10 Apex Solarius (Solar Signet consumed): Generous 5-6+ item loot shower strictly BELOW
-    //   max monster level ([areaLevel - 5, areaLevel - 1]) + EXCLUSIVE source of unlocked Specialized Chassis!
-    if (!isApex) {
-      const l5Kind: 'module' | 'cube' = Math.random() < 0.5 ? 'module' : 'cube';
-      spawnPhysicalLoot(
-        world,
-        Math.max(96, Math.min(WORLD_W - 96, e.x)),
-        Math.max(96, Math.min(WORLD_H - 150, e.y + 38)),
-        l5Kind,
-        ETERNAL_LIGHT_NON_APEX_ILVL_CAP,
-        'boss',
-        'ace',
-        0.25 + crownMeta.wardenBoost
-      );
-    } else {
-      // L-10 Apex Multi-Item Shower: 2 Modules, 2 Cubes, 1 guaranteed Weapon + 1 bonus chase item (+1 from Crown V Apex Tribute)
-      const showerSpecs: Array<{ kind: 'weapon' | 'module' | 'cube'; dx: number; dy: number }> = [
-        { kind: 'module', dx: -108, dy: 24 },
-        { kind: 'module', dx: -44, dy: 44 },
-        { kind: 'cube', dx: 44, dy: 44 },
-        { kind: 'cube', dx: 108, dy: 24 },
-        { kind: 'weapon', dx: 0, dy: 62 },
-      ];
-      // 6th item roll: 50% second weapon, 25% module, 25% cube
-      const sixthRoll = Math.random();
-      showerSpecs.push({
-        kind: sixthRoll < 0.5 ? 'weapon' : sixthRoll < 0.75 ? 'module' : 'cube',
-        dx: -68,
-        dy: -2,
-      });
-      // Optional 7th item from Crown V Maw Altar "Apex Tribute Conduit"
-      const extraDrops = world.mawBonuses?.apexSolariusBonusDrops ?? 0;
-      for (let ex = 0; ex < extraDrops; ex += 1) {
-        const extraRoll = Math.random();
-        showerSpecs.push({
-          kind: extraRoll < 0.4 ? 'weapon' : extraRoll < 0.7 ? 'module' : 'cube',
-          dx: 68 + ex * 28,
-          dy: -2,
-        });
-      }
-
-      const unlockedSpecs = world.mawUnlockedSpecialties;
-      const allowedModules =
-        world.allowedModuleIds.length > 0 ? world.allowedModuleIds : undefined;
-
-      for (const d of showerSpecs) {
-        const dropIlvl = rollApexSolariusDropIlvl(crown);
-        const dropX = Math.max(88, Math.min(WORLD_W - 88, e.x + d.dx));
-        const dropY = Math.max(96, Math.min(WORLD_H - 140, e.y + d.dy));
-
-        if (d.kind === 'weapon') {
-          const prioritySpec =
-            world.lightPendingBlueprintPriority &&
-            unlockedSpecs.includes(world.lightPendingBlueprintPriority)
-              ? world.lightPendingBlueprintPriority
-              : null;
-          // Exclusive Specialized Weapon Chassis roll: 100% if a newly bought blueprint is queued,
-          // otherwise 55% chance when at least 1 Foundry blueprint has been bought!
-          const rollSpec =
-            prioritySpec !== null || (unlockedSpecs.length > 0 && Math.random() < 0.55);
-          const weapon = rollSpec
-            ? rollSpecializedWeaponDrop(dropIlvl, unlockedSpecs, {
-                forcedSpecialty: prioritySpec ?? undefined,
-                wardenChanceBoost: 0.25 + totalWardenBoost,
-                allowedModuleIds: allowedModules,
-              })
-            : rollWeaponDrop(
-                dropIlvl,
-                'boss',
-                'ace',
-                0.35 + crownMeta.wardenBoost,
-                allowedModules,
-                totalWardenBoost
-              );
-
-          if (prioritySpec) {
-            world.lightPendingBlueprintPriority = null;
-            ctx.onSolariusBlueprintConsumed?.(prioritySpec);
-          }
-
-          const dropId = world.nextLootId++;
-          world.stageDropsSpawned.push({
-            id: dropId,
-            kind: 'weapon',
-            itemLevel: weapon.itemLevel,
-            rarity: weapon.rarity,
-            label: weapon.name,
-            collected: false,
-          });
-          world.lootDrops.push({
-            id: dropId,
-            x: dropX,
-            y: dropY,
-            vx: (Math.random() - 0.5) * 20,
-            vy: 8 + Math.random() * 10,
-            age: 0,
-            maxAge: 34,
-            kind: 'weapon',
-            rarity: weapon.rarity,
-            itemLevel: weapon.itemLevel,
-            label: weapon.name,
-            weapon,
-          });
-        } else {
-          spawnPhysicalLoot(
-            world,
-            dropX,
-            dropY,
-            d.kind,
-            dropIlvl,
-            'boss',
-            'ace',
-            0.35 + totalWardenBoost
-          );
-        }
-      }
-    }
-
-    // 5. Experimental Mythic Chase Drops (strictly gated on experimentalMythics && Crown IV–V L-10 Apex Solarius)
-    if (world.experimentalMythics && isApex && crown >= 4) {
-      const mythicIlvl = rollApexSolariusDropIlvl(crown);
-      const prismChance = crown >= 5 ? 0.09 : 0.05;
-      if (Math.random() < prismChance) {
-        spawnMythicChaseLoot(
-          world,
-          Math.max(110, Math.min(WORLD_W - 110, e.x - 46)),
-          Math.max(100, Math.min(WORLD_H - 165, e.y - 10)),
-          'cube',
-          mythicIlvl
-        );
-      }
-      if (crown >= 5 && Math.random() < 0.045) {
-        spawnMythicChaseLoot(
-          world,
-          Math.max(110, Math.min(WORLD_W - 110, e.x + 46)),
-          Math.max(100, Math.min(WORLD_H - 165, e.y - 10)),
-          'weapon',
-          mythicIlvl
-        );
-      }
-    }
-
-    world.bossLootWindowSec = isApex ? 6.8 : 5.4;
-    spawnFloatingText(
-      world,
-      e.x,
-      e.y - 36,
-      isApex
-        ? `APEX SOLARIUS VANQUISHED · +${bossSeals} SEALS & APEX SPOILS!`
-        : shouldDropRelic
-          ? `SOLARIUS ASPECT I VANQUISHED · +${bossSeals} SEALS & RELIC!`
-          : `SOLARIUS ASPECT I VANQUISHED · +${bossSeals} SEALS & CATALYST!`,
-      '#FEF08A',
-      1.42
-    );
+    world.bossLootWindowSec = 1.6;
+    spawnFloatingText(world, e.x, e.y - 28, 'SOLARIUS DEFEATED!', '#FEF08A', 1.42);
     return true;
   },
 

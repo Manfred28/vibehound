@@ -89,3 +89,8 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetypeHandler> = {
   boss_vault_king: bossVaultKingHandler,
   boss_rook: bossRookHandler,
 };
+
+export function getEnemyHandler(kind: EnemyKind): EnemyArchetypeHandler {
+  return ENEMY_ARCHETYPES[kind] ?? ENEMY_ARCHETYPES.tabby_scout;
+}
+

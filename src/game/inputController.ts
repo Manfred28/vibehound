@@ -85,10 +85,12 @@ export class InputController {
   private mouseHoverTargetId = -1;
   private hasMouseMoved = false;
   private autoAimEnabled = false;
+  private autoFireEnabled = true;
   private usedTouchInput = false;
   private lastTouchTs = -Infinity;
   private moveTouch: MoveTouchState | null = null;
   private aimTouch: AimTouchState | null = null;
+  private dashQueued = false;
 
   private handleKeyDownBound: (e: KeyboardEvent) => void;
   private handleKeyUpBound: (e: KeyboardEvent) => void;
@@ -157,10 +159,29 @@ export class InputController {
     return this.autoAimEnabled;
   }
 
+  public setAutoFireEnabled(enabled: boolean): void {
+    this.autoFireEnabled = enabled;
+  }
+
+  public isAutoFireEnabled(): boolean {
+    return this.autoFireEnabled;
+  }
+
   public clearActiveInputs(): void {
     this.heldKeys.clear();
     this.moveTouch = null;
     this.aimTouch = null;
+    this.dashQueued = false;
+  }
+
+  public triggerDash(): void {
+    this.dashQueued = true;
+  }
+
+  public consumeDashPressed(): boolean {
+    if (!this.dashQueued) return false;
+    this.dashQueued = false;
+    return true;
   }
 
   public getView(): InputSnapshotView {
@@ -242,7 +263,10 @@ export class InputController {
         this.mouseHoverTargetId = foe.id;
         const foeSpeed = Math.hypot(foe.vx, foe.vy);
         if (foeSpeed > 12) {
-          const leadSpeed = Math.max(380, world.castPlan?.blocks[0]?.speed ?? 650);
+          const leadSpeed = Math.max(
+            380,
+            world.castPlan?.blocks[0]?.rootNodes[0]?.speed ?? 650
+          );
           const distToPlayer = Math.hypot(foe.x - p.x, foe.y - p.y);
           const travelTime = Math.min(0.45, distToPlayer / leadSpeed);
           const hoverWeight = Math.max(
@@ -275,7 +299,7 @@ export class InputController {
         usingAutoAim = true;
         world.autoAimTargetId = nearest.id;
         // Predict target intercept using primary projectile velocity so moving cats get hit reliably
-        const leadSpeed = Math.max(360, world.castPlan?.blocks[0]?.speed ?? 650);
+        const leadSpeed = Math.max(360, world.castPlan?.blocks[0]?.rootNodes[0]?.speed ?? 650);
         const dist = Math.hypot(nearest.x - p.x, nearest.y - p.y);
         const travelTime = Math.min(0.6, dist / leadSpeed);
         const predX = nearest.x + nearest.vx * travelTime * 0.92;
@@ -331,6 +355,13 @@ export class InputController {
       if (this.isActiveGameplay()) {
         e.preventDefault();
       }
+    }
+    if (
+      (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') &&
+      !e.repeat &&
+      this.isActiveGameplay()
+    ) {
+      this.dashQueued = true;
     }
     this.heldKeys.add(code);
   }

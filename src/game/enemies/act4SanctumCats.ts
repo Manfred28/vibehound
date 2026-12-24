@@ -1,5 +1,5 @@
 import { soundEngine } from '../audio';
-import { getScaledEnemyAttack } from '../defenseCompiler';
+import { ENEMY_DROP_RATES, getScaledEnemyAttack } from './scaling';
 import {
   clearEnemyBulletsNear,
   ENEMY_BULLET_RADII,
@@ -11,7 +11,6 @@ import {
   WORLD_H,
   WORLD_W,
 } from '../engineState';
-import { ENEMY_DROP_RATES } from '../progression';
 import type { EnemyBulletStyle } from '../sprites';
 import {
   computeHitJolt,

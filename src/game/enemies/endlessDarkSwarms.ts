@@ -1,5 +1,5 @@
 import { soundEngine } from '../audio';
-import { getScaledEnemyAttack } from '../defenseCompiler';
+import { getScaledEnemyAttack } from './scaling';
 import {
   ENEMY_BULLET_RADII,
   spawnEnemyBullet,

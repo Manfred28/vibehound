@@ -1,13 +1,10 @@
 import { isBossKind, type BossKind } from './enemies/enemyMeta';
 import type { EnemyKind } from './engineState';
-import type { CrestId, FactionId } from './factions';
-import { FACTIONS, getFactionFlightLogStamp } from './factions';
-import {
-  ARMOR_TUTORIAL_COPY,
-  DEFENSE_STAGE_COPY,
-  STAGE_ONE_COMBAT_COPY,
-} from './tutorialCopy';
-import type { BountyPillar, Rarity } from './types';
+import type { Rarity } from './types';
+
+type CrestId = 'post' | 'underwriters' | 'treasury' | 'rook';
+type FactionId = 'post' | 'underwriters' | 'treasury';
+type BountyPillar = 'dark' | 'maw' | 'light';
 
 export type RadioSpeakerId =
   | 'barnaby'
@@ -1641,13 +1638,12 @@ export function evaluateExceptionalDropChatter(params: {
  */
 export function getWarrantFoundChatter(
   stageCode: string,
-  factionId?: FactionId,
+  _factionId?: FactionId,
   markName?: string
 ): RadioTransmission {
-  const issuer = factionId ? FACTIONS[factionId].shortName : 'the Post';
   const text = markName
-    ? `Writ from ${issuer}. The ${markName}, seen over ${stageCode}.`
-    : `Fresh writ from ${issuer}, stamped over ${stageCode}.`;
+    ? `Sky contact: the ${markName}, spotted over ${stageCode}.`
+    : `Fresh dispatch over ${stageCode}.`;
   return {
     id: `warrant_found_${Date.now()}`,
     priority: 'event',
@@ -2145,11 +2141,9 @@ export function getSortieFlightLogStamp(
   }
 
   if (params.bountyFactionId) {
-    return getFactionFlightLogStamp(
-      params.bountyFactionId,
-      params.bountyMarkName,
-      params.outcome === 'victory' && Boolean(params.bountyCleared)
-    );
+    return params.outcome === 'victory'
+      ? `LOGGED: ${params.bountyMarkName ?? 'Target'} grounded. Airspace clear.`
+      : 'LOGGED: Towed back to the bench. Frame bent, pride mostly intact.';
   }
 
   if (params.outcome === 'defeat') {
@@ -2157,7 +2151,7 @@ export function getSortieFlightLogStamp(
   }
 
   if (params.bountyCleared) {
-    return 'LOGGED: Warrant closed. Strongbox unsealed without incident.';
+    return 'LOGGED: Sector contract settled cleanly.';
   }
 
   if (
@@ -2174,8 +2168,6 @@ export function getSortieFlightLogStamp(
   return 'LOGGED: Sector clear. Oil pressure steady, compass still pulling down.';
 }
 
-// ==================== ONBOARDING RADIO TRANSMISSIONS ====================
-
 export function buildOnHitAutoEquipTransmission(): RadioTransmission {
   return {
     id: `onboard_on_hit_auto_equip_${Date.now()}`,
@@ -2184,7 +2176,7 @@ export function buildOnHitAutoEquipTransmission(): RadioTransmission {
     lines: [
       {
         speaker: 'barnaby',
-        text: STAGE_ONE_COMBAT_COPY.onHitAutoEquipRadio,
+        text: 'Barrel wired hot — every hit triggers the next slot down the rail.',
         durationSec: 4.4,
         mood: 'proud',
       },
@@ -2200,7 +2192,7 @@ export function buildShieldCubePickupTransmission(): RadioTransmission {
     lines: [
       {
         speaker: 'barnaby',
-        text: DEFENSE_STAGE_COPY.pickupRadio,
+        text: 'Repair rivet caught. Hull patches holding steady.',
         durationSec: 4.0,
         mood: 'talking',
       },
@@ -2216,7 +2208,7 @@ export function buildArmorFirstSightTransmission(): RadioTransmission {
     lines: [
       {
         speaker: 'barnaby',
-        text: ARMOR_TUTORIAL_COPY.radioLine,
+        text: 'Heavy brass plate on that hull — crack the armor bar or melt it with Acid.',
         durationSec: 4.2,
         mood: 'alert',
       },

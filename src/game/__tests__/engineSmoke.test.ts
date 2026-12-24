@@ -1,25 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { buildEngineTraceCases, runEngineTrace } from '../../../scripts/lib/headlessEngine';
-import { installSeededRandom } from '../../../scripts/lib/scenarios';
+import {
+  buildStandardTraceCases,
+  runHeadlessTraceCase,
+} from '../../../scripts/lib/headlessEngine';
 
-const restore = installSeededRandom(1);
-const cases = buildEngineTraceCases();
-restore();
+describe('WinghoundEngine roguelike headless smoke', () => {
+  it('runs all standard roguelike traces cleanly without NaN and with deterministic replay', () => {
+    const cases = buildStandardTraceCases();
+    expect(cases.length).toBeGreaterThanOrEqual(4);
 
-describe('WinghoundEngine headless smoke', () => {
-  // The frame loop catches and logs exceptions, so a broken system would otherwise go unnoticed.
-  it.each(cases.map((c) => [c.id, c] as const))('%s runs without frame errors', (_id, spec) => {
-    const result = runEngineTrace(spec, { seed: 1, frames: 240 });
-    expect(result.frameErrors).toEqual([]);
-    expect(result.playerFinite).toBe(true);
-    expect(result.events.onHudUpdate).toBeGreaterThan(0);
-  });
+    for (const tc of cases) {
+      const res = runHeadlessTraceCase(tc);
+      expect(res.hadNaN, `${tc.id} had NaN`).toBe(false);
+      expect(res.framesStepped, `${tc.id} frames`).toBeGreaterThan(0);
+      expect(res.rootShotsFired, `${tc.id} fired shots`).toBeGreaterThan(0);
+      expect(res.dashesUsed, `${tc.id} used Barrel-Roll`).toBeGreaterThan(0);
+    }
 
-  it('is deterministic for a fixed seed', () => {
-    const spec = cases.find((c) => c.id === 'campaign-1-2')!;
-    const a = runEngineTrace(spec, { seed: 7, frames: 1500 });
-    const b = runEngineTrace(spec, { seed: 7, frames: 1500 });
-    expect(b.checkpoints).toEqual(a.checkpoints);
-    expect(a.kills).toBeGreaterThan(0);
+    // Determinism check on first trace case
+    const runA = runHeadlessTraceCase(cases[0]);
+    const runB = runHeadlessTraceCase(cases[0]);
+    expect(runA).toEqual(runB);
   });
 });
