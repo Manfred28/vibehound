@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { compileBarrelPlan } from '../chainCompiler';
-import { buildPlainLanguageChainReadout } from '../chainReadout';
+import { buildPlainLanguageChainReadout, previewRetrofitOnBarrel } from '../chainReadout';
 import { createModuleItem } from '../ordnance/moduleCatalog';
 
 describe('plain-language chain readout', () => {
@@ -56,5 +56,42 @@ describe('plain-language chain readout', () => {
 
     expect(readout.steps).toHaveLength(0);
     expect(readout.headline.toLowerCase()).toContain('no active weapon');
+  });
+
+  it('describes every step of a cycling barrel in the headline', () => {
+    const barrel = {
+      ...createStarterBarrel('terrier'),
+      slots: [
+        createModuleItem('rivet_bolt', false),
+        createModuleItem('prism_beam', false),
+        null,
+        null,
+      ],
+    };
+    const { headline } = buildPlainLanguageChainReadout(compileBarrelPlan(barrel), barrel);
+    expect(headline).toContain('Rivet Bolt');
+    expect(headline).toContain('Prism Beam');
+  });
+
+  it('previews the trigger link that Twin Breech Split would cut', () => {
+    const barrel = {
+      ...createStarterBarrel('terrier'),
+      slotCount: 6,
+      slots: [
+        createModuleItem('twin_barrel', false),
+        createModuleItem('rivet_bolt', false),
+        createModuleItem('on_crit_trigger', false),
+        createModuleItem('prism_beam', true),
+        null,
+        null,
+      ],
+    };
+    const split = previewRetrofitOnBarrel(barrel, 'twin_breech_split');
+    expect(split.changesChain).toBe(true);
+    expect(split.newWarnings.some((w) => w.includes('On-Crit Relay'))).toBe(true);
+
+    const echo = previewRetrofitOnBarrel(barrel, 'echo_breech');
+    expect(echo.changesChain).toBe(false);
+    expect(echo.newWarnings).toEqual([]);
   });
 });

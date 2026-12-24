@@ -239,7 +239,10 @@ export function PinnedBarrelDock({
               {barrel.slots.filter(Boolean).length}/{barrel.slotCount}
             </span>
             <span aria-hidden="true" className="text-[#78592C]">·</span>
-            <span className="text-[#F8EED8] truncate text-[11px] sm:text-xs font-medium">
+            <span
+              title={chainReadout.headline}
+              className="text-[#F8EED8] truncate text-[11px] sm:text-xs font-medium"
+            >
               {chainReadout.headline}
             </span>
             {chainReadout.warnings.length > 0 && (
