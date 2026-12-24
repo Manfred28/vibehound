@@ -1,4 +1,12 @@
-import { AlertTriangle, ArrowLeftRight, Sparkles, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronUp,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
@@ -28,11 +36,11 @@ type Selection =
   | { location: 'reserve'; index: number }
   | null;
 
-const KIND_COLOR: Record<ModuleItem['kind'], string> = {
-  projectile: 'text-orange-300',
-  modifier: 'text-slate-200',
-  multicast: 'text-emerald-300',
-  trigger: 'text-sky-300',
+const KIND_ACCENT: Record<ModuleItem['kind'], string> = {
+  projectile: '#FDBA74',
+  modifier: '#E2E8F0',
+  multicast: '#6EE7B7',
+  trigger: '#7DD3FC',
 };
 
 export function PinnedBarrelDock({
@@ -54,6 +62,11 @@ export function PinnedBarrelDock({
     item: ModuleItem;
     slotIdx?: number;
   } | null>(null);
+  const [mobileCollapsed, setMobileCollapsed] = useState(false);
+
+  // Never keep collapsed when the player must pick a chamber for Enchant or Upgrade+
+  const forceExpanded = highlightSlotsForEnchant || upgradePickMode;
+  const isCollapsedOnMobile = mobileCollapsed && !forceExpanded;
 
   const unusedSet = new Set(castPlan.unusedSlotIndices);
   const unwiredSet = new Set(castPlan.unwiredTriggerIndices);
@@ -86,7 +99,6 @@ export function PinnedBarrelDock({
       return;
     }
 
-    // Reserve -> Barrel slot
     onSwapSlotWithReserve(slotIdx, selected.index);
     setSelected(null);
   };
@@ -110,7 +122,6 @@ export function PinnedBarrelDock({
       return;
     }
 
-    // Slot -> Reserve
     if (item) {
       onSwapSlotWithReserve(selected.index, resIdx);
     } else {
@@ -119,255 +130,354 @@ export function PinnedBarrelDock({
     setSelected(null);
   };
 
-  const handleMoveSelectedToEmptyReserve = () => {
-    if (selected?.location === 'slot') {
-      onMoveSlotToReserve(selected.index);
-      setSelected(null);
-    }
-  };
-
-  const handleDiscardSelected = () => {
-    if (!selected) return;
+  const selectedModuleInfo: { item: ModuleItem; slotIdx?: number } | null = (() => {
+    if (!selected) return null;
     if (selected.location === 'slot') {
-      onDiscardSlot(selected.index);
-    } else {
-      onDiscardReserve(selected.index);
+      const item = barrel.slots[selected.index];
+      return item ? { item, slotIdx: selected.index } : null;
     }
-    setSelected(null);
-  };
+    const item = barrel.reserve[selected.index];
+    return item ? { item } : null;
+  })();
 
-  const hoveredBp = hoveredModule
-    ? MODULE_BLUEPRINTS[hoveredModule.item.archetypeId]
+  // Prioritize selected module on touch & desktop so players can inspect & jettison cleanly
+  const inspectedModule = selectedModuleInfo ?? hoveredModule;
+  const inspectedBp = inspectedModule
+    ? MODULE_BLUEPRINTS[inspectedModule.item.archetypeId]
     : null;
+  const inspectedEnchant =
+    inspectedModule?.slotIdx !== undefined
+      ? barrel.enchantments[inspectedModule.slotIdx]
+      : null;
+
+  const canJettisonSelected =
+    selected !== null &&
+    (selected.location === 'reserve'
+      ? Boolean(barrel.reserve[selected.index])
+      : Boolean(barrel.slots[selected.index]) &&
+        barrel.slots.filter(Boolean).length > 1);
 
   return (
     <section
-      aria-label="Ordnance Barrel Dock"
-      className="w-full bg-[#0E1420]/96 border-t border-[#D4A048]/40 px-4 sm:px-6 py-3 shrink-0"
+      aria-label="Pinned Brass Ordnance Barrel Rack"
+      className="wh-barrel-rack relative shrink-0 w-full px-2.5 sm:px-6 pt-2 wh-safe-bottom select-none"
     >
-      <div className="max-w-[1160px] mx-auto space-y-2.5">
-        {/* Top Plain-Language Readout Line */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-            <span className="font-display font-bold text-[#F5C563] uppercase tracking-wider text-[11px] shrink-0">
-              Ordnance Barrel ({barrel.slotCount} Slots)
+      {/* Parchment Floating Inspection & Touch Action Slip */}
+      {inspectedModule && inspectedBp && (
+        <div
+          className={`absolute left-1/2 -translate-x-1/2 bottom-full mb-2 z-40 w-[min(94vw,440px)] wh-parchment-card rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 ${
+            selectedModuleInfo ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          <div className="flex items-baseline justify-between gap-2 border-b border-[#8A5E22]/35 pb-1.5">
+            <span className="font-display text-sm sm:text-base font-bold text-[#221409] truncate">
+              {inspectedModule.item.name}
             </span>
-            <span aria-hidden="true" className="text-[#475569]">·</span>
-            <span className="text-[#FAF2E2] font-medium truncate">
-              {chainReadout.headline}
+            <span className="text-[10.5px] sm:text-[11px] font-mono-tabular uppercase tracking-wider font-bold text-[#6E4514] shrink-0">
+              {inspectedModule.item.kind}
+              {inspectedModule.item.upgraded ? ' · +' : ''}
             </span>
-            {barrel.retrofits.length > 0 && (
-              <>
-                <span aria-hidden="true" className="text-[#475569]">·</span>
-                <span className="text-violet-300 font-mono-tabular">
-                  {barrel.retrofits
-                    .map((id) => AIRFRAME_RETROFITS[id].name)
-                    .join(' · ')}
-                </span>
-              </>
-            )}
           </div>
+          <p className="mt-1.5 text-xs text-[#3A240E] leading-relaxed font-medium">
+            {inspectedModule.item.upgraded
+              ? inspectedBp.upgradedSummary
+              : inspectedBp.baseSummary}
+          </p>
+          {inspectedEnchant && (
+            <div className="mt-1.5 pt-1.5 border-t border-[#8A5E22]/30 text-[11px] font-mono-tabular font-bold text-[#0F5A45]">
+              Slot Tune-Up: {inspectedEnchant.name} ({inspectedEnchant.shortTag})
+            </div>
+          )}
 
-          <div className="flex items-center gap-3 text-[11px] font-mono-tabular text-[#9AA5B8] shrink-0">
-            {highlightSlotsForEnchant ? (
-              <span className="text-amber-300 font-semibold">
-                Click any barrel slot to apply enchantment
+          {/* Explicit Touch-Friendly Actions when a chamber/pouch is selected */}
+          {selectedModuleInfo && selected && (
+            <div className="mt-2.5 pt-2 border-t border-[#8A5E22]/35 flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono-tabular font-bold text-[#5E3A12]">
+                <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
+                <span>Tap another slot to swap</span>
               </span>
-            ) : upgradePickMode ? (
-              <span className="text-emerald-300 font-semibold">
-                Click any Base module to upgrade to +
-              </span>
-            ) : selected ? (
-              <span className="inline-flex items-center gap-2">
-                <span className="text-[#F5C563] inline-flex items-center gap-1">
-                  <ArrowLeftRight className="w-3.5 h-3.5" />
-                  <span>Click another slot to swap</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={handleDiscardSelected}
-                  className="text-rose-300 hover:text-rose-200 inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Trash2 className="w-3 h-3" />
-                  <span>Jettison</span>
-                </button>
+              <div className="flex items-center gap-1.5">
+                {canJettisonSelected && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (selected.location === 'slot') {
+                        onDiscardSlot(selected.index);
+                      } else {
+                        onDiscardReserve(selected.index);
+                      }
+                      setSelected(null);
+                    }}
+                    className="wh-btn-crimson min-h-[36px] px-3 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Jettison</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setSelected(null)}
-                  className="text-[#CBD5E1] hover:text-white cursor-pointer"
+                  className="wh-btn-steel min-h-[36px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                 >
-                  Cancel
+                  <X className="w-3.5 h-3.5" />
+                  <span>Done</span>
                 </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="max-w-[1260px] mx-auto space-y-1.5 sm:space-y-2">
+        {/* Engraved Brass Plaque: Chain Readout + Active Retrofits + Mobile Collapse Handle */}
+        <div className="flex items-center justify-between gap-2 text-xs px-0.5">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+            <span className="font-display font-bold text-[#F5CB72] tracking-wide whitespace-nowrap">
+              Barrel
+            </span>
+            <span className="text-[#BFA87E] font-mono-tabular text-[11px] whitespace-nowrap">
+              {barrel.slots.filter(Boolean).length}/{barrel.slotCount}
+            </span>
+            <span aria-hidden="true" className="text-[#78592C]">·</span>
+            <span className="text-[#F8EED8] truncate text-[11px] sm:text-xs font-medium">
+              {chainReadout.headline}
+            </span>
+            {chainReadout.warnings.length > 0 && (
+              <span
+                title={chainReadout.warnings[0]}
+                className="inline-flex items-center gap-1 text-amber-300 font-semibold shrink-0"
+              >
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden lg:inline">{chainReadout.warnings[0]}</span>
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3 text-[11px] font-mono-tabular shrink-0">
+            {barrel.retrofits.length > 0 && (
+              <span className="hidden md:inline text-[#E6C7FF] font-semibold">
+                {barrel.retrofits.map((id) => AIRFRAME_RETROFITS[id].name).join(' · ')}
+              </span>
+            )}
+            {highlightSlotsForEnchant ? (
+              <span className="text-emerald-300 font-bold whitespace-nowrap">
+                Tap chamber for Tune-Up
+              </span>
+            ) : upgradePickMode ? (
+              <span className="text-[#FDE047] font-bold whitespace-nowrap">
+                Tap Base module to +
+              </span>
+            ) : selected ? (
+              <span className="hidden sm:inline-flex items-center gap-1 text-[#FDE047] font-semibold">
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <span>Tap another chamber or pouch to swap</span>
               </span>
             ) : (
-              <span>
-                Est. Output{' '}
-                <strong className="text-[#F5C563]">{castPlan.estimatedDps}</strong>/s · Click slots to reorder
+              <span className="hidden lg:inline text-[#B9A481]">
+                Click two chambers to rewire chain order
               </span>
+            )}
+
+            {/* Mobile-only Collapse/Expand Rack Toggle so small screens can reclaim space */}
+            {!forceExpanded && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelected(null);
+                  setMobileCollapsed((prev) => !prev);
+                }}
+                aria-expanded={!isCollapsedOnMobile}
+                aria-label={
+                  isCollapsedOnMobile
+                    ? 'Expand ordnance barrel rack'
+                    : 'Collapse ordnance barrel rack'
+                }
+                className="md:hidden wh-btn-steel min-h-[34px] px-2.5 py-1 rounded-md text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              >
+                {isCollapsedOnMobile ? (
+                  <>
+                    <ChevronUp className="w-3.5 h-3.5 text-[#F5C563]" />
+                    <span>Show</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-3.5 h-3.5 text-[#F5C563]" />
+                    <span>Hide</span>
+                  </>
+                )}
+              </button>
             )}
           </div>
         </div>
 
-        {/* Barrel Slots (Left-to-Right Chain) + 2-Slot Wing Reserve */}
-        <div className="flex flex-wrap items-stretch gap-3">
-          {/* Active Barrel Row */}
-          <div className="flex items-stretch gap-1.5 flex-wrap flex-1 min-w-[280px]">
+        {/* Single Horizontal Rail on Mobile & Desktop: Brass Chambers + Divider + Leather Wing Reserve */}
+        <div
+          className={`${
+            isCollapsedOnMobile ? 'hidden md:flex' : 'flex'
+          } items-stretch gap-2 sm:gap-3 overflow-x-auto hangar-scroll pb-0.5`}
+        >
+          {/* Left-to-Right Brass Chamber Manifold */}
+          <div className="relative flex items-stretch gap-1.5 sm:gap-2 pt-1.5 sm:pt-2 shrink-0">
+            {/* Copper Trigger Conduit Pipe running across top of all chambers */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden sm:block absolute left-5 right-5 top-1.5 h-1.5 rounded-full bg-gradient-to-b from-[#F5AE67] via-[#C66B2B] to-[#6B310F] shadow-[0_2px_4px_rgba(0,0,0,0.75)] z-0"
+            />
             {Array.from({ length: barrel.slotCount }).map((_, idx) => {
-              const mod = barrel.slots[idx] ?? null;
-              const enchant = barrel.enchantments[idx];
+              const item = barrel.slots[idx] ?? null;
+              const enchant = barrel.enchantments[idx] ?? null;
               const isSelected =
                 selected?.location === 'slot' && selected.index === idx;
-              const hasWarning = unusedSet.has(idx) || unwiredSet.has(idx);
-              const isUpgradeable = upgradePickMode && Boolean(mod && !mod.upgraded);
+              const isUnused = unusedSet.has(idx);
+              const isUnwired = unwiredSet.has(idx);
+              const isUpgradeTarget = upgradePickMode && Boolean(item && !item.upgraded);
+              const isEnchantTarget = highlightSlotsForEnchant;
 
               return (
-                <button
-                  key={`slot-${idx}`}
-                  type="button"
-                  onClick={() => handleSlotClick(idx)}
-                  onMouseEnter={() =>
-                    mod ? setHoveredModule({ item: mod, slotIdx: idx }) : setHoveredModule(null)
-                  }
-                  onMouseLeave={() => setHoveredModule(null)}
-                  className={`relative min-w-[106px] flex-1 max-w-[144px] text-left rounded-lg border px-2.5 py-2 transition-colors cursor-pointer ${
-                    highlightSlotsForEnchant
-                      ? 'bg-[#1F1A11] border-[#F5C563] hover:bg-[#2A2215]'
-                      : isUpgradeable
-                        ? 'bg-[#10241D] border-emerald-400 hover:bg-[#153127]'
-                        : isSelected
-                          ? 'bg-[#261D10] border-[#F5C563] ring-1 ring-[#F5C563]'
-                          : hasWarning
-                            ? 'bg-[#211218] border-amber-400/75 hover:border-amber-300'
-                            : mod
-                              ? 'bg-[#141B29] border-[#334155] hover:border-[#D4A048]/80'
-                              : 'bg-[#0B1019] border-dashed border-[#2A3548] hover:border-[#64748B]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1 text-[10px] font-mono-tabular mb-1">
-                    <span className="text-[#8A97AB]">S{idx + 1}</span>
-                    {mod && (
-                      <span
-                        className={`font-bold ${
-                          mod.upgraded ? 'text-[#FDE047]' : KIND_COLOR[mod.kind]
-                        }`}
-                      >
-                        {mod.upgraded ? '+' : mod.kind.slice(0, 4).toUpperCase()}
+                <div key={idx} className="relative z-10 shrink-0 flex flex-col items-center">
+                  {/* Copper feeder nozzle connecting chamber to overhead conduit */}
+                  <div
+                    aria-hidden="true"
+                    className={`hidden sm:block w-3 h-2 -mb-0.5 rounded-t-sm border-x border-t border-[#E69C53]/80 ${
+                      item && !isUnused && !isUnwired
+                        ? 'bg-gradient-to-b from-[#F9B86E] to-[#B05C22]'
+                        : 'bg-[#4E341D]'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleSlotClick(idx)}
+                    onMouseEnter={() =>
+                      item && setHoveredModule({ item, slotIdx: idx })
+                    }
+                    onMouseLeave={() => setHoveredModule(null)}
+                    onFocus={() =>
+                      item && setHoveredModule({ item, slotIdx: idx })
+                    }
+                    onBlur={() => setHoveredModule(null)}
+                    className={`wh-chamber-shell relative w-[86px] sm:w-[106px] h-[68px] sm:h-[76px] rounded-xl px-1.5 sm:px-2 py-1 sm:py-1.5 flex flex-col justify-between text-left transition-transform cursor-pointer ${
+                      isSelected
+                        ? 'ring-2 ring-[#FDE047] -translate-y-1 brightness-115'
+                        : isEnchantTarget
+                          ? 'ring-2 ring-emerald-400 hover:-translate-y-0.5'
+                          : isUpgradeTarget
+                            ? 'ring-2 ring-[#F5C563] hover:-translate-y-0.5'
+                            : isUnwired || isUnused
+                              ? 'border-amber-400/80 opacity-85 hover:-translate-y-0.5'
+                              : 'hover:-translate-y-0.5 hover:brightness-108'
+                    }`}
+                  >
+                    {/* Brass Chamber Bore Header */}
+                    <div className="flex items-center justify-between gap-1 text-[10px] font-mono-tabular leading-none">
+                      <span className="px-1 py-0.5 rounded bg-[#181009]/85 text-[#E8C782] font-bold">
+                        {idx + 1}
                       </span>
+                      {item?.upgraded && (
+                        <span className="px-1 py-0.5 rounded bg-[#F5C563] text-[#1D1104] font-black leading-none">
+                          +
+                        </span>
+                      )}
+                      {!item?.upgraded && enchant && (
+                        <Sparkles className="w-3 h-3 text-emerald-300" />
+                      )}
+                    </div>
+
+                    {/* Recessed Bore Content */}
+                    {item ? (
+                      <div className="wh-chamber-bore rounded-lg px-1.5 py-1 flex items-center gap-1 min-w-0">
+                        <ItemTypeIcon
+                          kind={item.kind}
+                          className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
+                          style={{ color: KIND_ACCENT[item.kind] }}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className="text-[10.5px] sm:text-[11px] font-bold leading-tight truncate"
+                            style={{ color: KIND_ACCENT[item.kind] }}
+                          >
+                            {item.name.replace(/\s*\+$/, '')}
+                          </div>
+                          <div className="text-[9px] sm:text-[9.5px] font-mono-tabular text-[#BDA987] truncate">
+                            {enchant ? enchant.shortTag : item.kind}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="wh-chamber-bore rounded-lg flex-1 mt-1 flex items-center justify-center text-[10px] font-mono-tabular text-[#8C7654]">
+                        Empty
+                      </div>
                     )}
-                  </div>
-
-                  {mod ? (
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <ItemTypeIcon type={mod.kind} className="w-3.5 h-3.5 shrink-0" />
-                      <span className="text-xs font-semibold text-[#FAF2E2] truncate">
-                        {mod.name}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="text-[11px] text-[#5B687C] italic">Empty</div>
-                  )}
-
-                  {enchant && (
-                    <div
-                      className="mt-1 text-[10px] font-mono-tabular font-semibold truncate flex items-center gap-1"
-                      style={{ color: enchant.accentColor }}
-                    >
-                      <Sparkles className="w-2.5 h-2.5 shrink-0" />
-                      <span>{enchant.shortTag}</span>
-                    </div>
-                  )}
-                </button>
+                  </button>
+                </div>
               );
             })}
           </div>
 
-          {/* 2-Slot Wing Reserve */}
-          <div className="flex items-stretch gap-1.5 pl-3 border-l border-[#2B364A]">
-            <div className="flex flex-col justify-center text-[10px] font-mono-tabular uppercase tracking-wider text-[#9AA5B8] pr-1">
-              <span>Wing</span>
-              <span>Reserve</span>
-            </div>
+          {/* Brass Vertical Divider */}
+          <div className="flex flex-col items-center justify-center py-2 shrink-0">
+            <div className="w-[2px] h-full min-h-[56px] bg-gradient-to-b from-transparent via-[#B88735]/75 to-transparent" />
+          </div>
+
+          {/* 2-Slot Stitched Leather Wing Reserve Pouches */}
+          <div className="shrink-0 flex items-stretch gap-1.5 sm:gap-2 pt-1.5 sm:pt-3.5">
             {Array.from({ length: barrel.reserveCapacity }).map((_, resIdx) => {
-              const mod = barrel.reserve[resIdx] ?? null;
+              const item = barrel.reserve[resIdx] ?? null;
               const isSelected =
                 selected?.location === 'reserve' && selected.index === resIdx;
-              const isUpgradeable = upgradePickMode && Boolean(mod && !mod.upgraded);
+              const isUpgradeTarget =
+                upgradePickMode && Boolean(item && !item.upgraded);
 
               return (
-                <button
-                  key={`res-${resIdx}`}
-                  type="button"
-                  onClick={() =>
-                    mod ? handleReserveClick(resIdx) : handleMoveSelectedToEmptyReserve()
-                  }
-                  onMouseEnter={() =>
-                    mod ? setHoveredModule({ item: mod }) : setHoveredModule(null)
-                  }
-                  onMouseLeave={() => setHoveredModule(null)}
-                  className={`min-w-[104px] max-w-[132px] text-left rounded-lg border px-2.5 py-2 transition-colors cursor-pointer ${
-                    isUpgradeable
-                      ? 'bg-[#10241D] border-emerald-400 hover:bg-[#153127]'
-                      : isSelected
-                        ? 'bg-[#261D10] border-[#F5C563] ring-1 ring-[#F5C563]'
-                        : mod
-                          ? 'bg-[#121826] border-[#334155] hover:border-[#D4A048]/80'
-                          : 'bg-[#090D16] border-dashed border-[#243043] hover:border-[#64748B]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[10px] font-mono-tabular mb-1">
-                    <span className="text-[#78869C]">R{resIdx + 1}</span>
-                    {mod?.upgraded && (
-                      <span className="text-[#FDE047] font-bold">+</span>
-                    )}
-                  </div>
-                  {mod ? (
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <ItemTypeIcon type={mod.kind} className="w-3.5 h-3.5 shrink-0" />
-                      <span className="text-xs font-medium text-[#E2E8F0] truncate">
-                        {mod.name}
-                      </span>
+                <div key={resIdx} className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleReserveClick(resIdx)}
+                    onMouseEnter={() => item && setHoveredModule({ item })}
+                    onMouseLeave={() => setHoveredModule(null)}
+                    onFocus={() => item && setHoveredModule({ item })}
+                    onBlur={() => setHoveredModule(null)}
+                    className={`wh-leather-pouch relative w-[86px] sm:w-[106px] h-[68px] sm:h-[76px] rounded-xl p-1 sm:p-1.5 flex flex-col justify-between text-left transition-transform cursor-pointer ${
+                      isSelected
+                        ? 'ring-2 ring-[#FDE047] -translate-y-1'
+                        : isUpgradeTarget
+                          ? 'ring-2 ring-[#F5C563]'
+                          : 'hover:-translate-y-0.5'
+                    }`}
+                  >
+                    <div className="wh-leather-stitch rounded-lg w-full h-full px-1.5 py-1 flex flex-col justify-between">
+                      <div className="flex items-center justify-between text-[9.5px] font-mono-tabular text-[#E8CCA0]">
+                        <span>Pouch {resIdx + 1}</span>
+                        {item?.upgraded && (
+                          <span className="text-[#FDE047] font-black">+</span>
+                        )}
+                      </div>
+
+                      {item ? (
+                        <div className="flex items-center gap-1 min-w-0">
+                          <ItemTypeIcon
+                            kind={item.kind}
+                            className="w-3.5 h-3.5 shrink-0"
+                            style={{ color: KIND_ACCENT[item.kind] }}
+                          />
+                          <span
+                            className="text-[10.5px] sm:text-[11px] font-bold leading-tight truncate"
+                            style={{ color: KIND_ACCENT[item.kind] }}
+                          >
+                            {item.name.replace(/\s*\+$/, '')}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="text-[10px] font-mono-tabular text-[#B69469]/80 text-center pb-1">
+                          Reserve
+                        </div>
+                      )}
                     </div>
-                  ) : (
-                    <div className="text-[11px] text-[#516075] italic">
-                      {selected?.location === 'slot' ? 'Park here' : 'Spare'}
-                    </div>
-                  )}
-                </button>
+                  </button>
+                </div>
               );
             })}
           </div>
         </div>
-
-        {/* Hover Inspector OR Chain Warnings */}
-        {(hoveredModule || chainReadout.warnings.length > 0) && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs border-t border-[#1F293B]">
-            {hoveredModule && hoveredBp ? (
-              <div className="text-[#E2E8F0]">
-                <strong className="text-[#FAF2E2]">
-                  {hoveredModule.item.name}
-                  {hoveredModule.item.upgraded ? '+' : ''}
-                </strong>{' '}
-                <span className="text-[#9AA5B8]">
-                  · {hoveredModule.item.summary}
-                </span>
-                {!hoveredModule.item.upgraded && (
-                  <span className="text-[#F5C563]/85 ml-2">
-                    (+ Upgrade: {hoveredBp.upgradedSummary})
-                  </span>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-3 text-amber-300">
-                {chainReadout.warnings.slice(0, 2).map((w, i) => (
-                  <span key={i} className="inline-flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{w}</span>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
       </div>
     </section>
   );

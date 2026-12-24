@@ -2,6 +2,7 @@ import { Music, Radio, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-r
 import { useEffect, useState } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
 import { VERSION_COMPACT } from '../game/version';
+import { BrassCornerRivets } from './TactileChrome';
 import { ToggleSwitch } from './ToggleSwitch';
 import { VisualClarityControls } from './VisualClarityControls';
 
@@ -39,20 +40,22 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#050811]/86 p-4 select-none"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#0C0704]/86 p-4 select-none"
       role="dialog"
       aria-modal="true"
       aria-label="Winghound Settings"
     >
-      <div className="w-full max-w-[640px] max-h-[90vh] flex flex-col rounded-2xl bg-[#111725] border-2 border-[#D4A048]/50 overflow-hidden shadow-2xl text-[#FAF2E2]">
-        <header className="px-5 py-4 border-b border-[#253147] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <Settings className="w-5 h-5 text-[#F5C563]" />
-            <div>
-              <h2 className="font-display text-lg font-bold text-[#FAF2E2] leading-tight">
-                Flight Settings
+      <div className="wh-walnut-panel relative w-full max-w-[650px] max-h-[90vh] flex flex-col rounded-2xl overflow-hidden">
+        <BrassCornerRivets inset="inset-2" />
+
+        <header className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#9B6E2A]/45 flex items-center justify-between gap-3 bg-[#1E130B]/70">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Settings className="w-5 h-5 text-[#F5CB72] shrink-0" />
+            <div className="min-w-0">
+              <h2 className="font-display text-lg sm:text-xl font-bold text-[#FFF6E0] leading-tight truncate">
+                Cockpit Switchboard
               </h2>
-              <div className="text-xs text-[#9AA5B8] font-mono-tabular">
+              <div className="text-[11px] sm:text-xs text-[#D9BC8A] font-mono-tabular truncate">
                 Audio · Controls · Visual Clarity · {VERSION_COMPACT}
               </div>
             </div>
@@ -62,21 +65,21 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close settings"
-            className="wh-btn-steel w-9 h-9 rounded-lg inline-flex items-center justify-center cursor-pointer"
+            className="wh-brass-dial w-11 h-11 rounded-full shrink-0 inline-flex items-center justify-center text-[#241304] cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+        <div className="flex-1 overflow-y-auto hangar-scroll px-4 sm:px-6 py-4 sm:py-5 space-y-5">
           {/* Audio */}
           <section className="space-y-3">
-            <h3 className="font-display text-sm font-bold text-[#F5C563] uppercase tracking-wider">
+            <h3 className="font-display text-sm font-bold text-[#F5CB72] uppercase tracking-wider">
               Audio &amp; Radio
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="rounded-lg bg-[#0D1320] border border-[#243045] p-3 flex items-center justify-between gap-2">
-                <div className="text-xs font-semibold inline-flex items-center gap-1.5">
+              <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3 flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold inline-flex items-center gap-1.5 text-[#FFF4DC]">
                   {saved.muted ? (
                     <VolumeX className="w-3.5 h-3.5 text-rose-300" />
                   ) : (
@@ -91,8 +94,8 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                 />
               </div>
 
-              <div className="rounded-lg bg-[#0D1320] border border-[#243045] p-3 flex items-center justify-between gap-2">
-                <div className="text-xs font-semibold inline-flex items-center gap-1.5">
+              <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3 flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold inline-flex items-center gap-1.5 text-[#FFF4DC]">
                   <Music className="w-3.5 h-3.5 text-[#F5C563]" />
                   <span>Music</span>
                 </div>
@@ -103,8 +106,8 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                 />
               </div>
 
-              <div className="rounded-lg bg-[#0D1320] border border-[#243045] p-3 flex items-center justify-between gap-2">
-                <div className="text-xs font-semibold inline-flex items-center gap-1.5">
+              <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3 flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold inline-flex items-center gap-1.5 text-[#FFF4DC]">
                   <Radio className="w-3.5 h-3.5 text-emerald-300" />
                   <span>Radio</span>
                 </div>
@@ -119,14 +122,16 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
 
           {/* Controls */}
           <section className="space-y-3">
-            <h3 className="font-display text-sm font-bold text-[#F5C563] uppercase tracking-wider">
+            <h3 className="font-display text-sm font-bold text-[#F5CB72] uppercase tracking-wider">
               Flight Controls
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-lg bg-[#0D1320] border border-[#243045] p-3 flex items-center justify-between gap-3">
+              <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-semibold">Predictive Auto-Aim (Q)</div>
-                  <div className="text-[11px] text-[#9AA5B8]">
+                  <div className="text-xs font-semibold text-[#FFF4DC]">
+                    Predictive Auto-Aim (Q)
+                  </div>
+                  <div className="text-[11px] text-[#C7B08A]">
                     Leads nearby enemies automatically
                   </div>
                 </div>
@@ -137,10 +142,12 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                   tone="amber"
                 />
               </div>
-              <div className="rounded-lg bg-[#0D1320] border border-[#243045] p-3 flex items-center justify-between gap-3">
+              <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-semibold">Auto-Fire Ordnance</div>
-                  <div className="text-[11px] text-[#9AA5B8]">
+                  <div className="text-xs font-semibold text-[#FFF4DC]">
+                    Auto-Fire Ordnance
+                  </div>
+                  <div className="text-[11px] text-[#C7B08A]">
                     Fire barrel continuously without holding click
                   </div>
                 </div>
@@ -155,10 +162,10 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
 
           {/* Visual Clarity */}
           <section className="space-y-3">
-            <h3 className="font-display text-sm font-bold text-[#F5C563] uppercase tracking-wider">
+            <h3 className="font-display text-sm font-bold text-[#F5CB72] uppercase tracking-wider">
               Visual Clarity
             </h3>
-            <div className="rounded-lg bg-[#0D1320] border border-[#243045] p-4 space-y-3.5">
+            <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-4 space-y-3.5">
               <VisualClarityControls
                 settings={visualSettings}
                 onToggleOutlines={toggleProjectileOutlines}
@@ -166,9 +173,9 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                 compact
                 idPrefix="settings"
               />
-              <div className="pt-3 border-t border-[#1F2A3E] grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="pt-3 border-t border-[#9B6E2A]/30 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold">Screen Shake</span>
+                  <span className="text-xs font-semibold text-[#FFF4DC]">Screen Shake</span>
                   <ToggleSwitch
                     checked={saved.screenShake}
                     onToggle={toggleScreenShake}
@@ -176,7 +183,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold">Reduced Flash</span>
+                  <span className="text-xs font-semibold text-[#FFF4DC]">Reduced Flash</span>
                   <ToggleSwitch
                     checked={saved.reducedFlash}
                     onToggle={toggleReducedFlash}
@@ -188,8 +195,8 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
           </section>
 
           {/* Logbook Reset */}
-          <section className="pt-3 border-t border-[#243045] flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-[#9AA5B8]">
+          <section className="pt-3 border-t border-[#9B6E2A]/35 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-[#C7B08A]">
               Clear saved runs, unlocks, and Solar Crown Ascension progress.
             </div>
             <button
@@ -204,7 +211,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                 onClose();
               }}
               onMouseLeave={() => setConfirmReset(false)}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 confirmReset
                   ? 'wh-btn-crimson'
                   : 'wh-btn-steel text-rose-200 border-rose-500/45'

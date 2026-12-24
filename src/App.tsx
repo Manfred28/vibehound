@@ -214,7 +214,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <SettingsProvider value={settings}>
-        <div className="relative w-screen h-screen overflow-hidden bg-[#0B111E]">
+        <div className="relative w-full h-full overflow-hidden bg-[#0B111E]">
           {/* Always-mounted Winghound 2D Canvas */}
           <canvas
             ref={engine.canvasRef}

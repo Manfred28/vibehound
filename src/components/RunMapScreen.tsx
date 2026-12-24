@@ -2,20 +2,13 @@ import {
   Check,
   Crown,
   Flame,
-  Flag,
-  Heart,
-  Settings,
-  Shield,
   Sparkles,
   Store,
   Swords,
   Wrench,
-  XCircle,
 } from 'lucide-react';
-import { useState } from 'react';
-import { getStarterPlane } from '../game/airframes/starterPlanes';
+import warRoomChartBg from '../assets/images/ui_bg_warroom_chart_1798115715862.jpg';
 import type { ChainReadoutSummary } from '../game/chainReadout';
-import { getRelicDef } from '../game/relics/relicCatalog';
 import { getActMap } from '../game/runMap/mapGenerator';
 import type {
   CastPlan,
@@ -24,8 +17,9 @@ import type {
   RunNodeType,
   RunState,
 } from '../game/types';
-import { BrassScripIcon } from './BrassScripIcon';
+import { usePortraitOrientation } from '../hooks/useLandscapeGate';
 import { PinnedBarrelDock } from './PinnedBarrelDock';
+import { FlightStripBar } from './TactileChrome';
 
 interface RunMapScreenProps {
   run: RunState;
@@ -43,62 +37,80 @@ interface RunMapScreenProps {
   onDiscardSlot: (slotIdx: number) => void;
 }
 
-const NODE_META: Record<
+const NODE_TOKEN_META: Record<
   RunNodeType,
-  { short: string; color: string; border: string; bg: string }
+  {
+    short: string;
+    enamelTop: string;
+    enamelBot: string;
+    rimColor: string;
+    iconColor: string;
+  }
 > = {
   skirmish: {
     short: 'Skirmish',
-    color: '#F4EFE6',
-    border: '#64748B',
-    bg: '#162032',
+    enamelTop: '#9A6C34',
+    enamelBot: '#5A3A16',
+    rimColor: '#F1CA72',
+    iconColor: '#FFF4DC',
   },
   elite: {
     short: 'Ace Elite',
-    color: '#FB7185',
-    border: '#F43F5E',
-    bg: '#2A131E',
+    enamelTop: '#B92034',
+    enamelBot: '#6B0E1B',
+    rimColor: '#F5C469',
+    iconColor: '#FFE8E8',
   },
   sky_event: {
     short: 'Sky Event',
-    color: '#7DD3FC',
-    border: '#38BDF8',
-    bg: '#102436',
+    enamelTop: '#2B5B84',
+    enamelBot: '#16324C',
+    rimColor: '#E8C57B',
+    iconColor: '#E0F2FE',
   },
   bazaar: {
     short: 'Bazaar',
-    color: '#F5C563',
-    border: '#D4A048',
-    bg: '#281F10',
+    enamelTop: '#E8B647',
+    enamelBot: '#996A15',
+    rimColor: '#FFF1B8',
+    iconColor: '#2A1805',
   },
   hangar: {
     short: 'Hangar',
-    color: '#34D399',
-    border: '#10B981',
-    bg: '#0E261E',
+    enamelTop: '#2D6A52',
+    enamelBot: '#173E2F',
+    rimColor: '#E5C375',
+    iconColor: '#D1FAE5',
   },
   boss: {
     short: 'Act Boss',
-    color: '#FDE047',
-    border: '#F59E0B',
-    bg: '#311D0C',
+    enamelTop: '#C42336',
+    enamelBot: '#6D0D1A',
+    rimColor: '#F8D481',
+    iconColor: '#FFF5D9',
   },
 };
 
-function renderNodeIcon(type: RunNodeType, className: string) {
+function renderNodeIcon(type: RunNodeType, color: string, size: number) {
+  const props = {
+    width: size,
+    height: size,
+    color,
+    strokeWidth: 2.3,
+  };
   switch (type) {
     case 'skirmish':
-      return <Swords className={className} />;
+      return <Swords {...props} />;
     case 'elite':
-      return <Flame className={className} />;
+      return <Flame {...props} />;
     case 'sky_event':
-      return <Sparkles className={className} />;
+      return <Sparkles {...props} />;
     case 'bazaar':
-      return <Store className={className} />;
+      return <Store {...props} />;
     case 'hangar':
-      return <Wrench className={className} />;
+      return <Wrench {...props} />;
     case 'boss':
-      return <Crown className={className} />;
+      return <Crown {...props} />;
   }
 }
 
@@ -117,242 +129,298 @@ export function RunMapScreen({
   onDiscardReserve,
   onDiscardSlot,
 }: RunMapScreenProps) {
-  const [confirmAbandon, setConfirmAbandon] = useState(false);
-  const [hoveredRelicId, setHoveredRelicId] = useState<string | null>(null);
-
   const actMap = getActMap(run.map, run.act);
-  const plane = getStarterPlane(run.planeId);
+  const isPortrait = usePortraitOrientation();
 
-  // Layout map bottom-to-top (Row 0 at bottom -> Boss at top) inside clean SVG coordinate frame
-  const mapWidth = 860;
-  const mapHeight = 420;
-  const padX = 110;
-  const padY = 52;
+  // Adaptive SVG coordinate grid: portrait phones get a tall 420x520 chart with large
+  // thumb-sized pins & crisp readable text; landscape/desktop gets the wide 920x430 table spread.
+  const mapWidth = isPortrait ? 420 : 920;
+  const mapHeight = isPortrait ? 520 : 430;
+  const padX = isPortrait ? 66 : 135;
+  const padY = isPortrait ? 52 : 58;
 
   const nodePos = (node: RunMapNode) => {
     const x = padX + node.xNorm * (mapWidth - padX * 2);
     const yFrac = actMap.rows > 1 ? node.row / (actMap.rows - 1) : 0;
-    // Row 0 near bottom, Boss near top
     const y = mapHeight - padY - yFrac * (mapHeight - padY * 2);
     return { x, y };
   };
 
   const nodeById = new Map(actMap.nodes.map((n) => [n.id, n]));
-  const hoveredRelic = hoveredRelicId
-    ? getRelicDef(hoveredRelicId as RunState['relicIds'][number])
-    : null;
 
   return (
-    <div className="relative w-full h-full flex flex-col bg-[#0B111E] text-[#FAF2E2] select-none overflow-hidden">
-      {/* Top Flight Status Bar */}
-      <header className="shrink-0 px-4 sm:px-6 py-3 bg-[#101725] border-b border-[#D4A048]/35 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono-tabular">
-          <div className="font-display text-base font-bold text-[#FAF2E2]">
-            {actMap.title}
-          </div>
-          <span className="text-[#9AA5B8]">
-            {plane.name}
-            {run.ascension > 0 ? ` · Ascension ${run.ascension}` : ''}
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-rose-300 font-semibold">
-            <Heart className="w-3.5 h-3.5" />
-            <span>
-              {run.hull}/{defenseProfile.maxHull} Hull
-            </span>
-          </span>
-          {defenseProfile.startShield > 0 && (
-            <span className="inline-flex items-center gap-1 text-sky-300 font-semibold">
-              <Shield className="w-3.5 h-3.5" />
-              <span>+{defenseProfile.startShield} Shield</span>
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1.5 text-[#F5C563] font-semibold">
-            <BrassScripIcon className="w-3.5 h-3.5" />
-            <span>{run.brassScrip} Scrip</span>
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="wh-btn-steel h-9 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Settings className="w-3.5 h-3.5" />
-            <span>Settings</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (!confirmAbandon) {
-                setConfirmAbandon(true);
-                return;
-              }
-              setConfirmAbandon(false);
-              onAbandonRun();
-            }}
-            onMouseLeave={() => setConfirmAbandon(false)}
-            className={`h-9 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-              confirmAbandon ? 'wh-btn-crimson' : 'wh-btn-steel text-[#CBD5E1]'
-            }`}
-          >
-            <XCircle className="w-3.5 h-3.5" />
-            <span>{confirmAbandon ? 'Confirm Abandon' : 'Abandon Run'}</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Relic Strip */}
-      <div className="shrink-0 px-4 sm:px-6 py-2 bg-[#0D1320] border-b border-[#1E293B] flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-mono-tabular uppercase tracking-wider text-[#9AA5B8]">
-            Relics ({run.relicIds.length}):
-          </span>
-          {run.relicIds.map((id) => {
-            const r = getRelicDef(id);
-            return (
-              <button
-                key={id}
-                type="button"
-                onMouseEnter={() => setHoveredRelicId(id)}
-                onMouseLeave={() => setHoveredRelicId(null)}
-                onFocus={() => setHoveredRelicId(id)}
-                onBlur={() => setHoveredRelicId(null)}
-                className="px-2 py-0.5 rounded bg-[#141C2B] border border-[#2C3950] hover:border-[#D4A048] text-[11px] font-medium transition-colors cursor-default"
-                style={{ color: r.accentColor }}
-              >
-                {r.name}
-              </button>
-            );
-          })}
-        </div>
-        <div className="text-xs text-[#CBD5E1] truncate max-w-[460px]">
-          {hoveredRelic ? (
-            <span>
-              <strong style={{ color: hoveredRelic.accentColor }}>
-                {hoveredRelic.name}:
-              </strong>{' '}
-              {hoveredRelic.summary}
-            </span>
-          ) : (
-            <span className="text-[#8A97AB]">
-              Boss ahead: <strong className="text-[#F5C563]">{actMap.bossName}</strong> · {actMap.bossSubtitle}
-            </span>
-          )}
-        </div>
+    <div className="relative w-full h-full flex flex-col bg-[#22140B] text-[#FAF2E2] select-none overflow-hidden">
+      {/* Painted 1930s War-Room Parchment Sky Chart Backdrop */}
+      <div className="pointer-events-none absolute inset-0 z-0">
+        <img
+          src={warRoomChartBg}
+          alt="Unfurled 1930s parchment aeronautical chart clamped to a mahogany war-room table"
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-cover object-center"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse at 50% 48%, rgba(255, 245, 220, 0.04) 45%, rgba(20, 11, 5, 0.45) 100%)',
+          }}
+        />
       </div>
 
-      {/* Main Sky Chart Canvas */}
-      <main className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 flex flex-col items-center justify-center">
-        <div className="w-full max-w-[920px] rounded-xl bg-[#101827] border border-[#D4A048]/30 p-4 sm:p-5">
-          <div className="flex items-center justify-between text-xs text-[#9AA5B8] mb-2">
-            <span>
-              Select any highlighted route node to launch ·{' '}
-              <span className="text-[#F5C563]">Ascend toward {actMap.bossName}</span>
+      {/* Top Stitched-Leather Flight Strip */}
+      <FlightStripBar
+        run={run}
+        defenseProfile={defenseProfile}
+        subtitle={`${actMap.title} · Boss: ${actMap.bossName}`}
+        onOpenSettings={onOpenSettings}
+        onAbandonRun={onAbandonRun}
+      />
+
+      {/* Interactive Branching Sky Chart Over Parchment */}
+      <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-2.5 sm:px-8 py-1 overflow-hidden">
+        {/* Hand-Lettered Chart Title Stamp */}
+        <div className="mb-0.5 sm:mb-1 text-center shrink-0">
+          <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-0.5 sm:py-1 rounded-sm bg-[#2D1A0C]/88 border border-[#C6923A]/80 shadow-md max-w-full">
+            <span className="font-display text-xs sm:text-base font-bold text-[#FCE9BD] tracking-wide truncate">
+              {actMap.title}
             </span>
-            <span className="font-mono-tabular">
-              Cleared {run.nodesCleared} nodes · Score {run.score.toLocaleString()}
+            <span aria-hidden="true" className="hidden sm:inline text-[#A87D36]">·</span>
+            <span className="hidden sm:inline text-[11px] font-mono-tabular font-semibold text-[#E8C98F]">
+              {run.currentNodeId
+                ? 'Plot next waypoint along the dotted route'
+                : 'Select your launch sortie at the base row'}
             </span>
           </div>
+        </div>
 
-          <div className="relative w-full aspect-[860/420] min-h-[280px]">
-            <svg
-              viewBox={`0 0 ${mapWidth} ${mapHeight}`}
-              className="w-full h-full overflow-visible"
-              role="img"
-              aria-label={`${actMap.title} branching flight chart`}
-            >
-              {/* Route edges */}
-              {actMap.nodes.map((node) => {
-                const from = nodePos(node);
-                return node.nextIds.map((nextId) => {
-                  const target = nodeById.get(nextId);
-                  if (!target) return null;
-                  const to = nodePos(target);
-                  const isActivePath =
-                    (node.id === run.currentNodeId && reachableNodeIds.has(nextId)) ||
-                    (node.cleared && target.visited);
-                  return (
-                    <line
-                      key={`${node.id}-${nextId}`}
-                      x1={from.x}
-                      y1={from.y}
-                      x2={to.x}
-                      y2={to.y}
-                      stroke={isActivePath ? '#F5C563' : '#334155'}
-                      strokeWidth={isActivePath ? 3 : 2}
-                      strokeDasharray={isActivePath ? undefined : '6 5'}
-                      strokeOpacity={isActivePath ? 0.92 : 0.65}
-                    />
-                  );
-                });
-              })}
-            </svg>
+        {/* SVG Branching Flight Chart */}
+        <div className="w-full max-w-[980px] flex-1 min-h-0 flex items-center justify-center">
+          <svg
+            viewBox={`0 0 ${mapWidth} ${mapHeight}`}
+            className={`w-full h-full overflow-visible ${
+              isPortrait ? 'max-h-full' : 'max-h-[450px]'
+            }`}
+            role="region"
+            aria-label={`Act ${run.act} branching sky chart`}
+          >
+            <defs>
+              <filter id="wh-pin-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#1C0E05" floodOpacity="0.58" />
+              </filter>
+              <filter id="wh-gold-glow" x="-40%" y="-40%" width="180%" height="180%">
+                <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#F5B841" floodOpacity="0.85" />
+              </filter>
+              {Object.entries(NODE_TOKEN_META).map(([type, meta]) => (
+                <linearGradient key={type} id={`wh-enamel-${type}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={meta.enamelTop} />
+                  <stop offset="100%" stopColor={meta.enamelBot} />
+                </linearGradient>
+              ))}
+            </defs>
 
-            {/* Interactive HTML buttons positioned cleanly over SVG nodes */}
+            {/* Hand-Inked Dotted Flight Paths */}
             {actMap.nodes.map((node) => {
-              const pos = nodePos(node);
-              const meta = NODE_META[node.type];
+              const from = nodePos(node);
+              return node.nextIds.map((nextId) => {
+                const target = nodeById.get(nextId);
+                if (!target) return null;
+                const to = nodePos(target);
+                const isTraversed = node.visited && target.visited;
+                const isReachableEdge =
+                  (node.id === run.currentNodeId || !run.currentNodeId) &&
+                  reachableNodeIds.has(target.id);
+
+                const midX = (from.x + to.x) * 0.5 + (to.x - from.x) * 0.08;
+                const midY = (from.y + to.y) * 0.5;
+                const d = `M ${from.x} ${from.y} Q ${midX} ${midY} ${to.x} ${to.y}`;
+
+                return (
+                  <g key={`${node.id}-${nextId}`}>
+                    {isReachableEdge && (
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke="#F5B841"
+                        strokeWidth={6}
+                        strokeOpacity={0.35}
+                        strokeLinecap="round"
+                      />
+                    )}
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={
+                        isTraversed
+                          ? '#265E44'
+                          : isReachableEdge
+                            ? '#8A2218'
+                            : '#5A3B1E'
+                      }
+                      strokeWidth={isTraversed ? 3.5 : isReachableEdge ? 3.2 : 2.2}
+                      strokeDasharray={isTraversed ? undefined : '7 7'}
+                      strokeOpacity={isTraversed ? 0.9 : isReachableEdge ? 0.95 : 0.58}
+                      strokeLinecap="round"
+                    />
+                  </g>
+                );
+              });
+            })}
+
+            {/* Embossed Enamel & Brass Map Pin Medallions */}
+            {actMap.nodes.map((node) => {
+              const { x, y } = nodePos(node);
+              const meta = NODE_TOKEN_META[node.type];
               const isReachable = reachableNodeIds.has(node.id);
               const isCurrent = run.currentNodeId === node.id;
-              const isCleared = node.cleared;
+              const isBoss = node.type === 'boss';
+              const r = isBoss ? (isPortrait ? 30 : 32) : isPortrait ? 24 : 23;
 
               return (
-                <button
+                <g
                   key={node.id}
-                  type="button"
-                  disabled={!isReachable}
+                  transform={`translate(${x}, ${y})`}
                   onClick={() => isReachable && onSelectNode(node.id)}
-                  style={{
-                    left: `${(pos.x / mapWidth) * 100}%`,
-                    top: `${(pos.y / mapHeight) * 100}%`,
-                    borderColor: isReachable
-                      ? '#F5C563'
-                      : isCleared
-                        ? '#34D399'
-                        : meta.border,
-                    backgroundColor: meta.bg,
-                  }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-xl border-2 px-3 py-2 min-w-[116px] flex items-center gap-2 transition-transform ${
-                    isReachable
-                      ? 'cursor-pointer hover:scale-105 shadow-[0_0_20px_rgba(245,197,99,0.35)] ring-1 ring-[#F5C563]/70'
-                      : isCurrent || isCleared
-                        ? 'opacity-90 cursor-default'
-                        : 'opacity-55 cursor-not-allowed'
+                  role={isReachable ? 'button' : undefined}
+                  tabIndex={isReachable ? 0 : undefined}
+                  aria-label={`${meta.short}${isBoss ? ` — ${actMap.bossName}` : ''}${
+                    isReachable ? ' (Select sortie)' : node.visited ? ' (Cleared)' : ''
                   }`}
+                  onKeyDown={(e) => {
+                    if (isReachable && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      onSelectNode(node.id);
+                    }
+                  }}
+                  className={isReachable ? 'cursor-pointer group' : 'cursor-default'}
                 >
-                  <span style={{ color: meta.color }} className="shrink-0">
-                    {isCleared ? (
-                      <Check className="w-4 h-4 text-emerald-300" />
-                    ) : isCurrent ? (
-                      <Flag className="w-4 h-4 text-[#F5C563]" />
+                  {/* Generous invisible thumb hit target on reachable pins */}
+                  {isReachable && (
+                    <circle r={r + 14} fill="transparent" />
+                  )}
+
+                  {/* Reachable Ink-Gold Beacon Ring */}
+                  {isReachable && (
+                    <circle
+                      r={r + 8}
+                      fill="none"
+                      stroke="#9F1C26"
+                      strokeWidth={2.6}
+                      strokeDasharray="5 4"
+                      filter="url(#wh-gold-glow)"
+                    />
+                  )}
+
+                  {/* Boss Wax-Seal Scalloped Rim */}
+                  {isBoss && (
+                    <circle
+                      r={r + 5}
+                      fill="#7D111E"
+                      stroke="#4C0810"
+                      strokeWidth={2}
+                      filter="url(#wh-pin-shadow)"
+                    />
+                  )}
+
+                  {/* Outer Brass Rim */}
+                  <circle
+                    r={r + 2.5}
+                    fill={
+                      isReachable
+                        ? '#F5CC72'
+                        : isCurrent
+                          ? '#34D399'
+                          : node.visited
+                            ? '#7A684C'
+                            : '#B8893A'
+                    }
+                    stroke="#2B180A"
+                    strokeWidth={1.8}
+                    filter={isBoss ? undefined : 'url(#wh-pin-shadow)'}
+                  />
+
+                  {/* Inner Enamel Disc */}
+                  <circle
+                    r={r - 1.5}
+                    fill={
+                      node.visited && !isCurrent
+                        ? '#4B3E2B'
+                        : `url(#wh-enamel-${node.type})`
+                    }
+                    stroke={meta.rimColor}
+                    strokeWidth={1.2}
+                    opacity={isReachable || node.visited || isCurrent ? 1 : 0.78}
+                  />
+
+                  {/* Center Icon or Cleared Stamp */}
+                  <g transform={`translate(${-(isBoss ? 13 : 10)}, ${-(isBoss ? 13 : 10)})`}>
+                    {node.visited && !isCurrent ? (
+                      <Check width={isBoss ? 26 : 20} height={isBoss ? 26 : 20} color="#D4E8C6" strokeWidth={2.8} />
                     ) : (
-                      renderNodeIcon(node.type, 'w-4 h-4')
+                      renderNodeIcon(
+                        node.type,
+                        meta.iconColor,
+                        isBoss ? 26 : 20
+                      )
                     )}
-                  </span>
-                  <div className="text-left min-w-0">
-                    <div
-                      className="text-xs font-bold leading-tight truncate"
-                      style={{ color: isReachable ? '#FAF2E2' : meta.color }}
+                  </g>
+
+                  {/* Crisp Ink Label Directly on Parchment */}
+                  <g transform={`translate(0, ${r + 16})`}>
+                    <rect
+                      x={isBoss ? -72 : -44}
+                      y={-11}
+                      width={isBoss ? 144 : 88}
+                      height={19}
+                      rx={3}
+                      fill="#F3E5C2"
+                      fillOpacity={isReachable || isBoss ? 0.94 : 0.78}
+                      stroke={isReachable ? '#8F5F1A' : 'none'}
+                      strokeWidth={1}
+                    />
+                    <text
+                      y={2.5}
+                      textAnchor="middle"
+                      fill={
+                        isReachable
+                          ? '#2B1306'
+                          : node.visited
+                            ? '#5E4B33'
+                            : '#3E2712'
+                      }
+                      fontSize={isBoss ? 12.5 : isPortrait ? 12 : 11}
+                      fontWeight={isReachable || isBoss ? 800 : 700}
+                      style={{ fontFamily: 'var(--font-display)' }}
                     >
-                      {node.type === 'boss' ? actMap.bossName : meta.short}
-                    </div>
-                    <div className="text-[10px] font-mono-tabular text-[#9AA5B8] truncate">
-                      {isCleared
-                        ? 'Cleared'
-                        : isReachable
-                          ? 'Fly here'
-                          : `Row ${node.row + 1}`}
-                    </div>
-                  </div>
-                </button>
+                      {isBoss ? actMap.bossName : meta.short}
+                    </text>
+                  </g>
+                </g>
               );
             })}
-          </div>
+          </svg>
+        </div>
+
+        {/* Compact Mobile Prompt vs Full Desktop Ink Legend */}
+        <div className="sm:hidden shrink-0 mt-0.5 px-3 py-0.5 rounded-sm bg-[#F3E5C2]/90 border border-[#9B6E2A]/70 text-[10.5px] font-mono-tabular font-bold text-[#36200D]">
+          {run.currentNodeId
+            ? 'Tap a glowing pin to fly next'
+            : 'Tap a glowing base pin to launch'}
+        </div>
+
+        <div className="hidden sm:flex shrink-0 mt-1 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-1 rounded-sm bg-[#F3E5C2]/88 border border-[#9B6E2A]/70 text-[11px] font-mono-tabular font-bold text-[#36200D] shadow-sm">
+          <span>Skirmish: Draft + Scrip</span>
+          <span aria-hidden="true" className="text-[#9B6E2A]">·</span>
+          <span className="text-[#991B28]">Ace Elite: Relic + Draft</span>
+          <span aria-hidden="true" className="text-[#9B6E2A]">·</span>
+          <span className="text-[#1E4B73]">Sky Event: Bonus Tune-Up</span>
+          <span aria-hidden="true" className="text-[#9B6E2A]">·</span>
+          <span className="text-[#784A08]">Bazaar: Spend Scrip</span>
+          <span aria-hidden="true" className="text-[#9B6E2A]">·</span>
+          <span className="text-[#19543D]">Hangar: Repair / Upgrade+</span>
         </div>
       </main>
 
-      {/* Persistent Pinned Barrel Dock */}
+      {/* Pinned Brass Ordnance Barrel Rack */}
       <PinnedBarrelDock
         barrel={run.barrel}
         castPlan={castPlan}

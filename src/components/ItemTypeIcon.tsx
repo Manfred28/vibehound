@@ -79,8 +79,10 @@ export const ITEM_ICON_META: Record<ItemIconKind, ItemIconMeta> = {
 };
 
 interface ItemTypeIconProps {
-  type: ItemIconKind;
+  type?: ItemIconKind;
+  kind?: ItemIconKind;
   className?: string;
+  style?: React.CSSProperties;
   /** Override default semantic color class (e.g., when placed on a high-contrast gold CTA button). */
   inheritColor?: boolean;
   title?: string;
@@ -287,17 +289,20 @@ function renderEmblemSvg(type: ItemIconKind, cls: string) {
 
 export function ItemTypeIcon({
   type,
+  kind,
   className = 'w-3.5 h-3.5',
+  style,
   inheritColor = false,
   title,
 }: ItemTypeIconProps) {
-  const color = inheritColor ? '' : ITEM_ICON_META[type].colorClass;
+  const resolvedType: ItemIconKind = type ?? kind ?? 'module';
+  const color = inheritColor || style?.color ? '' : ITEM_ICON_META[resolvedType].colorClass;
   const cls = `${className} ${color} shrink-0`.trim();
-  const label = title ?? ITEM_ICON_META[type].label;
+  const label = title ?? ITEM_ICON_META[resolvedType].label;
 
   return (
-    <span className="inline-flex items-center shrink-0" title={label}>
-      {renderEmblemSvg(type, cls)}
+    <span className="inline-flex items-center shrink-0" style={style} title={label}>
+      {renderEmblemSvg(resolvedType, cls)}
     </span>
   );
 }

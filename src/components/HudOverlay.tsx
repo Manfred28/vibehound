@@ -1,8 +1,9 @@
-import { Pause, Volume2, VolumeX, Wind, Zap } from 'lucide-react';
+import { Flame, Pause, Volume2, VolumeX, Wind, Zap } from 'lucide-react';
 import type { HudSnapshot } from '../game/types';
 import type { ActiveRadioDisplay } from '../hooks/useRadioChatter';
 import { BrassScripIcon } from './BrassScripIcon';
 import { RadioChatterOverlay } from './RadioChatterOverlay';
+import { PilotPortraitMedallion } from './TactileChrome';
 
 interface HudOverlayProps {
   hud: HudSnapshot;
@@ -41,162 +42,176 @@ export function HudOverlay({
       : 0;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2.5 sm:p-4 select-none">
-      {/* TOP BAR */}
-      <div className="flex items-start justify-between gap-3">
-        {/* Top-Left: Flat Hull, Start Shield, Barrel-Roll Charges, Overcharge */}
-        <div
-          className={`w-[228px] sm:w-[252px] rounded-lg bg-[#0B111E]/84 backdrop-blur-[2px] border px-3 py-2 space-y-1.5 ${
-            hpPct <= 30 ? 'border-rose-500/80' : 'border-[#D4A048]/35'
-          }`}
-        >
-          {/* Encounter & Wave Line */}
-          <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular leading-none">
-            <span className="font-semibold text-[#FAF2E2] truncate">
-              Act {hud.act} · {hud.encounterTitle}
-            </span>
-            <span className="text-[#CBD5E1] shrink-0">
-              W{hud.wave}/{hud.totalWaves}
-            </span>
-          </div>
+    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between wh-safe-hud select-none">
+      {/* TOP DIEGETIC COCKPIT ROW */}
+      <div className="flex items-start justify-between gap-2 sm:gap-3">
+        {/* Top-Left: Barnaby Brass Medallion + Enamel Hull/Shield Gauges + Barrel-Roll Pilot Lamps */}
+        <div className="relative flex flex-col gap-1 sm:gap-1.5 shrink-0">
+          <div className="flex items-center">
+            {/* Overlapping Brass Portrait Medallion */}
+            <div className="relative z-20 -mr-3.5 sm:-mr-4">
+              <PilotPortraitMedallion sizeClass="w-11 h-11 sm:w-15 sm:h-15" />
+            </div>
 
-          {/* Start-of-Fight Shield Bar */}
-          {hud.maxShield > 0 && (
-            <div className="relative w-full h-3.5 rounded-xs bg-[#122033]/90 overflow-hidden">
-              <div
-                className="h-full bg-sky-400/90 transition-[width] duration-75"
-                style={{ width: `${shieldPct}%` }}
-              />
-              <div className="absolute inset-0 px-1.5 flex items-center justify-between text-[10px] font-mono-tabular font-semibold text-[#F8FAFC] drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
-                <span>SHIELD</span>
-                <span>
-                  {hud.shield}/{hud.maxShield}
+            {/* Riveted Brass Gauge Housing */}
+            <div
+              className={`wh-hud-bezel relative z-10 pl-5 sm:pl-6 pr-2.5 sm:pr-3 py-1.5 sm:py-2 rounded-r-xl rounded-l-sm min-w-[144px] sm:min-w-[210px] space-y-1 sm:space-y-1.5 ${
+                hpPct <= 30 ? 'ring-2 ring-rose-400/90' : ''
+              }`}
+            >
+              {/* Crimson Enamel Hull Bar */}
+              <div className="relative w-full h-4 sm:h-5 rounded-sm bg-[#21110E] border border-[#3E240B] overflow-hidden shadow-[inset_0_2px_4px_rgba(0,0,0,0.85)]">
+                <div
+                  className="h-full wh-enamel-hull transition-[width] duration-75"
+                  style={{ width: `${hpPct}%` }}
+                />
+                <div className="absolute inset-0 px-1.5 sm:px-2 flex items-center justify-between text-[10px] sm:text-[11px] font-mono-tabular font-bold text-[#FFF9EE] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                  <span>HULL</span>
+                  <span>
+                    {hud.hp}/{hud.maxHp}
+                  </span>
+                </div>
+              </div>
+
+              {/* Sky-Blue Start Shield Enamel Tube */}
+              {hud.maxShield > 0 && (
+                <div className="relative w-full h-3 sm:h-3.5 rounded-sm bg-[#101C29] border border-[#3E240B] overflow-hidden shadow-[inset_0_2px_3px_rgba(0,0,0,0.85)]">
+                  <div
+                    className="h-full wh-enamel-shield transition-[width] duration-75"
+                    style={{ width: `${shieldPct}%` }}
+                  />
+                  <div className="absolute inset-0 px-1.5 flex items-center justify-between text-[9px] sm:text-[9.5px] font-mono-tabular font-bold text-[#F8FCFF] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                    <span>SHIELD</span>
+                    <span>
+                      {hud.shield}/{hud.maxShield}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Encounter & Wave Stamp */}
+              <div className="flex items-center justify-between gap-1.5 text-[9.5px] sm:text-[10px] font-mono-tabular font-bold text-[#FFF2D2] leading-none pt-0.5">
+                <span className="truncate max-w-[100px] sm:max-w-[140px]">
+                  Act {hud.act} · {hud.encounterTitle}
+                </span>
+                <span className="shrink-0 text-[#FCE09B]">
+                  W{hud.wave}/{hud.totalWaves}
                 </span>
               </div>
             </div>
-          )}
-
-          {/* Flat Hull Bar */}
-          <div className="relative w-full h-4 rounded-xs bg-[#261822]/90 overflow-hidden">
-            <div
-              className={`h-full transition-[width] duration-75 ${
-                hpPct <= 25
-                  ? 'bg-rose-500'
-                  : hpPct <= 55
-                    ? 'bg-amber-400'
-                    : 'bg-gradient-to-r from-rose-600 to-amber-500'
-              }`}
-              style={{ width: `${hpPct}%` }}
-            />
-            <div className="absolute inset-0 px-1.5 flex items-center justify-between text-[10px] font-mono-tabular font-bold text-[#FAF2E2] drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
-              <span>HULL</span>
-              <span>
-                {hud.hp}/{hud.maxHp}
-              </span>
-            </div>
           </div>
 
-          {/* Barrel-Roll Charges + Scrip Footer */}
-          <div className="flex items-center justify-between gap-2 pt-0.5 text-[10.5px] font-mono-tabular">
-            <div className="flex items-center gap-1.5">
-              <Wind
-                className={`w-3.5 h-3.5 ${
-                  hud.isDashing
-                    ? 'text-[#FDE047]'
-                    : hud.dashCharges > 0
-                      ? 'text-sky-300'
-                      : 'text-[#64748B]'
-                }`}
-              />
-              <div className="flex items-center gap-1">
-                {Array.from({ length: hud.maxDashCharges }).map((_, i) => {
-                  const ready = i < hud.dashCharges;
-                  const recharging = i === hud.dashCharges;
-                  return (
-                    <div
-                      key={i}
-                      className="w-7 h-2 rounded-xs bg-[#1A2436] overflow-hidden border border-[#334155]"
-                    >
+          {/* Barrel-Roll Glowing Amber Pilot Lamps + Overcharge Lamp */}
+          <div className="flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2">
+            <div className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full bg-[#24180D]/92 border-2 border-[#B88735] shadow-[0_3px_8px_rgba(0,0,0,0.65)]">
+              {Array.from({ length: hud.maxDashCharges }).map((_, i) => {
+                const ready = i < hud.dashCharges;
+                const recharging = i === hud.dashCharges;
+                return (
+                  <div
+                    key={i}
+                    title="Barrel-Roll Boost Charge"
+                    className={`relative w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center overflow-hidden ${
+                      ready ? 'wh-lamp-ready' : 'wh-lamp-dim'
+                    }`}
+                  >
+                    {recharging && (
                       <div
-                        className={`h-full transition-[width] duration-75 ${
-                          ready ? 'bg-sky-300' : 'bg-sky-500/60'
-                        }`}
+                        className="absolute bottom-0 left-0 right-0 bg-amber-400/55 transition-[height] duration-75"
                         style={{
-                          width: ready
-                            ? '100%'
-                            : recharging
-                              ? `${Math.round(hud.dashCooldownProgress * 100)}%`
-                              : '0%',
+                          height: `${Math.round(hud.dashCooldownProgress * 100)}%`,
                         }}
                       />
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <span className="inline-flex items-center gap-1 text-[#F5C563] font-semibold">
-              <BrassScripIcon className="w-3 h-3" />
-              <span>{runBrassScrip + hud.brassScripRun}</span>
-            </span>
-          </div>
-
-          {/* Overcharge Cell Buff Indicator */}
-          {hud.overchargeCellTimer > 0 && (
-            <div className="flex items-center justify-between text-[10.5px] font-mono-tabular text-sky-200 pt-0.5 border-t border-[#1F2A3E]">
-              <span className="inline-flex items-center gap-1 font-semibold">
-                <Zap className="w-3 h-3 text-sky-300" />
-                <span>OVERCHARGE</span>
+                    )}
+                    <Flame
+                      className={`relative z-10 w-3 h-3 sm:w-3.5 sm:h-3.5 ${
+                        ready
+                          ? hud.isDashing
+                            ? 'text-white scale-110'
+                            : 'text-[#6B2D06]'
+                          : 'text-[#8C7046]'
+                      }`}
+                    />
+                  </div>
+                );
+              })}
+              <span className="text-[9.5px] sm:text-[10px] font-mono-tabular font-bold text-[#F5D388] pr-0.5 sm:pr-1">
+                ROLL
               </span>
-              <span>{hud.overchargeCellTimer.toFixed(1)}s</span>
             </div>
-          )}
+
+            {hud.overchargeCellTimer > 0 && (
+              <div className="inline-flex items-center gap-1 px-2 py-0.5 sm:py-1 rounded-full bg-[#0F2A40]/92 border-2 border-sky-300 text-[10px] sm:text-[10.5px] font-mono-tabular font-bold text-sky-100 shadow-[0_3px_10px_rgba(0,0,0,0.65)]">
+                <Zap className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-sky-300" />
+                <span>{hud.overchargeCellTimer.toFixed(1)}s</span>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Top-Center: Boss Bar OR Sky Event Banner OR Wave Banner */}
-        <div className="hidden sm:flex flex-1 flex-col items-center max-w-[460px] gap-1.5">
+        {/* Top-Center: Always-Visible Ornate Boss Nameplate OR Sky Event Plaque */}
+        <div className="flex flex-1 flex-col items-center min-w-0 max-w-[480px] gap-1">
           {hud.boss && (
-            <div className="w-full rounded-lg bg-[#140F17]/90 border border-[#D4A048]/60 px-3.5 py-2 space-y-1.5 shadow-lg shadow-black/50">
-              <div className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="font-display font-bold text-[#FAF2E2] truncate">
-                  {hud.boss.name}
-                </span>
-                <span className="font-mono-tabular text-[11px] text-[#F5C563] shrink-0">
-                  Phase {hud.boss.phase} · {hud.boss.hp.toLocaleString()}/
-                  {hud.boss.maxHp.toLocaleString()}
-                </span>
+            <div className="w-full relative flex items-center justify-center">
+              {/* Left brass wing ornament (desktop/tablet) */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 36 32"
+                className="hidden md:block w-8 h-7 -mr-1.5 shrink-0 drop-shadow-[0_3px_5px_rgba(0,0,0,0.6)]"
+              >
+                <path d="M36 4 L4 4 L12 12 L0 16 L14 20 L8 28 L36 28 Z" fill="#A97928" stroke="#F4CE78" strokeWidth="1.5" />
+              </svg>
+
+              <div className="flex-1 min-w-0 wh-crimson-ribbon rounded-md px-2.5 sm:px-4 py-1 sm:py-1.5 space-y-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-display text-xs sm:text-base font-bold tracking-wide text-[#FFF7E2] drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] truncate">
+                    {hud.boss.name}
+                  </span>
+                  <span className="font-mono-tabular text-[10px] sm:text-[11px] font-bold text-[#FDE092] shrink-0">
+                    P{hud.boss.phase} · {hud.boss.hp.toLocaleString()}
+                  </span>
+                </div>
+                <div className="w-full h-2.5 sm:h-3 rounded-xs bg-[#260D12] border border-[#E5B558]/75 overflow-hidden shadow-[inset_0_2px_4px_rgba(0,0,0,0.85)]">
+                  <div
+                    className="h-full bg-gradient-to-r from-[#DC2626] via-[#F97316] to-[#FACC15] transition-[width] duration-75"
+                    style={{ width: `${bossPct}%` }}
+                  />
+                </div>
               </div>
-              <div className="w-full h-3 rounded-xs bg-[#2A1620] overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-rose-600 via-orange-500 to-amber-400 transition-[width] duration-75"
-                  style={{ width: `${bossPct}%` }}
-                />
-              </div>
+
+              {/* Right brass wing ornament (desktop/tablet) */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 36 32"
+                className="hidden md:block w-8 h-7 -ml-1.5 shrink-0 drop-shadow-[0_3px_5px_rgba(0,0,0,0.6)]"
+              >
+                <path d="M0 4 L32 4 L24 12 L36 16 L22 20 L28 28 L0 28 Z" fill="#A97928" stroke="#F4CE78" strokeWidth="1.5" />
+              </svg>
             </div>
           )}
 
           {!hud.boss && hud.waveModifier && (
-            <div className="w-full rounded-lg bg-[#0D1524]/90 border border-sky-400/50 px-3.5 py-2 space-y-1">
-              <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="w-full wh-walnut-panel rounded-lg px-2.5 sm:px-3.5 py-1.5 sm:py-2 space-y-0.5 sm:space-y-1">
+              <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
                 <span
-                  className="font-display font-bold"
-                  style={{ color: hud.waveModifier.accentHex ?? '#7DD3FC' }}
+                  className="font-display font-bold truncate"
+                  style={{ color: hud.waveModifier.accentHex ?? '#FDE092' }}
                 >
                   {hud.waveModifier.name}
                 </span>
                 {hud.waveModifier.statusLabel && (
-                  <span className="font-mono-tabular text-[11px] font-semibold text-[#FAF2E2]">
+                  <span className="font-mono-tabular text-[10px] sm:text-[11px] font-bold text-[#FFF6E0] shrink-0">
                     {hud.waveModifier.statusLabel}
                   </span>
                 )}
               </div>
               {hud.waveModifier.shortRule && (
-                <div className="text-[11px] text-[#CBD5E1]">
+                <div className="hidden sm:block text-[11px] text-[#E6D4B8]">
                   {hud.waveModifier.shortRule}
                 </div>
               )}
               {typeof hud.waveModifier.progress === 'number' && (
-                <div className="w-full h-1.5 rounded-xs bg-[#1B273A] overflow-hidden">
+                <div className="w-full h-1.5 rounded-xs bg-[#170E07] overflow-hidden">
                   <div
                     className="h-full bg-emerald-400 transition-[width] duration-100"
                     style={{
@@ -209,56 +224,91 @@ export function HudOverlay({
           )}
 
           {!hud.boss && hud.waveBannerText && (
-            <div className="px-4 py-1.5 rounded-md bg-[#0C121F]/88 border border-[#D4A048]/45 text-xs font-display font-bold tracking-wide text-[#F5C563]">
+            <div className="wh-crimson-ribbon px-3 sm:px-5 py-0.5 sm:py-1 rounded-sm text-[11px] sm:text-xs font-display font-bold tracking-wider text-[#FFF7E2] text-center truncate max-w-full">
               {hud.waveBannerText}
             </div>
           )}
         </div>
 
-        {/* Top-Right: Mute & Pause */}
-        <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
+        {/* Top-Right: Stamped Brass Scrip Coin Pouch + Machined Brass Audio & Pause Knobs (>= 44px touch targets) */}
+        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
           {!isTouchDevice && autoAimEnabled && (
-            <div className="px-2.5 h-9 rounded-md bg-[#0E1420]/82 border border-[#D4A048]/45 flex items-center text-[11px] font-mono-tabular font-semibold text-[#F5C563]">
+            <div className="hidden lg:flex items-center h-9 px-2.5 rounded-md bg-[#24180D]/88 border border-[#C6923A]/75 text-[11px] font-mono-tabular font-bold text-[#F7CE70] shadow-md">
               Auto-Aim (Q)
             </div>
           )}
+
+          <div className="wh-hud-bezel h-10 sm:h-11 px-2.5 sm:px-3 rounded-full flex items-center gap-1 sm:gap-1.5 text-xs font-mono-tabular font-extrabold text-[#FFF7E2]">
+            <BrassScripIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span>{runBrassScrip + hud.brassScripRun}</span>
+          </div>
+
           <button
             type="button"
             onClick={onToggleMute}
             aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-            className="flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-md bg-[#0E1420]/82 border border-[#334155] hover:border-[#D4A048] text-[#CBD5E1] hover:text-[#FAF2E2] transition-colors cursor-pointer"
+            className="wh-brass-dial w-11 h-11 rounded-full flex items-center justify-center text-[#241304] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer touch-none"
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
+
           <button
             type="button"
             onClick={onTogglePause}
             aria-label="Pause sortie"
-            className="flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-md bg-[#0E1420]/82 border border-[#334155] hover:border-[#D4A048] text-[#CBD5E1] hover:text-[#FAF2E2] transition-colors cursor-pointer"
+            className="wh-brass-dial w-11 h-11 rounded-full flex items-center justify-center text-[#241304] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer touch-none"
           >
             <Pause className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* BOTTOM BAR: Touch Barrel-Roll Button + Radio Chatter + Quiet Control Hint */}
-      <div className="flex items-end justify-between gap-3">
-        <div className="hidden md:flex items-center gap-2 text-[11px] font-mono-tabular text-[#CBD5E1]/85 bg-[#0B111E]/72 border border-[#243043] rounded-md px-2.5 py-1">
-          <span className="text-[#F5C563]">Space / Shift</span>
-          <span>Barrel-Roll</span>
-          <span aria-hidden="true" className="text-[#475569]">·</span>
-          <span>Q Auto-Aim</span>
-          <span aria-hidden="true" className="text-[#475569]">·</span>
-          <span>Hostiles: {hud.enemiesRemaining}</span>
+      {/* BOTTOM DIEGETIC ROW: Compact Rotary Brass Barrel Cylinder + Radio Chatter + Touch Roll */}
+      <div className="flex items-end justify-between gap-2 sm:gap-3">
+        {/* Bottom-Left: Miniature Rotary Brass Barrel Indicator & Quiet Flight Strip (desktop) */}
+        <div className="hidden md:flex items-center gap-2.5">
+          <div className="wh-hud-bezel w-14 h-14 rounded-full flex items-center justify-center relative">
+            <svg viewBox="0 0 56 56" className="w-12 h-12" aria-hidden="true">
+              <circle cx="28" cy="28" r="24" fill="#3A2611" stroke="#F0CA74" strokeWidth="2.5" />
+              <circle cx="28" cy="28" r="5" fill="#B58435" stroke="#241508" strokeWidth="1.5" />
+              {[0, 1, 2, 3, 4, 5].map((i) => {
+                const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
+                const cx = 28 + Math.cos(ang) * 14.5;
+                const cy = 28 + Math.sin(ang) * 14.5;
+                const active = i === 0;
+                return (
+                  <circle
+                    key={i}
+                    cx={cx}
+                    cy={cy}
+                    r="4.6"
+                    fill={active ? '#FDE047' : '#191008'}
+                    stroke={active ? '#FFFBEB' : '#966B27'}
+                    strokeWidth="1.4"
+                  />
+                );
+              })}
+            </svg>
+          </div>
+
+          <div className="px-3 py-1.5 rounded-lg bg-[#20140A]/82 border border-[#B88735]/65 text-[11px] font-mono-tabular text-[#EAD8B8] shadow-md flex items-center gap-2">
+            <span className="text-[#F8CE6E] font-bold">Space / Shift</span>
+            <span>Barrel-Roll</span>
+            <span aria-hidden="true" className="text-[#8A6732]">·</span>
+            <span>Hostiles: {hud.enemiesRemaining}</span>
+          </div>
         </div>
 
-        <div className="flex items-end gap-3 ml-auto">
+        {/* Bottom-Right: Radio Chatter + Thumb-Sized Tactile Touch Roll Push-Button */}
+        <div className="flex items-end gap-2.5 sm:gap-3 ml-auto max-w-full">
           {activeChatter && (
-            <RadioChatterOverlay
-              chatter={activeChatter}
-              isTouchDevice={isTouchDevice}
-              onDismiss={onDismissChatter}
-            />
+            <div className="max-w-[min(60vw,360px)] sm:max-w-[412px]">
+              <RadioChatterOverlay
+                chatter={activeChatter}
+                isTouchDevice={isTouchDevice}
+                onDismiss={onDismissChatter}
+              />
+            </div>
           )}
 
           {isTouchDevice && (
@@ -268,15 +318,25 @@ export function HudOverlay({
                 e.stopPropagation();
                 onTriggerDash();
               }}
-              aria-label="Barrel-Roll Dodge"
-              className={`pointer-events-auto w-16 h-16 rounded-full border-2 flex flex-col items-center justify-center font-mono-tabular text-[10px] font-bold shadow-lg ${
-                hud.dashCharges > 0
-                  ? 'bg-[#12273D]/90 border-sky-300 text-sky-100'
-                  : 'bg-[#111722]/75 border-[#334155] text-[#64748B]'
+              aria-label={`Barrel-Roll Dodge (${hud.dashCharges} charges ready)`}
+              className={`pointer-events-auto relative shrink-0 w-[68px] h-[68px] rounded-full flex flex-col items-center justify-center font-mono-tabular text-[10px] font-extrabold overflow-hidden touch-none ${
+                hud.dashCharges > 0 ? 'wh-ignition-btn' : 'wh-lamp-dim text-[#9A7E56]'
               }`}
             >
-              <Wind className="w-5 h-5" />
-              <span>ROLL</span>
+              {/* Live Recharge Fill Sweep when all charges spent */}
+              {hud.dashCharges === 0 && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0 left-0 right-0 bg-amber-400/35 transition-[height] duration-75"
+                  style={{ height: `${Math.round(hud.dashCooldownProgress * 100)}%` }}
+                />
+              )}
+              <Wind className="relative z-10 w-5 h-5" />
+              <span className="relative z-10 leading-none mt-0.5">
+                {hud.maxDashCharges > 1
+                  ? `ROLL ×${hud.dashCharges}`
+                  : 'ROLL'}
+              </span>
             </button>
           )}
         </div>

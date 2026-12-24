@@ -103,12 +103,12 @@ export function TitleScreen({
         }}
       />
 
-      {/* Minimal top-right visual clarity & audio toggles */}
-      <div className="absolute top-6 right-7 z-20 flex items-center gap-2.5">
+      {/* Top-right machined brass score plaque, visuals switchboard & audio dial */}
+      <div className="absolute top-3 right-3 sm:top-6 sm:right-7 z-20 flex items-center gap-2 sm:gap-2.5 wh-safe-top">
         {meta.bestScore > 0 && (
-          <div className="hidden sm:flex items-center gap-1.5 h-10 px-3 rounded-lg bg-[#0D1320]/85 backdrop-blur-[2px] border border-[#D4A048]/40 text-xs text-[#E5DEC9] font-mono-tabular shadow-md shadow-black/45">
-            <span className="text-[#C8BCA6]">Best Score</span>
-            <strong className="text-[#F5C563] font-bold">
+          <div className="hidden sm:flex items-center gap-2 h-11 px-3.5 rounded-full wh-hud-bezel text-xs text-[#FFF6E0] font-mono-tabular">
+            <span className="text-[#FDE092] font-semibold">Best</span>
+            <strong className="text-white font-extrabold">
               {meta.bestScore.toLocaleString()}
             </strong>
           </div>
@@ -120,18 +120,18 @@ export function TitleScreen({
             onClick={() => setShowVisuals((v) => !v)}
             aria-label="Visual clarity and audio settings"
             aria-expanded={showVisuals}
-            className={`wh-btn-steel flex items-center gap-2 h-10 px-3 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`wh-btn-steel flex items-center gap-1.5 sm:gap-2 h-11 px-3 sm:px-3.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
               showVisuals || hasCustomVisuals
                 ? '!border-emerald-400/85 !text-emerald-300'
                 : ''
             }`}
           >
-            <Eye className="w-4 h-4 shrink-0" />
+            <Eye className="w-4 h-4 shrink-0 text-[#F5C563]" />
             <span>Visuals</span>
           </button>
 
           {showVisuals && (
-            <div className="absolute right-0 mt-2 w-[280px] rounded-xl bg-[#131823]/96 border border-[#D4A048]/45 p-4 shadow-2xl shadow-black/70 space-y-3.5">
+            <div className="absolute right-0 mt-2 w-[min(90vw,288px)] wh-walnut-panel rounded-2xl p-4 space-y-3.5">
               <VisualClarityControls
                 settings={visualSettings}
                 onToggleOutlines={toggleProjectileOutlines}
@@ -139,12 +139,12 @@ export function TitleScreen({
                 compact
                 idPrefix="title"
               />
-              <div className="pt-3 border-t border-[#242E42] flex items-center justify-between gap-2.5">
+              <div className="pt-3 border-t border-[#9B6E2A]/35 flex items-center justify-between gap-2.5">
                 <div className="min-w-0">
-                  <div className="text-xs font-medium text-[#E2E8F0]">
+                  <div className="text-xs font-medium text-[#FFF4DC]">
                     Biome Music
                   </div>
-                  <div className="text-[10px] text-[#9AA5B8] leading-snug">
+                  <div className="text-[10px] text-[#C7B08A] leading-snug">
                     Adaptive 1930s aviation &amp; boss score
                   </div>
                 </div>
@@ -155,19 +155,19 @@ export function TitleScreen({
                   onClick={toggleMusicMute}
                   className={`px-2.5 py-1 rounded-md border text-[11px] font-mono-tabular font-semibold transition-colors cursor-pointer shrink-0 ${
                     !musicMuted
-                      ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200'
-                      : 'bg-[#182030] border-[#32405B] text-[#9AA5B8]'
+                      ? 'bg-[#173628] border-emerald-400/75 text-emerald-200'
+                      : 'bg-[#1E140C] border-[#78592C] text-[#C7B08A]'
                   }`}
                 >
                   {!musicMuted ? 'ON' : 'OFF'}
                 </button>
               </div>
-              <div className="pt-3 border-t border-[#242E42] flex items-center justify-between gap-2.5">
+              <div className="pt-3 border-t border-[#9B6E2A]/35 flex items-center justify-between gap-2.5">
                 <div className="min-w-0">
-                  <div className="text-xs font-medium text-[#E2E8F0]">
+                  <div className="text-xs font-medium text-[#FFF4DC]">
                     Radio Chatter
                   </div>
-                  <div className="text-[10px] text-[#9AA5B8] leading-snug">
+                  <div className="text-[10px] text-[#C7B08A] leading-snug">
                     Boss &amp; sortie banter (X to dismiss)
                   </div>
                 </div>
@@ -178,8 +178,8 @@ export function TitleScreen({
                   onClick={toggleRadioChatter}
                   className={`px-2.5 py-1 rounded-md border text-[11px] font-mono-tabular font-semibold transition-colors cursor-pointer shrink-0 ${
                     radioChatterEnabled
-                      ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200'
-                      : 'bg-[#182030] border-[#32405B] text-[#9AA5B8]'
+                      ? 'bg-[#173628] border-emerald-400/75 text-emerald-200'
+                      : 'bg-[#1E140C] border-[#78592C] text-[#C7B08A]'
                   }`}
                 >
                   {radioChatterEnabled ? 'ON' : 'OFF'}
@@ -193,24 +193,24 @@ export function TitleScreen({
           type="button"
           onClick={toggleMute}
           aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-          className="wh-btn-steel flex items-center justify-center w-10 h-10 rounded-lg cursor-pointer shrink-0"
+          className="wh-brass-dial flex items-center justify-center w-11 h-11 rounded-full text-[#241304] cursor-pointer shrink-0 hover:brightness-110"
         >
           {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
         </button>
       </div>
 
       {/* Left Focal Anchor: Bespoke SVG Title Lockup + Roguelike Launch Controls */}
-      <div className="relative z-10 h-full flex flex-col justify-between px-6 sm:px-14 py-6 sm:py-9 max-w-[600px]">
-        <div className="flex items-center gap-2.5 text-xs tracking-wide text-[#D4A048]/90">
-          <span>360° Aerial Roguelike</span>
-          <span aria-hidden="true">·</span>
-          <span>Drafted Ordnance Barrel</span>
+      <div className="relative z-10 h-full overflow-y-auto hangar-scroll flex flex-col justify-between px-5 sm:px-14 py-4 sm:py-9 wh-safe-top wh-safe-bottom max-w-[600px]">
+        <div className="flex items-center gap-2 text-xs tracking-wide text-[#D4A048]/90 pr-36 sm:pr-0 pt-2 sm:pt-0">
+          <span className="whitespace-nowrap">360° Aerial Roguelike</span>
+          <span aria-hidden="true" className="hidden sm:inline">·</span>
+          <span className="hidden sm:inline whitespace-nowrap">Drafted Ordnance Barrel</span>
         </div>
 
-        <div className="my-auto py-4">
+        <div className="my-auto py-3 sm:py-4">
           <svg
             viewBox="0 0 460 124"
-            className="w-full max-w-[420px] h-auto mb-5"
+            className="w-full max-w-[290px] sm:max-w-[420px] h-auto mb-3 sm:mb-5"
             role="img"
             aria-label="Winghound"
           >
@@ -283,15 +283,15 @@ export function TitleScreen({
             )
           )}
 
-          {/* Primary Actions */}
+          {/* Primary Tactile Launch Controls */}
           <div className="flex flex-wrap items-center gap-3">
             {activeRun && (
               <button
                 type="button"
                 onClick={onContinueRun}
-                className="wh-btn-brass min-h-[48px] px-7 py-3 rounded-lg font-bold text-sm tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                className="wh-ignition-btn min-h-[50px] px-7 py-3 rounded-xl font-display font-bold text-base tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Map className="w-4 h-4 text-[#231405]" />
+                <Map className="w-4 h-4" />
                 <span>Continue Run</span>
               </button>
             )}
@@ -300,12 +300,10 @@ export function TitleScreen({
               type="button"
               onClick={onNewSortie}
               className={`${
-                activeRun ? 'wh-btn-steel' : 'wh-btn-brass'
-              } min-h-[48px] px-6 py-3 rounded-lg font-bold text-sm tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer`}
+                activeRun ? 'wh-btn-brass' : 'wh-ignition-btn'
+              } min-h-[50px] px-7 py-3 rounded-xl font-display font-bold text-base tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer`}
             >
-              <PlaneTakeoff
-                className={`w-4 h-4 ${activeRun ? 'text-[#F5C563]' : 'text-[#231405]'}`}
-              />
+              <PlaneTakeoff className="w-4 h-4" />
               <span>New Sortie</span>
             </button>
           </div>

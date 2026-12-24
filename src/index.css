@@ -536,14 +536,283 @@
 }
 
 .hangar-scroll::-webkit-scrollbar-track {
-  background: rgba(11, 17, 30, 0.4);
+  background: rgba(18, 12, 7, 0.45);
 }
 
 .hangar-scroll::-webkit-scrollbar-thumb {
-  background: rgba(212, 160, 72, 0.35);
+  background: rgba(212, 160, 72, 0.45);
   border-radius: 3px;
 }
 
 .hangar-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(212, 160, 72, 0.55);
+  background: rgba(243, 205, 120, 0.72);
 }
+
+/* ============================================================================
+ * 1930s Hand-Painted Gouache & Tactile Brass / Leather / Parchment Game UI
+ * ============================================================================ */
+
+/* Stitched saddle-leather cockpit strap & dossier tab */
+.wh-leather-strap {
+  background: linear-gradient(180deg, #5a3820 0%, #3e2413 52%, #29160b 100%);
+  border: 2px solid #b58436;
+  box-shadow:
+    inset 0 0 0 2px rgba(24, 12, 5, 0.65),
+    inset 0 2px 0 rgba(255, 226, 168, 0.24),
+    0 5px 14px rgba(0, 0, 0, 0.62);
+}
+
+.wh-leather-stitch {
+  border: 1px dashed rgba(232, 192, 118, 0.42);
+}
+
+/* Hammered & riveted brass bezel plate */
+.wh-brass-plate {
+  background: linear-gradient(180deg, #c99a45 0%, #9b6d24 48%, #6d4812 100%);
+  border: 2px solid #f0cb78;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 224, 0.55),
+    inset 0 -2px 0 rgba(50, 28, 5, 0.7),
+    0 5px 16px rgba(0, 0, 0, 0.65);
+}
+
+/* Warm aged parchment ordnance card with riveted brass frame */
+.wh-parchment-card {
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(255, 250, 232, 0.55), transparent 68%),
+    linear-gradient(180deg, #f0e3c3 0%, #e4d1a5 58%, #d4bc88 100%);
+  color: #23160a;
+  border: 3px solid #b88735;
+  box-shadow:
+    inset 0 0 0 2px rgba(96, 62, 18, 0.35),
+    inset 0 1px 0 rgba(255, 250, 235, 0.7),
+    0 6px 0 #4a2e0b,
+    0 12px 24px rgba(0, 0, 0, 0.68);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms ease, filter 150ms ease;
+}
+
+.wh-parchment-card-interactive:hover:not(:disabled) {
+  transform: translateY(-4px);
+  filter: brightness(1.03);
+  box-shadow:
+    inset 0 0 0 2px rgba(245, 197, 99, 0.72),
+    inset 0 1px 0 rgba(255, 252, 240, 0.85),
+    0 10px 0 #4a2e0b,
+    0 18px 32px rgba(0, 0, 0, 0.76),
+    0 0 24px rgba(245, 197, 99, 0.35);
+}
+
+.wh-parchment-card-interactive:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 0 0 2px rgba(96, 62, 18, 0.45),
+    0 3px 0 #4a2e0b,
+    0 6px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* Dark walnut workshop panel (for Pause, Settings, Summary, Bazaar, Hangar) */
+.wh-walnut-panel {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(196, 146, 62, 0.14), transparent 58%),
+    linear-gradient(180deg, #2a1c12 0%, #1c120b 55%, #130b06 100%);
+  color: #faf2e2;
+  border: 2px solid #b88735;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 176, 0.25),
+    inset 0 0 0 2px rgba(15, 8, 3, 0.7),
+    0 12px 32px rgba(0, 0, 0, 0.78);
+}
+
+/* Classic 1930s cyanotype aviator blueprint sheet */
+.wh-blueprint-sheet {
+  background-color: #173454;
+  background-image:
+    linear-gradient(rgba(186, 224, 255, 0.11) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(186, 224, 255, 0.11) 1px, transparent 1px),
+    radial-gradient(circle at 30% 20%, rgba(56, 132, 196, 0.28), transparent 65%);
+  background-size: 18px 18px, 18px 18px, 100% 100%;
+  border: 2px solid rgba(214, 236, 255, 0.5);
+  box-shadow: inset 0 0 18px rgba(7, 19, 34, 0.55);
+}
+
+/* Mahogany aviator clipboard */
+.wh-clipboard {
+  background: linear-gradient(180deg, #633d20 0%, #442712 60%, #2c180a 100%);
+  border: 2px solid #8c5a2b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 174, 0.24),
+    0 10px 26px rgba(0, 0, 0, 0.72);
+}
+
+/* Crimson & gold painted banner ribbon */
+.wh-crimson-ribbon {
+  background: linear-gradient(180deg, #b82d3f 0%, #8b1c2c 54%, #61101d 100%);
+  border-top: 2px solid #f2cc7b;
+  border-bottom: 2px solid #c99438;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 220, 0.35),
+    0 6px 18px rgba(0, 0, 0, 0.65);
+}
+
+/* Embossed metallic/wax medallion seal */
+.wh-wax-gold {
+  background: radial-gradient(circle at 35% 30%, #fff0a8 0%, #f2bd48 45%, #b57718 88%, #7a4b09 100%);
+  color: #241304;
+  border: 2px solid #fff3bd;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 5px rgba(92, 50, 5, 0.55),
+    0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+.wh-wax-crimson {
+  background: radial-gradient(circle at 35% 30%, #e04658 0%, #a81c2e 52%, #680c19 92%);
+  color: #fff4df;
+  border: 2px solid #f4b876;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 210, 200, 0.35),
+    inset 0 -3px 6px rgba(42, 4, 10, 0.7),
+    0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+/* Physical Brass Ordnance Barrel Rack */
+.wh-barrel-rack {
+  background: linear-gradient(180deg, #3a2b1c 0%, #24190f 45%, #160f09 100%);
+  border-top: 3px solid #c99842;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 236, 186, 0.25),
+    0 -8px 24px rgba(0, 0, 0, 0.72);
+}
+
+.wh-chamber-shell {
+  background: linear-gradient(180deg, #8b6629 0%, #5a3f15 26%, #2b1e10 58%, #473215 100%);
+  border: 2px solid #d4a44c;
+  box-shadow:
+    inset 0 2px 4px rgba(255, 236, 184, 0.3),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.75),
+    0 4px 10px rgba(0, 0, 0, 0.62);
+}
+
+.wh-chamber-bore {
+  background: radial-gradient(circle at 38% 30%, #241b13 0%, #140e09 62%, #0a0705 100%);
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.92),
+    inset 0 -1px 3px rgba(243, 205, 120, 0.22);
+}
+
+/* Stitched leather Wing Reserve pouch */
+.wh-leather-pouch {
+  background: linear-gradient(180deg, #684124 0%, #4a2b16 55%, #321b0d 100%);
+  border: 2px solid #a87832;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 222, 168, 0.22),
+    inset 0 -3px 6px rgba(15, 7, 2, 0.65),
+    0 4px 10px rgba(0, 0, 0, 0.58);
+}
+
+/* Diegetic Cockpit HUD Brass Bezel & Enamel Tubes */
+.wh-hud-bezel {
+  background: linear-gradient(180deg, #b58636 0%, #7d581c 52%, #52370f 100%);
+  border: 2px solid #f0cb78;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 224, 0.55),
+    inset 0 -2px 2px rgba(32, 18, 3, 0.75),
+    0 6px 18px rgba(0, 0, 0, 0.68);
+}
+
+.wh-enamel-hull {
+  background: linear-gradient(180deg, #ea4c5c 0%, #bf1f32 52%, #851120 100%);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 224, 224, 0.45),
+    inset 0 -2px 3px rgba(68, 6, 14, 0.65);
+}
+
+.wh-enamel-shield {
+  background: linear-gradient(180deg, #7dd3fc 0%, #2294d4 55%, #125c8c 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.55),
+    inset 0 -1px 2px rgba(8, 42, 68, 0.65);
+}
+
+.wh-lamp-ready {
+  background: radial-gradient(circle at 38% 32%, #fffbeb 0%, #fde047 42%, #f59e0b 78%, #92400e 100%);
+  border: 2px solid #fef08a;
+  box-shadow:
+    0 0 12px rgba(251, 191, 36, 0.75),
+    inset 0 1px 2px rgba(255, 255, 255, 0.85);
+}
+
+.wh-lamp-dim {
+  background: radial-gradient(circle at 38% 32%, #3a2f22 0%, #1c1610 68%, #0e0b08 100%);
+  border: 2px solid #785b2c;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+}
+
+/* Chunky crimson cockpit ignition button */
+.wh-ignition-btn {
+  background: radial-gradient(circle at 38% 30%, #ef4456 0%, #b91c2e 55%, #7a0e1b 100%);
+  color: #fff8eb;
+  border: 3px solid #f4cd78;
+  box-shadow:
+    inset 0 3px 5px rgba(255, 220, 220, 0.45),
+    inset 0 -4px 8px rgba(56, 6, 12, 0.75),
+    0 5px 0 #5b370b,
+    0 10px 24px rgba(0, 0, 0, 0.72);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), filter 140ms ease, box-shadow 140ms ease;
+}
+
+.wh-ignition-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 3px 6px rgba(255, 232, 232, 0.55),
+    inset 0 -4px 8px rgba(56, 6, 12, 0.75),
+    0 7px 0 #5b370b,
+    0 14px 28px rgba(0, 0, 0, 0.78),
+    0 0 24px rgba(244, 205, 120, 0.35);
+}
+
+.wh-ignition-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 3px 8px rgba(48, 4, 10, 0.7),
+    0 2px 0 #5b370b,
+    0 4px 10px rgba(0, 0, 0, 0.6);
+}
+
+/* Rotary brass dial (Ascension selector) */
+.wh-brass-dial {
+  background: radial-gradient(circle at 38% 32%, #f5d484 0%, #c79238 52%, #7d5315 92%);
+  border: 3px solid #fbe09c;
+  box-shadow:
+    inset 0 2px 4px rgba(255, 250, 230, 0.65),
+    inset 0 -3px 6px rgba(58, 34, 6, 0.72),
+    0 6px 16px rgba(0, 0, 0, 0.7);
+}
+
+/* Mobile notch & home-indicator safe-area helpers */
+.wh-safe-hud {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  padding-left: max(0.625rem, env(safe-area-inset-left));
+  padding-right: max(0.625rem, env(safe-area-inset-right));
+}
+
+.wh-safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.wh-safe-top {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+@media (min-width: 640px) {
+  .wh-safe-hud {
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+}
+
+
