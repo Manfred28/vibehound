@@ -105,6 +105,15 @@ export function createHeadlessCanvas(w = 1280, h = 720): HTMLCanvasElement {
   return canvas as unknown as HTMLCanvasElement;
 }
 
+type KeyListener = (e: KeyboardEvent) => void;
+const windowListeners = new Map<string, Set<KeyListener>>();
+
+/** Presses or releases a key through the engine's own window listeners. */
+export function dispatchHeadlessKey(type: 'keydown' | 'keyup', code: string): void {
+  const event = { code, repeat: false, preventDefault: () => {} } as unknown as KeyboardEvent;
+  for (const listener of windowListeners.get(type) ?? []) listener(event);
+}
+
 export function installHeadlessBrowserGlobals(): void {
   const g = globalThis as Record<string, unknown>;
   if (!g.Image) {
@@ -125,8 +134,13 @@ export function installHeadlessBrowserGlobals(): void {
       innerWidth: 1280,
       innerHeight: 720,
       devicePixelRatio: 1,
-      addEventListener: () => {},
-      removeEventListener: () => {},
+      addEventListener: (type: string, listener: KeyListener) => {
+        const set = windowListeners.get(type) ?? new Set<KeyListener>();
+        windowListeners.set(type, set.add(listener));
+      },
+      removeEventListener: (type: string, listener: KeyListener) => {
+        windowListeners.get(type)?.delete(listener);
+      },
       setTimeout: globalThis.setTimeout.bind(globalThis),
       clearTimeout: globalThis.clearTimeout.bind(globalThis),
     };

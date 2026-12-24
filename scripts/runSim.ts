@@ -1,6 +1,10 @@
 /**
- * Winghound Roguelike Monte Carlo Run Simulator (docs/VERIFICATION_RULES.md).
- * Simulates 200 full 3-Act runs across all 4 Starter Planes to verify:
+ * Winghound Roguelike Run Simulator (docs/VERIFICATION_RULES.md).
+ *
+ * Part 2 flies full 3-act runs on the real engine and prints a combat report (`lib/combatReport.ts`).
+ * `--runs N` sets the runs per launch plane and ascension (default 10).
+ *
+ * Part 1 walks 200 draft-only runs across all 4 Starter Planes to verify:
  *  - Act 1 DeadDraft@N3 rate (< 5% target)
  *  - Clean 4 -> 6 -> 8 barrel slot progression
  *  - Tag-gated payoff safety (no orphaned payoffs without matching enablers)
@@ -20,72 +24,24 @@ import {
   rollModuleDraftChoices,
 } from '../src/game/ordnance/draftPool';
 import { rollRelicOffer } from '../src/game/relics/relicCatalog';
+import { flyCombatRuns, printCombatReport } from './lib/combatReport';
+import { optimizeBarrelOrder, pickBestDraftChoice } from './lib/barrelPolicy';
 import {
   createSeededRng,
   generateRunMap,
   getActMap,
   getReachableNodeIds,
 } from '../src/game/runMap/mapGenerator';
-import type { BarrelState, ModuleItem, RelicId, StarterPlaneId } from '../src/game/types';
+import type { RelicId, StarterPlaneId } from '../src/game/types';
 import { rollAirframeRetrofitChoices } from '../src/game/upgrades/airframeRetrofits';
 
 const TOTAL_RUNS = 200;
 
-function pickBestDraftChoice(
-  barrel: BarrelState,
-  choices: ModuleItem[],
-  relicIds: readonly RelicId[],
-  spreadMult: number
-): ModuleItem | null {
-  let best: ModuleItem | null = null;
-  let bestScore = -1;
-
-  for (const mod of choices) {
-    const res = addOrFuseModuleInBarrel(barrel, mod);
-    if (res.result === 'full') continue;
-    const plan = compileBarrelPlan(res.barrel, relicIds, spreadMult);
-    const penalty =
-      plan.unwiredTriggerIndices.length * 40 + plan.unusedSlotIndices.length * 25;
-    const score = plan.estimatedDps - penalty;
-    if (score > bestScore) {
-      bestScore = score;
-      best = mod;
-    }
-  }
-  return best ?? choices[0] ?? null;
-}
-
-function optimizeBarrelOrder(
-  barrel: BarrelState,
-  relicIds: readonly RelicId[],
-  spreadMult: number
-): BarrelState {
-  const items = barrel.slots.filter((m): m is ModuleItem => Boolean(m));
-  const mods = items.filter((m) => m.kind === 'modifier' || m.kind === 'multicast');
-  const projs = items.filter((m) => m.kind === 'projectile');
-  const trigs = items.filter((m) => m.kind === 'trigger');
-
-  // Place modifiers/multicasts before projectiles, and triggers between projectiles
-  const ordered: (ModuleItem | null)[] = [];
-  if (projs.length > 0) {
-    ordered.push(...mods);
-    ordered.push(projs[0]);
-    for (let i = 1; i < projs.length; i += 1) {
-      if (trigs[i - 1]) ordered.push(trigs[i - 1]);
-      ordered.push(projs[i]);
-    }
-    for (let t = Math.max(0, projs.length - 1); t < trigs.length; t += 1) {
-      ordered.push(trigs[t]);
-    }
-  } else {
-    ordered.push(...items);
-  }
-
-  while (ordered.length < barrel.slotCount) ordered.push(null);
-  const candidate: BarrelState = { ...barrel, slots: ordered.slice(0, barrel.slotCount) };
-  const origPlan = compileBarrelPlan(barrel, relicIds, spreadMult);
-  const candPlan = compileBarrelPlan(candidate, relicIds, spreadMult);
-  return candPlan.estimatedDps >= origPlan.estimatedDps ? candidate : barrel;
+const runsFlag = process.argv.indexOf('--runs');
+const combatRunsPerSetup = runsFlag >= 0 ? Number(process.argv[runsFlag + 1]) : 10;
+if (!Number.isInteger(combatRunsPerSetup) || combatRunsPerSetup < 1) {
+  console.error('--runs needs a whole number of at least 1.');
+  process.exit(1);
 }
 
 let deadDraftAtN3Count = 0;
@@ -202,3 +158,10 @@ if (orphanedPayoffCount > 0 || slotExpansionViolations > 0) {
   process.exit(1);
 }
 console.log('PASS: All roguelike run invariants satisfied.');
+
+const combatRuns = await flyCombatRuns(combatRunsPerSetup);
+printCombatReport(combatRuns);
+if (combatRuns.some((r) => r.hadNaN)) {
+  console.error('FAIL: A combat run produced NaN positions or hull.');
+  process.exit(1);
+}
