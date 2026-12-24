@@ -2,6 +2,7 @@
  * Enemy AI Tick, Spatial Hash Rebuild, and Squad Fire-Token Budget (docs/ENEMY_RULES.md).
  */
 import { getMaxConcurrentMobFireTokens } from '../enemies/scaling';
+import { updateBossAimAxis, updateBossCloseQuarters } from '../enemies/shared';
 import { getEnemyHandler } from '../enemyRegistry';
 import {
   distToPlayerHitbox,
@@ -35,6 +36,18 @@ function canRegularEnemyAcquireFireToken(rt: EngineRuntime, enemy: EnemyUnit): b
   return true;
 }
 
+/** Counts down every per-enemy timer that behaviour handlers, damage and rendering only read or set. */
+function decayEnemyTimers(e: EnemyUnit, dt: number): void {
+  if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+  if (e.armorBrokenTimer > 0) e.armorBrokenTimer = Math.max(0, e.armorBrokenTimer - dt);
+  if (e.recoilTimer) e.recoilTimer = Math.max(0, e.recoilTimer - dt);
+  if (e.spawnAnimTimer) e.spawnAnimTimer = Math.max(0, e.spawnAnimTimer - dt);
+  if (e.phaseShiftTimer) e.phaseShiftTimer = Math.max(0, e.phaseShiftTimer - dt);
+  if (e.invulnTimer) e.invulnTimer = Math.max(0, e.invulnTimer - dt);
+  if (e.spawnWardTimer) e.spawnWardTimer = Math.max(0, e.spawnWardTimer - dt);
+  if (e.staggerTimer) e.staggerTimer = Math.max(0, e.staggerTimer - dt);
+}
+
 export function updateEnemies(rt: EngineRuntime, dt: number): void {
   const w = rt.world;
   const p = w.player;
@@ -55,8 +68,7 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
     const e = w.enemies[i];
     if (e.hp <= 0 || e.pendingRemoval) continue;
 
-    if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
-    if (e.armorBrokenTimer > 0) e.armorBrokenTimer = Math.max(0, e.armorBrokenTimer - dt);
+    decayEnemyTimers(e, dt);
 
     const isBoss = e.kind.startsWith('boss_');
     if (isBoss) {
@@ -71,6 +83,9 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
       continue;
     }
 
+    // Behaviour clock: drives patrol paths and attack rhythm, and pauses while frozen
+    e.stateTimer += dt;
+
     const angleToPlayer = Math.atan2(p.y - e.y, p.x - e.x);
     let canFire = !suppressFiring;
     if (canFire && !isBoss && !e.isElite && !e.isMiniboss) {
@@ -84,6 +99,15 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
 
     if (suppressFiring && e.fireCooldown < 0.2) {
       e.fireCooldown = 0.2;
+    }
+
+    // Top-anchored bosses track the player's bearing and punish hugging or parking above them.
+    // Rook roams and steers his own axis in his handler.
+    if (isBoss && !e.isMiniboss && e.kind !== 'boss_rook') {
+      updateBossAimAxis(e, w, dt);
+      if (!e.phaseSetpieceActive && (e.invulnTimer ?? 0) <= 0) {
+        updateBossCloseQuarters(e, w, dt, canFire);
+      }
     }
 
     w.activeEnemyUpdateKind = e.kind;
