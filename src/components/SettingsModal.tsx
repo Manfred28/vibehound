@@ -1,6 +1,26 @@
-import { Music, Radio, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  Download,
+  FileText,
+  Music,
+  Radio,
+  RotateCcw,
+  Settings,
+  Trash2,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
+import {
+  clearTelemetryLog,
+  formatTelemetrySummaryText,
+  loadTelemetryLog,
+  summarizeTelemetryLog,
+  type EncounterTelemetryRecord,
+} from '../game/persistence/telemetryLog';
 import { VERSION_COMPACT } from '../game/version';
 import { BrassCornerRivets } from './TactileChrome';
 import { ToggleSwitch } from './ToggleSwitch';
@@ -26,6 +46,51 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
     toggleReducedFlash,
   } = useSettings();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [telemetryEntries, setTelemetryEntries] = useState<EncounterTelemetryRecord[]>(
+    () => (typeof window !== 'undefined' ? loadTelemetryLog() : [])
+  );
+  const [copiedTelemetry, setCopiedTelemetry] = useState(false);
+
+  const telemetrySummary = summarizeTelemetryLog(telemetryEntries);
+
+  const handleDownloadTelemetry = () => {
+    const payload = JSON.stringify(
+      {
+        exportedAt: new Date().toISOString(),
+        version: VERSION_COMPACT,
+        summary: telemetrySummary,
+        encounters: telemetryEntries,
+      },
+      null,
+      2
+    );
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `winghound-telemetry-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCopyTelemetrySummary = async () => {
+    const text = formatTelemetrySummaryText(telemetryEntries);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedTelemetry(true);
+      window.setTimeout(() => setCopiedTelemetry(false), 1800);
+    } catch {
+      // Clipboard API may be unavailable in restricted contexts.
+    }
+  };
+
+  const handleClearTelemetry = () => {
+    clearTelemetryLog();
+    setTelemetryEntries([]);
+    setCopiedTelemetry(false);
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -190,6 +255,82 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                     ariaLabel="Toggle reduced flash"
                   />
                 </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Flight Recorder (Playtest Telemetry) */}
+          <section className="space-y-3">
+            <h3 className="font-display text-sm font-bold text-[#F5CB72] uppercase tracking-wider inline-flex items-center gap-1.5">
+              <FileText className="w-4 h-4" />
+              <span>Flight Recorder (Telemetry)</span>
+            </h3>
+            <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-4 space-y-3">
+              {telemetrySummary.totalEncounters > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono-tabular">
+                  <div>
+                    <div className="text-[10px] uppercase text-[#C7B08A]">Logged</div>
+                    <div className="text-sm font-bold text-[#FFF4DC]">
+                      {telemetrySummary.totalEncounters} fights
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] uppercase text-[#C7B08A]">Avg Time</div>
+                    <div className="text-sm font-bold text-[#FFF4DC]">
+                      {telemetrySummary.avgDurationSec}s
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] uppercase text-[#C7B08A]">Avg Hull Lost</div>
+                    <div className="text-sm font-bold text-rose-300">
+                      -{telemetrySummary.avgHullTaken}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] uppercase text-[#C7B08A]">Avg Rivets</div>
+                    <div className="text-sm font-bold text-emerald-300">
+                      {telemetrySummary.avgRivetsDropped}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-[#C7B08A] leading-relaxed">
+                  Automatically records each completed combat node locally (duration, hull lost, barrel chain, damage breakdown) for playtest tuning. Fly a fight to log your first entry.
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={telemetryEntries.length === 0}
+                  onClick={handleDownloadTelemetry}
+                  className="wh-btn-steel min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#F5C563]" />
+                  <span>Export JSON</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={telemetryEntries.length === 0}
+                  onClick={handleCopyTelemetrySummary}
+                  className="wh-btn-steel min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {copiedTelemetry ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-300" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5 text-[#F5C563]" />
+                  )}
+                  <span>{copiedTelemetry ? 'Copied Summary' : 'Copy Summary'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={telemetryEntries.length === 0}
+                  onClick={handleClearTelemetry}
+                  className="wh-btn-steel min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer text-rose-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Clear Log</span>
+                </button>
               </div>
             </div>
           </section>

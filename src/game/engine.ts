@@ -35,10 +35,8 @@ import {
 } from './engineState';
 import { InputController } from './inputController';
 import {
-  updateDelayedMythicCasts,
   updateFireZonesAndStatus,
   updatePlayerBullets,
-  updateSirenDrops,
 } from './ordnanceCombat';
 import { isActBossKind } from './radioChatter';
 import { renderGameWorld } from './renderer';
@@ -103,8 +101,9 @@ export class WinghoundEngine {
       rawDamage: number,
       enemyAccuracy: number,
       isHeavy: boolean,
-      isBoss: boolean
-    ) => damagePlayer(rt, rawDamage, enemyAccuracy, isHeavy, isBoss);
+      isBoss: boolean,
+      source?: string
+    ) => damagePlayer(rt, rawDamage, enemyAccuracy, isHeavy, isBoss, source);
 
     const enemyBehaviorCtx: EngineRuntime['enemyBehaviorCtx'] = {
       world,
@@ -270,6 +269,18 @@ export class WinghoundEngine {
 
   private update(dt: number): void {
     const w = this.world;
+    w.spawnsThisFrame = 0;
+
+    if (w.hitstopTimer > 0) {
+      w.hitstopTimer = Math.max(0, w.hitstopTimer - dt);
+      if (w.shakeMagnitude > 0) {
+        w.shakeMagnitude = Math.max(0, w.shakeMagnitude - dt * 18);
+      }
+      updateParticles(w, dt * 0.35);
+      updateTransientFx(w, dt * 0.5);
+      return;
+    }
+
     w.totalTime += dt;
     w.stageElapsedSec += dt;
 
@@ -316,10 +327,8 @@ export class WinghoundEngine {
     updateEnemies(this.rt, dt);
     updateWorldHazards(w, 'postEnemies', dt, this.rt.damagePlayer);
 
-    // 6. Player ordnance, statuses, siren drops, delayed casts
+    // 6. Player ordnance, statuses, siren drops (ticked in updatePlayerBullets)
     updatePlayerBullets(w, dt, this.rt.onEnemyDeath);
-    updateSirenDrops(w, dt, this.rt.onEnemyDeath);
-    updateDelayedMythicCasts(w, dt);
     updateFireZonesAndStatus(w, dt, this.rt.onEnemyDeath);
 
     // 7. Enemy bullets & post-bullet hazards

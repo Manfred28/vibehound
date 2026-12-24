@@ -280,6 +280,7 @@ export interface EngineWorldState {
   // Encounter-local roguelike combat counters
   overchargeCellTimer: number;
   scripCollectedInEncounter: number;
+  repairRivetsDroppedInEncounter: number;
   dashesUsed: number;
   volleyCount: number;
   firstVolleyFired: boolean;

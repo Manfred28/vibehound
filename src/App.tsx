@@ -16,6 +16,7 @@ import { soundEngine } from './game/audio';
 import { compileBarrelPlan } from './game/chainCompiler';
 import { compileFlatDefenseProfile } from './game/flight/defense';
 import { musicEngine } from './game/musicEngine';
+import { recordEncounterTelemetry } from './game/persistence/telemetryLog';
 import {
   getBossDefeatChatter,
   getBossIntroChatter,
@@ -52,6 +53,7 @@ export function App() {
 
   const handleEncounterClear = useCallback(
     (stats: RunStats) => {
+      recordEncounterTelemetry(runCtrl.run, stats);
       const res = runCtrl.resolveCombatOutcome(stats);
       if (res.outcome === 'victory') {
         setScreen('victory');
@@ -65,6 +67,7 @@ export function App() {
 
   const handleEncounterDefeat = useCallback(
     (stats: RunStats) => {
+      recordEncounterTelemetry(runCtrl.run, stats);
       runCtrl.resolveCombatOutcome(stats);
       setPaused(false);
       setScreen('defeat');
@@ -134,6 +137,7 @@ export function App() {
       if (screen !== 'combat') return;
 
       if (e.code === 'Escape') {
+        if (showSettings) return;
         e.preventDefault();
         setPaused((prev) => {
           const next = !prev;
@@ -148,7 +152,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screen, engine, settings, radio]);
+  }, [screen, showSettings, engine, settings, radio]);
 
   const handleLaunchNewRun = useCallback(
     (planeId: StarterPlaneId, ascension: AscensionLevel) => {
@@ -239,6 +243,7 @@ export function App() {
                   soundEngine.unlock();
                   setScreen('plane_select');
                 }}
+                onOpenSettings={() => setShowSettings(true)}
                 isTouchDevice={isTouchDevice}
               />
             </div>
@@ -251,6 +256,7 @@ export function App() {
                 meta={runCtrl.meta}
                 onLaunchRun={handleLaunchNewRun}
                 onBack={() => setScreen('title')}
+                onOpenSettings={() => setShowSettings(true)}
               />
             </div>
           )}
@@ -391,6 +397,7 @@ export function App() {
                 setPaused(false);
                 engine.setPaused(false);
               }}
+              onOpenSettings={() => setShowSettings(true)}
               onNewSortie={() => {
                 engine.stop();
                 setPaused(false);

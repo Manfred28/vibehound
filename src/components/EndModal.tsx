@@ -1,4 +1,4 @@
-import { Crown, PlaneTakeoff, Play, ShieldAlert, Sparkles } from 'lucide-react';
+import { Crown, PlaneTakeoff, Play, Settings, ShieldAlert, Sparkles } from 'lucide-react';
 import { useSettings } from '../contexts/SettingsContext';
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import type { ChainReadoutSummary } from '../game/chainReadout';
@@ -18,6 +18,7 @@ interface EndModalProps {
   chainReadout: ChainReadoutSummary | null;
   newlyUnlocked?: string[];
   onResume?: () => void;
+  onOpenSettings?: () => void;
   onNewSortie: () => void;
   onReturnTitle: () => void;
 }
@@ -28,6 +29,7 @@ export function EndModal({
   chainReadout,
   newlyUnlocked = [],
   onResume,
+  onOpenSettings,
   onNewSortie,
   onReturnTitle,
 }: EndModalProps) {
@@ -154,6 +156,16 @@ export function EndModal({
               >
                 <Play className="w-4 h-4 text-[#231405]" />
                 <span>Resume Flight</span>
+              </button>
+            )}
+            {onOpenSettings && (
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="wh-btn-steel min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Settings className="w-4 h-4 text-[#F5C563]" />
+                <span>Settings</span>
               </button>
             )}
             <button

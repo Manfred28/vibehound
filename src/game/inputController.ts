@@ -245,12 +245,15 @@ export class InputController {
    */
   public updateAim(world: EngineWorldState, dt: number): PlayerAimOutput {
     const p = world.player;
+    const ab = world.arenaBounds;
     let usingAutoAim = false;
     world.autoAimTargetId = -1;
     this.mouseHoverTargetId = -1;
 
     if (this.aimTouch && this.aimTouch.engaged) {
       p.aimAngle = this.aimTouch.angle;
+      p.aimTargetX = Math.max(ab.minX + 32, Math.min(ab.maxX - 32, p.x + Math.cos(p.aimAngle) * 280));
+      p.aimTargetY = Math.max(ab.minY + 32, Math.min(ab.maxY - 32, p.y + Math.sin(p.aimAngle) * 280));
     } else if (!this.autoAimEnabled && this.hasMouseMoved && !this.usedTouchInput) {
       this.refreshMouseWorldCoords();
       let aimX = this.mouseWorldX;
@@ -287,6 +290,9 @@ export class InputController {
         }
       }
 
+      p.aimTargetX = Math.max(ab.minX + 32, Math.min(ab.maxX - 32, aimX));
+      p.aimTargetY = Math.max(ab.minY + 32, Math.min(ab.maxY - 32, aimY));
+
       const dx = aimX - p.x;
       const dy = aimY - p.y;
       // Avoid erratic nose spin when the cursor rests dead-center on Barnaby's fuselage
@@ -304,6 +310,8 @@ export class InputController {
         const travelTime = Math.min(0.6, dist / leadSpeed);
         const predX = nearest.x + nearest.vx * travelTime * 0.92;
         const predY = nearest.y + nearest.vy * travelTime * 0.92;
+        p.aimTargetX = Math.max(ab.minX + 32, Math.min(ab.maxX - 32, predX));
+        p.aimTargetY = Math.max(ab.minY + 32, Math.min(ab.maxY - 32, predY));
         const desired = Math.atan2(predY - p.y, predX - p.x);
 
         let diff = desired - p.aimAngle;
@@ -324,6 +332,8 @@ export class InputController {
           while (diff < -Math.PI) diff += Math.PI * 2;
           p.aimAngle += diff * Math.min(1, 8 * dt);
         }
+        p.aimTargetX = Math.max(ab.minX + 32, Math.min(ab.maxX - 32, p.x + Math.cos(p.aimAngle) * 280));
+        p.aimTargetY = Math.max(ab.minY + 32, Math.min(ab.maxY - 32, p.y + Math.sin(p.aimAngle) * 280));
       }
     }
 

@@ -380,9 +380,9 @@ const CALICO_SNARE = {
   gapHalfAngle: 0.72, // ~82° walkable notch (oracle uses 52°)
   gapHalfAngleElite: 0.6, // ~69° walkable notch for elite
   gapOffset: 0.86, // notch sits just off Barnaby's straight line, so AFK gets clipped while a short nudge enters the gap
-  standoffFromPlayer: 92,
-  /** Seconds of Barnaby's velocity to lead the mine by (ring reaches him ~1.8s after the drop). */
-  leadSec: 1.2,
+  standoffFromPlayer: 64,
+  /** Seconds of Barnaby's velocity to lead the mine by so it seats near his flight path. */
+  leadSec: 0.38,
 } as const;
 
 function dropCalicoYarnSnare(
@@ -468,7 +468,7 @@ export const calicoBomberHandler: EnemyArchetypeHandler = {
           e.isMiniboss ? 265 : 245,
           (e.isMiniboss ? 215 : 196) + e.level * 2.0
         );
-        const base = computeLeadAngle(e, ctx.world, spd, e.isMiniboss ? 0.72 : 0.84);
+        const base = computeLeadAngle(e, ctx.world, spd, e.isMiniboss ? 0.36 : 0.28);
         const atk = getScaledEnemyAttack('calico_bomb', e.level, e.isElite || Boolean(e.isMiniboss));
         const isVoid = Boolean(e.isTier2);
         const yarnStyle: EnemyBulletStyle = isVoid ? 'void_shard' : 'amber_yarn';
@@ -509,15 +509,16 @@ export const calicoBomberHandler: EnemyArchetypeHandler = {
             );
           }
         } else {
-          // Lead shot on Barnaby's predicted line plus a bracketing pair (same count as the old flak carpet)
-          const offs = e.isElite ? [-0.24, -0.12, 0, 0.12, 0.24] : [-0.12, 0, 0.12];
+          // Center shot targets Barnaby directly; flanking pair brackets his gentle lead angle
+          const offs = e.isElite ? [-0.24, -0.12, 0, 0.12, 0.24] : [-0.13, 0, 0.13];
           for (const off of offs) {
+            const shotAngle = off === 0 ? angleToPlayer : base + off;
             spawnEnemyBullet(
               ctx.world,
-              e.x + Math.cos(base) * 16 + Math.sign(off) * 10,
-              e.y + Math.sin(base) * 16,
-              base + off,
-              spd * (off > 0 ? 1.02 : off < 0 ? 0.9 : 1.06),
+              e.x + Math.cos(shotAngle) * 16 + Math.sign(off) * 10,
+              e.y + Math.sin(shotAngle) * 16,
+              shotAngle,
+              spd * (off > 0 ? 1.02 : off < 0 ? 0.94 : 1.06),
               ENEMY_BULLET_RADII[yarnStyle],
               yarnStyle,
               atk

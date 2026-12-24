@@ -6,6 +6,7 @@ export const STORAGE_KEYS = {
   ACTIVE_RUN: 'winghound_roguelike_run_v1',
   SETTINGS: 'winghound_settings_v1',
   PROGRESS: 'winghound_progress_v1',
+  TELEMETRY_LOG: 'winghound_telemetry_log_v1',
 } as const;
 
 export const ROGUELIKE_SAVE_VERSION = 1 as const;

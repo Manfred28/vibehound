@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Lock,
   PlaneTakeoff,
+  Settings,
   Shield,
   Wind,
 } from 'lucide-react';
@@ -28,12 +29,14 @@ interface PlaneSelectScreenProps {
   meta: MetaSaveState;
   onLaunchRun: (planeId: StarterPlaneId, ascension: AscensionLevel) => void;
   onBack: () => void;
+  onOpenSettings: () => void;
 }
 
 export function PlaneSelectScreen({
   meta,
   onLaunchRun,
   onBack,
+  onOpenSettings,
 }: PlaneSelectScreenProps) {
   const [selectedPlane, setSelectedPlane] = useState<StarterPlaneId>('terrier');
   const [ascension, setAscension] = useState<AscensionLevel>(0);
@@ -95,12 +98,24 @@ export function PlaneSelectScreen({
           </div>
         </div>
 
-        <div className="hidden sm:flex items-center gap-3 px-3.5 py-1.5 rounded-lg bg-[#1F130A]/82 border border-[#C6923A]/60 text-xs font-mono-tabular text-[#F2DFB8] shadow-md">
-          <span>Runs {meta.totalRuns}</span>
-          <span aria-hidden="true" className="text-[#8E6526]">·</span>
-          <span>Wins {meta.totalWins}</span>
-          <span aria-hidden="true" className="text-[#8E6526]">·</span>
-          <span>Bosses {meta.totalBossesDefeated}</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="hidden sm:flex items-center gap-3 px-3.5 py-2 rounded-lg bg-[#1F130A]/82 border border-[#C6923A]/60 text-xs font-mono-tabular text-[#F2DFB8] shadow-md">
+            <span>Runs {meta.totalRuns}</span>
+            <span aria-hidden="true" className="text-[#8E6526]">·</span>
+            <span>Wins {meta.totalWins}</span>
+            <span aria-hidden="true" className="text-[#8E6526]">·</span>
+            <span>Bosses {meta.totalBossesDefeated}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Open settings"
+            className="wh-btn-steel min-h-[44px] px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Settings className="w-4 h-4 text-[#F5C563]" />
+            <span>Settings</span>
+          </button>
         </div>
       </header>
 

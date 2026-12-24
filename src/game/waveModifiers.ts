@@ -279,7 +279,8 @@ export interface WaveModifierContext {
     rawDamage: number,
     enemyAccuracy: number,
     isHeavy: boolean,
-    isBoss: boolean
+    isBoss: boolean,
+    source?: string
   ) => void;
 }
 
@@ -1026,7 +1027,7 @@ const flakBarrageModifierHandler: WaveModifierHandler = {
             getEnemyLevel(world.wave);
           // Heavy anti-air shell impact (scales crisply with Area Level)
           const atk = getScaledEnemyAttack('body_collision', waveLv, false);
-          ctx.damagePlayer(atk.damage, atk.accuracy, true, false);
+          ctx.damagePlayer(atk.damage, atk.accuracy, true, false, 'modifier.flak_barrage');
         }
       }
     }

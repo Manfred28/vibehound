@@ -29,6 +29,11 @@ export function buildRunStats(
     durationSec: Number(world.stageElapsedSec.toFixed(1)),
     bossDefeated: world.bossesDefeated > 0,
     skyEventCompleted,
+    damageByProjectile: { ...world.stageDamageByProjectile },
+    damageTakenBySource: { ...world.stageDamageTakenBySource },
+    repairRivetsDropped: world.repairRivetsDroppedInEncounter,
+    overchargeEvents: world.overchargeEvents,
+    peakBullets: world.peakBullets,
   };
 }
 

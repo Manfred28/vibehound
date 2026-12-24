@@ -394,6 +394,7 @@ export function createInitialWorldState(): EngineWorldState {
     empOverchargeTimer: 0,
     overchargeCellTimer: 0,
     scripCollectedInEncounter: 0,
+    repairRivetsDroppedInEncounter: 0,
     dashesUsed: 0,
     volleyCount: 0,
     firstVolleyFired: false,
@@ -483,6 +484,7 @@ export function clearWorldPools(world: EngineWorldState): void {
   world.activePlayerBulletCount = 0;
   world.activeEnemyBulletCount = 0;
   world.activeMineCount = 0;
+  world.spawnsThisFrame = 0;
   world.chaffClearsThisSec = 0;
   world.chaffClearWindowTimer = 0;
   world.delayedMythicCasts.length = 0;

@@ -31,11 +31,17 @@ export function spawnDropForEnemyDeath(
   if (dropRoll > baseChance) return;
 
   const hullRatio = w.player.hp / Math.max(1, w.player.maxHp);
-  const kind = rollInCombatPickupKind(
-    hullRatio,
-    isElite || isBoss,
-    w.ownedRelicIds.has('salvage_rivets')
-  );
+  const hasSalvageRivets = w.ownedRelicIds.has('salvage_rivets');
+  const isHeavyNode =
+    w.activeEncounter?.nodeType === 'elite' || w.activeEncounter?.nodeType === 'boss';
+  const maxRivetsInEncounter = (isHeavyNode ? 2 : 1) + (hasSalvageRivets ? 1 : 0);
+  let kind = rollInCombatPickupKind(hullRatio, isElite || isBoss, hasSalvageRivets);
+  if (kind === 'repair_rivet' && w.repairRivetsDroppedInEncounter >= maxRivetsInEncounter) {
+    kind = 'scrip_coin';
+  }
+  if (kind === 'repair_rivet') {
+    w.repairRivetsDroppedInEncounter += 1;
+  }
 
   const angle = Math.random() * Math.PI * 2;
   const spd = 65 + Math.random() * 45;
@@ -66,7 +72,7 @@ export function spawnDropForEnemyDeath(
       kind === 'scrip_coin'
         ? scripVal
         : kind === 'repair_rivet'
-          ? REPAIR_RIVET_BASE_HEAL + (w.ownedRelicIds.has('salvage_rivets') ? 5 : 0)
+          ? REPAIR_RIVET_BASE_HEAL + (hasSalvageRivets ? 4 : 0)
           : OVERCHARGE_CELL_DURATION_SEC +
             (w.ownedRelicIds.has('rivet_patch_kit') ? 2.0 : 0),
   };
@@ -129,7 +135,7 @@ export function updateLoot(rt: EngineRuntime, dt: number): void {
       } else if (d.kind === 'overcharge_cell') {
         w.overchargeCellTimer = Math.max(w.overchargeCellTimer, d.amount);
         if (w.ownedRelicIds.has('rivet_patch_kit')) {
-          p.hp = Math.min(p.maxHp, p.hp + 8);
+          p.hp = Math.min(p.maxHp, p.hp + 5);
         }
         spawnBlastRing(w, p.x, p.y, 70, '#38BDF8', true);
         spawnFloatingText(w, d.x, d.y - 18, 'OVERCHARGE CELL!', '#38BDF8', 1.05);

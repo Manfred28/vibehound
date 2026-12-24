@@ -43,12 +43,10 @@ export function emitSirenDrops(world: EngineWorldState, cast: ResolvedCast): voi
       ? { x: world.player.aimTargetX, y: world.player.aimTargetY }
       : (() => {
           const near = findNearestEnemy(world, originX, originY, ignoreEnemyId);
-          return near
-            ? { x: near.x, y: near.y }
-            : {
-                x: originX + Math.cos(baseAngle) * 260,
-                y: originY + Math.sin(baseAngle) * 260,
-              };
+          if (near && Math.hypot(near.x - originX, near.y - originY) <= 260) {
+            return { x: near.x, y: near.y };
+          }
+          return { x: originX, y: originY };
         })();
 
   for (let i = 0; i < dropCount; i += 1) {
@@ -78,8 +76,8 @@ export function emitSirenDrops(world: EngineWorldState, cast: ResolvedCast): voi
     sd.targetX = Math.max(44, Math.min(WORLD_W - 44, tx));
     sd.targetY = Math.max(44, Math.min(WORLD_H - 44, ty));
     sd.age = 0;
-    sd.delay = Math.max(0.22, node.sirenDropDelay || 0.44);
-    sd.radius = Math.max(54, node.explosionRadius || 82);
+    sd.delay = Math.max(0.22, node.sirenDropDelay || node.sirenTravelTime || 0.44);
+    sd.radius = Math.max(54, node.sirenBlastRadius || node.explosionRadius || 82);
     sd.damage = dropDmg;
     sd.critChance = resolvedCritChance;
     sd.critMult = effectiveCritMult;

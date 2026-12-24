@@ -1,11 +1,10 @@
-import { Eye, Map, PlaneTakeoff, Volume2, VolumeX } from 'lucide-react';
+import { Map, PlaneTakeoff, Settings, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import keyArtUrl from '../assets/images/winghound_title_keyart_1795805156202.jpg';
 import { useSettings } from '../contexts/SettingsContext';
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import type { MetaSaveState, RunState } from '../game/types';
 import { VERSION_COMPACT } from '../game/version';
-import { VisualClarityControls } from './VisualClarityControls';
 
 if (typeof window !== 'undefined') {
   const preloadedKeyArt = new Image();
@@ -17,6 +16,7 @@ interface TitleScreenProps {
   activeRun: RunState | null;
   onContinueRun: () => void;
   onNewSortie: () => void;
+  onOpenSettings: () => void;
   isTouchDevice: boolean;
 }
 
@@ -25,26 +25,13 @@ export function TitleScreen({
   activeRun,
   onContinueRun,
   onNewSortie,
+  onOpenSettings,
   isTouchDevice,
 }: TitleScreenProps) {
-  const {
-    saved,
-    visualSettings,
-    toggleMute,
-    toggleMusicMute,
-    toggleProjectileOutlines,
-    changePlayerOpacity,
-    toggleRadioChatter,
-  } = useSettings();
-  const { muted, musicMuted, radioChatterEnabled } = saved;
-  const [showVisuals, setShowVisuals] = useState(false);
+  const { saved, toggleMute } = useSettings();
+  const { muted } = saved;
   const [artRetryCount, setArtRetryCount] = useState(0);
   const [artFailed, setArtFailed] = useState(false);
-
-  const hasCustomVisuals =
-    visualSettings.projectileOutlines ||
-    visualSettings.showHitboxCore ||
-    visualSettings.playerProjectileOpacity < 0.99;
 
   useEffect(() => {
     setArtFailed(false);
@@ -114,80 +101,15 @@ export function TitleScreen({
           </div>
         )}
 
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setShowVisuals((v) => !v)}
-            aria-label="Visual clarity and audio settings"
-            aria-expanded={showVisuals}
-            className={`wh-btn-steel flex items-center gap-1.5 sm:gap-2 h-11 px-3 sm:px-3.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
-              showVisuals || hasCustomVisuals
-                ? '!border-emerald-400/85 !text-emerald-300'
-                : ''
-            }`}
-          >
-            <Eye className="w-4 h-4 shrink-0 text-[#F5C563]" />
-            <span>Visuals</span>
-          </button>
-
-          {showVisuals && (
-            <div className="absolute right-0 mt-2 w-[min(90vw,288px)] wh-walnut-panel rounded-2xl p-4 space-y-3.5">
-              <VisualClarityControls
-                settings={visualSettings}
-                onToggleOutlines={toggleProjectileOutlines}
-                onChangeOpacity={changePlayerOpacity}
-                compact
-                idPrefix="title"
-              />
-              <div className="pt-3 border-t border-[#9B6E2A]/35 flex items-center justify-between gap-2.5">
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-[#FFF4DC]">
-                    Biome Music
-                  </div>
-                  <div className="text-[10px] text-[#C7B08A] leading-snug">
-                    Adaptive 1930s aviation &amp; boss score
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={!musicMuted}
-                  onClick={toggleMusicMute}
-                  className={`px-2.5 py-1 rounded-md border text-[11px] font-mono-tabular font-semibold transition-colors cursor-pointer shrink-0 ${
-                    !musicMuted
-                      ? 'bg-[#173628] border-emerald-400/75 text-emerald-200'
-                      : 'bg-[#1E140C] border-[#78592C] text-[#C7B08A]'
-                  }`}
-                >
-                  {!musicMuted ? 'ON' : 'OFF'}
-                </button>
-              </div>
-              <div className="pt-3 border-t border-[#9B6E2A]/35 flex items-center justify-between gap-2.5">
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-[#FFF4DC]">
-                    Radio Chatter
-                  </div>
-                  <div className="text-[10px] text-[#C7B08A] leading-snug">
-                    Boss &amp; sortie banter (X to dismiss)
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={radioChatterEnabled}
-                  onClick={toggleRadioChatter}
-                  className={`px-2.5 py-1 rounded-md border text-[11px] font-mono-tabular font-semibold transition-colors cursor-pointer shrink-0 ${
-                    radioChatterEnabled
-                      ? 'bg-[#173628] border-emerald-400/75 text-emerald-200'
-                      : 'bg-[#1E140C] border-[#78592C] text-[#C7B08A]'
-                  }`}
-                >
-                  {radioChatterEnabled ? 'ON' : 'OFF'}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          aria-label="Open settings"
+          className="wh-btn-steel flex items-center gap-1.5 sm:gap-2 h-11 px-3 sm:px-3.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
+        >
+          <Settings className="w-4 h-4 shrink-0 text-[#F5C563]" />
+          <span>Settings</span>
+        </button>
 
         <button
           type="button"

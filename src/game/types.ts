@@ -819,6 +819,11 @@ export interface RunStats {
   durationSec: number;
   bossDefeated: boolean;
   skyEventCompleted: boolean;
+  damageByProjectile?: Partial<Record<ProjectileArchetype, number>>;
+  damageTakenBySource?: Record<string, number>;
+  repairRivetsDropped?: number;
+  overchargeEvents?: number;
+  peakBullets?: number;
 }
 
 export interface VisualSettings {

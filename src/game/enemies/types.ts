@@ -46,7 +46,8 @@ export interface EnemyBehaviorContext {
     rawDamage: number,
     enemyAccuracy: number,
     isHeavy: boolean,
-    isBoss: boolean
+    isBoss: boolean,
+    source?: string
   ) => void;
   onEnemyDeath?: (e: EnemyUnit) => void;
   onBossPhaseChange?: (bossKind: EnemyKind, phase: 2 | 3) => void;
