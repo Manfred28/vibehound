@@ -37,11 +37,8 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Engine invariant audits
-        run: |
-          npm run trigger-audit
-          npm run mob-audit
-          npm run boss-audit
+      - name: Roguelike run invariants
+        run: npm run run-sim
 
       - name: Build
         env:
