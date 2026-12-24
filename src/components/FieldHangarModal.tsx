@@ -1,7 +1,6 @@
-import { ArrowUpCircle, Heart, Sparkles } from 'lucide-react';
-import { useState } from 'react';
-import barnabyMechanicUrl from '../assets/images/hangar_barnaby_mechanic_1796735333085.jpg';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import hangarWorkshopBg from '../assets/images/hangar_workshop_backdrop_1796735331921.jpg';
+import { soundEngine } from '../game/audio';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { getRelicHangarRepairFraction } from '../game/relics/relicHooks';
 import type {
@@ -10,8 +9,11 @@ import type {
   FlatDefenseProfile,
   RunState,
 } from '../game/types';
+import { useChromaCutoutUrl } from '../hooks/useChromaCutout';
 import { PinnedBarrelDock } from './PinnedBarrelDock';
-import { BrassCornerRivets, CrimsonRibbonBanner } from './TactileChrome';
+import { SceneShell } from './SceneShell';
+import { PLANE_SPRITE_BY_PLANE } from './TactileChrome';
+import { TuneUpSheets } from './TuneUpSheets';
 
 interface FieldHangarModalProps {
   run: RunState;
@@ -27,6 +29,92 @@ interface FieldHangarModalProps {
   onSwapSlotWithReserve: (slotIdx: number, reserveIdx: number) => void;
   onDiscardReserve: (reserveIdx: number) => void;
   onDiscardSlot: (slotIdx: number) => void;
+}
+
+const SPARKS = [
+  [-38, -34],
+  [-16, -50],
+  [14, -48],
+  [36, -30],
+] as const;
+
+function AnvilProp() {
+  return (
+    <div className="relative w-full h-full">
+      <svg viewBox="0 0 120 100" className="w-full h-full" aria-hidden="true">
+        <path d="M34 92H86L80 72H40Z" fill="#5B3A1C" stroke="#1A0F06" strokeWidth="3" />
+        <path d="M48 72C50 62 48 58 40 54H18C10 52 6 46 4 40H104V50C92 50 80 56 76 72Z" fill="#59616B" stroke="#1A0F06" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M8 42H102" stroke="#C9D3DD" strokeWidth="3" />
+        <rect x="48" y="30" width="26" height="10" rx="3" fill="#FF9A3D" stroke="#1A0F06" strokeWidth="2.5" />
+        <g className="hangar-hammer">
+          <path d="M66 24L112 6" stroke="#8A5A2B" strokeWidth="7" strokeLinecap="round" />
+          <path d="M52 16L74 10L80 30L58 36Z" fill="#A8B2BC" stroke="#1A0F06" strokeWidth="3" strokeLinejoin="round" />
+        </g>
+      </svg>
+      {SPARKS.map(([dx, dy]) => (
+        <span
+          key={dx}
+          className="hangar-spark absolute left-1/2 top-[34%] w-1.5 h-1.5 rounded-full bg-[#FFD35C]"
+          style={{ '--spark-dx': `${dx}px`, '--spark-dy': `${dy}px` } as CSSProperties}
+        />
+      ))}
+    </div>
+  );
+}
+
+function BlueprintProp() {
+  return (
+    <svg viewBox="0 0 120 100" className="w-full h-full" aria-hidden="true">
+      <path d="M12 30L92 14L108 78L28 94Z" fill="#1F5B8F" stroke="#0B1E31" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M24 38L88 25M28 54L62 47M32 70L58 65" stroke="#BFE0FF" strokeWidth="2" opacity="0.6" />
+      <path d="M62 60L98 52M80 44L84 74M70 74L96 68" stroke="#EAF6FF" strokeWidth="3" strokeLinecap="round" />
+      <ellipse cx="12" cy="30" rx="6" ry="9" fill="#2F76B4" stroke="#0B1E31" strokeWidth="2.5" />
+      <path d="M16 90L58 34L66 40L24 96Z" fill="#C9A24A" stroke="#1A0F06" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M52 24C62 18 74 26 72 38L64 34L60 40L66 46C56 50 46 42 48 32Z" fill="#E0BE6A" stroke="#1A0F06" strokeWidth="2.5" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Something standing in the hangar that you can walk up to and use. */
+function HangarProp({
+  hotkey,
+  title,
+  detail,
+  disabled = false,
+  sfx,
+  onClick,
+  children,
+}: {
+  hotkey: number;
+  title: string;
+  detail: string;
+  disabled?: boolean;
+  sfx?: 'none';
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      data-hotkey={hotkey}
+      data-sfx={sfx}
+      disabled={disabled}
+      onClick={onClick}
+      className="hangar-prop group flex sm:flex-col items-center sm:justify-end gap-3 sm:gap-2 min-w-0 cursor-pointer disabled:cursor-default disabled:opacity-45 disabled:grayscale"
+    >
+      <span className="hangar-prop-art relative shrink-0 w-28 h-24 sm:w-full sm:h-[min(34vh,260px)] short:h-[118px]">
+        <span className="hangar-lamp-pool absolute inset-x-[4%] bottom-[-4%] h-[46%] rounded-[50%]" />
+        <span className="absolute inset-0 flex items-center justify-center">{children}</span>
+      </span>
+      <span className="map-tag relative block w-full sm:w-auto sm:max-w-[270px] text-left sm:text-center px-4 py-2 short:py-1">
+        <span className="block font-display text-lg sm:text-xl short:text-base font-bold leading-tight">
+          <span className="hidden pointer-fine:inline-block wh-keycap mr-1.5 align-[0.1em]">{hotkey}</span>
+          {title}
+        </span>
+        <span className="block text-[13px] short:text-xs font-medium leading-snug text-[#4F2E10]">{detail}</span>
+      </span>
+    </button>
+  );
 }
 
 export function FieldHangarModal({
@@ -50,231 +138,25 @@ export function FieldHangarModal({
   const repairFraction = getRelicHangarRepairFraction(run.relicIds);
   const repairPct = Math.round(repairFraction * 100);
   const repairAmount = Math.round(defenseProfile.maxHull * repairFraction);
-  const hasFieldCanteen = run.relicIds.includes('field_canteen');
   const hasUpgradeableModule =
     run.barrel.slots.some((m) => m && !m.upgraded) ||
     run.barrel.reserve.some((m) => !m.upgraded);
   const hasAceMechanic = run.relicIds.includes('ace_mechanic');
 
+  const planeUrl = useChromaCutoutUrl(PLANE_SPRITE_BY_PLANE[run.planeId]);
+  const hullFull = run.hull >= defenseProfile.maxHull;
+
+  const applyTuneUp = (tuneUp: FieldTuneUp, slotIdx?: number) => {
+    soundEngine.playCraftOrbStrike();
+    onApplyTuneUp(tuneUp, slotIdx);
+  };
+
   return (
-    <div className="fixed inset-0 z-30 flex flex-col bg-[#160E07] text-[#FAF2E2] select-none overflow-hidden">
-      {/* Painted Hangar Workshop Backdrop */}
-      <div className="pointer-events-none absolute inset-0 z-0">
-        <img
-          src={hangarWorkshopBg}
-          alt="Warmly lit 1930s aircraft field repair workshop"
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover object-center"
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(18, 11, 5, 0.72) 0%, rgba(18, 11, 5, 0.56) 45%, rgba(12, 7, 3, 0.86) 100%)',
-          }}
-        />
-      </div>
-
-      <div className="relative z-10 flex-1 min-h-0 overflow-y-auto hangar-scroll px-3 sm:px-8 py-3 sm:py-5 wh-safe-top">
-        <div className="max-w-[1000px] mx-auto space-y-4 sm:space-y-6">
-          {/* Header with Barnaby Mechanic Medallion & Ribbon */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full p-[3px] shrink-0 bg-gradient-to-b from-[#FCE29A] via-[#C38C30] to-[#5E3A0B] shadow-lg">
-                <img
-                  src={barnabyMechanicUrl}
-                  alt="Barnaby in mechanic goggles"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full rounded-full object-cover object-top"
-                />
-              </div>
-              <div className="min-w-0">
-                <CrimsonRibbonBanner
-                  kicker={`Act ${run.act} Field Hangar`}
-                  title="Choose One Field Service"
-                />
-              </div>
-            </div>
-
-            <div className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#2A1416]/90 border border-rose-400/65 text-xs font-mono-tabular font-bold text-rose-200">
-              <Heart className="w-3.5 h-3.5" />
-              <span>
-                Hull {run.hull}/{defenseProfile.maxHull}
-              </span>
-            </div>
-          </div>
-
-          {mode === 'menu' && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {/* Service 1: Repair 40% Hull */}
-              <button
-                type="button"
-                onClick={onRepairHull}
-                className="wh-parchment-card wh-parchment-card-interactive relative text-left rounded-2xl p-5 cursor-pointer space-y-3"
-              >
-                <BrassCornerRivets inset="inset-2" />
-                <div className="w-12 h-12 rounded-full bg-[#19543D] border-2 border-[#E5C375] flex items-center justify-center shadow-md">
-                  <Heart className="w-6 h-6 text-emerald-200" />
-                </div>
-                <div className="font-display text-xl font-bold text-[#221408]">
-                  Patch Airframe
-                </div>
-                <p className="text-xs sm:text-[13px] text-[#2F1B0B] leading-relaxed font-medium">
-                  Restore <strong className="text-[#14583D]">+{repairAmount} Hull</strong> ({repairPct}% of Max Hull) and return to the sky chart.
-                  {hasFieldCanteen && (
-                    <span className="block mt-1 text-[#14583D] font-bold">
-                      Field Canteen Relic: +15% bonus repair active.
-                    </span>
-                  )}
-                </p>
-              </button>
-
-              {/* Service 2: Upgrade any Base Module to + */}
-              <button
-                type="button"
-                disabled={!hasUpgradeableModule}
-                onClick={() => setMode('upgrade')}
-                className={`wh-parchment-card relative text-left rounded-2xl p-5 space-y-3 ${
-                  hasUpgradeableModule
-                    ? 'wh-parchment-card-interactive cursor-pointer'
-                    : 'opacity-55 cursor-not-allowed'
-                }`}
-              >
-                <BrassCornerRivets inset="inset-2" />
-                <div className="w-12 h-12 rounded-full bg-[#8B5E14] border-2 border-[#FCE19D] flex items-center justify-center shadow-md">
-                  <ArrowUpCircle className="w-6 h-6 text-[#FFF4CC]" />
-                </div>
-                <div className="font-display text-xl font-bold text-[#221408]">
-                  Tune Module to +
-                </div>
-                <p className="text-xs sm:text-[13px] text-[#2F1B0B] leading-relaxed font-medium">
-                  Upgrade any Base module in your barrel or leather reserve pouch to its <strong className="text-[#8B4C06]">+</strong> version.
-                  {hasAceMechanic && (
-                    <span className="block mt-1 text-[#14583D] font-bold">
-                      Ace Mechanic Relic: also heals +15 Hull.
-                    </span>
-                  )}
-                </p>
-              </button>
-
-              {/* Service 3: Pick a Field Tune-Up */}
-              <button
-                type="button"
-                onClick={() => setMode('tuneup')}
-                className="wh-parchment-card wh-parchment-card-interactive relative text-left rounded-2xl p-5 cursor-pointer space-y-3"
-              >
-                <BrassCornerRivets inset="inset-2" />
-                <div className="w-12 h-12 rounded-full bg-[#1C4A74] border-2 border-[#E5C375] flex items-center justify-center shadow-md">
-                  <Sparkles className="w-6 h-6 text-sky-200" />
-                </div>
-                <div className="font-display text-xl font-bold text-[#221408]">
-                  Install Field Tune-Up
-                </div>
-                <p className="text-xs sm:text-[13px] text-[#2F1B0B] leading-relaxed font-medium">
-                  Pick 1 of 3 chamber enchantments or airframe tweaks to sharpen your barrel or Barrel-Roll.
-                </p>
-              </button>
-            </div>
-          )}
-
-          {mode === 'upgrade' && (
-            <div className="wh-walnut-panel relative rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-              <BrassCornerRivets inset="inset-1.5" />
-              <div className="space-y-1">
-                <div className="font-display text-lg font-bold text-[#FCE09B]">
-                  Select a Base Module in the Brass Rack Below to Tune to +
-                </div>
-                <p className="text-xs text-[#E5D3B3]">
-                  Highlighted brass chambers and leather reserve pouches are ready for immediate + calibration.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMode('menu')}
-                className="wh-btn-steel min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap"
-              >
-                Back to Services
-              </button>
-            </div>
-          )}
-
-          {mode === 'tuneup' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                <div className="text-sm text-[#FFF6E0] font-medium drop-shadow">
-                  {pendingEnchant
-                    ? `Click a brass chamber below to install ${pendingEnchant.name}.`
-                    : 'Choose 1 Field Tune-Up blueprint to install:'}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPendingEnchant(null);
-                    setMode('menu');
-                  }}
-                  className="wh-btn-steel min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap"
-                >
-                  Back
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {run.hangarTuneUpChoices.map((tu) => {
-                  const isArmed = pendingEnchant?.id === tu.id;
-                  return (
-                    <button
-                      key={tu.id}
-                      type="button"
-                      onClick={() => {
-                        if (tu.kind === 'slot_enchant') {
-                          setPendingEnchant(tu);
-                        } else {
-                          onApplyTuneUp(tu);
-                        }
-                      }}
-                      className={`wh-blueprint-sheet relative text-left rounded-xl p-4 transition-transform cursor-pointer space-y-2 hover:-translate-y-1 ${
-                        isArmed
-                          ? 'ring-2 ring-[#FDE047] brightness-115'
-                          : 'hover:ring-2 hover:ring-sky-300/80'
-                      }`}
-                    >
-                      <BrassCornerRivets inset="inset-1.5" />
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-base font-bold text-white">
-                          {tu.name}
-                        </span>
-                        <span className="text-[11px] font-mono-tabular font-bold text-sky-200">
-                          {tu.shortTag}
-                        </span>
-                      </div>
-                      <p className="text-xs text-sky-100/90 leading-relaxed">
-                        {tu.description}
-                      </p>
-                      <div className="pt-2 border-t border-sky-200/20 text-[11px] font-mono-tabular text-sky-200/80">
-                        {tu.kind === 'slot_enchant'
-                          ? 'Chamber Enchantment · Click target slot below'
-                          : 'Airframe Tweak · Installed immediately'}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center justify-end pt-1 pb-2">
-            <button
-              type="button"
-              onClick={onLeave}
-              className="wh-btn-steel w-full sm:w-auto justify-center min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap"
-            >
-              Skip Hangar &amp; Continue
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="relative z-20">
+    <SceneShell
+      backdropUrl={hangarWorkshopBg}
+      backdropClass="object-[50%_60%] scale-[1.05]"
+      shade="linear-gradient(180deg, rgba(18,11,5,0.35) 0%, transparent 30%, transparent 55%, rgba(12,7,3,0.55) 100%)"
+      dock={
         <PinnedBarrelDock
           barrel={run.barrel}
           castPlan={castPlan}
@@ -285,16 +167,115 @@ export function FieldHangarModal({
           onDiscardReserve={onDiscardReserve}
           onDiscardSlot={onDiscardSlot}
           upgradePickMode={mode === 'upgrade'}
-          onPickModuleToUpgrade={(loc, idx) => onUpgradeModule(loc, idx)}
+          onPickModuleToUpgrade={(loc, idx) => {
+            soundEngine.playCraftOrbStrike();
+            onUpgradeModule(loc, idx);
+          }}
           highlightSlotsForEnchant={Boolean(pendingEnchant)}
           onSelectSlotForEnchant={(slotIdx) => {
-            if (pendingEnchant) {
-              onApplyTuneUp(pendingEnchant, slotIdx);
-              setPendingEnchant(null);
-            }
+            if (!pendingEnchant) return;
+            applyTuneUp(pendingEnchant, slotIdx);
+            setPendingEnchant(null);
           }}
         />
+      }
+    >
+      <div className="max-w-[1100px] min-h-full mx-auto flex flex-col gap-3 short:gap-1">
+        <div className="flex items-start justify-between gap-3 pt-1">
+          <h2 className="font-display text-xl sm:text-3xl short:text-lg font-bold text-[#FFF1CE] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
+            {mode === 'upgrade'
+              ? 'Which module goes on the anvil?'
+              : 'One job before dawn'}
+          </h2>
+          <button
+            type="button"
+            onClick={() => {
+              if (mode === 'menu') {
+                onLeave();
+                return;
+              }
+              setPendingEnchant(null);
+              setMode('menu');
+            }}
+            className="wh-btn-steel min-h-[44px] short:min-h-[40px] px-5 rounded-lg text-sm font-bold cursor-pointer whitespace-nowrap"
+          >
+            {mode === 'menu' ? 'Skip and fly' : 'Back'}
+          </button>
+        </div>
+
+        {mode === 'menu' && (
+          <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 items-end pb-2 short:pb-0">
+            <HangarProp
+              hotkey={1}
+              title="Forge a module"
+              detail={
+                hasUpgradeableModule
+                  ? `Upgrade one to +${hasAceMechanic ? ', and repair 15 Hull' : ''}`
+                  : 'Everything is already +'
+              }
+              disabled={!hasUpgradeableModule}
+              onClick={() => setMode('upgrade')}
+            >
+              <span className="w-[72%] h-[80%]">
+                <AnvilProp />
+              </span>
+            </HangarProp>
+            <HangarProp
+              hotkey={2}
+              title={`Patch the plane, +${repairAmount}`}
+              detail={
+                hullFull
+                  ? 'Hull is already full'
+                  : `Hull ${run.hull} of ${defenseProfile.maxHull}, repairs ${repairPct}%`
+              }
+              sfx="none"
+              onClick={() => {
+                soundEngine.playCraftOrbStrike();
+                onRepairHull();
+              }}
+            >
+              {planeUrl && (
+                <img
+                  src={planeUrl}
+                  alt=""
+                  className="max-w-[92%] max-h-full object-contain drop-shadow-[0_16px_12px_rgba(0,0,0,0.65)]"
+                />
+              )}
+            </HangarProp>
+            <HangarProp
+              hotkey={3}
+              title="Fit a tune-up"
+              detail="Pick 1 of 3 blueprints"
+              onClick={() => setMode('tuneup')}
+            >
+              <span className="w-[72%] h-[80%]">
+                <BlueprintProp />
+              </span>
+            </HangarProp>
+          </div>
+        )}
+
+        {mode === 'upgrade' && (
+          <div className="flex-1 flex items-center justify-center">
+            <div className="hangar-forging w-[min(60vw,320px)] h-[min(34vh,270px)]">
+              <AnvilProp />
+            </div>
+          </div>
+        )}
+
+        {mode === 'tuneup' && (
+          <div className="flex-1 flex flex-col justify-center">
+            <TuneUpSheets
+              choices={run.hangarTuneUpChoices}
+              armedId={pendingEnchant?.id ?? null}
+              onPick={(tu) => {
+                if (tu.kind === 'slot_enchant') setPendingEnchant(tu);
+                else applyTuneUp(tu);
+              }}
+            />
+          </div>
+        )}
       </div>
-    </div>
+    </SceneShell>
   );
 }

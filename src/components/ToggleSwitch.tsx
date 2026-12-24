@@ -6,18 +6,13 @@ interface ToggleSwitchProps {
   size?: 'sm' | 'md';
 }
 
-const TRACK_ACTIVE: Record<NonNullable<ToggleSwitchProps['tone']>, string> = {
-  emerald: 'bg-emerald-500/35 border-emerald-400/80',
-  amber: 'bg-amber-500/30 border-[#F5B041]/85',
-  sky: 'bg-sky-500/35 border-sky-400/80',
+const LAMP: Record<NonNullable<ToggleSwitchProps['tone']>, string> = {
+  emerald: '#5CF2A0',
+  amber: '#FFD34D',
+  sky: '#7CD4FF',
 };
 
-const THUMB_ACTIVE: Record<NonNullable<ToggleSwitchProps['tone']>, string> = {
-  emerald: 'bg-emerald-300',
-  amber: 'bg-[#FDE047]',
-  sky: 'bg-sky-300',
-};
-
+/** Brass cockpit lever with a pilot lamp: up and lit is on, down and dark is off. */
 export function ToggleSwitch({
   checked,
   onToggle,
@@ -25,17 +20,6 @@ export function ToggleSwitch({
   tone = 'emerald',
   size = 'md',
 }: ToggleSwitchProps) {
-  const trackSize = size === 'sm' ? 'w-10 h-5' : 'w-11 h-6';
-  const thumbSize = size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4';
-  const thumbShift =
-    size === 'sm'
-      ? checked
-        ? 'translate-x-5'
-        : 'translate-x-0.5'
-      : checked
-        ? 'translate-x-5'
-        : 'translate-x-1';
-
   return (
     <button
       type="button"
@@ -43,15 +27,33 @@ export function ToggleSwitch({
       aria-checked={checked}
       aria-label={ariaLabel}
       onClick={onToggle}
-      className={`relative inline-flex items-center shrink-0 rounded-full border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C563] ${trackSize} ${
-        checked ? TRACK_ACTIVE[tone] : 'bg-[#1D2432] border-[#384357]'
-      }`}
+      className={`shrink-0 cursor-pointer rounded-md ${size === 'sm' ? 'w-11 h-11' : 'w-12 h-13'}`}
     >
-      <span
-        className={`inline-block rounded-full transition-transform ${thumbSize} ${thumbShift} ${
-          checked ? THUMB_ACTIVE[tone] : 'bg-[#9AA5B8]'
-        }`}
-      />
+      <svg viewBox="0 0 48 52" className="w-full h-full" aria-hidden="true">
+        <rect x="5" y="3" width="38" height="46" rx="6" fill="#B98434" stroke="#3A2208" strokeWidth="2" />
+        <rect x="7.5" y="5.5" width="33" height="41" rx="4" fill="none" stroke="#FCE29A" strokeOpacity="0.55" />
+        <rect x="15" y="11" width="9" height="30" rx="4.5" fill="#1C1006" stroke="#5B380B" />
+        <circle
+          cx="33.5"
+          cy="13"
+          r="4.5"
+          fill={checked ? LAMP[tone] : '#3A2A18'}
+          stroke="#2A1705"
+          strokeWidth="1.5"
+          style={checked ? { filter: `drop-shadow(0 0 5px ${LAMP[tone]})` } : undefined}
+        />
+        <g
+          className="transition-transform duration-150 ease-out"
+          style={{ transform: `translateY(${checked ? 0 : 20}px)` }}
+        >
+          <rect x="16.5" y={checked ? 16 : 6} width="6" height="12" fill="#D8DEE5" stroke="#2A1705" />
+          <circle cx="19.5" cy="16" r="8" fill="#C2283A" stroke="#2A0A0E" strokeWidth="2" />
+          <circle cx="17" cy="13" r="2.4" fill="#FF9AA5" />
+        </g>
+        <text x="33" y="40" textAnchor="middle" fontSize="7" fontWeight="800" fill="#2A1705">
+          {checked ? 'ON' : 'OFF'}
+        </text>
+      </svg>
     </button>
   );
 }

@@ -1,16 +1,13 @@
-import { Crown, PlaneTakeoff, Play, Settings, ShieldAlert, Sparkles } from 'lucide-react';
-import { useSettings } from '../contexts/SettingsContext';
+import duskSkyUrl from '../assets/images/bg_act1_twilight_1797346950941.jpg';
+import sunlitSkyUrl from '../assets/images/arena_eternal_light_cathedral_v2_1797244663388.jpg';
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { getRelicDef } from '../game/relics/relicCatalog';
 import type { RunState } from '../game/types';
-import {
-  BrassCornerRivets,
-  CrimsonRibbonBanner,
-  PilotPortraitMedallion,
-} from './TactileChrome';
-import { ToggleSwitch } from './ToggleSwitch';
-import { VisualClarityControls } from './VisualClarityControls';
+import { useChromaCutoutUrl } from '../hooks/useChromaCutout';
+import { GameMenu } from './GameMenu';
+import { ModuleIcon, RelicCharm } from './ModuleIcon';
+import { BrassCornerRivets, PLANE_SPRITE_BY_PLANE } from './TactileChrome';
 
 interface EndModalProps {
   mode: 'paused' | 'victory' | 'defeat';
@@ -23,294 +20,185 @@ interface EndModalProps {
   onReturnTitle: () => void;
 }
 
-export function EndModal({
+export function EndModal(props: EndModalProps) {
+  return props.mode === 'paused' ? <PauseMenu {...props} /> : <Debrief {...props} />;
+}
+
+function PauseMenu({ run, onResume, onOpenSettings, onReturnTitle }: EndModalProps) {
+  return (
+    <div
+      className="fixed inset-0 z-30 flex items-center bg-[linear-gradient(95deg,rgba(12,7,3,0.93)_0%,rgba(12,7,3,0.78)_38%,rgba(12,7,3,0.35)_100%)] px-6 sm:px-16 select-none"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Flight paused"
+    >
+      <div className="space-y-5 short:space-y-2">
+        <div>
+          <h2 className="font-display text-4xl sm:text-6xl short:text-3xl font-bold text-[#FFE3A0]">
+            Paused
+          </h2>
+          <p className="text-sm text-[#E6D6B4]">
+            Act {run.act} in {getStarterPlane(run.planeId).name}
+          </p>
+        </div>
+        <GameMenu
+          label="Pause menu"
+          items={[
+            ...(onResume ? [{ label: 'Resume', onSelect: onResume }] : []),
+            ...(onOpenSettings ? [{ label: 'Settings', onSelect: onOpenSettings }] : []),
+            {
+              label: 'Quit to title',
+              detail: 'Your run is saved at the sky chart',
+              onSelect: onReturnTitle,
+            },
+          ]}
+        />
+      </div>
+    </div>
+  );
+}
+
+function LedgerLine({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline gap-2 text-sm sm:text-base">
+      <dt>{label}</dt>
+      <span aria-hidden="true" className="flex-1 border-b-2 border-dotted border-[#8A5E22]/50" />
+      <dd className="font-display text-lg sm:text-xl font-bold">{value}</dd>
+    </div>
+  );
+}
+
+function Debrief({
   mode,
   run,
   chainReadout,
   newlyUnlocked = [],
-  onResume,
-  onOpenSettings,
   onNewSortie,
   onReturnTitle,
 }: EndModalProps) {
-  const {
-    saved,
-    visualSettings,
-    toggleAutoAim,
-    toggleAutoFire,
-    toggleMusicMute,
-    toggleRadioChatter,
-    toggleProjectileOutlines,
-    changePlayerOpacity,
-  } = useSettings();
-
-  const plane = getStarterPlane(run.planeId);
-
-  if (mode === 'paused') {
-    return (
-      <div
-        className="fixed inset-0 z-30 flex items-center justify-center bg-[#0C0704]/84 p-3 sm:p-4 select-none"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Flight Paused"
-      >
-        <div className="wh-walnut-panel relative w-full max-w-[540px] max-h-[92dvh] overflow-y-auto hangar-scroll rounded-2xl p-4 sm:p-6 space-y-4 sm:space-y-5">
-          <BrassCornerRivets inset="inset-2" />
-
-          <div className="flex items-center gap-3.5">
-            <PilotPortraitMedallion planeId={run.planeId} sizeClass="w-14 h-14" />
-            <div>
-              <h2 className="font-display text-2xl font-bold text-[#FFF6E0]">
-                Sortie Paused
-              </h2>
-              <p className="text-xs font-mono-tabular text-[#D9BC8A]">
-                Act {run.act} · {plane.name}
-                {run.ascension > 0 ? ` · Ascension ${run.ascension}` : ''}
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-3 py-4 border-y border-[#9B6E2A]/35">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-semibold text-[#FFF4DC]">
-                  Predictive Auto-Aim (Q)
-                </div>
-                <div className="text-xs text-[#C7B08A]">
-                  Leads nearby targets while you focus on weaving
-                </div>
-              </div>
-              <ToggleSwitch
-                checked={saved.autoAimEnabled}
-                onToggle={toggleAutoAim}
-                ariaLabel="Toggle Auto-Aim"
-                tone="amber"
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-semibold text-[#FFF4DC]">
-                  Auto-Fire Ordnance
-                </div>
-                <div className="text-xs text-[#C7B08A]">
-                  Continuously cycle barrel volleys during dogfights
-                </div>
-              </div>
-              <ToggleSwitch
-                checked={saved.autoFireEnabled}
-                onToggle={toggleAutoFire}
-                ariaLabel="Toggle Auto-Fire"
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-semibold text-[#FFF4DC]">
-                  Biome Music
-                </div>
-                <div className="text-xs text-[#C7B08A]">
-                  Adaptive 1930s aviation &amp; boss score
-                </div>
-              </div>
-              <ToggleSwitch
-                checked={!saved.musicMuted}
-                onToggle={toggleMusicMute}
-                ariaLabel="Toggle Biome Music"
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-semibold text-[#FFF4DC]">
-                  Cockpit Radio Chatter
-                </div>
-                <div className="text-xs text-[#C7B08A]">
-                  Boss &amp; sortie banter (X to dismiss)
-                </div>
-              </div>
-              <ToggleSwitch
-                checked={saved.radioChatterEnabled}
-                onToggle={toggleRadioChatter}
-                ariaLabel="Toggle Radio Chatter"
-              />
-            </div>
-
-            <div className="pt-2.5 border-t border-[#9B6E2A]/30">
-              <VisualClarityControls
-                settings={visualSettings}
-                onToggleOutlines={toggleProjectileOutlines}
-                onChangeOpacity={changePlayerOpacity}
-                compact
-                idPrefix="pause"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {onResume && (
-              <button
-                type="button"
-                onClick={onResume}
-                className="wh-btn-brass min-h-[44px] px-6 py-2 rounded-xl font-display font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Play className="w-4 h-4 text-[#231405]" />
-                <span>Resume Flight</span>
-              </button>
-            )}
-            {onOpenSettings && (
-              <button
-                type="button"
-                onClick={onOpenSettings}
-                className="wh-btn-steel min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Settings className="w-4 h-4 text-[#F5C563]" />
-                <span>Settings</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onReturnTitle}
-              className="wh-btn-steel min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer"
-            >
-              Return to Title
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const isVictory = mode === 'victory';
+  const plane = getStarterPlane(run.planeId);
+  const planeUrl = useChromaCutoutUrl(PLANE_SPRITE_BY_PLANE[run.planeId]);
+  const fitted = run.barrel.slots.filter((m) => m !== null);
 
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center bg-[#0C0704]/90 p-3 sm:p-4 select-none"
+      className="fixed inset-0 z-30 overflow-hidden bg-[#0C0704] select-none"
       role="dialog"
       aria-modal="true"
-      aria-label={isVictory ? 'Run Victory Summary' : 'Run Defeat Summary'}
+      aria-label={isVictory ? 'Victory' : 'Shot down'}
     >
-      <div className="wh-walnut-panel relative w-full max-w-[600px] max-h-[92dvh] overflow-y-auto hangar-scroll rounded-2xl p-4 sm:p-6 space-y-4 sm:space-y-5">
-        <BrassCornerRivets inset="inset-2" />
+      <img
+        src={isVictory ? sunlitSkyUrl : duskSkyUrl}
+        alt=""
+        className={`absolute inset-0 w-full h-full object-cover ${
+          isVictory ? '' : 'saturate-[0.55] brightness-[0.6]'
+        }`}
+      />
 
-        <CrimsonRibbonBanner
-          kicker={isVictory ? 'Solar Crown Conquered' : `Downed in Act ${run.act}`}
-          title={isVictory ? 'Victory in the Skies!' : 'Sortie Ended'}
-        />
-
-        <div className="flex items-center gap-4">
-          <PilotPortraitMedallion
-            planeId={run.planeId}
-            sizeClass="w-16 h-16 shrink-0"
-          />
-          <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 text-xs font-mono-tabular uppercase tracking-wider font-bold text-[#F7CA68]">
-              {isVictory ? (
-                <Crown className="w-4 h-4" />
-              ) : (
-                <ShieldAlert className="w-4 h-4 text-rose-300" />
-              )}
-              <span>Flight Logbook Debrief</span>
-            </div>
-            <p className="text-sm font-display font-bold text-[#FFF6E0] mt-0.5">
-              {plane.name}
-              {run.ascension > 0 ? ` · Ascension ${run.ascension}` : ''} ·{' '}
-              {run.barrel.slotCount}-Chamber Barrel
-            </p>
-          </div>
-        </div>
-
-        {/* Horizontal Meta Unlocks Stamp */}
-        {newlyUnlocked.length > 0 && (
-          <div className="wh-parchment-card rounded-xl p-3.5 space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-mono-tabular uppercase tracking-wider text-[#8C530A] font-extrabold">
-              <Sparkles className="w-4 h-4" />
-              <span>New Unlocks Earned</span>
-            </div>
-            {newlyUnlocked.map((u, i) => (
-              <div key={i} className="text-sm font-bold text-[#221408]">
-                · {u}
-              </div>
+      {/* The plane's last moment plays out on the left while the logbook slides in */}
+      <div aria-hidden="true" className="absolute left-0 top-0 w-[48%] h-full hidden sm:block">
+        <div className={`absolute inset-0 ${isVictory ? 'debrief-climb' : 'debrief-fall'}`}>
+          {!isVictory &&
+            [0, 1, 2, 3, 4, 5].map((i) => (
+              <span
+                key={i}
+                className="debrief-smoke absolute left-1/2 top-[52%] w-24 h-24 -ml-12 rounded-full bg-[radial-gradient(circle,rgba(150,138,132,0.8),transparent_70%)]"
+                style={{ animationDelay: `${i * 0.4}s` }}
+              />
             ))}
-          </div>
-        )}
-
-        {/* Parchment Stats Ledger */}
-        <div className="wh-parchment-card rounded-xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono-tabular">
-          <div>
-            <div className="text-[10.5px] font-bold uppercase text-[#6E4514]">
-              Nodes Cleared
-            </div>
-            <div className="text-lg font-extrabold text-[#221408]">
-              {run.nodesCleared}
-            </div>
-          </div>
-          <div>
-            <div className="text-[10.5px] font-bold uppercase text-[#6E4514]">
-              Bosses Slain
-            </div>
-            <div className="text-lg font-extrabold text-[#8E1724]">
-              {run.bossesSlain}
-            </div>
-          </div>
-          <div>
-            <div className="text-[10.5px] font-bold uppercase text-[#6E4514]">
-              Hostiles
-            </div>
-            <div className="text-lg font-extrabold text-[#221408]">
-              {run.totalKills}
-            </div>
-          </div>
-          <div>
-            <div className="text-[10.5px] font-bold uppercase text-[#6E4514]">
-              Run Score
-            </div>
-            <div className="text-lg font-extrabold text-[#14583D]">
-              {run.score.toLocaleString()}
-            </div>
-          </div>
+          {planeUrl && (
+            <img
+              src={planeUrl}
+              alt=""
+              className="absolute left-1/2 top-1/2 h-[min(46vh,420px)] -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-[0_18px_16px_rgba(0,0,0,0.6)]"
+            />
+          )}
         </div>
+      </div>
 
-        {/* Final Barrel & Relics Summary */}
-        {chainReadout && (
-          <div className="space-y-1 text-xs">
-            <div className="text-[11px] font-mono-tabular uppercase tracking-wider font-bold text-[#F5CB72]">
-              Final Ordnance Barrel
+      <div className="relative h-full overflow-y-auto hangar-scroll flex sm:justify-end p-3 sm:p-10 short:p-3">
+        <div className="logbook-in wh-parchment-card relative m-auto sm:mr-0 w-full max-w-[560px] rounded-xl p-5 sm:p-8 short:p-4 space-y-4 sm:space-y-5 short:space-y-2.5 text-[#2B180A]">
+          <BrassCornerRivets inset="inset-2" />
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="font-display text-2xl sm:text-4xl short:text-2xl font-bold leading-tight">
+                {isVictory ? 'The skies are yours' : `Lost over Act ${run.act}`}
+              </h2>
+              <p className="text-sm sm:text-base">
+                {plane.pilotName} in {plane.name}
+                {run.ascension > 0 && `, Ascension ${run.ascension}`}
+              </p>
             </div>
-            <div className="text-[#FFF6E0] font-medium leading-relaxed">
-              {chainReadout.headline}
-            </div>
+            <span
+              className={`stamp-hit shrink-0 px-3 py-1 border-4 rounded font-display text-xl sm:text-2xl font-bold ${
+                isVictory ? 'border-[#14583D] text-[#14583D]' : 'border-[#A11C2B] text-[#A11C2B]'
+              }`}
+            >
+              {isVictory ? 'Victory' : 'Downed'}
+            </span>
           </div>
-        )}
 
-        {run.relicIds.length > 0 && (
-          <div className="space-y-1 text-xs">
-            <div className="text-[11px] font-mono-tabular uppercase tracking-wider font-bold text-[#F5CB72]">
-              Relics Carried ({run.relicIds.length})
+          <dl className="space-y-1 sm:space-y-1.5 short:grid short:grid-cols-2 short:gap-x-6 short:space-y-0">
+            <LedgerLine label="Stops cleared" value={String(run.nodesCleared)} />
+            <LedgerLine label="Cats downed" value={String(run.totalKills)} />
+            <LedgerLine label="Bosses beaten" value={String(run.bossesSlain)} />
+            <LedgerLine label="Score" value={run.score.toLocaleString()} />
+          </dl>
+
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap gap-2">
+              {fitted.map((m) => (
+                <span
+                  key={m.uid}
+                  title={m.name}
+                  className="wh-chamber-bore w-11 h-11 rounded-lg border-2 border-[#B88735] flex items-center justify-center"
+                >
+                  <ModuleIcon id={m.archetypeId} className="w-7 h-7" />
+                </span>
+              ))}
             </div>
-            <div className="text-[#E5D3B3] leading-relaxed">
-              {run.relicIds.map((id) => getRelicDef(id).name).join(' · ')}
-            </div>
+            {chainReadout && <p className="text-[13px] leading-snug">{chainReadout.headline}</p>}
           </div>
-        )}
 
-        {/* Actions */}
-        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
-          <button
-            type="button"
-            onClick={onNewSortie}
-            className="wh-ignition-btn justify-center min-h-[48px] px-6 py-2.5 rounded-xl font-display font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
-          >
-            <PlaneTakeoff className="w-4 h-4" />
-            <span>Fly Another Sortie</span>
-          </button>
-          <button
-            type="button"
-            onClick={onReturnTitle}
-            className="wh-btn-steel justify-center min-h-[48px] px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
-          >
-            Title Screen
-          </button>
+          {run.relicIds.length > 0 && (
+            <ul className="flex flex-wrap gap-2" aria-label="Relics carried">
+              {run.relicIds.map((id) => (
+                <li key={id} title={getRelicDef(id).name}>
+                  <RelicCharm id={id} className="w-10 h-10" />
+                  <span className="sr-only">{getRelicDef(id).name}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {newlyUnlocked.length > 0 && (
+            <div className="rounded-lg bg-[#F9DE8C] border-2 border-[#B8811F] px-4 py-2.5">
+              <h3 className="font-display text-lg font-bold">Unlocked</h3>
+              {newlyUnlocked.map((u) => (
+                <p key={u} className="text-sm font-semibold">
+                  {u}
+                </p>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onNewSortie}
+              className="wh-ignition-btn flex-1 min-h-[52px] short:min-h-[44px] px-6 rounded-xl font-display font-bold text-lg cursor-pointer"
+            >
+              Fly again
+            </button>
+            <button
+              type="button"
+              onClick={onReturnTitle}
+              className="wh-btn-steel min-h-[52px] short:min-h-[44px] px-6 rounded-xl text-sm font-bold cursor-pointer"
+            >
+              Title
+            </button>
+          </div>
         </div>
       </div>
     </div>

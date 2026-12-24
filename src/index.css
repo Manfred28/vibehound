@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Phones held sideways: wide enough for desktop breakpoints, far too short for desktop layouts. */
+@custom-variant short (@media (max-height: 520px));
+@custom-variant tall (@media (min-height: 521px));
+
 @theme {
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
@@ -375,24 +379,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-sky-drift,
-  .bazaar-lantern-glow,
-  .bazaar-gold-twinkle,
-  .bazaar-mote-float,
-  .radio-chatter-enter,
-  .radio-vu-bar,
-  .radio-portrait-talk,
-  .radio-portrait-fierce,
-  .radio-portrait-proud,
-  .radio-portrait-smug,
-  .radio-portrait-alert,
-  .hangar-engine-hum,
-  .hangar-lamp-breath,
-  .forge-impact-flash,
-  .forge-impact-ring,
-  .forge-spark-streak,
-  .forge-anvil-recoil {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 1ms !important;
+  }
+  /* These only leave the screen by animating off it. */
+  .scene-iris,
+  .scene-cloud {
+    display: none;
   }
 }
 
@@ -816,3 +812,519 @@
 }
 
 
+
+/* ============================================================================
+ * Living Sky Chart. If it moves, you can fly there.
+ * ============================================================================ */
+
+.map-ink {
+  filter: grayscale(1) sepia(0.75) contrast(0.95) brightness(0.92);
+  opacity: 0.42;
+  mix-blend-mode: multiply;
+  transform: scale(0.8);
+}
+
+.map-lift {
+  filter: drop-shadow(0 9px 6px rgba(43, 22, 6, 0.42));
+}
+
+.map-node {
+  transition: scale 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.map-node:not(:disabled)::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 241, 196, 0.95) 30%, rgba(255, 214, 122, 0.4) 60%, transparent 72%);
+}
+
+.map-node:not(:disabled):hover,
+.map-node:not(:disabled):focus-visible {
+  scale: 1.12;
+}
+
+.map-node:focus-visible {
+  outline-offset: 10px;
+  border-radius: 999px;
+}
+
+.map-tag {
+  padding: 1px 9px 2px;
+  color: #2b1306;
+  background: #f7ebca;
+  border: 1.5px solid #8f5f1a;
+  border-radius: 3px;
+  box-shadow: 0 2px 5px rgba(43, 22, 6, 0.35);
+}
+
+.map-node:hover .map-tag,
+.map-node:focus-visible .map-tag {
+  background: #ffe9a8;
+}
+
+.map-route {
+  fill: none;
+  stroke: #5a3b1e;
+  stroke-width: 2;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+.map-route-open {
+  stroke: #9f1c26;
+  stroke-width: 3.5;
+  stroke-dasharray: 9 8;
+  opacity: 0.95;
+  animation: mapRouteFlow 900ms linear infinite;
+}
+
+.map-route-flown {
+  stroke: #7c1822;
+  stroke-width: 3;
+  stroke-dasharray: none;
+  opacity: 0.55;
+}
+
+@keyframes mapRouteFlow {
+  to {
+    stroke-dashoffset: -17;
+  }
+}
+
+.map-orbit {
+  animation: mapOrbit 5.2s linear infinite;
+}
+
+@keyframes mapOrbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Scouts break formation when you aim at them */
+.map-node:hover .map-orbit,
+.map-node:focus-visible .map-orbit {
+  animation-duration: 2.4s;
+}
+
+.map-ace-loop {
+  animation: mapAceLoop 4s ease-in-out infinite;
+}
+
+@keyframes mapAceLoop {
+  0%, 100% { transform: translate(-22%, 0) rotate(-24deg); }
+  25% { transform: translate(0, -16%) rotate(10deg); }
+  50% { transform: translate(22%, 2%) rotate(26deg); }
+  75% { transform: translate(0, 18%) rotate(-8deg); }
+}
+
+.map-bob {
+  animation: mapBob 3.4s ease-in-out infinite;
+}
+
+@keyframes mapBob {
+  0%, 100% { transform: translateY(3%) rotate(-1.5deg); }
+  50% { transform: translateY(-5%) rotate(1.5deg); }
+}
+
+.map-lamp {
+  animation: mapLamp 1.4s ease-in-out infinite;
+}
+
+@keyframes mapLamp {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.map-windsock {
+  transform-origin: 72px 18px;
+  animation: mapWindsock 1.9s ease-in-out infinite;
+}
+
+@keyframes mapWindsock {
+  0%, 100% { transform: skewY(-6deg); }
+  50% { transform: skewY(12deg) scaleX(0.92); }
+}
+
+.map-storm-turn {
+  transform-origin: 50px 50px;
+  animation: mapOrbit 14s linear infinite reverse;
+}
+
+.map-bolt {
+  animation: mapBolt 2.6s steps(1) infinite;
+}
+
+@keyframes mapBolt {
+  0%, 100% { opacity: 0.25; }
+  58% { opacity: 1; }
+  63% { opacity: 0.2; }
+  67% { opacity: 1; }
+  80% { opacity: 0.25; }
+}
+
+.map-boss-loom {
+  animation: mapBob 6s ease-in-out infinite;
+}
+
+.map-boss-awake {
+  filter: drop-shadow(0 0 14px rgba(190, 20, 34, 0.85)) drop-shadow(0 10px 8px rgba(43, 22, 6, 0.5));
+  animation: mapBossAwake 2.2s ease-in-out infinite;
+}
+
+@keyframes mapBossAwake {
+  0%, 100% { transform: scale(1.04) rotate(-3deg); }
+  50% { transform: scale(1.14) rotate(3deg); }
+}
+
+.map-plane-fly {
+  offset-rotate: auto 90deg;
+  offset-anchor: 50% 50%;
+  animation: mapPlaneFly 950ms cubic-bezier(0.55, 0, 0.35, 1) forwards;
+}
+
+@keyframes mapPlaneFly {
+  /* transform, not `scale`: the scale property applies outside the path and throws the plane off it. */
+  0% { offset-distance: 0%; transform: scale(1); }
+  45% { transform: scale(1.35); }
+  100% { offset-distance: 100%; transform: scale(1); }
+}
+
+.map-node-target {
+  animation: mapScatter 950ms ease-in forwards;
+}
+
+@keyframes mapScatter {
+  0%, 55% { opacity: 1; }
+  100% { opacity: 0; scale: 1.7; }
+}
+
+.map-cloud {
+  position: absolute;
+  width: 46vmax;
+  height: 17vmax;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 252, 240, 0.34), transparent 66%);
+}
+
+.map-cloud-a { top: 14%; animation: mapCloud 62s linear infinite; }
+.map-cloud-b { top: 52%; animation: mapCloud 88s linear -40s infinite; }
+
+@keyframes mapCloud {
+  from { transform: translateX(-50vmax); }
+  to { transform: translateX(110vw); }
+}
+
+.wh-keycap {
+  min-width: 1.35em;
+  padding: 0 0.35em;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+  color: #2b1306;
+  background: linear-gradient(180deg, #fff6dc, #e2c78c);
+  border: 1px solid #8f5f1a;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
+/* ============================================================================
+ * Barrel rack & reward motion
+ * ============================================================================ */
+
+.chamber-land {
+  animation: chamberLand 340ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+@keyframes chamberLand {
+  0% { transform: translateY(-26px) scale(1.25); opacity: 0; }
+  60% { opacity: 1; filter: brightness(1.8); }
+  100% { transform: none; filter: none; }
+}
+
+.chamber-rivet-on {
+  animation: chamberRivetOn 460ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+
+@keyframes chamberRivetOn {
+  0% { transform: translateY(-70px) scale(1.5) rotate(8deg); opacity: 0; }
+  65% { transform: translateY(3px) scale(0.96); opacity: 1; filter: brightness(2.2); }
+  100% { transform: none; filter: none; }
+}
+
+.conduit-pulse {
+  background: linear-gradient(90deg, transparent, #fff1b8, transparent);
+  animation: conduitPulse 2.4s linear infinite;
+}
+
+@keyframes conduitPulse {
+  from { left: -4rem; }
+  to { left: 100%; }
+}
+
+.card-deal {
+  animation: cardDeal 420ms cubic-bezier(0.2, 1.1, 0.35, 1) backwards;
+}
+
+@keyframes cardDeal {
+  from { transform: translateY(70px) rotate(-7deg) rotateY(80deg) scale(0.7); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.card-slam {
+  animation: cardSlam 260ms cubic-bezier(0.6, 0, 0.9, 0.4) forwards;
+}
+
+@keyframes cardSlam {
+  25% { transform: translateY(-14px) scale(1.04); opacity: 1; }
+  100% { transform: translateY(46vh) scale(0.22); opacity: 0.4; }
+}
+
+.ribbon-unfurl {
+  animation: ribbonUnfurl 420ms cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+
+@keyframes ribbonUnfurl {
+  from { transform: scaleX(0.08); opacity: 0; }
+}
+
+.stamp-hit {
+  rotate: -9deg;
+  animation: stampHit 260ms cubic-bezier(0.3, 1.4, 0.5, 1) 240ms backwards;
+}
+
+@keyframes stampHit {
+  from { transform: scale(2.8); opacity: 0; }
+}
+
+.number-pop {
+  animation: numberPop 300ms ease-out;
+}
+
+@keyframes numberPop {
+  40% { transform: scale(1.35); color: #fff6d0; }
+}
+
+.relic-shine {
+  animation: relicShine 2.4s ease-in-out infinite;
+}
+
+@keyframes relicShine {
+  50% { filter: brightness(1.35) drop-shadow(0 0 12px rgba(255, 214, 110, 0.8)); }
+}
+
+/* ============================================================================
+ * Places: Baron's Bazaar and the Field Hangar
+ * ============================================================================ */
+
+.baron-bubble {
+  position: relative;
+  transform-origin: 0 60%;
+  animation: baronBubble 280ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+@keyframes baronBubble {
+  from { transform: scale(0.4); opacity: 0; }
+}
+
+.baron-bubble::before {
+  content: '';
+  position: absolute;
+  left: -13px;
+  top: 55%;
+  width: 22px;
+  height: 14px;
+  background: #fbf1d6;
+  border: 2px solid #5b3712;
+  border-right: 0;
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+
+.hangar-prop-art {
+  transition: translate 180ms ease-out;
+}
+
+.hangar-lamp-pool {
+  background: radial-gradient(ellipse, rgba(255, 205, 112, 0.42), transparent 70%);
+  transition: opacity 180ms, scale 180ms;
+  opacity: 0.6;
+}
+
+.hangar-prop:hover:not(:disabled) .hangar-prop-art,
+.hangar-prop:focus-visible .hangar-prop-art {
+  translate: 0 -8px;
+}
+
+.hangar-prop:hover:not(:disabled) .hangar-lamp-pool,
+.hangar-prop:focus-visible .hangar-lamp-pool {
+  opacity: 1;
+  scale: 1.2;
+}
+
+.hangar-hammer {
+  transform-origin: 112px 6px;
+}
+
+.hangar-spark {
+  opacity: 0;
+}
+
+.hangar-prop:hover .hangar-hammer,
+.hangar-prop:focus-visible .hangar-hammer,
+.hangar-forging .hangar-hammer {
+  animation: hangarHammer 900ms ease-in infinite;
+}
+
+.hangar-prop:hover .hangar-spark,
+.hangar-prop:focus-visible .hangar-spark,
+.hangar-forging .hangar-spark {
+  animation: hangarSpark 900ms ease-out infinite;
+}
+
+@keyframes hangarHammer {
+  0%, 100% { transform: rotate(0); }
+  40% { transform: rotate(26deg); }
+  52% { transform: rotate(-3deg); }
+}
+
+@keyframes hangarSpark {
+  0%, 50% { transform: none; opacity: 0; }
+  54% { opacity: 1; }
+  100% { transform: translate(var(--spark-dx), var(--spark-dy)); opacity: 0; }
+}
+
+/* ============================================================================
+ * Scene changes
+ * ============================================================================ */
+
+@property --iris {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+.scene-iris {
+  background: radial-gradient(circle at 50% 50%, transparent var(--iris), #120a05 calc(var(--iris) + 1%));
+  animation: sceneIris 520ms cubic-bezier(0.5, 0, 0.6, 1) forwards;
+}
+
+@keyframes sceneIris {
+  from { --iris: 0%; }
+  to { --iris: 110%; }
+}
+
+.scene-cloud {
+  background: linear-gradient(100deg, transparent 0%, #f3e6c8 14%, #fffaf0 50%, #f3e6c8 86%, transparent 100%);
+  width: 150%;
+  left: -25%;
+  animation: sceneCloud 460ms cubic-bezier(0.4, 0, 0.5, 1) forwards;
+}
+
+@keyframes sceneCloud {
+  from { transform: none; }
+  to { transform: translateX(105%); }
+}
+
+/* ============================================================================
+ * Menus, hangar turntable and debrief
+ * ============================================================================ */
+
+.menu-line {
+  color: #f3e4c2;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+  transition: translate 140ms ease-out, color 140ms;
+}
+
+.menu-line:focus {
+  outline: none;
+  color: #ffd34d;
+  translate: 8px 0;
+}
+
+.menu-prop {
+  opacity: 0;
+}
+
+.menu-line:focus .menu-prop {
+  opacity: 1;
+  animation: mapOrbit 420ms linear infinite;
+}
+
+.plane-roll-in {
+  filter: drop-shadow(0 22px 16px rgba(0, 0, 0, 0.6));
+  animation:
+    planeRollIn 420ms cubic-bezier(0.2, 1.2, 0.4, 1) backwards,
+    mapBob 4.5s ease-in-out 420ms infinite;
+}
+
+@keyframes planeRollIn {
+  from { transform: translateX(35%) rotate(16deg) scale(0.75); opacity: 0; }
+}
+
+.page-turn {
+  transform-origin: 0 50%;
+  animation: pageTurn 280ms ease-out backwards;
+}
+
+@keyframes pageTurn {
+  from { transform: perspective(900px) rotateY(-65deg); opacity: 0.2; }
+}
+
+.logbook-in {
+  animation: logbookIn 620ms cubic-bezier(0.2, 1, 0.3, 1) 500ms backwards;
+}
+
+@keyframes logbookIn {
+  from { transform: translateX(60%) rotate(6deg); opacity: 0; }
+}
+
+.debrief-fall {
+  animation: debriefFall 7s ease-in-out infinite;
+  rotate: 158deg;
+}
+
+@keyframes debriefFall {
+  0%, 100% { transform: translate(-4%, 3%) rotate(-9deg); }
+  50% { transform: translate(4%, -4%) rotate(10deg); }
+}
+
+.debrief-smoke {
+  animation: debriefSmoke 2.4s ease-out infinite backwards;
+}
+
+@keyframes debriefSmoke {
+  from { transform: scale(0.35); opacity: 0.95; }
+  to { transform: translateY(38vh) scale(2.4); opacity: 0; }
+}
+
+.debrief-climb {
+  animation: debriefClimb 5s ease-in-out infinite;
+}
+
+@keyframes debriefClimb {
+  0%, 100% { transform: translateY(5%) rotate(6deg); }
+  50% { transform: translateY(-6%) rotate(12deg) scale(1.06); }
+}
+
+.low-hull-vignette {
+  box-shadow: inset 0 0 130px 24px rgba(200, 18, 32, 0.75);
+  animation: lowHull 1.5s ease-in-out infinite;
+}
+
+@keyframes lowHull {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.8; }
+}
+
+.cylinder-kick {
+  animation: cylinderKick 130ms ease-out;
+}
+
+@keyframes cylinderKick {
+  from { transform: scale(1.13); filter: brightness(1.7); }
+}

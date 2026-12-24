@@ -2,11 +2,9 @@ import {
   Check,
   Copy,
   Download,
-  FileText,
   Music,
   Radio,
   RotateCcw,
-  Settings,
   Trash2,
   Volume2,
   VolumeX,
@@ -115,15 +113,9 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
 
         <header className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#9B6E2A]/45 flex items-center justify-between gap-3 bg-[#1E130B]/70">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Settings className="w-5 h-5 text-[#F5CB72] shrink-0" />
-            <div className="min-w-0">
-              <h2 className="font-display text-lg sm:text-xl font-bold text-[#FFF6E0] leading-tight truncate">
-                Cockpit Switchboard
-              </h2>
-              <div className="text-[11px] sm:text-xs text-[#D9BC8A] font-mono-tabular truncate">
-                Audio · Controls · Visual Clarity · {VERSION_COMPACT}
-              </div>
-            </div>
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#FFF6E0] leading-tight">
+              Cockpit Switchboard
+            </h2>
           </div>
 
           <button
@@ -139,12 +131,12 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
         <div className="flex-1 overflow-y-auto hangar-scroll px-4 sm:px-6 py-4 sm:py-5 space-y-5">
           {/* Audio */}
           <section className="space-y-3">
-            <h3 className="font-display text-sm font-bold text-[#F5CB72] uppercase tracking-wider">
-              Audio &amp; Radio
+            <h3 className="font-display text-lg font-bold text-[#F5CB72]">
+              Sound
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3 flex items-center justify-between gap-2">
-                <div className="text-xs font-semibold inline-flex items-center gap-1.5 text-[#FFF4DC]">
+                <div className="text-sm font-semibold inline-flex items-center gap-1.5 text-[#FFF4DC]">
                   {saved.muted ? (
                     <VolumeX className="w-3.5 h-3.5 text-rose-300" />
                   ) : (
@@ -160,7 +152,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
               </div>
 
               <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3 flex items-center justify-between gap-2">
-                <div className="text-xs font-semibold inline-flex items-center gap-1.5 text-[#FFF4DC]">
+                <div className="text-sm font-semibold inline-flex items-center gap-1.5 text-[#FFF4DC]">
                   <Music className="w-3.5 h-3.5 text-[#F5C563]" />
                   <span>Music</span>
                 </div>
@@ -172,7 +164,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
               </div>
 
               <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3 flex items-center justify-between gap-2">
-                <div className="text-xs font-semibold inline-flex items-center gap-1.5 text-[#FFF4DC]">
+                <div className="text-sm font-semibold inline-flex items-center gap-1.5 text-[#FFF4DC]">
                   <Radio className="w-3.5 h-3.5 text-emerald-300" />
                   <span>Radio</span>
                 </div>
@@ -187,17 +179,17 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
 
           {/* Controls */}
           <section className="space-y-3">
-            <h3 className="font-display text-sm font-bold text-[#F5CB72] uppercase tracking-wider">
-              Flight Controls
+            <h3 className="font-display text-lg font-bold text-[#F5CB72]">
+              Controls
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-semibold text-[#FFF4DC]">
-                    Predictive Auto-Aim (Q)
+                  <div className="text-sm font-semibold text-[#FFF4DC]">
+                    Auto-aim (Q)
                   </div>
-                  <div className="text-[11px] text-[#C7B08A]">
-                    Leads nearby enemies automatically
+                  <div className="text-xs text-[#D8C5A2]">
+                    Aims at nearby enemies for you
                   </div>
                 </div>
                 <ToggleSwitch
@@ -209,11 +201,11 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
               </div>
               <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-semibold text-[#FFF4DC]">
-                    Auto-Fire Ordnance
+                  <div className="text-sm font-semibold text-[#FFF4DC]">
+                    Auto-fire
                   </div>
-                  <div className="text-[11px] text-[#C7B08A]">
-                    Fire barrel continuously without holding click
+                  <div className="text-xs text-[#D8C5A2]">
+                    Fires without holding the button
                   </div>
                 </div>
                 <ToggleSwitch
@@ -227,8 +219,8 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
 
           {/* Visual Clarity */}
           <section className="space-y-3">
-            <h3 className="font-display text-sm font-bold text-[#F5CB72] uppercase tracking-wider">
-              Visual Clarity
+            <h3 className="font-display text-lg font-bold text-[#F5CB72]">
+              Visibility
             </h3>
             <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-4 space-y-3.5">
               <VisualClarityControls
@@ -240,7 +232,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
               />
               <div className="pt-3 border-t border-[#9B6E2A]/30 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#FFF4DC]">Screen Shake</span>
+                  <span className="text-sm font-semibold text-[#FFF4DC]">Screen Shake</span>
                   <ToggleSwitch
                     checked={saved.screenShake}
                     onToggle={toggleScreenShake}
@@ -248,7 +240,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#FFF4DC]">Reduced Flash</span>
+                  <span className="text-sm font-semibold text-[#FFF4DC]">Reduced Flash</span>
                   <ToggleSwitch
                     checked={saved.reducedFlash}
                     onToggle={toggleReducedFlash}
@@ -260,11 +252,10 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
           </section>
 
           {/* Flight Recorder (Playtest Telemetry) */}
-          <section className="space-y-3">
-            <h3 className="font-display text-sm font-bold text-[#F5CB72] uppercase tracking-wider inline-flex items-center gap-1.5">
-              <FileText className="w-4 h-4" />
-              <span>Flight Recorder (Telemetry)</span>
-            </h3>
+          <details>
+            <summary className="min-h-[44px] flex items-center font-display text-base font-bold text-[#F5CB72] cursor-pointer">
+              Flight recorder (playtest data, {VERSION_COMPACT})
+            </summary>
             <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-4 space-y-3">
               {telemetrySummary.totalEncounters > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono-tabular">
@@ -304,7 +295,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                   type="button"
                   disabled={telemetryEntries.length === 0}
                   onClick={handleDownloadTelemetry}
-                  className="wh-btn-steel min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="wh-btn-steel min-h-[40px] px-3.5 py-1.5 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Download className="w-3.5 h-3.5 text-[#F5C563]" />
                   <span>Export JSON</span>
@@ -313,7 +304,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                   type="button"
                   disabled={telemetryEntries.length === 0}
                   onClick={handleCopyTelemetrySummary}
-                  className="wh-btn-steel min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="wh-btn-steel min-h-[40px] px-3.5 py-1.5 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {copiedTelemetry ? (
                     <Check className="w-3.5 h-3.5 text-emerald-300" />
@@ -326,19 +317,19 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                   type="button"
                   disabled={telemetryEntries.length === 0}
                   onClick={handleClearTelemetry}
-                  className="wh-btn-steel min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer text-rose-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="wh-btn-steel min-h-[40px] px-3 py-1.5 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer text-rose-200 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Clear Log</span>
                 </button>
               </div>
             </div>
-          </section>
+          </details>
 
           {/* Logbook Reset */}
           <section className="pt-3 border-t border-[#9B6E2A]/35 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-[#C7B08A]">
-              Clear saved runs, unlocks, and Solar Crown Ascension progress.
+              Erases your saved run, unlocks and Ascension progress.
             </div>
             <button
               type="button"
@@ -359,7 +350,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
               }`}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>{confirmReset ? 'Confirm Logbook Wipe' : 'Reset Pilot Logbook'}</span>
+              <span>{confirmReset ? 'Really erase it all' : 'Erase logbook'}</span>
             </button>
           </section>
         </div>

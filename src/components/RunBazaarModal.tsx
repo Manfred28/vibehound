@@ -1,10 +1,8 @@
-import { ArrowRight, Check, Heart, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import bazaarBackdropUrl from '../assets/images/baron_bazaar_backdrop_1796303224782.jpg';
-import gildedBaronPortraitUrl from '../assets/images/portrait_gilded_baron_1796305436329.jpg';
+import { soundEngine } from '../game/audio';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { findFusionTarget } from '../game/ordnance/draftPool';
-import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import type {
   BazaarStock,
   CastPlan,
@@ -12,13 +10,10 @@ import type {
   RunState,
 } from '../game/types';
 import { BrassScripIcon } from './BrassScripIcon';
-import { ItemTypeIcon } from './ItemTypeIcon';
+import { RelicCharm } from './ModuleIcon';
 import { PinnedBarrelDock } from './PinnedBarrelDock';
-import {
-  BrassCornerRivets,
-  CrimsonRibbonBanner,
-  WaxSealStamp,
-} from './TactileChrome';
+import { ModuleCard, SceneShell } from './SceneShell';
+import { BrassCornerRivets } from './TactileChrome';
 
 interface RunBazaarModalProps {
   run: RunState;
@@ -37,6 +32,89 @@ interface RunBazaarModalProps {
   onDiscardSlot: (slotIdx: number) => void;
 }
 
+const BARON_LINES = {
+  greet: [
+    'Welcome aboard, pup. Touch nothing you cannot pay for.',
+    'A customer! And here I was, about to nap on the profits.',
+    'Fresh stock. Only slightly shot at.',
+  ],
+  buy: [
+    'A pleasure robbing you. Serving you, I mean.',
+    'Sold! No refunds, no returns, no crying.',
+    'Excellent taste. Terrible haggling.',
+  ],
+  repair: ['My crew will patch the holes. Do try not to add more.'],
+  broke: ['Your purse is lighter than my whiskers. Come back richer.'],
+  full: ['And where would you put it? Your racks are full. Toss something.'],
+} as const;
+
+type BaronMood = keyof typeof BARON_LINES;
+
+function PriceTag({ price, affordable, sold }: { price: number; affordable: boolean; sold?: string }) {
+  if (sold) {
+    return (
+      <span className="stamp-hit inline-block px-2 border-2 border-[#8E1724] rounded-sm font-display text-sm font-bold text-[#8E1724] bg-[#F3E3BC]">
+        {sold}
+      </span>
+    );
+  }
+  return (
+    <span
+      className={`inline-flex items-center gap-1 font-display text-lg font-bold ${
+        affordable ? 'text-[#7A4A08]' : 'text-[#A11C2B]'
+      }`}
+    >
+      <BrassScripIcon size={18} />
+      {price}
+    </span>
+  );
+}
+
+/** Non-module goods on the counter: the relic and the patch crew. */
+function CounterCard({
+  hotkey,
+  icon,
+  name,
+  summary,
+  footer,
+  inactive,
+  onClick,
+}: {
+  hotkey: number;
+  icon: ReactNode;
+  name: string;
+  summary: string;
+  footer: ReactNode;
+  inactive: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      data-sfx="none"
+      data-hotkey={hotkey}
+      disabled={inactive}
+      onClick={onClick}
+      className={`wh-parchment-card relative w-full h-full text-left rounded-xl p-3 short:p-2.5 flex flex-col gap-1.5 short:gap-1 ${
+        inactive ? 'opacity-60 cursor-default' : 'wh-parchment-card-interactive cursor-pointer'
+      }`}
+    >
+      <BrassCornerRivets inset="inset-1.5" />
+      <span className="flex items-center gap-2.5">
+        {icon}
+        <span className="font-display text-[15px] short:text-[13px] font-bold text-[#221408] leading-tight">
+          <span className="hidden pointer-fine:inline-block short:hidden wh-keycap mr-1.5 align-[0.1em]">
+            {hotkey}
+          </span>
+          {name}
+        </span>
+      </span>
+      <span className="text-xs text-[#2B180A] leading-snug font-medium">{summary}</span>
+      <span className="mt-auto pt-1">{footer}</span>
+    </button>
+  );
+}
+
 export function RunBazaarModal({
   run,
   stock,
@@ -53,283 +131,34 @@ export function RunBazaarModal({
   onDiscardReserve,
   onDiscardSlot,
 }: RunBazaarModalProps) {
-  const [notice, setNotice] = useState<string | null>(null);
-
-  const handleBuyModule = (offerId: string) => {
-    const res = onBuyModule(offerId);
-    if (res === 'full') {
-      setNotice('Barrel and Wing Reserve pouches are full. Jettison a module below to make room.');
-    } else if (res === 'cant_afford') {
-      setNotice('Not enough Brass Scrip for that module.');
-    } else {
-      setNotice(null);
-    }
+  // `turn` picks the line and restarts the bubble's pop.
+  const [speech, setSpeech] = useState<{ mood: BaronMood; turn: number }>({
+    mood: 'greet',
+    turn: run.nodesCleared,
+  });
+  const lines = BARON_LINES[speech.mood];
+  const line = lines[speech.turn % lines.length];
+  const say = (mood: BaronMood) => {
+    if (mood === 'buy' || mood === 'repair') soundEngine.playCoinClink();
+    else soundEngine.playUiLatch();
+    setSpeech((prev) => ({ mood, turn: prev.turn + 1 }));
   };
 
+  const buyModule = (offerId: string) => {
+    const res = onBuyModule(offerId);
+    say(res === 'full' ? 'full' : res === 'cant_afford' ? 'broke' : 'buy');
+  };
+
+  const canAfford = (price: number) => run.brassScrip >= price;
+  const hullFull = run.hull >= defenseProfile.maxHull;
+  const relic = stock.relic;
+
   return (
-    <div className="fixed inset-0 z-30 flex flex-col bg-[#160E07] text-[#FAF2E2] select-none overflow-hidden">
-      {/* Painted Gilded Baron Bazaar Backdrop */}
-      <div className="pointer-events-none absolute inset-0 z-0">
-        <img
-          src={bazaarBackdropUrl}
-          alt="Lantern-lit Sky Bazaar supply barge filled with brass curios"
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover object-center"
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(20, 12, 5, 0.72) 0%, rgba(20, 12, 5, 0.54) 45%, rgba(14, 8, 4, 0.85) 100%)',
-          }}
-        />
-      </div>
-
-      <div className="relative z-10 flex-1 min-h-0 overflow-y-auto hangar-scroll px-3 sm:px-8 py-3 sm:py-5 wh-safe-top">
-        <div className="max-w-[1040px] mx-auto space-y-4 sm:space-y-5">
-          {/* Painted Ribbon + Gilded Baron Portrait Medallion */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full p-[3px] shrink-0 bg-gradient-to-b from-[#FCE29A] via-[#C38C30] to-[#5E3A0B] shadow-lg">
-                <img
-                  src={gildedBaronPortraitUrl}
-                  alt="The Gilded Baron"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full rounded-full object-cover object-top"
-                />
-              </div>
-              <div className="min-w-0">
-                <CrimsonRibbonBanner
-                  kicker={`Act ${run.act} Supply Barge`}
-                  title="Gilded Baron's Sky Bazaar"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-mono-tabular">
-              {stock.discountPct > 0 && (
-                <span className="px-2.5 py-1 rounded-full bg-[#132B20]/90 border border-emerald-400/70 text-emerald-200 font-bold">
-                  Signet -{stock.discountPct}%
-                </span>
-              )}
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2A1416]/90 border border-rose-400/60 text-rose-200 font-bold">
-                <Heart className="w-3.5 h-3.5" />
-                <span>
-                  {run.hull}/{defenseProfile.maxHull}
-                </span>
-              </span>
-              <span className="wh-hud-bezel px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#FFF7E2]">
-                <BrassScripIcon className="w-4 h-4" />
-                <span>{run.brassScrip} Scrip</span>
-              </span>
-            </div>
-          </div>
-
-          {notice && (
-            <div className="wh-walnut-panel border-rose-500/80 rounded-lg px-4 py-2.5 text-xs text-rose-200 font-medium">
-              {notice}
-            </div>
-          )}
-
-          {/* Ordnance Crates For Sale */}
-          <section className="space-y-3">
-            <h3 className="font-display text-base font-bold text-[#FCE9BD] drop-shadow">
-              Ordnance Counter
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {stock.modules.map((offer) => {
-                const canAfford = run.brassScrip >= offer.price;
-                const fusion = findFusionTarget(run.barrel, offer.module.archetypeId);
-                const bp = MODULE_BLUEPRINTS[offer.module.archetypeId];
-                return (
-                  <button
-                    key={offer.offerId}
-                    type="button"
-                    disabled={offer.purchased || !canAfford}
-                    onClick={() => handleBuyModule(offer.offerId)}
-                    className={`wh-parchment-card relative text-left rounded-2xl p-4 flex flex-col justify-between gap-3 ${
-                      offer.purchased
-                        ? 'opacity-50 cursor-default'
-                        : canAfford
-                          ? 'wh-parchment-card-interactive cursor-pointer'
-                          : 'opacity-70 cursor-not-allowed'
-                    }`}
-                  >
-                    <BrassCornerRivets inset="inset-1.5" />
-                    {fusion && !offer.purchased && (
-                      <div className="absolute -top-3 right-3 z-10">
-                        <WaxSealStamp label="FUSE TO +" tone="gold" />
-                      </div>
-                    )}
-
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5">
-                          <ItemTypeIcon kind={offer.module.kind} className="w-4 h-4 text-[#784A0C]" />
-                          <span className="font-display text-base font-bold text-[#221408]">
-                            {offer.module.name}
-                            {fusion ? ' +' : ''}
-                          </span>
-                        </span>
-                        <span className="text-[10.5px] font-mono-tabular uppercase font-extrabold text-[#6E4514]">
-                          {offer.module.kind}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#2E1B0B] leading-relaxed font-medium">
-                        {fusion ? bp.upgradedSummary : offer.module.summary}
-                      </p>
-                    </div>
-
-                    <div className="pt-2 border-t border-[#8A5E22]/35 flex items-center justify-between text-xs font-mono-tabular">
-                      {offer.purchased ? (
-                        <span className="text-[#185D43] inline-flex items-center gap-1 font-extrabold">
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Purchased</span>
-                        </span>
-                      ) : (
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-extrabold ${
-                            canAfford
-                              ? 'bg-[#2A1A0B] text-[#F7CA68]'
-                              : 'bg-[#3D151B] text-rose-200'
-                          }`}
-                        >
-                          <BrassScripIcon className="w-3.5 h-3.5" />
-                          <span>{offer.price} Scrip</span>
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Gilded Relic Chest + Dockside Patch Crew */}
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {stock.relic && (
-              <button
-                type="button"
-                disabled={stock.relic.purchased || run.brassScrip < stock.relic.price}
-                onClick={onBuyRelic}
-                className={`wh-walnut-panel relative text-left rounded-2xl p-4 transition-transform flex flex-col justify-between gap-3 ${
-                  stock.relic.purchased
-                    ? 'opacity-50 cursor-default'
-                    : run.brassScrip >= stock.relic.price
-                      ? 'hover:-translate-y-1 hover:ring-2 hover:ring-[#F5C563] cursor-pointer'
-                      : 'opacity-70 cursor-not-allowed'
-                }`}
-              >
-                <BrassCornerRivets inset="inset-1.5" />
-                <div className="flex items-start gap-3">
-                  <div
-                    className="w-11 h-11 rounded-full shrink-0 flex items-center justify-center border-2 border-[#FCE19D]"
-                    style={{
-                      background: `radial-gradient(circle at 35% 30%, ${stock.relic.relic.accentColor}, #2B180A 90%)`,
-                    }}
-                  >
-                    <Sparkles className="w-4 h-4 text-[#FFF8E6]" />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="text-[10.5px] font-mono-tabular uppercase tracking-wider font-bold text-[#F5CB72]">
-                      Rare Aviation Relic
-                    </div>
-                    <div className="font-display text-lg font-bold text-[#FFF6E0]">
-                      {stock.relic.relic.name}
-                    </div>
-                    <p className="text-xs text-[#E5D3B3] leading-relaxed">
-                      {stock.relic.relic.summary}
-                    </p>
-                  </div>
-                </div>
-                <div className="pt-2 border-t border-[#9B6E2A]/35 text-xs font-mono-tabular">
-                  {stock.relic.purchased ? (
-                    <span className="text-emerald-300 inline-flex items-center gap-1 font-bold">
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Purchased</span>
-                    </span>
-                  ) : (
-                    <span
-                      className={`inline-flex items-center gap-1 font-bold ${
-                        run.brassScrip >= stock.relic.price
-                          ? 'text-[#F7CA68]'
-                          : 'text-rose-300'
-                      }`}
-                    >
-                      <BrassScripIcon className="w-3.5 h-3.5" />
-                      <span>{stock.relic.price} Scrip</span>
-                    </span>
-                  )}
-                </div>
-              </button>
-            )}
-
-            <button
-              type="button"
-              disabled={
-                stock.repairPurchased ||
-                run.brassScrip < stock.repairCost ||
-                run.hull >= defenseProfile.maxHull
-              }
-              onClick={onBuyRepair}
-              className={`wh-walnut-panel relative text-left rounded-2xl p-4 transition-transform flex flex-col justify-between gap-3 ${
-                stock.repairPurchased || run.hull >= defenseProfile.maxHull
-                  ? 'opacity-50 cursor-default'
-                  : run.brassScrip >= stock.repairCost
-                    ? 'hover:-translate-y-1 hover:ring-2 hover:ring-emerald-400 cursor-pointer'
-                    : 'opacity-70 cursor-not-allowed'
-              }`}
-            >
-              <BrassCornerRivets inset="inset-1.5" />
-              <div className="space-y-1">
-                <div className="text-[10.5px] font-mono-tabular uppercase tracking-wider font-bold text-emerald-300">
-                  Dockside Patch Crew
-                </div>
-                <div className="font-display text-lg font-bold text-[#FFF6E0]">
-                  Patch Airframe (+{stock.repairAmount} Hull)
-                </div>
-                <p className="text-xs text-[#E5D3B3]">
-                  Restore up to 35% of your Max Hull before returning to the sky chart.
-                </p>
-              </div>
-              <div className="pt-2 border-t border-[#9B6E2A]/35 text-xs font-mono-tabular">
-                {stock.repairPurchased ? (
-                  <span className="text-emerald-300 inline-flex items-center gap-1 font-bold">
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Repaired</span>
-                  </span>
-                ) : run.hull >= defenseProfile.maxHull ? (
-                  <span className="text-[#BCA782]">Hull Already Full</span>
-                ) : (
-                  <span
-                    className={`inline-flex items-center gap-1 font-bold ${
-                      run.brassScrip >= stock.repairCost
-                        ? 'text-[#F7CA68]'
-                        : 'text-rose-300'
-                    }`}
-                  >
-                    <BrassScripIcon className="w-3.5 h-3.5" />
-                    <span>{stock.repairCost} Scrip</span>
-                  </span>
-                )}
-              </div>
-            </button>
-          </section>
-
-          <div className="flex items-center justify-end pt-1 pb-2">
-            <button
-              type="button"
-              onClick={onLeave}
-              className="wh-btn-brass w-full sm:w-auto justify-center min-h-[48px] px-7 py-2.5 rounded-xl font-display font-bold text-sm inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
-            >
-              <span>Return to Sky Chart</span>
-              <ArrowRight className="w-4 h-4 text-[#231405]" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="relative z-20">
+    <SceneShell
+      backdropUrl={bazaarBackdropUrl}
+      backdropClass="object-[50%_30%]"
+      shade="linear-gradient(180deg, rgba(20,12,5,0.3) 0%, transparent 25%, transparent 50%, rgba(14,8,4,0.78) 100%)"
+      dock={
         <PinnedBarrelDock
           barrel={run.barrel}
           castPlan={castPlan}
@@ -340,7 +169,115 @@ export function RunBazaarModal({
           onDiscardReserve={onDiscardReserve}
           onDiscardSlot={onDiscardSlot}
         />
+      }
+    >
+      <div className="max-w-[1240px] min-h-full mx-auto flex flex-col">
+        <div className="flex items-start justify-between gap-3 pt-1">
+          <div className="inline-flex items-center gap-2 rounded-lg bg-[#1E1208]/85 border-2 border-[#C6923A] px-3.5 py-1.5 font-display text-xl short:text-base font-bold text-[#FFD873]">
+            <BrassScripIcon size={24} />
+            <span key={run.brassScrip} className="number-pop">
+              {run.brassScrip}
+            </span>
+            {stock.discountPct > 0 && (
+              <span className="text-sm text-emerald-300">Signet: {stock.discountPct}% off</span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onLeave}
+            className="wh-ignition-btn min-h-[46px] short:min-h-[42px] px-6 rounded-xl font-display font-bold text-base cursor-pointer whitespace-nowrap"
+          >
+            Cast off
+          </button>
+        </div>
+
+        {/* The Baron lounges in the painting behind this gap */}
+        <div className="relative flex-1 min-h-[150px] sm:min-h-[220px] short:min-h-[44px] flex justify-end short:justify-center">
+          <div className="self-start mt-3 sm:absolute sm:left-[47%] sm:top-[24%] sm:mt-0 short:static short:-mt-9 max-w-[290px] short:max-w-[330px]">
+            <p
+              key={speech.turn}
+              role="status"
+              className="baron-bubble rounded-2xl bg-[#FBF1D6] border-2 border-[#5B3712] px-4 py-2.5 short:py-1.5 font-display text-base sm:text-lg short:text-sm font-semibold leading-snug text-[#2B1606] shadow-[0_8px_18px_rgba(0,0,0,0.5)]"
+            >
+              {line}
+            </p>
+          </div>
+        </div>
+
+        <section
+          aria-label="Goods on the counter"
+          className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3 pt-4 short:pt-3"
+        >
+          {stock.modules.map((offer, i) => {
+            const fusion = findFusionTarget(run.barrel, offer.module.archetypeId);
+            const affordable = canAfford(offer.price);
+            return (
+              <ModuleCard
+                key={offer.offerId}
+                compact
+                module={offer.module}
+                hotkey={i + 1}
+                dealIndex={i}
+                sfx="none"
+                upgraded={Boolean(fusion) && !offer.purchased}
+                fuseNote={
+                  fusion && !offer.purchased
+                    ? `Upgrades ${fusion.location === 'slot' ? 'chamber' : 'pouch'} ${fusion.index + 1}`
+                    : undefined
+                }
+                disabled={offer.purchased}
+                dimmed={offer.purchased}
+                onClick={() => buyModule(offer.offerId)}
+                footer={
+                  <PriceTag
+                    price={offer.price}
+                    affordable={affordable}
+                    sold={offer.purchased ? 'Sold' : undefined}
+                  />
+                }
+              />
+            );
+          })}
+          {relic && (
+            <CounterCard
+              hotkey={4}
+              icon={<RelicCharm id={relic.relic.id} className="w-11 h-11 short:w-9 short:h-9" />}
+              name={relic.relic.name}
+              summary={relic.relic.summary}
+              inactive={relic.purchased}
+              onClick={() => say(onBuyRelic() ? 'buy' : 'broke')}
+              footer={
+                <PriceTag
+                  price={relic.price}
+                  affordable={canAfford(relic.price)}
+                  sold={relic.purchased ? 'Sold' : undefined}
+                />
+              }
+            />
+          )}
+          <CounterCard
+            hotkey={relic ? 5 : 4}
+            icon={
+              <svg viewBox="0 0 24 24" className="w-11 h-11 short:w-9 short:h-9 shrink-0" aria-hidden="true">
+                <circle cx="12" cy="12" r="11" fill="#19543D" stroke="#E5C375" strokeWidth="1.5" />
+                <path d="M6 15L15 6L18 9L9 18Z" fill="#F6E3B4" stroke="#1A0F06" strokeWidth="0.8" />
+                <path d="M10.5 10.5V13.5M13.5 10.5V13.5M10.5 12H13.5" stroke="#19543D" strokeWidth="1.2" />
+              </svg>
+            }
+            name="Patch crew"
+            summary={`Repairs ${stock.repairAmount} Hull. You have ${run.hull} of ${defenseProfile.maxHull}.`}
+            inactive={stock.repairPurchased || hullFull}
+            onClick={() => say(onBuyRepair() ? 'repair' : 'broke')}
+            footer={
+              <PriceTag
+                price={stock.repairCost}
+                affordable={canAfford(stock.repairCost)}
+                sold={stock.repairPurchased ? 'Patched' : hullFull ? 'Hull full' : undefined}
+              />
+            }
+          />
+        </section>
       </div>
-    </div>
+    </SceneShell>
   );
 }

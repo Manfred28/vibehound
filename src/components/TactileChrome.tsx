@@ -4,7 +4,7 @@
  * Barnaby portrait medallions, and dangling brass relic charms.)
  */
 import { Flag, Settings, Shield, X, XCircle } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import barnabyPortraitUrl from '../assets/images/barnaby_pilot_portrait_v2_1797019761337.jpg';
 import dogPlaneUrl from '../assets/images/dog_barnaby_player_1795831769523.jpg';
 import mothPlaneUrl from '../assets/images/plane_alchemist_moth_1798125435508.jpg';
@@ -15,9 +15,9 @@ import pippaPortraitUrl from '../assets/images/portrait_pippa_spark_179812543738
 import bruiserPortraitUrl from '../assets/images/portrait_sgt_bruiser_1798125437005.jpg';
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import { getRelicDef } from '../game/relics/relicCatalog';
-import { chromaKeyToTrimmedCanvas } from '../game/sprites';
 import type { FlatDefenseProfile, RelicId, RunState, StarterPlaneId } from '../game/types';
 import { BrassScripIcon } from './BrassScripIcon';
+import { RelicCharm } from './ModuleIcon';
 
 export const PILOT_PORTRAIT_BY_PLANE: Record<StarterPlaneId, string> = {
   terrier: barnabyPortraitUrl,
@@ -32,44 +32,6 @@ export const PLANE_SPRITE_BY_PLANE: Record<StarterPlaneId, string> = {
   swift: swiftPlaneUrl,
   moth: mothPlaneUrl,
 };
-
-const chromaCutoutCache = new Map<string, string>();
-
-function useChromaCutoutUrl(src: string): string | null {
-  const [cutoutUrl, setCutoutUrl] = useState<string | null>(
-    () => chromaCutoutCache.get(src) ?? null
-  );
-
-  useEffect(() => {
-    const cached = chromaCutoutCache.get(src);
-    if (cached) {
-      setCutoutUrl(cached);
-      return;
-    }
-    let cancelled = false;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      if (cancelled) return;
-      try {
-        const res = chromaKeyToTrimmedCanvas(img, 360);
-        if (res) {
-          const url = res.trimmed.toDataURL('image/png');
-          chromaCutoutCache.set(src, url);
-          setCutoutUrl(url);
-        }
-      } catch {
-        // Fallback silently if canvas taint occurs
-      }
-    };
-    img.src = src;
-    return () => {
-      cancelled = true;
-    };
-  }, [src]);
-
-  return cutoutUrl;
-}
 
 /** Four embossed brass rivets anchored cleanly inside the corners of a plate or card. */
 export function BrassCornerRivets({ inset = 'inset-1.5' }: { inset?: string }) {
@@ -216,19 +178,19 @@ export function FlightStripBar({
 
   return (
     <header className="relative z-20 shrink-0 px-2.5 sm:px-5 wh-safe-top pb-1">
-      <div className="max-w-[1260px] mx-auto wh-leather-strap rounded-xl px-2 sm:px-4 py-1.5 sm:py-2 relative">
-        <div className="wh-leather-stitch rounded-lg px-2 sm:px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <div className="max-w-[1260px] mx-auto wh-leather-strap rounded-xl px-2 sm:px-4 py-1.5 sm:py-2 short:py-0.5 short:px-1.5 relative">
+        <div className="wh-leather-stitch rounded-lg px-2 sm:px-3.5 py-1.5 short:py-0.5 flex flex-wrap sm:short:flex-nowrap items-center justify-between gap-2 sm:gap-3">
           {/* Left: Portrait + Act & Airframe */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <PilotPortraitMedallion
               planeId={run.planeId}
-              sizeClass="w-9 h-9 sm:w-12 sm:h-12"
+              sizeClass="w-9 h-9 sm:w-12 sm:h-12 short:w-8 short:h-8"
             />
             <div className="min-w-0">
               <div className="font-display text-xs sm:text-base font-bold text-[#FFF6E0] leading-tight truncate max-w-[165px] sm:max-w-none">
                 Act {run.act} · {plane.name}
               </div>
-              <div className="hidden sm:block text-[11px] font-mono-tabular text-[#E5C996] truncate">
+              <div className="hidden sm:block short:hidden text-xs text-[#E5C996] truncate">
                 {subtitle ??
                   (run.ascension > 0
                     ? `Solar Crown Ascension ${run.ascension}`
@@ -248,7 +210,7 @@ export function FlightStripBar({
                   className="wh-btn-steel min-h-[40px] min-w-[40px] px-2.5 py-1.5 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Settings className="w-4 h-4 text-[#F5C563]" />
-                  <span className="hidden sm:inline">Settings</span>
+                  <span className="hidden lg:inline">Settings</span>
                 </button>
               )}
               {onAbandonRun &&
@@ -260,7 +222,7 @@ export function FlightStripBar({
                     className="wh-btn-steel min-h-[40px] min-w-[40px] px-2.5 py-1.5 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 text-rose-200 cursor-pointer whitespace-nowrap"
                   >
                     <Flag className="w-4 h-4 text-rose-300" />
-                    <span className="hidden md:inline">Abandon</span>
+                    <span className="hidden lg:inline">Abandon</span>
                   </button>
                 ) : (
                   <div className="flex items-center gap-1.5">
@@ -331,16 +293,11 @@ export function FlightStripBar({
                       title={`${def.name}: ${def.summary}`}
                       aria-label={`${def.name}: ${def.summary}`}
                       aria-expanded={isActive}
-                      className={`shrink-0 relative w-8 h-8 rounded-full flex items-center justify-center bg-gradient-to-b from-[#E5B85B] via-[#A97626] to-[#5B3B0D] border shadow-[0_2px_5px_rgba(0,0,0,0.65)] transition-transform cursor-pointer ${
-                        isActive
-                          ? 'border-white ring-2 ring-[#FDE047] scale-105'
-                          : 'border-[#FCE19D] hover:-translate-y-0.5'
+                      className={`shrink-0 rounded-full transition-transform cursor-pointer ${
+                        isActive ? 'ring-2 ring-[#FDE047] scale-110' : 'hover:-translate-y-0.5'
                       }`}
                     >
-                      <span
-                        className="w-3.5 h-3.5 rounded-full border border-black/40"
-                        style={{ backgroundColor: def.accentColor }}
-                      />
+                      <RelicCharm id={rid} className="w-9 h-9 short:w-8 short:h-8" />
                     </button>
                   );
                 })}
@@ -377,75 +334,5 @@ export function FlightStripBar({
         )}
       </div>
     </header>
-  );
-}
-
-/**
- * Hand-crafted painted biplane diorama preview for the Aerodrome Hangar turntable.
- * Displays each airframe's bespoke chroma-keyed gouache biplane & pilot medallion.
- */
-export function HangarPlaneTurntable({
-  planeId,
-  accentColor,
-}: {
-  planeId: StarterPlaneId;
-  accentColor: string;
-}) {
-  const plane = getStarterPlane(planeId);
-  const rawSpriteSrc = PLANE_SPRITE_BY_PLANE[planeId] ?? dogPlaneUrl;
-  const cutoutUrl = useChromaCutoutUrl(rawSpriteSrc);
-
-  return (
-    <div className="relative flex flex-col items-center justify-center pointer-events-none select-none">
-      {/* Warm golden floor spotlight glow */}
-      <div
-        aria-hidden="true"
-        className="absolute -bottom-3 w-44 sm:w-56 h-10 sm:h-12 rounded-full blur-xl opacity-65"
-        style={{ background: `radial-gradient(circle, ${accentColor}99 0%, transparent 72%)` }}
-      />
-      {/* Painted Plane + Pilot Medallion Standee */}
-      <div className="relative flex items-end justify-center gap-3">
-        <div className="relative w-36 h-36 sm:w-54 sm:h-54 rounded-full p-1.5 sm:p-2 bg-gradient-to-b from-[#E5B85C]/90 via-[#8E6120]/90 to-[#3E260A]/95 shadow-[0_14px_30px_rgba(0,0,0,0.75)] ring-2 ring-[#FCE19D]/70">
-          <div
-            className="w-full h-full rounded-full overflow-hidden relative flex items-center justify-center p-4 sm:p-6"
-            style={{
-              background: `radial-gradient(circle at 50% 42%, ${accentColor}38 0%, #24160B 66%, #120A05 100%)`,
-            }}
-          >
-            {/* Subtle wooden turntable compass rings */}
-            <div
-              aria-hidden="true"
-              className="absolute inset-2.5 rounded-full border border-[#F5CC72]/25 pointer-events-none"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-6 rounded-full border border-dashed border-[#F5CC72]/20 pointer-events-none"
-            />
-            {cutoutUrl && (
-              <img
-                src={cutoutUrl}
-                alt={`${plane.name} top-down biplane illustration`}
-                referrerPolicy="no-referrer"
-                className="relative z-10 w-full h-full object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.75)] hangar-engine-hum"
-              />
-            )}
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background:
-                  'radial-gradient(circle at 50% 45%, transparent 58%, rgba(14, 8, 4, 0.55) 100%)',
-              }}
-            />
-          </div>
-          {/* Pilot portrait medallion pinned on rim */}
-          <div className="absolute -bottom-1.5 -right-1.5 sm:-bottom-2 sm:-right-2 z-20">
-            <PilotPortraitMedallion
-              planeId={planeId}
-              sizeClass="w-12 h-12 sm:w-16 sm:h-16"
-            />
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }
