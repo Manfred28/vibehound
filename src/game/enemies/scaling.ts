@@ -43,26 +43,25 @@ export function normalizeAct(actOrLevel: number): 1 | 2 | 3 {
   return 3;
 }
 
-/**
- * Overloaded signature supporting both `(kind, actOrLevel, ascension)` and legacy
- * `(kind, actOrLevel, isEliteBool)` callers across preserved enemy modules.
- */
+/** Flat Ascension damage, added once per hit in `damagePlayer` so no attack can miss or double it. */
+export function getAscensionDamageBonus(ascension: AscensionLevel): number {
+  return ascension >= 4 ? 4 : ascension >= 2 ? 2 : 0;
+}
+
+/** Base enemy damage before Ascension. */
 export function getScaledEnemyAttack(
   attackKind: EnemyAttackKind | string,
   actOrLevel: number,
-  isEliteOrAscension: boolean | AscensionLevel = 0
+  isElite = false
 ): ScaledEnemyAttack {
   const act = normalizeAct(actOrLevel);
-  const ascension: AscensionLevel =
-    typeof isEliteOrAscension === 'number' ? isEliteOrAscension : 0;
-  const eliteBonus = isEliteOrAscension === true ? 2 : 0;
-  const ascDmgBonus = ascension >= 4 ? 4 : ascension >= 2 ? 2 : 0;
+  const eliteBonus = isElite ? 2 : 0;
 
   switch (attackKind) {
     case 'boss_slam': {
       const base = act === 1 ? 26 : act === 2 ? 29 : 32;
       return {
-        damage: base + ascDmgBonus,
+        damage: base,
         accuracy: 100,
         isHeavy: true,
         isBoss: true,
@@ -71,7 +70,7 @@ export function getScaledEnemyAttack(
     case 'boss_heavy': {
       const base = act === 1 ? 22 : act === 2 ? 25 : 28;
       return {
-        damage: base + ascDmgBonus,
+        damage: base,
         accuracy: 100,
         isHeavy: true,
         isBoss: true,
@@ -80,7 +79,7 @@ export function getScaledEnemyAttack(
     case 'boss_spread': {
       const base = act === 1 ? 14 : act === 2 ? 16 : 18;
       return {
-        damage: base + ascDmgBonus,
+        damage: base,
         accuracy: 100,
         isHeavy: false,
         isBoss: true,
@@ -89,7 +88,7 @@ export function getScaledEnemyAttack(
     case 'hazard_flak': {
       const base = act === 1 ? 18 : act === 2 ? 22 : 25;
       return {
-        damage: base + ascDmgBonus,
+        damage: base,
         accuracy: 100,
         isHeavy: true,
         isBoss: false,
@@ -101,7 +100,7 @@ export function getScaledEnemyAttack(
     case 'elite_shot': {
       const base = act === 1 ? 13 : act === 2 ? 15 : 18;
       return {
-        damage: base + eliteBonus + ascDmgBonus,
+        damage: base + eliteBonus,
         accuracy: 100,
         isHeavy: false,
         isBoss: false,
@@ -110,7 +109,7 @@ export function getScaledEnemyAttack(
     case 'contact': {
       const base = act === 1 ? 12 : act === 2 ? 15 : 17;
       return {
-        damage: base + eliteBonus + ascDmgBonus,
+        damage: base + eliteBonus,
         accuracy: 100,
         isHeavy: false,
         isBoss: false,
@@ -119,7 +118,7 @@ export function getScaledEnemyAttack(
     default: {
       const base = act === 1 ? 10 : act === 2 ? 13 : 15;
       return {
-        damage: base + eliteBonus + ascDmgBonus,
+        damage: base + eliteBonus,
         accuracy: 100,
         isHeavy: false,
         isBoss: false,

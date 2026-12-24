@@ -119,8 +119,8 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
       continue;
     }
 
-    // Contact collision with player hitbox
-    if (handler.dealsBodyCollisionDamage && e.hp > 0 && !e.pendingRemoval) {
+    // Contact collision with player hitbox (Rook never rams while repositioning)
+    if (!e.rook?.intangible && handler.dealsBodyCollisionDamage && e.hp > 0 && !e.pendingRemoval) {
       const dist = distToPlayerHitbox(p, e.x, e.y);
       if (dist <= e.radius * 0.85) {
         w.metrics.contactHits += 1;

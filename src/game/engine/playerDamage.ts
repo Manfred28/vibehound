@@ -3,6 +3,7 @@
  *
  * - Barrel-Roll i-frames completely negate bullets
  * - 0.55s post-hit invulnerability prevents frame-1 multi-pellet deletion
+ * - Ascension 2+ adds flat damage to every enemy hit
  * - Flat Damage Reduction (Gilded Plating) reduces hit damage cleanly
  * - Emergency Chute triggers once per fight below 25% Hull
  */
@@ -13,6 +14,7 @@ import {
   spawnExplosionParticles,
   spawnFloatingText,
 } from '../engineState';
+import { getAscensionDamageBonus } from '../enemies/scaling';
 import { isPlayerDashInvulnerable } from '../flight/barrelRoll';
 import { POST_HIT_INVULN_SEC } from '../flight/defense';
 import type { EngineRuntime } from './runtime';
@@ -35,9 +37,10 @@ export function damagePlayer(
     return;
   }
 
+  const ascensionBonus = getAscensionDamageBonus(w.activeEncounter?.ascension ?? 0);
   const reduced = Math.max(
     1,
-    Math.round(rawDamage) - w.defenseProfile.flatDamageReduction
+    Math.round(rawDamage) + ascensionBonus - w.defenseProfile.flatDamageReduction
   );
 
   w.stageHitsTaken += 1;
