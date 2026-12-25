@@ -48,6 +48,12 @@ function decayEnemyTimers(e: EnemyUnit, dt: number): void {
   if (e.staggerTimer) e.staggerTimer = Math.max(0, e.staggerTimer - dt);
 }
 
+/** Chill slows a regular enemy's movement and attacks by 8% per stack (max 5). */
+function getChillSlowMult(e: EnemyUnit): number {
+  if ((e.rimeTimer ?? 0) <= 0) return 1;
+  return Math.pow(0.92, Math.min(5, e.rimeStacks ?? 0));
+}
+
 export function updateEnemies(rt: EngineRuntime, dt: number): void {
   const w = rt.world;
   const p = w.player;
@@ -83,8 +89,9 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
       continue;
     }
 
-    // Behaviour clock: drives patrol paths and attack rhythm, and pauses while frozen
-    e.stateTimer += dt;
+    // Behaviour clock: drives patrol paths and attack rhythm, slowed by Chill and paused while frozen
+    const behaviorDt = isBoss ? dt : dt * getChillSlowMult(e);
+    e.stateTimer += behaviorDt;
 
     const angleToPlayer = Math.atan2(p.y - e.y, p.x - e.x);
     let canFire = !suppressFiring;
@@ -112,7 +119,7 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
 
     w.activeEnemyUpdateKind = e.kind;
     const handler = getEnemyHandler(e.kind);
-    const outcome = handler.update(e, rt.enemyBehaviorCtx, dt, angleToPlayer, canFire);
+    const outcome = handler.update(e, rt.enemyBehaviorCtx, behaviorDt, angleToPlayer, canFire);
     w.activeEnemyUpdateKind = null;
     if (outcome === 'remove') {
       e.pendingRemoval = true;

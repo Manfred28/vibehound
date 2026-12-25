@@ -37,8 +37,8 @@ export function applyChargeStatus(
 
 /**
  * Lightning Discharge: triggered on any non-secondary crit against a Charged enemy.
- * Arcs to up to `chargeStacks` nearby living enemies within 180px for 35% of the crit damage each,
- * then consumes all Charge stacks. Secondary damage (ORD-R12): never crits, never applies Charge,
+ * Arcs to up to `chargeStacks` nearby living enemies within 180px for 35% of the crit damage each
+ * (stacks with no enemy to reach hit the source instead), then consumes all Charge stacks. Secondary damage (ORD-R12): never crits, never applies Charge,
  * never fires triggers.
  */
 export function triggerChargeDischarge(
@@ -69,8 +69,6 @@ export function triggerChargeDischarge(
       candidates.push({ enemy: other, dist2: d2 });
     }
   }
-  if (candidates.length === 0) return 0;
-
   candidates.sort((a, b) => a.dist2 - b.dist2);
   const dischargeDmg = Math.max(2, Math.round(critDamage * DISCHARGE_DAMAGE_MULT));
   let hitCount = 0;
@@ -88,7 +86,22 @@ export function triggerChargeDischarge(
     }
   }
 
-  if (hitCount > 0) {
+  // Grounding: Charge with nowhere to jump earths back into the source, so lone targets still pay out
+  const grounded = maxTargets - hitCount;
+  if (grounded > 0 && sourceEnemy.hp > 0) {
+    dealEnemyDamage(
+      world,
+      sourceEnemy,
+      dischargeDmg * grounded,
+      sourceArchetype,
+      depth,
+      'secondary',
+      false
+    );
+    if (sourceEnemy.hp <= 0 && onEnemyDeath) onEnemyDeath(sourceEnemy);
+  }
+
+  if (maxTargets > 0) {
     spawnBlastRing(
       world,
       sourceEnemy.x,
