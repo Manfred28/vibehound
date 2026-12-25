@@ -48,6 +48,7 @@ export function handleEnemyDeath(rt: EngineRuntime, enemy: EnemyUnit): void {
   }
 
   if (isBoss) {
+    w.bossFinishedByBounce = w.lastHitBounced;
     w.bossesDefeated += 1;
     clearEnemyBulletsNear(w, WORLD_W * 0.5, WORLD_H * 0.5, 2000);
     w.bossLootWindowSec = 1.6;

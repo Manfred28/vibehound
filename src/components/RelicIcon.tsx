@@ -1,5 +1,5 @@
 /**
- * Bespoke 1930s aviation brass-and-enamel medallions for all 34 Winghound relics.
+ * Bespoke 1930s aviation brass-and-enamel medallions for all 35 Winghound relics.
  * Every relic has its own silhouette and cloisonne palette so charms read at a glance
  * from the 32px Flight Strip up to 56px reward plaques.
  */
@@ -121,7 +121,7 @@ function BucketRimDetail({ bucket }: { bucket: RelicBucket }) {
 }
 
 /**
- * 34 unique bespoke relic illustrations on a centered 32x32 artboard
+ * 35 unique bespoke relic illustrations on a centered 32x32 artboard
  * (safe drawing zone: roughly x/y in 4..28 so circular bezel never clips).
  */
 export const RELIC_ART: Record<RelicId, ReactNode> = {
@@ -1106,6 +1106,19 @@ export const RELIC_ART: Record<RelicId, ReactNode> = {
       <polygon points="11.4,21.8 14.6,15.8 17.4,18.6" fill={STEEL_LO} stroke={INK} strokeWidth="0.9" strokeLinejoin="round" />
       {/* Brass center pivot cap */}
       <circle cx="16" cy="17.2" r="1.5" fill={BRASS_HI} stroke={INK} strokeWidth="0.7" />
+    </g>
+  ),
+
+  marked_card: (
+    <g strokeLinejoin="round">
+      {/* The card behind, crimson back showing */}
+      <path d="M5.6 9.8L15.4 6.2L21.6 23.2L11.8 26.8Z" fill="#9F1239" stroke={INK} strokeWidth="1.2" />
+      <path d="M8 11.2L14.6 8.8L19.2 21.8L12.6 24.2Z" fill="none" stroke="#FDA4AF" strokeWidth="0.8" />
+      {/* The ace in front */}
+      <path d="M14.2 6.4H26V25.6H14.2Z" fill={IVORY} stroke={INK} strokeWidth="1.25" />
+      <path d="M20.1 10.4C22.6 13.4 24 14.6 24 16.6C24 18.8 21.4 19.2 20.7 17.8L21.6 21H18.6L19.5 17.8C18.8 19.2 16.2 18.8 16.2 16.6C16.2 14.6 17.6 13.4 20.1 10.4Z" fill={INK} />
+      {/* The bent, brass-marked corner */}
+      <path d="M26 6.4V11.4L21 6.4Z" fill={BRASS_HI} stroke={INK} strokeWidth="1" />
     </g>
   ),
 };

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BossRewardModal } from './components/BossRewardModal';
-import { EndModal } from './components/EndModal';
+import { EndModal, PauseMenu } from './components/EndModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FieldHangarModal } from './components/FieldHangarModal';
+import { FlightLogScreen } from './components/FlightLogScreen';
 import { HudOverlay } from './components/HudOverlay';
 import { NodeRewardModal } from './components/NodeRewardModal';
 import { PlaneSelectScreen } from './components/PlaneSelectScreen';
@@ -15,7 +16,11 @@ import { SettingsModal } from './components/SettingsModal';
 import { TitleScreen } from './components/TitleScreen';
 import { SettingsProvider } from './contexts/SettingsContext';
 import { soundEngine } from './game/audio';
+import { getStarterPlane } from './game/airframes/starterPlanes';
 import { compileBarrelPlan } from './game/chainCompiler';
+import { getFight, getLog } from './game/challenges/flight';
+import { getFiringBarrel } from './game/challenges/sorting';
+import type { StartEncounterOptions } from './game/engine';
 import { compileRunDefense } from './game/flight/defense';
 import { musicEngine } from './game/musicEngine';
 import { recordEncounterTelemetry } from './game/persistence/telemetryLog';
@@ -28,6 +33,7 @@ import {
 } from './game/radioChatter';
 import type { AscensionLevel, RunStats, StarterPlaneId } from './game/types';
 import { holdsFirstMeeting, voiceForStory } from './game/story/bossStoryLines';
+import { useFlightLog } from './hooks/useFlightLog';
 import { useMenuNavigation } from './hooks/useMenuNavigation';
 import {
   clearSeenChatter,
@@ -40,7 +46,7 @@ import { useSavedProgress } from './hooks/useSavedProgress';
 import { useUiSounds } from './hooks/useUiSounds';
 import { useWinghoundEngine } from './hooks/useWinghoundEngine';
 
-type AppScreen = 'title' | 'plane_select' | 'map' | 'combat' | 'victory' | 'defeat' | 'post';
+type AppScreen = 'title' | 'plane_select' | 'map' | 'combat' | 'victory' | 'defeat' | 'post' | 'flight_log';
 
 export function App() {
   const settings = useSavedProgress();
@@ -68,8 +74,31 @@ export function App() {
     isTicking: isCombatActive,
   });
 
+  const launchFlight = (encounter: StartEncounterOptions) => {
+    soundEngine.unlock();
+    radio.clearChatter();
+    setPaused(false);
+    setScreen('combat');
+    engine.startEncounter(encounter);
+  };
+  const flightLog = useFlightLog({ onLand: runCtrl.landFlight, onLaunch: launchFlight });
+  const { flight } = flightLog;
+
+  const endFlightFight = useCallback(
+    (stats: RunStats) => {
+      flightLog.finish(stats);
+      setPaused(false);
+      setScreen('flight_log');
+    },
+    [flightLog]
+  );
+
   const handleEncounterClear = useCallback(
     (stats: RunStats) => {
+      if (flight) {
+        endFlightFight(stats);
+        return;
+      }
       recordEncounterTelemetry(runCtrl.run, stats);
       const res = runCtrl.resolveCombatOutcome(stats);
       if (res.outcome === 'victory') {
@@ -79,17 +108,21 @@ export function App() {
       }
       setPaused(false);
     },
-    [runCtrl]
+    [runCtrl, flight, endFlightFight]
   );
 
   const handleEncounterDefeat = useCallback(
     (stats: RunStats) => {
+      if (flight) {
+        endFlightFight(stats);
+        return;
+      }
       recordEncounterTelemetry(runCtrl.run, stats);
       runCtrl.resolveCombatOutcome(stats);
       setPaused(false);
       setScreen('defeat');
     },
-    [runCtrl]
+    [runCtrl, flight, endFlightFight]
   );
 
   const pilotPlane = runCtrl.run?.planeId ?? 'terrier';
@@ -105,8 +138,9 @@ export function App() {
     onEncounterClear: handleEncounterClear,
     onEncounterDefeat: handleEncounterDefeat,
     onBossSpawned: (bossKind) => {
-      musicEngine.setScene('boss', runCtrl.run?.act ?? 1);
-      if (!settings.saved.radioChatterEnabled) return;
+      musicEngine.setScene('boss', flight ? 1 : (runCtrl.run?.act ?? 1));
+      // First meetings belong to the run. A flight log only replays an old page.
+      if (flight || !settings.saved.radioChatterEnabled) return;
       const intro = getBossIntroChatter(bossKind, seenByPilot(loadSeenChatterIds(), pilotPlane));
       const markSeenId = holdsFirstMeeting(bossKind, story) ? undefined : intro.markSeenId;
       const moment = markSeenId ? 'intro' : 'intro_again';
@@ -126,10 +160,12 @@ export function App() {
       }
     },
     onBossPhaseShift: (bossKind, phase) => {
+      if (flight) return;
       const tx = getBossPhaseChatter(bossKind, phase);
       if (tx) radio.enqueueChatter(voiceForPilot(tx, bossKind, 'phase', pilotPlane));
     },
     onBossSpecialChatter: (bossKind, attackId, castIndex) => {
+      if (flight) return;
       const tx = getBossSpecialAttackChatter(bossKind, attackId, castIndex);
       if (tx) {
         radio.enqueueChatter(voiceForPilot(tx, bossKind, 'special', pilotPlane), {
@@ -138,7 +174,7 @@ export function App() {
       }
     },
     onBossDefeated: (bossKind) => {
-      if (!settings.saved.radioChatterEnabled) return;
+      if (flight || !settings.saved.radioChatterEnabled) return;
       const defeat = getBossDefeatChatter(
         bossKind,
         seenByPilot(loadSeenChatterIds(), pilotPlane)
@@ -165,7 +201,7 @@ export function App() {
 
   // Sync adaptive WebAudio biome soundtrack with screen & Act
   useEffect(() => {
-    const act = runCtrl.run?.act ?? 1;
+    const act = flight ? 1 : (runCtrl.run?.act ?? 1);
     if (screen === 'title' || screen === 'plane_select') {
       musicEngine.setScene('title', 1);
     } else if (screen === 'map') {
@@ -179,7 +215,7 @@ export function App() {
     } else {
       musicEngine.setScene('title', act);
     }
-  }, [screen, runCtrl.run?.act, runCtrl.run?.activeBazaar, engine.hud.boss]);
+  }, [screen, runCtrl.run?.act, runCtrl.run?.activeBazaar, flight, engine.hud.boss]);
 
   // Global keyboard shortcuts during flight
   useEffect(() => {
@@ -280,6 +316,13 @@ export function App() {
             ? 'hangar'
             : null;
 
+  const flightBarrel = flight && getFiringBarrel(flight.barrel, getFight(flight).sorting ?? 'free');
+  const hudLoadout = flightBarrel
+    ? { runBrassScrip: null, barrelSlots: flightBarrel.slots, castPlan: compileBarrelPlan(flightBarrel) }
+    : activeRun
+      ? { runBrassScrip: activeRun.brassScrip, barrelSlots: activeRun.barrel.slots, castPlan: runCtrl.castPlan }
+      : null;
+
   return (
     <ErrorBoundary>
       <SettingsProvider value={settings}>
@@ -339,9 +382,33 @@ export function App() {
                 onRestorePage={runCtrl.restoreChartPage}
                 onSceneDone={runCtrl.finishScene}
                 onToggleStrength={runCtrl.toggleStrength}
+                onFlyLog={(id) => {
+                  soundEngine.unlock();
+                  flightLog.open(id);
+                  setScreen('flight_log');
+                }}
                 onFly={handleLaunchNewRun}
                 onChangePlane={() => setScreen('plane_select')}
                 onReturnTitle={() => setScreen('title')}
+              />
+            </div>
+          )}
+
+          {/* A flight log: briefing, breaks between its fights, and the stamp */}
+          {screen === 'flight_log' && flight && (
+            <div className="absolute inset-0 z-20">
+              <FlightLogScreen
+                flight={flight}
+                reward={flightLog.reward}
+                meta={runCtrl.meta}
+                onChange={flightLog.setFlight}
+                onSecondClass={(on) => flightLog.open(flight.logId, on)}
+                onTakeOff={() => flightLog.launch(flight)}
+                onRestart={flightLog.restart}
+                onLeave={() => {
+                  flightLog.leave();
+                  setScreen('post');
+                }}
               />
             </div>
           )}
@@ -454,12 +521,10 @@ export function App() {
             )}
 
           {/* Active Combat HUD */}
-          {screen === 'combat' && activeRun && (
+          {screen === 'combat' && hudLoadout && (
             <HudOverlay
               hud={engine.hud}
-              runBrassScrip={activeRun.brassScrip}
-              barrelSlots={activeRun.barrel.slots}
-              castPlan={runCtrl.castPlan}
+              {...hudLoadout}
               muted={settings.saved.muted}
               autoAimEnabled={settings.saved.autoAimEnabled}
               isTouchDevice={isTouchDevice}
@@ -478,22 +543,45 @@ export function App() {
           )}
 
           {/* Pause Overlay */}
-          {screen === 'combat' && paused && activeRun && (
-            <EndModal
-              mode="paused"
-              run={activeRun}
-              chainReadout={runCtrl.chainReadout}
+          {screen === 'combat' && paused && (flight || activeRun) && (
+            <PauseMenu
+              subtitle={
+                flight
+                  ? `${getLog(flight).title}: ${getFight(flight).name}`
+                  : `Act ${activeRun!.act} in ${getStarterPlane(activeRun!.planeId).name}`
+              }
               onResume={() => {
                 setPaused(false);
                 engine.setPaused(false);
               }}
               onOpenSettings={() => setShowSettings(true)}
-              onNewSortie={() => {
-                engine.stop();
-                setPaused(false);
-                setScreen('plane_select');
-              }}
-              onReturnTitle={handleReturnTitle}
+              onRestart={
+                flight
+                  ? () => {
+                      engine.stop();
+                      setPaused(false);
+                      if (!flightLog.restart()) setScreen('flight_log');
+                    }
+                  : undefined
+              }
+              quit={
+                flight
+                  ? {
+                      label: 'Back to the Post',
+                      detail: 'This attempt counts as failed',
+                      onSelect: () => {
+                        engine.stop();
+                        flightLog.leave();
+                        setPaused(false);
+                        setScreen('post');
+                      },
+                    }
+                  : {
+                      label: 'Quit to title',
+                      detail: 'You will start this fight again',
+                      onSelect: handleReturnTitle,
+                    }
+              }
             />
           )}
 
@@ -517,7 +605,7 @@ export function App() {
           )}
 
           <SceneWipe
-            sceneKey={`${screen}:${activeStop ?? ''}:${activeRun?.act ?? 0}`}
+            sceneKey={`${screen}:${activeStop ?? ''}:${flight ? 'log' : (activeRun?.act ?? 0)}`}
             tone={screen === 'combat' ? 'iris' : 'cloud'}
           />
 

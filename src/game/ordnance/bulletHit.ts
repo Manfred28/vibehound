@@ -201,6 +201,7 @@ export function applyBulletHit(
       ? 1 + Math.min(3, b.pierce) * 0.2 + b.armorShredMult
       : 1;
 
+  world.lastHitBounced = b.hasBounced;
   dealEnemyDamage(
     world,
     e,

@@ -35,6 +35,7 @@ Every screen and standalone UI element is rated out of **10.0** across four equa
 | **Barnaby's Field Hangar** | `FieldHangarModal.tsx` | 4.6 | **8.2** | 7.0 | Anvil, plane and blueprint stand in the workshop and are the menu. *(Next: painted props to replace the drawn anvil and blueprint)* |
 | **Pause, Victory & Defeat Logbook** | `EndModal.tsx` | 5.1 | **8.0** | 7.0 | Three-line pause menu; defeat shows the plane going down, victory shows it climbing, then a stamped logbook slides in. *(Next: route flown, drawn on the page)* |
 | **Winghound Post (Buster's Chart)** | `PostScreen.tsx`, `PostScene.tsx` | — *(new)* | **7.5** | 7.0 | Odile's desk with a torn five-sheet chart; pages list what they add before you pay; short scenes play over the desk. *(Next: portraits and desk painted from scratch, not repainted from existing art)* |
+| **Flight Logs (Sorting Room, Rook's table)** | `FlightLogScreen.tsx`, `SortingTray.tsx`, `BettingTable.tsx` | — *(new)* | **7.4** | 7.0 | One log page on Odile's desk; idle modules say why; Rook's hand lies face up; take-off is always in reach. *(Next: drag modules, a painted log page per owner)* |
 | **Cockpit Switchboard (Settings)** | `SettingsModal.tsx` | 5.0 | **7.0** | 7.0 | Brass levers with pilot lamps; playtest data folded away. Still a list of settings. *(Next: one painted instrument panel)* |
 
 ### Standalone UI Elements Scorecard

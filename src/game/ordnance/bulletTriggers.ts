@@ -85,7 +85,9 @@ export function fireBounceTriggers(
     const resolvedAim = target
       ? Math.atan2(target.y - b.y, target.x - b.x)
       : aimAngle;
+    world.firingFromBounce = true;
     fireTriggerPayload(world, trig, b.x, b.y, resolvedAim, -1, onEnemyDeath, b.rootShotId);
+    world.firingFromBounce = false;
     spawnExplosionParticles(world, b.x, b.y, '#F43F5E', 6);
   }
   if (firedAny) {

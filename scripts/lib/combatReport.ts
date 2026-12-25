@@ -2,14 +2,15 @@
  * Runs the combat half of `npm run run-sim` across CPU cores and prints its report.
  * Every run is seeded and self-contained, so the output does not depend on the core count.
  */
-import { fork } from 'node:child_process';
-import { availableParallelism } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { LAUNCH_STARTER_PLANE_IDS } from '../../src/game/airframes/starterPlanes';
 import { BALANCE_VERSION } from '../../src/game/version';
 import type { AscensionLevel } from '../../src/game/types';
 import type { CombatRunResult, FightRecord } from './combatRun';
 import type { CombatJob } from './combatWorker';
+import { runJobs } from './jobPool';
+
+const flyJobs = (jobs: CombatJob[]) =>
+  runJobs<CombatJob, CombatRunResult>('combatWorker.ts', jobs);
 
 const ASCENSIONS: readonly AscensionLevel[] = [0, 3];
 
@@ -42,45 +43,10 @@ export function flyFreshChartRuns(runs: number): Promise<CombatRunResult[]> {
   );
 }
 
-function flyJobs(jobs: CombatJob[]): Promise<CombatRunResult[]> {
-  const results: CombatRunResult[] = new Array(jobs.length);
-  const workerPath = fileURLToPath(new URL('./combatWorker.ts', import.meta.url));
-  const workers = Math.min(jobs.length, 8, availableParallelism());
-  let next = 0;
-
-  const drain = () =>
-    new Promise<void>((resolve, reject) => {
-      const child = fork(workerPath);
-      let current = -1;
-      const feed = () => {
-        if (next >= jobs.length) {
-          current = -1;
-          child.disconnect();
-          return;
-        }
-        current = next;
-        next += 1;
-        child.send(jobs[current]);
-      };
-      child.on('message', (result: CombatRunResult) => {
-        results[current] = result;
-        feed();
-      });
-      child.on('error', reject);
-      child.on('exit', (code) => {
-        if (current < 0 && code === 0) resolve();
-        else reject(new Error(`Combat worker died (exit ${code}) on ${JSON.stringify(jobs[current])}`));
-      });
-      feed();
-    });
-
-  return Promise.all(Array.from({ length: workers }, drain)).then(() => results);
-}
-
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const fmt = (n: number, unit = '') => (Number.isNaN(n) ? '-' : `${Math.round(n)}${unit}`);
 
-function printTable(header: string[], rows: string[][]): void {
+export function printTable(header: string[], rows: string[][]): void {
   const widths = header.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
   const line = (cells: string[]) =>
     `  ${cells.map((c, i) => (i === 0 ? c.padEnd(widths[i]) : c.padStart(widths[i]))).join('  ')}`;

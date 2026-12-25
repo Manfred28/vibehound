@@ -18,7 +18,7 @@ import {
   rollModuleDraftChoices,
 } from '../../src/game/ordnance/draftPool';
 import { upgradeModuleItem } from '../../src/game/ordnance/moduleCatalog';
-import { rollRelicOffer } from '../../src/game/relics/relicOffers';
+import { rollEliteRelics } from '../../src/game/relics/relicOffers';
 import {
   getRelicEncounterClearHullHeal,
   getRelicHangarRepairFraction,
@@ -49,17 +49,8 @@ import type {
 import { rollAirframeRetrofitChoices } from '../../src/game/upgrades/airframeRetrofits';
 import { rollFieldTuneUpChoices } from '../../src/game/upgrades/fieldTuneUps';
 import { optimizeBarrelOrder, pickBestDraftChoice } from './barrelPolicy';
-import {
-  createHeadlessCanvas,
-  dispatchHeadlessKey,
-  installHeadlessBrowserGlobals,
-} from './headlessEngine';
-import { PILOT_DECISION_FRAMES, SimPilot } from './simPilot';
-
-const FRAME = 1 / 60;
-/** A fight ends as a stall when no enemy is hurt or killed for this long, or at the hard cap. */
-const STALL_FRAMES = 60 * 45;
-const MAX_FIGHT_FRAMES = 60 * 300;
+import { flyUntilOver } from './flyFight';
+import { createHeadlessCanvas, installHeadlessBrowserGlobals } from './headlessEngine';
 
 export interface FightRecord {
   act: 1 | 2 | 3;
@@ -276,7 +267,8 @@ function collectCombatRewards(r: Loadout, stats: RunStats, act: 1 | 2 | 3, first
   const pick = pickBestDraftChoice(r.barrel, choices, r.relicIds, spread);
   if (pick) addModule(r, pick);
   if (isElite) {
-    const relic = rollRelicOffer({
+    // The pilot has no taste in relics, so Marked Card does not change what it takes.
+    const [relic] = rollEliteRelics({
       ownedRelicIds: r.relicIds,
       barrel: r.barrel,
       pool: r.relicPool,
@@ -286,18 +278,6 @@ function collectCombatRewards(r: Loadout, stats: RunStats, act: 1 | 2 | 3, first
   }
   if (stats.nodeType === 'sky_event') applyBestTuneUp(r, rollFieldTuneUpChoices(3, r.tweaks, rng));
   return scrip;
-}
-
-const MOVE_KEYS = ['KeyA', 'KeyD', 'KeyW', 'KeyS'] as const;
-
-function holdKeys(held: Set<string>, moveX: number, moveY: number): void {
-  const want = [moveX < 0, moveX > 0, moveY < 0, moveY > 0];
-  MOVE_KEYS.forEach((code, i) => {
-    if (want[i] === held.has(code)) return;
-    dispatchHeadlessKey(want[i] ? 'keydown' : 'keyup', code);
-    if (want[i]) held.add(code);
-    else held.delete(code);
-  });
 }
 
 export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel, seed: number, freshChart = false): CombatRunResult {
@@ -361,33 +341,9 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
       defenseProfile: def,
       relicIds: r.relicIds,
     });
+    const { killFrame, frame, hadNaN } = flyUntilOver(engine, () => ended !== null);
     const w = engine.world;
-    const pilot = new SimPilot();
-    const held = new Set<string>();
-    let killFrame = 0;
-    let progress = 0;
-    let progressFrame = 0;
-    let frame = 0;
-    for (; frame < MAX_FIGHT_FRAMES && !ended; frame += 1) {
-      if (frame % PILOT_DECISION_FRAMES === 0) {
-        const cmd = pilot.decide(w);
-        holdKeys(held, cmd.moveX, cmd.moveY);
-        if (cmd.dash) engine.triggerDash();
-      }
-      engine.step(FRAME);
-      if (w.stageDamageDealt + w.kills !== progress) {
-        progress = w.stageDamageDealt + w.kills;
-        progressFrame = frame;
-      } else if (frame - progressFrame > STALL_FRAMES) {
-        break;
-      }
-      if (w.bossLootWindowSec > 0 && killFrame === 0) killFrame = frame + 1;
-      if (!Number.isFinite(w.player.x + w.player.y + w.player.hp)) result.hadNaN = true;
-    }
-    holdKeys(held, 0, 0);
-    for (const e of w.enemies) {
-      if (!Number.isFinite(e.x + e.y + e.hp)) result.hadNaN = true;
-    }
+    if (hadNaN) result.hadNaN = true;
     const stats = ended as RunStats | null;
     result.fights.push({
       act: encounter.act,

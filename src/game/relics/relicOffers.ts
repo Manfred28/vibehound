@@ -15,7 +15,7 @@ import { NORMAL_RELIC_IDS, RELIC_CATALOG } from './relicCatalog';
 /** Palindrome Feed fires the barrel backwards, which ruins most barrels. */
 const MIN_REVERSED_DAMAGE_SHARE = 0.9;
 
-function reverseBarrel(barrel: BarrelState): BarrelState {
+export function reverseBarrel(barrel: BarrelState): BarrelState {
   const last = barrel.slotCount - 1;
   return {
     ...barrel,
@@ -74,4 +74,13 @@ export function rollRelicOffer(opts: {
   );
   if (eligible.length === 0) return null;
   return RELIC_CATALOG[eligible[Math.floor(rng() * eligible.length)]];
+}
+
+/** The relics an elite leaves behind: one, or a choice of two with Marked Card. */
+export function rollEliteRelics(opts: Parameters<typeof rollRelicOffer>[0]): RelicDef[] {
+  const first = rollRelicOffer(opts);
+  if (!first) return [];
+  if (!opts.ownedRelicIds.includes('marked_card')) return [first];
+  const second = rollRelicOffer({ ...opts, ownedRelicIds: [...opts.ownedRelicIds, first.id] });
+  return second ? [first, second] : [first];
 }

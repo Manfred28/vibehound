@@ -8,6 +8,7 @@ import type { PlayerBullet } from './ordnanceTypes';
  * (zero allocations on the hot combat path).
  */
 export function resetPlayerBulletExperimentalFields(slot: PlayerBullet): void {
+  slot.hasBounced = false;
   slot.spinAngle = 0;
   slot.orbitRadius = 0;
   slot.orbitAngularSpeed = 0;
@@ -105,6 +106,7 @@ export function createDefaultPlayerBullet(): PlayerBullet {
     pierce: 0,
     bounces: 0,
     bounceStacks: 0,
+    hasBounced: false,
     homing: 0,
     homingMaxTurnRad: 0,
     homingTurnUsedRad: 0,

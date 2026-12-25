@@ -76,6 +76,7 @@ export function createDefaultMetaSave(): MetaSaveState {
     lossStreak: 0,
     lastLandingAt: 0,
     lastLanding: null,
+    flightLogs: {},
   };
 }
 

@@ -1,7 +1,9 @@
-import { BookOpen, Check, Lock } from 'lucide-react';
+import { BookOpen, Check, Lock, Plane } from 'lucide-react';
 import { useState } from 'react';
 import deskUrl from '../assets/images/post_desk_backdrop_1798250000000.jpg';
 import chartUrl from '../assets/images/ui_bg_warroom_chart_1798115715862.jpg';
+import { FLIGHT_LOGS, getFlightLog, type FlightLogId } from '../game/challenges/flightLogs';
+import { getClearReward, getFlightRecord, GOLD_POSTMARKS } from '../game/challenges/flightRecords';
 import { STARTER_PLANES } from '../game/airframes/starterPlanes';
 import {
   CHART_PAGES,
@@ -26,6 +28,7 @@ import { getRelicDef } from '../game/relics/relicCatalog';
 import { ODILE_SOLD_STRENGTH, ODILE_WAKES_BOSS } from '../game/story/odileLines';
 import { getDueScene, getLogbook, getPageScene, type PostScene as Scene } from '../game/story/postStory';
 import type { AscensionLevel, MetaSaveState, StarterPlaneId } from '../game/types';
+import { LEVEL_NAME } from './FlightLogScreen';
 import { ModuleIcon, RelicCharm } from './ModuleIcon';
 import { PostScene } from './PostScene';
 import { SpeakerPortrait } from './RadioChatterOverlay';
@@ -36,6 +39,7 @@ interface PostScreenProps {
   onRestorePage: (id: ChartPageId) => void;
   onSceneDone: (scene: Scene) => void;
   onToggleStrength: (id: StrengthUpgradeId) => void;
+  onFlyLog: (id: FlightLogId) => void;
   onFly: (planeId: StarterPlaneId, ascension: AscensionLevel) => void;
   onChangePlane: () => void;
   onReturnTitle: () => void;
@@ -58,6 +62,7 @@ export function PostScreen({
   onRestorePage,
   onSceneDone,
   onToggleStrength,
+  onFlyLog,
   onFly,
   onChangePlane,
   onReturnTitle,
@@ -222,6 +227,7 @@ export function PostScreen({
                           key={p.id}
                           page={p}
                           status={getPageStatus(p, meta)}
+                          gold={meta.flightLogs[p.id]?.gold ?? false}
                           selected={p.id === selected?.id}
                           onSelect={() => setSelectedId(p.id)}
                         />
@@ -232,6 +238,7 @@ export function PostScreen({
                       meta={meta}
                       onRestore={restore}
                       onToggleStrength={onToggleStrength}
+                      onFlyLog={onFlyLog}
                     />
                   </div>
                 </div>
@@ -279,11 +286,14 @@ function PostmarkIcon({ className = 'w-5 h-5' }: { className?: string }) {
 function PageCard({
   page,
   status,
+  gold,
   selected,
   onSelect,
 }: {
   page: ChartPage;
   status: ChartPageStatus;
+  /** Its flight log has the gold stamp. */
+  gold: boolean;
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -296,6 +306,7 @@ function PageCard({
     );
   }
   const restored = status.state === 'restored';
+  const canFly = Boolean(page.flight) && status.state === 'open';
   return (
     <button
       type="button"
@@ -304,7 +315,7 @@ function PageCard({
       className={`relative min-h-[76px] short:min-h-[60px] p-2.5 rounded-md border-2 text-left flex flex-col justify-between gap-1 cursor-pointer transition-transform hover:-translate-y-0.5 ${
         restored
           ? 'bg-[#DDE5C4] border-[#4F6B2C]'
-          : status.affordable
+          : status.affordable || canFly
             ? 'page-glow bg-[#FFF6DC] border-[#B8811F]'
             : 'bg-[#EAD6A8] border-[#8A5E22]/60'
       } ${selected ? 'ring-4 ring-[#8E1724]' : ''}`}
@@ -319,11 +330,16 @@ function PageCard({
           <span className="inline-flex items-center gap-1">
             <Lock className="w-3.5 h-3.5" /> Sealed
           </span>
+        ) : canFly ? (
+          <span className="inline-flex items-center gap-1 text-[#1D4E7A]">
+            <Plane className="w-4 h-4" /> Fly it
+          </span>
         ) : (
           <span className="inline-flex items-center gap-1">
             <PostmarkIcon className="w-5 h-5" /> {page.cost}
           </span>
         )}
+        {gold && <span className="text-[#8A5A00]">Gold</span>}
         {page.wakes && !restored && <span className="text-[#8E1724]">Wakes a boss</span>}
         {page.pilot && !restored && <span className="text-[#1D4E7A]">Pilot</span>}
       </span>
@@ -336,11 +352,13 @@ function PageDetail({
   meta,
   onRestore,
   onToggleStrength,
+  onFlyLog,
 }: {
   page: ChartPage | null;
   meta: MetaSaveState;
   onRestore: (page: ChartPage) => void;
   onToggleStrength: (id: StrengthUpgradeId) => void;
+  onFlyLog: (id: FlightLogId) => void;
 }) {
   if (!page) {
     return (
@@ -350,11 +368,17 @@ function PageDetail({
     );
   }
   const status = getPageStatus(page, meta);
+  const log = page.flight ? getFlightLog(page.id) : undefined;
   const strengthOn = page.strength && !meta.disabledUpgrades.includes(page.strength.id);
   return (
     <article key={page.id} className="self-start relative rounded-lg bg-[#FFF8E4] border-2 border-[#8A5E22] p-4 short:p-3 space-y-2.5 shadow-lg shadow-black/25">
       <BrassCornerRivets inset="inset-1" />
       <h3 className="font-display text-xl font-bold leading-tight">{page.title}</h3>
+      {log && (
+        <p className="text-sm leading-snug">
+          <strong>{LEVEL_NAME[log.level]} flight log.</strong> {log.twist}
+        </p>
+      )}
       <ul className="space-y-2 text-[13px] leading-snug">
         {page.pilot && (
           <PersonRow
@@ -400,7 +424,10 @@ function PageDetail({
         </figure>
       )}
       {status.reason && <p className="text-sm font-semibold text-[#8E1724]">{status.reason}</p>}
-      {status.state === 'open' && (
+      {log && status.state !== 'sealed' && (
+        <FlightLogOffer id={log.id} meta={meta} onFly={() => onFlyLog(log.id)} />
+      )}
+      {status.state === 'open' && !log && (
         <button
           type="button"
           disabled={!status.affordable}
@@ -421,6 +448,31 @@ function PageDetail({
         </button>
       )}
     </article>
+  );
+}
+
+function FlightLogOffer({ id, meta, onFly }: { id: FlightLogId; meta: MetaSaveState; onFly: () => void }) {
+  const record = getFlightRecord(meta, id);
+  return (
+    <div className="space-y-2 text-sm leading-snug">
+      {!record.delivered && (
+        <p>
+          Clear it for this page and <strong>{getClearReward(id)} Postmarks</strong>.
+        </p>
+      )}
+      <p>
+        <strong className="text-[#8A5A00]">{record.gold ? 'Gold stamp earned.' : `Gold, +${GOLD_POSTMARKS} Postmarks:`}</strong>{' '}
+        {!record.gold && FLIGHT_LOGS[id].goldGoal}
+      </p>
+      <button
+        type="button"
+        onClick={onFly}
+        className="wh-btn-brass w-full min-h-[44px] rounded-lg font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+      >
+        <Plane className="w-4 h-4" />
+        {record.delivered ? 'Fly it again' : 'Open the log'}
+      </button>
+    </div>
   );
 }
 

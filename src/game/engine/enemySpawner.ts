@@ -38,7 +38,7 @@ export function spawnEnemy(
   const maxHp =
     kind === enc?.bossKind
       ? Math.round(canonicalHp * (enc.bossHullMult ?? 1))
-      : canonicalHp;
+      : Math.round(canonicalHp * (enc?.flight?.enemyHullMult ?? 1));
   const maxArmor = getCanonicalEnemyArmor(kind, act, isElite);
   const radius = handler.getRadius(isElite, isMiniboss);
 

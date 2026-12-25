@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import { compileBarrelPlan } from '../game/chainCompiler';
+import type { FlightState } from '../game/challenges/flight';
+import { recordFlight, type FlightReward } from '../game/challenges/flightRecords';
 import {
   buildPlainLanguageChainReadout,
   type ChainReadoutSummary,
@@ -31,7 +33,7 @@ import {
   saveActiveRun,
   saveMetaSave,
 } from '../game/persistence/saveMigration';
-import { rollRelicOffer } from '../game/relics/relicOffers';
+import { rollEliteRelics } from '../game/relics/relicOffers';
 import {
   getRelicEncounterClearHullHeal,
   getRelicHangarRepairFraction,
@@ -55,6 +57,7 @@ import type {
   FlatDefenseProfile,
   MetaSaveState,
   NodeRewardState,
+  RelicId,
   RetrofitId,
   RunMapNode,
   RunState,
@@ -96,6 +99,8 @@ export interface RoguelikeRunController {
   // Winghound Post
   restoreChartPage: (id: ChartPageId) => void;
   finishScene: (scene: PostScene) => void;
+  /** Writes a finished flight log attempt to the save and says what it earned. */
+  landFlight: (flight: FlightState) => FlightReward;
   toggleStrength: (id: StrengthUpgradeId) => void;
   rerollRewardModules: () => void;
   resetMetaProgress: () => void;
@@ -119,7 +124,7 @@ export interface RoguelikeRunController {
   // Reward actions
   draftRewardModule: (moduleUid: string) => 'fused' | 'slotted' | 'reserved' | 'full';
   skipRewardModule: () => void;
-  claimRewardRelic: () => void;
+  claimRewardRelic: (id: RelicId) => void;
   pickRewardTuneUp: (tuneUp: FieldTuneUp, targetSlotIndex?: number) => void;
   pickBossRetrofit: (retrofitId: RetrofitId) => void;
   finishRewardAndContinue: () => void;
@@ -242,6 +247,15 @@ export function useRoguelikeRun(): RoguelikeRunController {
   const finishScene = useCallback((scene: PostScene) => {
     setMeta((prev) => markScenePlayed(prev, scene));
   }, []);
+
+  const landFlight = useCallback(
+    (flight: FlightState): FlightReward => {
+      const { nextMeta, reward } = recordFlight(meta, flight);
+      setMeta(nextMeta);
+      return reward;
+    },
+    [meta]
+  );
 
   const toggleStrength = useCallback((id: StrengthUpgradeId) => {
     setMeta((prev) => ({
@@ -433,11 +447,13 @@ export function useRoguelikeRun(): RoguelikeRunController {
             count: 3,
           });
 
-      const relicChoice = isElite ? rollRelicOffer({
+      const [relicChoice = null, otherRelicChoice = null] = isElite
+        ? rollEliteRelics({
             ownedRelicIds: run.relicIds,
             barrel: nextBarrel,
             pool: run.relicPool,
-          }) : null;
+          })
+        : [];
       const tuneUpChoices = isSkyEvent
         ? rollFieldTuneUpChoices(3, run.airframeTweaks)
         : [];
@@ -453,6 +469,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         moduleChoices,
         modulePicked: moduleChoices.length === 0,
         relicChoice,
+        otherRelicChoice,
         relicClaimed: relicChoice === null,
         tuneUpChoices,
         tuneUpPicked: tuneUpChoices.length === 0,
@@ -617,16 +634,17 @@ export function useRoguelikeRun(): RoguelikeRunController {
     });
   }, []);
 
-  const claimRewardRelic = useCallback(() => {
+  const claimRewardRelic = useCallback((relicId: RelicId) => {
     setRun((prev) => {
       if (
         !prev?.pendingReward ||
         prev.pendingReward.relicClaimed ||
-        !prev.pendingReward.relicChoice
+        ![prev.pendingReward.relicChoice, prev.pendingReward.otherRelicChoice].some(
+          (r) => r?.id === relicId
+        )
       ) {
         return prev;
       }
-      const relicId = prev.pendingReward.relicChoice.id;
       const nextRelics = prev.relicIds.includes(relicId)
         ? prev.relicIds
         : [...prev.relicIds, relicId];
@@ -912,6 +930,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
     abandonRun,
     restoreChartPage,
     finishScene,
+    landFlight,
     toggleStrength,
     rerollRewardModules,
     resetMetaProgress,

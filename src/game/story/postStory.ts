@@ -5,6 +5,7 @@
  * missed or is written later still plays on the next landing. One scene per landing.
  * Until S9 nobody says Keeper, key or winding, and until S5 or S6 nothing proves Buster is alive.
  */
+import { FLIGHT_LOGS, getFlightLog, type FlightLogId } from '../challenges/flightLogs';
 import { getChartPage, hasBeaten } from '../meta/chartPages';
 import type { RadioSpeakerId } from '../radioChatter';
 import type { MetaSaveState, StarterPlaneId } from '../types';
@@ -219,6 +220,12 @@ export function getPageScene(pageId: string, meta: MetaSaveState): PostScene | n
   return pilot ? getJoinScene(pilot, meta) : null;
 }
 
+/** Plays the first time a flight log is cleared. */
+export function getFlightScene(id: FlightLogId): PostScene {
+  const log = FLIGHT_LOGS[id];
+  return { id: `log_${id}`, title: log.title, beats: [`log_${id}`], lines: log.cleared };
+}
+
 /** Everything seen so far, in the order it was seen. */
 export function getLogbook(meta: MetaSaveState): PostScene[] {
   const scenes: PostScene[] = [];
@@ -227,8 +234,10 @@ export function getLogbook(meta: MetaSaveState): PostScene[] {
       if (beat === 'S1') scenes.push(S1_S2);
       continue;
     }
+    const flight = beat.startsWith('log_') ? getFlightLog(beat.slice('log_'.length)) : undefined;
     const scene =
-      beat === 'S1' ? S1
+      flight ? getFlightScene(flight.id)
+      : beat === 'S1' ? S1
       : beat === 'S2' ? S2
       : beat === 'S3' ? S3
       : beat === 'S5' ? S5

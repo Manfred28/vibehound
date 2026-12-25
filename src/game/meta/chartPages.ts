@@ -16,7 +16,7 @@ import type {
 
 export type ChartPageId =
   | 'P02' | 'P03' | 'P04' | 'P08' | 'C10' | 'C5' | 'T1a' | 'T1b'
-  | 'P07' | 'P20' | 'P09' | 'C1' | 'C2'
+  | 'P07' | 'P20' | 'P09' | 'C1' | 'C2' | 'C7'
   | 'P13' | 'P21' | 'P17' | 'C9' | 'C11' | 'C4' | 'C3'
   | 'P22' | 'P24' | 'C6'
   | 'P27';
@@ -37,7 +37,10 @@ export interface ChartPage {
   id: ChartPageId;
   sheet: ChartSheetId;
   title: string;
+  /** Postmarks. Zero for pages that are flown for. */
   cost: number;
+  /** Restored by clearing the flight log with the same id (`challenges/flightLogs.ts`). */
+  flight?: true;
   modules?: readonly ModuleArchetypeId[];
   relics?: readonly RelicId[];
   pilot?: StarterPlaneId;
@@ -171,7 +174,7 @@ export const CHART_SHEETS: readonly ChartSheet[] = [
   },
 ];
 
-/** `C` pages belong to challenges. They are sold for Postmarks until the challenges exist. */
+/** `C` pages belong to challenges. Those without `flight` are sold until their log is built. */
 export const CHART_PAGES: readonly ChartPage[] = [
   // Sheet 1: Cloudline
   {
@@ -214,7 +217,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C10',
     sheet: 1,
     title: 'The Sorting Room',
-    cost: 6,
+    cost: 0,
+    flight: true,
     relics: ['palindrome_feed'],
     gate: { text: 'you have flown twice', isMet: (m) => m.totalRuns >= 2 },
   },
@@ -274,7 +278,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C1',
     sheet: 2,
     title: 'Return to Sender',
-    cost: 12,
+    cost: 0,
+    flight: true,
     modules: ['sawtooth_disc', 'ricochet_fins', 'on_bounce_trigger'],
     gate: FIRST_WIN_OR_SEVEN_RUNS,
   },
@@ -286,6 +291,15 @@ export const CHART_PAGES: readonly ChartPage[] = [
     pilot: 'swift',
     modules: ['arc_spark', 'ball_lightning', 'voltaic_choke'],
     gate: { text: 'Lady Arachne is beaten', isMet: (m) => hasBeaten(m, 'boss_arachne') },
+  },
+  {
+    id: 'C7',
+    sheet: 2,
+    title: "Calloway's Ante",
+    cost: 0,
+    flight: true,
+    relics: ['marked_card'],
+    gate: { text: 'Rook has told his story', isMet: (m) => m.playedBeats.includes('S5') },
   },
   // Sheet 3: Foundry and Sanctum
   {
@@ -425,6 +439,7 @@ export function getPageStatus(page: ChartPage, meta: MetaSaveState): ChartPageSt
   if (page.wakes && getNewcomer(meta)) {
     return { state: 'sealed', affordable: false, reason: 'One fire at a time. – O.F.' };
   }
+  if (page.flight) return { state: 'open', affordable: false };
   const missing = page.cost - meta.postmarks;
   return {
     state: 'open',
@@ -519,12 +534,16 @@ export function getSuggestion(meta: MetaSaveState): { text: string; pageId: Char
     };
   }
   const open = CHART_PAGES.filter((p) => getPageStatus(p, meta).state === 'open');
-  const affordable = open.filter((p) => p.cost <= meta.postmarks);
+  const affordable = open.filter((p) => !p.flight && p.cost <= meta.postmarks);
   const pick =
     affordable.find((p) => p.wakes) ??
     affordable.find((p) => p.pilot) ??
     [...affordable].sort((a, b) => b.cost - a.cost)[0];
   if (pick) return { text: `You can afford ${pick.title}.`, pageId: pick.id };
+  const flight = open.find((p) => p.flight);
+  if (flight) {
+    return { text: `${flight.title} is on the desk. Fly it and the page is yours.`, pageId: flight.id };
+  }
   const next = [...open].sort((a, b) => a.cost - b.cost)[0];
   if (next) {
     const missing = next.cost - meta.postmarks;

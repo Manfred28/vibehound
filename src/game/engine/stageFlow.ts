@@ -35,6 +35,7 @@ export function buildRunStats(
     repairRivetsDropped: world.repairRivetsDroppedInEncounter,
     overchargeEvents: world.overchargeEvents,
     peakBullets: world.peakBullets,
+    bossFinishedByBounce: world.bossFinishedByBounce,
   };
 }
 

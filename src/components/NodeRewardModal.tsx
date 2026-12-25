@@ -3,7 +3,7 @@ import workbenchBg from '../assets/images/ui_bg_workbench_spoils_1798115711013.j
 import { soundEngine } from '../game/audio';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { findFusionTarget } from '../game/ordnance/draftPool';
-import type { CastPlan, FieldTuneUp, NodeRewardState, RunState } from '../game/types';
+import type { CastPlan, FieldTuneUp, NodeRewardState, RelicId, RunState } from '../game/types';
 import { prefersReducedMotion } from '../ui/motion';
 import { BrassScripIcon } from './BrassScripIcon';
 import { RelicCharm } from './ModuleIcon';
@@ -22,7 +22,7 @@ interface NodeRewardModalProps {
   onSkipModule: () => void;
   /** Second Look: swaps the crate for a new one, once per run. */
   onRerollModules: () => void;
-  onClaimRelic: () => void;
+  onClaimRelic: (id: RelicId) => void;
   onPickTuneUp: (tuneUp: FieldTuneUp, targetSlotIndex?: number) => void;
   onContinue: () => void;
   onSwapSlots: (idxA: number, idxB: number) => void;
@@ -57,6 +57,9 @@ export function NodeRewardModal({
   const [pendingSlotEnchant, setPendingSlotEnchant] = useState<FieldTuneUp | null>(null);
 
   const allResolved = reward.modulePicked && reward.relicClaimed && reward.tuneUpPicked;
+
+  // Marked Card puts a second relic on the table.
+  const relics = [reward.relicChoice, reward.otherRelicChoice].filter((r) => r != null);
 
   const draftRef = useRef(onDraftModule);
   draftRef.current = onDraftModule;
@@ -143,30 +146,38 @@ export function NodeRewardModal({
           />
         </div>
 
-        {reward.relicChoice && !reward.relicClaimed && (
-          <section className="card-deal wh-walnut-panel relative rounded-xl px-4 py-3 short:py-2 flex items-center gap-4">
-            <BrassCornerRivets inset="inset-1.5" />
-            <RelicCharm id={reward.relicChoice.id} className="w-14 h-14 short:w-11 short:h-11 relic-shine" />
-            <div className="min-w-0 flex-1">
-              <div className="font-display text-lg sm:text-xl short:text-base font-bold text-[#FFF7E4] leading-tight">
-                {reward.relicChoice.name}
-              </div>
-              <p className="text-[13px] sm:text-sm short:text-xs text-[#EBDCC0] leading-snug">
-                {reward.relicChoice.summary}
-              </p>
-            </div>
-            <button
-              type="button"
-              data-sfx="none"
-              onClick={() => {
-                soundEngine.playEscrowUnlock();
-                onClaimRelic();
-              }}
-              className="wh-btn-brass min-h-[44px] px-5 rounded-lg text-sm font-bold shrink-0 cursor-pointer"
-            >
-              Take relic
-            </button>
-          </section>
+        {!reward.relicClaimed && relics.length > 0 && (
+          <div className={`grid gap-3 short:gap-2 ${relics.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+            {relics.map((relic) => (
+              <section
+                key={relic.id}
+                className="card-deal wh-walnut-panel relative rounded-xl px-4 py-3 short:py-2 flex items-center gap-4"
+              >
+                <BrassCornerRivets inset="inset-1.5" />
+                <RelicCharm id={relic.id} className="w-14 h-14 short:w-11 short:h-11 relic-shine" />
+                <div className="min-w-0 flex-1">
+                  <div className="font-display text-lg sm:text-xl short:text-base font-bold text-[#FFF7E4] leading-tight">
+                    {relic.name}
+                  </div>
+                  <p className="text-[13px] sm:text-sm short:text-xs text-[#EBDCC0] leading-snug">
+                    {relic.summary}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-sfx="none"
+                  aria-label={`Take ${relic.name}`}
+                  onClick={() => {
+                    soundEngine.playEscrowUnlock();
+                    onClaimRelic(relic.id);
+                  }}
+                  className="wh-btn-brass min-h-[44px] px-5 rounded-lg text-sm font-bold shrink-0 cursor-pointer"
+                >
+                  {relics.length > 1 ? 'Take this' : 'Take relic'}
+                </button>
+              </section>
+            ))}
+          </div>
         )}
 
         {showTuneUps && (

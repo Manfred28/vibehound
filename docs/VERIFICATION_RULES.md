@@ -9,3 +9,4 @@
    - **Rewards** (`scripts/lib/combatRun.ts`) mirror `src/hooks/useRoguelikeRun.ts`; change both together.
 3. **Real-Engine Trace (`npm run engine-trace`)**: Drives the real `WinghoundEngine` headlessly across Act 1–3 Skirmish, Elite, and Boss encounters to catch NaNs, crashes, or unintended simulation drift.
 4. **Typecheck, Lint & Bundle**: `npm run lint` (`tsc --noEmit && oxlint src scripts`) and `npm run build` must both exit `0`.
+5. **Flight Log Simulator (`npm run flight-sim`)**: Flies every flight log on the real engine with several plans per log (`-- --log C7 --flights 100`). Prints clears, gold, time and hull per fight, and the most enemy bullets seen. Run it when touching flight logs, Baron von Whiskers or Rook.

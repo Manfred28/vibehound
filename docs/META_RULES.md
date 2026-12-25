@@ -9,6 +9,7 @@
    - Runs earn **Postmarks**, win or lose. Postmarks restore pages between runs at the Winghound Post. They are separate from Brass Scrip.
    - Only Barnaby is available at first. Sgt. Bruiser, Pippa and Dr. Mottle each join through a page.
    - A page may add modules, relics, a pilot, a boss or a small strength upgrade. A new module or relic must be in the starting pool or on exactly one page (tested).
+   - Pages with `flight: true` are restored by clearing their flight log, never with Postmarks (`CHALLENGE_RULES`).
    - Everything unlocked is worked out from `restoredPages`. Do not store separate unlock flags.
 3. **Permanent strength is small and capped by Ascension**:
    - Tier 1 (after the first Act 2 boss kill): `+5` Hull, and one draft reroll per run. Later tiers each need a win at the next Ascension rank.

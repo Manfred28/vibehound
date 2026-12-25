@@ -291,6 +291,12 @@ export interface EngineWorldState {
   repairRivetsDroppedInEncounter: number;
   dashesUsed: number;
   volleyCount: number;
+  /** Boss bullets asked for so far, for `FlightRules.skipEveryBossShell`. */
+  bossShellCount: number;
+  /** True while a bounce is throwing its payload, so those shots count as bounced too. */
+  firingFromBounce: boolean;
+  lastHitBounced: boolean;
+  bossFinishedByBounce: boolean;
   firstVolleyFired: boolean;
   delayedMythicCasts: DelayedMythicCast[];
 

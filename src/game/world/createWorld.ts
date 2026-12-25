@@ -221,6 +221,8 @@ export function createInitialWorldState(): EngineWorldState {
       sickleAge: 0,
       sickleCurved: false,
       chaffImmuneTimer: 0,
+      age: 0,
+      returned: false,
     });
   }
 
@@ -401,6 +403,10 @@ export function createInitialWorldState(): EngineWorldState {
     repairRivetsDroppedInEncounter: 0,
     dashesUsed: 0,
     volleyCount: 0,
+    bossShellCount: 0,
+    firingFromBounce: false,
+    lastHitBounced: false,
+    bossFinishedByBounce: false,
     firstVolleyFired: false,
     apexCapacitorCritCounter: 0,
     apexCapacitorSurgeTimer: 0,

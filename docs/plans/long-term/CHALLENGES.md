@@ -2,6 +2,8 @@
 
 Design draft. Codes match [PROGRESSION.md](PROGRESSION.md); story beats are in [STORY.md](STORY.md).
 
+**Built:** C10, C1 and C7. Their final numbers and rules are in `docs/CHALLENGE_RULES.md` and win over this plan.
+
 ## 1. What a challenge is
 
 A page from somebody's flight log. You fly that flight as they flew it: fixed pilot, plane, barrel, enemies and one twist. **About 4–5 minutes, one sitting.**

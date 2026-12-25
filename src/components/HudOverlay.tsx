@@ -10,7 +10,8 @@ import { PilotPortraitMedallion } from './TactileChrome';
 
 interface HudOverlayProps {
   hud: HudSnapshot;
-  runBrassScrip: number;
+  /** Null in a flight log, where there is nothing to spend. */
+  runBrassScrip: number | null;
   barrelSlots: (ModuleItem | null)[];
   castPlan: CastPlan | null;
   muted: boolean;
@@ -257,10 +258,12 @@ export function HudOverlay({
             </div>
           )}
 
-          <div className="wh-hud-bezel h-10 sm:h-11 px-2 sm:px-3 rounded-full flex items-center gap-1 sm:gap-1.5 text-xs font-mono-tabular font-extrabold text-[#FFF7E2]">
-            <BrassScripIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span>{runBrassScrip + hud.brassScripRun}</span>
-          </div>
+          {runBrassScrip !== null && (
+            <div className="wh-hud-bezel h-10 sm:h-11 px-2 sm:px-3 rounded-full flex items-center gap-1 sm:gap-1.5 text-xs font-mono-tabular font-extrabold text-[#FFF7E2]">
+              <BrassScripIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span>{runBrassScrip + hud.brassScripRun}</span>
+            </div>
+          )}
 
           {isTouchDevice && fullscreen.supported && (
             <button

@@ -4,6 +4,7 @@
  * - Barrel-Roll i-frames completely negate bullets
  * - 0.55s post-hit invulnerability prevents frame-1 multi-pellet deletion
  * - Ascension 2+ adds flat damage to every enemy hit
+ * - Flight logs may scale every hit (`FlightRules.damageMult`)
  * - Flat Damage Reduction (Gilded Plating) reduces hit damage cleanly
  * - Emergency Chute triggers once per fight below 25% Hull
  */
@@ -40,7 +41,8 @@ export function damagePlayer(
   const ascensionBonus = getAscensionDamageBonus(w.activeEncounter?.ascension ?? 0);
   const reduced = Math.max(
     1,
-    Math.round(rawDamage) + ascensionBonus - w.defenseProfile.flatDamageReduction
+    Math.round(rawDamage * (w.activeEncounter?.flight?.damageMult ?? 1)) +
+      ascensionBonus - w.defenseProfile.flatDamageReduction
   );
 
   w.stageHitsTaken += 1;

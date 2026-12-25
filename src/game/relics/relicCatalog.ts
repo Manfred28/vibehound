@@ -253,7 +253,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     price: 85,
   },
 
-  // --- MAP & ECONOMY (5) ---
+  // --- MAP & ECONOMY (6) ---
   barons_signet: {
     id: 'barons_signet',
     name: "Baron's Signet",
@@ -293,6 +293,14 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     summary: 'Gain +12 Brass Scrip every time you clear a combat or Sky Event node.',
     accentColor: '#FBBF24',
     price: 90,
+  },
+  marked_card: {
+    id: 'marked_card',
+    name: 'Marked Card',
+    bucket: 'map_economy',
+    summary: 'Ace Squadron Elites offer two Relics. Pick one.',
+    accentColor: '#F59E0B',
+    price: 95,
   },
 };
 

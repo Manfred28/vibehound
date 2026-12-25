@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_STARTER_PLANE_IDS, getStarterPlane } from '../airframes/starterPlanes';
 import { BOSS_KINDS } from '../enemies/enemyMeta';
+import type { FlightLogId } from '../challenges/flightLogs';
+import { recordFlight } from '../challenges/flightRecords';
 import {
   CHART_PAGES,
   getBossHullMult,
@@ -75,7 +77,7 @@ describe("Buster's Chart", () => {
     expect([...pilots].sort()).toEqual([...ALL_STARTER_PLANE_IDS].sort());
   });
 
-  it('can be finished: a player who wins and buys what is open restores every page', () => {
+  it('can be finished: winning, buying and clearing flight logs restores every page', () => {
     let meta = save();
     let runs = 0;
     while (meta.restoredPages.length < CHART_PAGES.length && runs < 60) {
@@ -84,10 +86,14 @@ describe("Buster's Chart", () => {
       meta = landRun(meta, run({ act: 3, bossesBeaten }), { outcome: 'won' }).nextMeta;
       runs += 1;
       for (let pick = getSuggestion(meta).pageId; pick; pick = getSuggestion(meta).pageId) {
-        const next = restorePage(meta, pick);
+        const next = page(pick).flight
+          ? recordFlight(meta, { logId: pick as FlightLogId, status: 'cleared', goldInReach: false }).nextMeta
+          : restorePage(meta, pick);
         if (next === meta) break;
         meta = next;
       }
+      const due = getDueScene(meta);
+      if (due) meta = markScenePlayed(meta, due);
     }
     expect(meta.restoredPages).toHaveLength(CHART_PAGES.length);
     expect(getModulePool(meta, 'terrier')).toHaveLength(ALL_MODULE_ARCHETYPE_IDS.length);
