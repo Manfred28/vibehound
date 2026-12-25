@@ -5,7 +5,7 @@
    - **Iron Broadhead (`broadhead`)**: 120 Hull, 1 Heavy Roll (`1.50s`, clears up to 3 bullets), starts with `heavy_brass` + `flak_canister` + `riveted_cowling` (+12 Start Shield).
    - **Tesla Swift (`swift`)**: 80 Hull, 2 Dashes (`0.75s`, `+14%` cruise speed), starts with `deadeye_lens` + `arc_spark` + `slipstream_coil` (graze during dash fires Slot 1 free).
    - **Alchemist's Moth (`moth`)**: 95 Hull, 1 Dash (`0.88s`), starts with `rapid_breech` + `vitriol_ampoule` + `alchemical_condenser` (spreads Burn/Acid on kill).
-2. **Unlocks come from Buster's Chart** (`src/game/meta/chartPages.ts`, ADR-010):
+2. **Unlocks come from Buster's Chart** (`src/game/meta/chartPages.ts`, ADR-011):
    - Runs earn **Postmarks**, win or lose. Postmarks restore pages between runs at the Winghound Post. They are separate from Brass Scrip.
    - Only Barnaby is available at first. Sgt. Bruiser, Pippa and Dr. Mottle each join through a page.
    - A page may add modules, relics, a pilot, a boss or a small strength upgrade. A new module or relic must be in the starting pool or on exactly one page (tested).

@@ -33,6 +33,8 @@ interface PinnedBarrelDockProps {
   onPickModuleToUpgrade?: (location: 'slot' | 'reserve', index: number) => void;
   /** The last N chambers were just granted by a boss: rivet them on one by one. */
   newChamberCount?: number;
+  /** Collapse into a slim 1-line brass bar by default on mobile/short screens (e.g. Sky Chart). */
+  defaultCollapsedOnCompact?: boolean;
 }
 
 type Selection =
@@ -72,13 +74,14 @@ export function PinnedBarrelDock({
   upgradePickMode = false,
   onPickModuleToUpgrade,
   newChamberCount = 0,
+  defaultCollapsedOnCompact = false,
 }: PinnedBarrelDockProps) {
   const [selected, setSelected] = useState<Selection>(null);
   const [hoveredModule, setHoveredModule] = useState<{
     item: ModuleItem;
     slotIdx?: number;
   } | null>(null);
-  const [mobileCollapsed, setMobileCollapsed] = useState(false);
+  const [mobileCollapsed, setMobileCollapsed] = useState(defaultCollapsedOnCompact);
 
   const dragFrom = useRef<NonNullable<Selection> | null>(null);
   // Modules that arrive after the rack is on screen drop into place; the first draw is still.
@@ -228,7 +231,7 @@ export function PinnedBarrelDock({
   return (
     <section
       aria-label="Pinned Brass Ordnance Barrel Rack"
-      className="wh-barrel-rack relative shrink-0 w-full px-2.5 sm:px-6 pt-2 wh-safe-bottom select-none"
+      className="wh-barrel-rack relative shrink-0 w-full px-2.5 sm:px-6 pt-1.5 short:pt-1 wh-safe-bottom select-none"
     >
       {/* Parchment Floating Inspection & Touch Action Slip */}
       {inspectedModule && inspectedBp && (
@@ -296,13 +299,9 @@ export function PinnedBarrelDock({
         </div>
       )}
 
-      <div className="max-w-[1260px] mx-auto space-y-1.5 sm:space-y-2">
-        {/* Engraved Brass Plaque: Chain Readout + Active Retrofits + Mobile Collapse Handle */}
-        <div
-          className={`flex items-center justify-between gap-2 text-xs px-0.5 ${
-            forceExpanded ? '' : 'short:hidden'
-          }`}
-        >
+      <div className="max-w-[1260px] mx-auto space-y-1.5 sm:space-y-2 short:space-y-1">
+        {/* Engraved Brass Plaque: Chain Readout + Active Retrofits + Compact Collapse Handle */}
+        <div className="flex items-center justify-between gap-2 text-xs px-0.5">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
             <span className="font-display font-bold text-[#F5CB72] tracking-wide whitespace-nowrap">
               {splitAt === null ? 'Barrel' : 'Twin barrels'}
@@ -330,7 +329,7 @@ export function PinnedBarrelDock({
 
           <div className="flex items-center gap-2 sm:gap-3 text-[11px] font-mono-tabular shrink-0">
             {barrel.retrofits.length > 0 && (
-              <span className="hidden md:inline text-[#E6C7FF] font-semibold">
+              <span className="hidden md:inline short:hidden text-[#E6C7FF] font-semibold">
                 {barrel.retrofits.map((id) => AIRFRAME_RETROFITS[id].name).join(' · ')}
               </span>
             )}
@@ -348,12 +347,12 @@ export function PinnedBarrelDock({
                 <span>Tap another chamber or pouch to swap</span>
               </span>
             ) : (
-              <span className="hidden lg:inline text-[#B9A481]">
+              <span className="hidden lg:inline short:hidden text-[#B9A481]">
                 Drag modules to rewire
               </span>
             )}
 
-            {/* Mobile-only Collapse/Expand Rack Toggle so small screens can reclaim space */}
+            {/* Mobile & Short-Landscape Collapse/Expand Toggle so phones keep the Sky Chart open */}
             {!forceExpanded && (
               <button
                 type="button"
@@ -367,12 +366,12 @@ export function PinnedBarrelDock({
                     ? 'Expand ordnance barrel rack'
                     : 'Collapse ordnance barrel rack'
                 }
-                className="md:hidden wh-btn-steel min-h-[34px] px-2.5 py-1 rounded-md text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="md:tall:hidden wh-btn-steel min-h-[32px] short:min-h-[28px] px-2.5 py-0.5 rounded-md text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 {isCollapsedOnMobile ? (
                   <>
                     <ChevronUp className="w-3.5 h-3.5 text-[#F5C563]" />
-                    <span>Show</span>
+                    <span>Barrel</span>
                   </>
                 ) : (
                   <>
@@ -388,7 +387,7 @@ export function PinnedBarrelDock({
         {/* Single Horizontal Rail on Mobile & Desktop: Brass Chambers + Divider + Leather Wing Reserve */}
         <div
           className={`${
-            isCollapsedOnMobile ? 'hidden md:flex short:flex' : 'flex'
+            isCollapsedOnMobile ? 'hidden md:tall:flex' : 'flex'
           } items-stretch gap-2 sm:gap-3 overflow-x-auto hangar-scroll pb-0.5`}
         >
           <div className="flex items-stretch gap-2 sm:gap-3 mx-auto w-max">

@@ -1,8 +1,7 @@
-/** One emblem per module and per relic family, so no two weapons share a picture. */
+/** One bespoke emblem per ordnance module. Relic medallions live in RelicIcon.tsx. */
 import type { ReactNode } from 'react';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
-import { getRelicDef } from '../game/relics/relicCatalog';
-import type { ModuleArchetypeId, RelicBucket, RelicId } from '../game/types';
+import type { ModuleArchetypeId } from '../game/types';
 
 const INK = '#1A0F06';
 /** Filled shape with an ink outline. */
@@ -71,14 +70,7 @@ const MODULE_ART: Record<ModuleArchetypeId, ReactNode> = {
   on_shatter_trigger: <>{f('M11 2L4 8L8 13Z')}{f('M14 2L21 9L15 12Z')}{f('M9 15L3 15L8 22Z', 0.75)}{f('M13 15L21 14L15 22Z', 0.75)}</>,
 };
 
-const RELIC_ART: Record<RelicBucket, ReactNode> = {
-  starter: <>{f('M12 7L15 12L12 19L9 12Z')}{f('M8 9L1 6L4 14L8 13ZM16 9L23 6L20 14L16 13Z', 0.75)}</>,
-  barrel_roll: <>{l('M20 12A8 8 0 1 1 15 4.600', 2.6)}{f('M13 0.500L21 4L14 9Z')}</>,
-  barrel_order: <>{ring(12, 12, 9)}{[0, 72, 144, 216, 288].map((a) => <g key={a} transform={`rotate(${a} 12 12)`}>{dot(12, 7, 1.9)}</g>)}</>,
-  elemental_crit: <>{f(FLAME, 0.7)}{f('M13 10L9.500 15.500H12L11 20L15 14H12.500Z')}</>,
-  sustain: f('M12 22C5 16 2 13 2 8.500A5 5 0 0 1 12 6.500A5 5 0 0 1 22 8.500C22 13 19 16 12 22Z'),
-  map_economy: <>{ring(12, 12, 9.500)}{f('M15.500 5L13.500 13.500L8.500 19L10.500 10.500Z')}</>,
-};
+export { RelicCharm, type RelicCharmProps } from './RelicIcon';
 
 function Glyph({ children, className }: { children: ReactNode; className: string }) {
   return (
@@ -92,22 +84,6 @@ export function ModuleIcon({ id, className = 'w-6 h-6' }: { id: ModuleArchetypeI
   return (
     <span className="inline-flex shrink-0" style={{ color: MODULE_BLUEPRINTS[id].accentColor }}>
       <Glyph className={className}>{MODULE_ART[id]}</Glyph>
-    </span>
-  );
-}
-
-/** Brass-rimmed relic jewel tinted by the relic, engraved with its family emblem. */
-export function RelicCharm({ id, className = 'w-11 h-11' }: { id: RelicId; className?: string }) {
-  const def = getRelicDef(id);
-  return (
-    <span
-      className={`inline-flex items-center justify-center shrink-0 rounded-full border-2 border-[#FCE19D] shadow-[0_3px_8px_rgba(0,0,0,0.6)] ${className}`}
-      style={{
-        color: '#FFF8E6',
-        background: `radial-gradient(circle at 35% 28%, ${def.accentColor}, #2B180A 95%)`,
-      }}
-    >
-      <Glyph className="w-[62%] h-[62%]">{RELIC_ART[def.bucket]}</Glyph>
     </span>
   );
 }

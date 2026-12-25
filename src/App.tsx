@@ -7,7 +7,7 @@ import { HudOverlay } from './components/HudOverlay';
 import { NodeRewardModal } from './components/NodeRewardModal';
 import { PlaneSelectScreen } from './components/PlaneSelectScreen';
 import { PostScreen } from './components/PostScreen';
-import { RotateToLandscapeOverlay } from './components/RotateToLandscapeOverlay';
+import { RelicCabinetModal } from './components/RelicCabinetModal';
 import { RunBazaarModal } from './components/RunBazaarModal';
 import { RunMapScreen } from './components/RunMapScreen';
 import { SceneWipe } from './components/SceneShell';
@@ -28,7 +28,6 @@ import {
 } from './game/radioChatter';
 import type { AscensionLevel, RunStats, StarterPlaneId } from './game/types';
 import { holdsFirstMeeting, voiceForStory } from './game/story/bossStoryLines';
-import { useLandscapeGate } from './hooks/useLandscapeGate';
 import { useMenuNavigation } from './hooks/useMenuNavigation';
 import {
   clearSeenChatter,
@@ -49,6 +48,11 @@ export function App() {
   const [screen, setScreen] = useState<AppScreen>('title');
   const [paused, setPaused] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showRelicCabinet, setShowRelicCabinet] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('relics') === '1'
+  );
   const [isTouchDevice] = useState<boolean>(
     () =>
       typeof window !== 'undefined' &&
@@ -57,7 +61,7 @@ export function App() {
 
   const isCombatActive = screen === 'combat' && !paused;
   useUiSounds();
-  useMenuNavigation(!isCombatActive || showSettings);
+  useMenuNavigation(!isCombatActive || showSettings || showRelicCabinet);
 
   const radio = useRadioChatter({
     enabled: settings.saved.radioChatterEnabled,
@@ -158,15 +162,6 @@ export function App() {
   useEffect(() => {
     setDialogueHold(talkBlocksFight);
   }, [setDialogueHold, talkBlocksFight]);
-
-  const needsLandscape = useLandscapeGate(
-    screen === 'combat',
-    isTouchDevice,
-    (shouldPause) => {
-      setPaused(shouldPause);
-      engine.setPaused(shouldPause);
-    }
-  );
 
   // Sync adaptive WebAudio biome soundtrack with screen & Act
   useEffect(() => {
@@ -292,7 +287,7 @@ export function App() {
           {/* Always-mounted Winghound 2D Canvas */}
           <canvas
             ref={engine.canvasRef}
-            className={`block w-full h-full ${
+            className={`block w-full h-full touch-none ${
               screen === 'combat' ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
           />
@@ -317,6 +312,7 @@ export function App() {
                   soundEngine.unlock();
                   setScreen('post');
                 }}
+                onOpenRelicCabinet={() => setShowRelicCabinet(true)}
                 onOpenSettings={() => setShowSettings(true)}
                 isTouchDevice={isTouchDevice}
               />
@@ -538,8 +534,10 @@ export function App() {
             />
           )}
 
-          {/* Mobile Portrait Landscape Gate */}
-          {needsLandscape && <RotateToLandscapeOverlay />}
+          {/* Relic Cabinet Compendium Modal */}
+          {showRelicCabinet && (
+            <RelicCabinetModal onClose={() => setShowRelicCabinet(false)} />
+          )}
         </div>
       </SettingsProvider>
     </ErrorBoundary>

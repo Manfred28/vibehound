@@ -3,7 +3,7 @@
  * (Riveted brass plates, leather flight straps, crimson ribbons, wax seals,
  * Barnaby portrait medallions, and dangling brass relic charms.)
  */
-import { Flag, Settings, Shield, X, XCircle } from 'lucide-react';
+import { Flag, Maximize2, Minimize2, Settings, Shield, X, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import barnabyPortraitUrl from '../assets/images/barnaby_pilot_portrait_v2_1797019761337.jpg';
 import dogPlaneUrl from '../assets/images/plane_barnaby_terrier_1798203000000.jpg';
@@ -16,6 +16,7 @@ import bruiserPortraitUrl from '../assets/images/portrait_sgt_bruiser_1798125437
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import { getRelicDef } from '../game/relics/relicCatalog';
 import type { FlatDefenseProfile, RelicId, RunState, StarterPlaneId } from '../game/types';
+import { useFullscreen } from '../hooks/useFullscreen';
 import { BrassScripIcon } from './BrassScripIcon';
 import { RelicCharm } from './ModuleIcon';
 
@@ -168,6 +169,7 @@ export function FlightStripBar({
 }) {
   const [inspectedRelicId, setInspectedRelicId] = useState<RelicId | null>(null);
   const [confirmAbandon, setConfirmAbandon] = useState(false);
+  const fullscreen = useFullscreen();
 
   const plane = getStarterPlane(run.planeId);
   const hullPct =
@@ -177,17 +179,17 @@ export function FlightStripBar({
   const inspectedRelic = inspectedRelicId ? getRelicDef(inspectedRelicId) : null;
 
   return (
-    <header className="relative z-20 shrink-0 px-2.5 sm:px-5 wh-safe-top pb-1">
+    <header className="relative z-20 shrink-0 px-2 sm:px-5 wh-safe-top pb-1 short:pb-0.5">
       <div className="max-w-[1260px] mx-auto wh-leather-strap rounded-xl px-2 sm:px-4 py-1.5 sm:py-2 short:py-0.5 short:px-1.5 relative">
-        <div className="wh-leather-stitch rounded-lg px-2 sm:px-3.5 py-1.5 short:py-0.5 flex flex-wrap sm:short:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+        <div className="wh-leather-stitch rounded-lg px-2 sm:px-3.5 py-1.5 short:py-0.5 short:px-2 flex flex-wrap short:flex-nowrap items-center justify-between gap-2 sm:gap-3 short:gap-1.5">
           {/* Left: Portrait + Act & Airframe */}
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 short:gap-1.5 min-w-0">
             <PilotPortraitMedallion
               planeId={run.planeId}
-              sizeClass="w-9 h-9 sm:w-12 sm:h-12 short:w-8 short:h-8"
+              sizeClass="w-9 h-9 sm:w-12 sm:h-12 short:w-7 short:h-7"
             />
             <div className="min-w-0">
-              <div className="font-display text-xs sm:text-base font-bold text-[#FFF6E0] leading-tight truncate max-w-[165px] sm:max-w-none">
+              <div className="font-display text-xs sm:text-base short:text-xs font-bold text-[#FFF6E0] leading-tight truncate max-w-[155px] sm:max-w-none short:max-w-[130px]">
                 Act {run.act} · {plane.name}
               </div>
               <div className="hidden sm:block short:hidden text-xs text-[#E5C996] truncate">
@@ -200,17 +202,32 @@ export function FlightStripBar({
           </div>
 
           {/* Right controls (kept on row 1 on mobile so they are always easy to reach) */}
-          {(onOpenSettings || onAbandonRun) && (
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 sm:order-3">
+          {(onOpenSettings || onAbandonRun || fullscreen.supported) && (
+            <div className="flex items-center gap-1.5 sm:gap-2 short:gap-1 shrink-0 sm:order-3 short:order-3">
+              {fullscreen.supported && (
+                <button
+                  type="button"
+                  onClick={fullscreen.toggleFullscreen}
+                  aria-label={fullscreen.isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                  title={fullscreen.isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                  className="md:tall:hidden wh-btn-steel min-h-[38px] min-w-[38px] short:min-h-[32px] short:min-w-[32px] px-2 py-1 rounded-md text-xs font-semibold inline-flex items-center justify-center cursor-pointer whitespace-nowrap"
+                >
+                  {fullscreen.isFullscreen ? (
+                    <Minimize2 className="w-4 h-4 text-[#F5C563]" />
+                  ) : (
+                    <Maximize2 className="w-4 h-4 text-[#F5C563]" />
+                  )}
+                </button>
+              )}
               {onOpenSettings && (
                 <button
                   type="button"
                   onClick={onOpenSettings}
                   aria-label="Open settings"
-                  className="wh-btn-steel min-h-[40px] min-w-[40px] px-2.5 py-1.5 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="wh-btn-steel min-h-[38px] min-w-[38px] short:min-h-[32px] short:min-w-[32px] px-2.5 short:px-2 py-1.5 short:py-1 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Settings className="w-4 h-4 text-[#F5C563]" />
-                  <span className="hidden lg:inline">Settings</span>
+                  <span className="hidden lg:inline short:hidden">Settings</span>
                 </button>
               )}
               {onAbandonRun &&
@@ -219,17 +236,17 @@ export function FlightStripBar({
                     type="button"
                     onClick={() => setConfirmAbandon(true)}
                     aria-label="Abandon run"
-                    className="wh-btn-steel min-h-[40px] min-w-[40px] px-2.5 py-1.5 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 text-rose-200 cursor-pointer whitespace-nowrap"
+                    className="wh-btn-steel min-h-[38px] min-w-[38px] short:min-h-[32px] short:min-w-[32px] px-2.5 short:px-2 py-1.5 short:py-1 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 text-rose-200 cursor-pointer whitespace-nowrap"
                   >
                     <Flag className="w-4 h-4 text-rose-300" />
-                    <span className="hidden lg:inline">Abandon</span>
+                    <span className="hidden lg:inline short:hidden">Abandon</span>
                   </button>
                 ) : (
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={onAbandonRun}
-                      className="wh-btn-crimson min-h-[40px] px-2.5 py-1.5 rounded-md text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      className="wh-btn-crimson min-h-[38px] short:min-h-[32px] px-2.5 py-1 rounded-md text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                     >
                       <XCircle className="w-3.5 h-3.5" />
                       <span>Confirm</span>
@@ -237,7 +254,7 @@ export function FlightStripBar({
                     <button
                       type="button"
                       onClick={() => setConfirmAbandon(false)}
-                      className="wh-btn-steel min-h-[40px] px-2.5 py-1.5 rounded-md text-xs cursor-pointer whitespace-nowrap"
+                      className="wh-btn-steel min-h-[38px] short:min-h-[32px] px-2.5 py-1 rounded-md text-xs cursor-pointer whitespace-nowrap"
                     >
                       Keep
                     </button>
@@ -247,15 +264,15 @@ export function FlightStripBar({
           )}
 
           {/* Center: Enamel Hull Bar, Shield, Brass Scrip, and Tap/Hover Relic Charms */}
-          <div className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 sm:gap-4 sm:order-2">
+          <div className="w-full sm:w-auto short:w-auto flex items-center justify-between sm:justify-start short:justify-start gap-2 sm:gap-4 short:gap-2 sm:order-2 short:order-2 min-w-0">
             {/* Crimson Enamel Hull Bar + Scrip */}
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="relative w-28 sm:w-40 h-5 rounded-sm bg-[#21120D] border-2 border-[#C7943A] overflow-hidden shadow-[inset_0_2px_4px_rgba(0,0,0,0.85)]">
+            <div className="flex items-center gap-2 short:gap-1.5 shrink-0">
+              <div className="relative w-28 sm:w-40 short:w-24 h-5 short:h-4.5 rounded-sm bg-[#21120D] border-2 border-[#C7943A] overflow-hidden shadow-[inset_0_2px_4px_rgba(0,0,0,0.85)]">
                 <div
                   className="h-full wh-enamel-hull transition-[width] duration-150"
                   style={{ width: `${hullPct}%` }}
                 />
-                <div className="absolute inset-0 flex items-center justify-center text-[10.5px] sm:text-[11px] font-mono-tabular font-bold text-[#FFF8EA] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                <div className="absolute inset-0 flex items-center justify-center text-[10.5px] sm:text-[11px] short:text-[10px] font-mono-tabular font-bold text-[#FFF8EA] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                   Hull {run.hull}/{defenseProfile.maxHull}
                 </div>
               </div>
@@ -267,7 +284,7 @@ export function FlightStripBar({
               )}
 
               {/* Brass Scrip Coins */}
-              <div className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md bg-[#1D1209] border border-[#D4A048]/65 text-xs sm:text-sm font-mono-tabular font-bold text-[#F7CA68] shadow-[inset_0_2px_4px_rgba(0,0,0,0.7)] whitespace-nowrap">
+              <div className="inline-flex items-center gap-1 px-2 sm:px-2.5 short:px-1.5 py-0.5 sm:py-1 short:py-0.5 rounded-md bg-[#1D1209] border border-[#D4A048]/65 text-xs sm:text-sm short:text-xs font-mono-tabular font-bold text-[#F7CA68] shadow-[inset_0_2px_4px_rgba(0,0,0,0.7)] whitespace-nowrap">
                 <BrassScripIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span>{run.brassScrip}</span>
               </div>
@@ -275,7 +292,7 @@ export function FlightStripBar({
 
             {/* Hanging Brass Relic Charms (scrollable on narrow phones, tap or hover to inspect) */}
             {run.relicIds.length > 0 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto hangar-scroll py-0.5 max-w-[46vw] sm:max-w-none">
+              <div className="flex items-center gap-1.5 short:gap-1 overflow-x-auto hangar-scroll py-0.5 max-w-[46vw] sm:max-w-none">
                 {run.relicIds.slice(0, 8).map((rid) => {
                   const def = getRelicDef(rid);
                   const isActive = inspectedRelicId === rid;
@@ -297,7 +314,7 @@ export function FlightStripBar({
                         isActive ? 'ring-2 ring-[#FDE047] scale-110' : 'hover:-translate-y-0.5'
                       }`}
                     >
-                      <RelicCharm id={rid} className="w-9 h-9 short:w-8 short:h-8" />
+                      <RelicCharm id={rid} className="w-9 h-9 short:w-7 short:h-7" />
                     </button>
                   );
                 })}
@@ -313,22 +330,25 @@ export function FlightStripBar({
 
         {/* Centered Mobile-Safe Parchment Relic Inspection Plaque */}
         {inspectedRelic && (
-          <div className="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 z-40 w-[min(92vw,320px)] wh-parchment-card rounded-xl px-3.5 py-2.5 text-left">
-            <div className="flex items-start justify-between gap-2">
-              <div className="font-display text-sm font-bold text-[#2B190B]">
-                {inspectedRelic.name}
+          <div className="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 z-40 w-[min(92vw,340px)] wh-parchment-card rounded-xl px-3.5 py-2.5 text-left flex items-center gap-3">
+            <RelicCharm id={inspectedRelic.id} className="w-11 h-11 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <div className="font-display text-sm font-bold text-[#2B190B] leading-tight">
+                  {inspectedRelic.name}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectedRelicId(null)}
+                  aria-label="Close relic description"
+                  className="sm:hidden p-1 -m-1 text-[#5E3A12] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setInspectedRelicId(null)}
-                aria-label="Close relic description"
-                className="sm:hidden p-1 -m-1 text-[#5E3A12] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="text-xs text-[#442B14] leading-snug mt-0.5">
-              {inspectedRelic.summary}
+              <div className="text-xs text-[#442B14] leading-snug mt-0.5">
+                {inspectedRelic.summary}
+              </div>
             </div>
           </div>
         )}

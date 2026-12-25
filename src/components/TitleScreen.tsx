@@ -18,6 +18,7 @@ interface TitleScreenProps {
   onContinueRun: () => void;
   onNewSortie: () => void;
   onVisitPost: () => void;
+  onOpenRelicCabinet: () => void;
   onOpenSettings: () => void;
   isTouchDevice: boolean;
 }
@@ -28,6 +29,7 @@ export function TitleScreen({
   onContinueRun,
   onNewSortie,
   onVisitPost,
+  onOpenRelicCabinet,
   onOpenSettings,
   isTouchDevice,
 }: TitleScreenProps) {
@@ -178,6 +180,7 @@ export function TitleScreen({
                     },
                   ]
                 : []),
+              { label: 'Relic Cabinet', onSelect: onOpenRelicCabinet },
               { label: 'Settings', onSelect: onOpenSettings },
             ]}
           />
@@ -194,8 +197,8 @@ export function TitleScreen({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] short:text-xs font-medium text-[#E6E1D3]">
           {isTouchDevice ? (
             <>
-              <span>Left thumb flies</span>
-              <span>Right thumb aims</span>
+              <span>Drag anywhere to fly</span>
+              <span>Second thumb aims</span>
               <span className="text-[#FFD873]">Roll button dodges</span>
             </>
           ) : (

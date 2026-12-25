@@ -65,6 +65,9 @@ export class WinghoundEngine {
     viewOffsetY: 0,
     dpr: 1,
   };
+  private viewportCssW = WORLD_W;
+  private cameraCenterX = WORLD_W * 0.5;
+  private lastRenderTs = 0;
 
   constructor(canvas: HTMLCanvasElement, callbacks: EngineCallbacks) {
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -77,6 +80,8 @@ export class WinghoundEngine {
 
     this.handleResizeBound = this.resize.bind(this);
     window.addEventListener('resize', this.handleResizeBound);
+    window.addEventListener('orientationchange', this.handleResizeBound);
+    window.visualViewport?.addEventListener('resize', this.handleResizeBound);
 
     this.resize();
     this.startLoop();
@@ -157,6 +162,8 @@ export class WinghoundEngine {
       this.rafId = null;
     }
     window.removeEventListener('resize', this.handleResizeBound);
+    window.removeEventListener('orientationchange', this.handleResizeBound);
+    window.visualViewport?.removeEventListener('resize', this.handleResizeBound);
     this.rt.input.destroy();
   }
 
@@ -166,19 +173,80 @@ export class WinghoundEngine {
     const cssW = Math.max(320, rect.width || window.innerWidth);
     const cssH = Math.max(240, rect.height || window.innerHeight);
 
+    this.viewportCssW = cssW;
     this.rt.canvas.width = Math.round(cssW * dpr);
     this.rt.canvas.height = Math.round(cssH * dpr);
 
     const ab = this.world.arenaBounds;
-    const arenaW = Math.max(WORLD_W, ab.maxX - ab.minX);
-    const arenaH = Math.max(WORLD_H, ab.maxY - ab.minY);
-    const scale = Math.min(cssW / arenaW, cssH / arenaH);
+    const minX = Math.min(0, ab.minX);
+    const maxX = Math.max(WORLD_W, ab.maxX);
+    const minY = Math.min(0, ab.minY);
+    const maxY = Math.max(WORLD_H, ab.maxY);
+    const arenaW = Math.max(WORLD_W, maxX - minX);
+    const arenaH = Math.max(WORLD_H, maxY - minY);
+    const fitScale = Math.min(cssW / arenaW, cssH / arenaH);
+    const isPortrait = cssH > cssW * 1.05;
+
+    let scale = fitScale;
+    let viewOffsetY = (cssH - arenaH * scale) * 0.5 - minY * scale;
+
+    if (isPortrait) {
+      // Portrait phone camera: zoom into a comfortable ~680u horizontal window while keeping
+      // the full arena height visible above the bottom thumb zone (no forced landscape lock).
+      const portraitMaxHScale = (cssH * 0.72) / arenaH;
+      const portraitZoomScale = cssW / Math.min(arenaW, 680);
+      scale = Math.min(portraitMaxHScale, Math.max(fitScale, portraitZoomScale));
+      const extraH = Math.max(0, cssH - arenaH * scale);
+      viewOffsetY = extraH * 0.38 - minY * scale;
+    }
+
+    this.cameraCenterX = this.computeClampedCameraX(
+      this.rt.running ? this.world.player.x : (minX + maxX) * 0.5,
+      scale
+    );
+
     this.viewport = {
       viewScale: scale,
-      viewOffsetX: (cssW - arenaW * scale) * 0.5 - Math.min(0, ab.minX) * scale,
-      viewOffsetY: (cssH - arenaH * scale) * 0.5 - Math.min(0, ab.minY) * scale,
+      viewOffsetX: this.computeCameraOffsetX(this.cameraCenterX, scale),
+      viewOffsetY,
       dpr,
     };
+  }
+
+  private computeClampedCameraX(desiredX: number, scale: number): number {
+    const ab = this.world.arenaBounds;
+    const minX = Math.min(0, ab.minX);
+    const maxX = Math.max(WORLD_W, ab.maxX);
+    const arenaW = Math.max(WORLD_W, maxX - minX);
+    if (arenaW * scale <= this.viewportCssW + 1) {
+      return (minX + maxX) * 0.5;
+    }
+    const halfVisW = this.viewportCssW / (2 * scale);
+    return Math.max(minX + halfVisW, Math.min(maxX - halfVisW, desiredX));
+  }
+
+  private computeCameraOffsetX(centerX: number, scale: number): number {
+    const ab = this.world.arenaBounds;
+    const minX = Math.min(0, ab.minX);
+    const maxX = Math.max(WORLD_W, ab.maxX);
+    const arenaW = Math.max(WORLD_W, maxX - minX);
+    if (arenaW * scale <= this.viewportCssW + 1) {
+      return (this.viewportCssW - arenaW * scale) * 0.5 - minX * scale;
+    }
+    return this.viewportCssW * 0.5 - centerX * scale;
+  }
+
+  private syncPortraitCamera(): void {
+    const now = performance.now();
+    const dt =
+      this.lastRenderTs > 0 ? Math.min(0.05, Math.max(0.001, (now - this.lastRenderTs) / 1000)) : 1 / 60;
+    this.lastRenderTs = now;
+
+    const scale = this.viewport.viewScale;
+    const targetX = this.computeClampedCameraX(this.world.player.x, scale);
+    const blend = 1 - Math.exp(-dt * 9.5);
+    this.cameraCenterX += (targetX - this.cameraCenterX) * blend;
+    this.viewport.viewOffsetX = this.computeCameraOffsetX(this.cameraCenterX, scale);
   }
 
   public startEncounter(opts: StartEncounterOptions): void {
@@ -383,6 +451,7 @@ export class WinghoundEngine {
   }
 
   private render(): void {
+    this.syncPortraitCamera();
     const w = this.world;
     const activeModifierHandler = w.activeWaveModifier
       ? WAVE_MODIFIER_HANDLERS[w.activeWaveModifier.id] ?? null

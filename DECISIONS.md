@@ -38,7 +38,11 @@
 - **Context**: Rank 0 was too easy. A recorded Broadhead run cleared all 3 Acts losing 2 Hull, with the Act 2 boss dead in 9s. Multicast damage multipliers sat near or above 1.0 while shot counts multiplied, so stacked upgraded multicasts reached ~36x the damage of a bare weapon. Enemy HP alone could not fix that without walling builds that never found a multicast.
 - **Decision**: Every multicast, Base or `+`, costs per-shot damage (`0.60x`–`0.92x`), and `+` versions add shots instead of removing the cost. All four stacked at `+` now give ~10x. Act 2–3 enemy and boss HP rises to match. Iron Broadhead's Heavy Roll recharges in `1.50s` and Riveted Cowling gives `+12` Shield, about one early hit per fight, because the old values absorbed nearly all chip damage in Act 1.
 
-## ADR-010: Buster's Chart, Postmarks And A Little Permanent Strength
+## ADR-010: Rook Sits Down at the Card Table
+- **Context**: Rook left the arena before every dive and strafe, so players spent much of the fight unable to hit him and slow builds dragged.
+- **Decision**: Every phase includes a card table: a 0.95s telegraph, then 6.5–7.5s parked in the arena at the central anchor farthest from the player, open to fire. Phase 1 deals a coin spiral that reverses halfway, Phase 2 card rings with one gap that shifts each ring, Phase 3 both. He never rams at the table. It replaces Phase 1's second dive; the other phases add it to their existing attacks.
+
+## ADR-011: Buster's Chart, Postmarks And A Little Permanent Strength
 - **Context**: Everything was open after about two runs, so there was no reason to fly the tenth. Players also met all nine bosses, 39 modules and 34 relics at once, and the story had nowhere to happen.
 - **Decision**: Runs pay Postmarks, which restore pages of Buster's chart at the Winghound Post. Pages open modules, relics, pilots and bosses, and carry the story. New players start with Barnaby, 18 modules, 12 relics and three fixed bosses. Permanent strength is allowed but small, never damage, capped by Ascension rank, and can be switched off. This replaces the meta half of ADR-004.
 - **Accepted costs**: Early runs are a little easier because a small pool gives more duplicates. New sets may lower the win rate. Balance is tuned with everything unlocked. Version 1 saves are reset.

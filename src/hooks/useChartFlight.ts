@@ -313,12 +313,27 @@ export function useChartFlight(params: ChartFlightParams) {
     onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
       const s = stick.current;
       if (!s || s.pointerId !== e.pointerId) return;
-      const dx = e.clientX - s.from.x;
-      const dy = e.clientY - s.from.y;
-      const dist = Math.hypot(dx, dy);
+      let dx = e.clientX - s.from.x;
+      let dy = e.clientY - s.from.y;
+      let dist = Math.hypot(dx, dy);
       if (!s.dragged && dist < TAP_SLOP) return;
-      s.dragged = true;
-      swallowClick.current = true;
+      if (!s.dragged) {
+        s.dragged = true;
+        swallowClick.current = true;
+        try {
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+        } catch {
+          // Ignore synthetic pointer events.
+        }
+      }
+      const leash = STICK_RADIUS * 1.4;
+      if (dist > leash) {
+        const pull = (dist - leash) / dist;
+        s.from = { x: s.from.x + dx * pull, y: s.from.y + dy * pull };
+        dx = e.clientX - s.from.x;
+        dy = e.clientY - s.from.y;
+        dist = Math.hypot(dx, dy);
+      }
       const scale = 1 / Math.max(STICK_RADIUS, dist);
       s.vec = { x: dx * scale, y: dy * scale };
       if (stickRef.current && knobRef.current) {
@@ -329,9 +344,23 @@ export function useChartFlight(params: ChartFlightParams) {
       }
     },
     onPointerUp: (e: ReactPointerEvent<HTMLElement>) => {
+      try {
+        if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+          e.currentTarget.releasePointerCapture?.(e.pointerId);
+        }
+      } catch {
+        // Ignore synthetic events.
+      }
       if (stick.current?.pointerId === e.pointerId) releaseStick();
     },
     onPointerCancel: (e: ReactPointerEvent<HTMLElement>) => {
+      try {
+        if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+          e.currentTarget.releasePointerCapture?.(e.pointerId);
+        }
+      } catch {
+        // Ignore synthetic events.
+      }
       if (stick.current?.pointerId === e.pointerId) releaseStick();
     },
     onClickCapture: (e: { stopPropagation: () => void }) => {
