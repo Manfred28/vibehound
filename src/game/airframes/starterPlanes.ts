@@ -28,7 +28,7 @@ export const STARTER_PLANES: Record<StarterPlaneId, StarterPlaneDef> = {
     maxHull: 120,
     speedMult: 0.94,
     dashCharges: 1,
-    dashCooldownSec: 1.05,
+    dashCooldownSec: 1.5,
     heavyRoll: true,
     startingModules: ['heavy_brass', 'flak_canister'],
     starterRelicId: 'riveted_cowling',

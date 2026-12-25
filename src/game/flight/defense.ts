@@ -34,7 +34,7 @@ export function compileFlatDefenseProfile(
   let spreadReductionMult = 1.0;
   let pickupMagnetRadius = 115;
 
-  if (relics.has('riveted_cowling')) startShield += 20;
+  if (relics.has('riveted_cowling')) startShield += 12;
   if (relics.has('brass_bulkhead')) {
     maxHull += 25;
     startShield += 15;
