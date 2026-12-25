@@ -27,3 +27,4 @@
 ## ADR-007: Player Banking Frames Are Computed From One Painting
 - **Context**: Only Barnaby had drawn turning frames, on a bronze plane that did not match his red one in the menus. The other three borrowed the enemy `wing_dive` poses, which folded their wings back even in level flight.
 - **Decision**: All four planes use `bank_roll` (`src/game/bankFrames.ts`): five frames rolled from the plane's single painting at load, picked by sideways speed relative to the nose. A new plane needs one level top-down painting and no sheet. This is drawing only; `PlayerState.bank` and the hitbox are unchanged.
+- **Pilot scale**: Every plane shows a small pilot in the cockpit. Barnaby uses his old bronze level frame repainted crimson; the painting with his head filling the fuselage is retired.
