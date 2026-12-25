@@ -350,6 +350,8 @@ export function createInitialWorldState(): EngineWorldState {
     bossIntroHoldTimer: 0,
     dialogueHold: false,
     playerEntryTimer: 0,
+    victoryExitSec: 0,
+    victoryExitFromY: null,
     enableBossIntroHold: true,
     bossIntroSeenIds: new Set<string>(),
     activeWaveModifier: null,

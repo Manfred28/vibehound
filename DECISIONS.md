@@ -27,3 +27,8 @@
 ## ADR-007: Player Banking Frames Are Computed From One Painting
 - **Context**: Only Barnaby had drawn turning frames, on a bronze plane that did not match his red one in the menus. The other three borrowed the enemy `wing_dive` poses, which folded their wings back even in level flight.
 - **Decision**: All four planes use `bank_roll` (`src/game/bankFrames.ts`): five frames rolled from the plane's single painting at load, picked by sideways speed relative to the nose. A new plane needs one level top-down painting and no sheet. This is drawing only; `PlayerState.bank` and the hitbox are unchanged.
+- **Pilot scale**: Every plane shows a small pilot in the cockpit. Barnaby uses his old bronze level frame repainted crimson; the painting with his head filling the fuselage is retired.
+
+## ADR-008: A Won Fight Ends With The Plane Flying Out
+- **Context**: The last kill cut straight to the next screen, and coins still in the air were lost.
+- **Decision**: `src/game/engine/victoryExit.ts` holds the encounter open after the last kill: 0.8s to read "Skies clear" while loot flies in, then a 1.1s climb over the top edge. Bosses keep their own loot window and go straight to the climb. The player cannot be hurt or steer, and `onVictoryReady` fires once the plane is gone. Coins and repair rivets from the last kill now count. `run-sim` (60 full runs) measured about 16% more Scrip per run (533 to 617) with the same win rate (54 to 53 wins).

@@ -20,6 +20,7 @@ import {
 } from './engine/stageFlow';
 import { setDialogueHold, tickDialogueHold } from './engine/dialogueHold';
 import { type StartEncounterOptions, startEncounter } from './engine/stageStart';
+import { tickVictoryExit } from './engine/victoryExit';
 import { updateWaveSpawner } from './engine/waveSpawner';
 import {
   type EngineCallbacks,
@@ -298,6 +299,7 @@ export class WinghoundEngine {
     w.spawnsThisFrame = 0;
 
     if (tickDialogueHold(this.rt, dt)) return;
+    if (tickVictoryExit(this.rt, dt)) return;
 
     if (w.hitstopTimer > 0) {
       w.hitstopTimer = Math.max(0, w.hitstopTimer - dt);

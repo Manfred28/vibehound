@@ -86,6 +86,8 @@ export function updateLoot(rt: EngineRuntime, dt: number): void {
   const magnetRadius = w.defenseProfile.pickupMagnetRadius;
   const magnetR2 = magnetRadius * magnetRadius;
 
+  const wonFight = w.bossLootWindowSec > 0 || w.victoryExitSec > 0;
+
   for (let i = w.lootDrops.length - 1; i >= 0; i -= 1) {
     const d = w.lootDrops[i];
     d.age += dt;
@@ -101,10 +103,10 @@ export function updateLoot(rt: EngineRuntime, dt: number): void {
     const dy = p.y - d.y;
     const dist2 = dx * dx + dy * dy;
 
-    // Auto-pull pickups when inside magnet range or during boss victory cleanup
-    if (dist2 <= magnetR2 || w.bossLootWindowSec > 0) {
+    // Auto-pull pickups when inside magnet range or once the fight is won
+    if (dist2 <= magnetR2 || wonFight) {
       const dist = Math.max(1, Math.sqrt(dist2));
-      const pullSpd = w.bossLootWindowSec > 0 ? 520 : 340;
+      const pullSpd = w.victoryExitSec > 0 ? 1100 : wonFight ? 520 : 340;
       d.vx = (dx / dist) * pullSpd;
       d.vy = (dy / dist) * pullSpd;
     }
