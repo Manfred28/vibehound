@@ -5,7 +5,6 @@ import { getBiomeActConfig } from '../biomes';
 import {
   clearWorldPools,
   DEFAULT_ARENA_BOUNDS,
-  WORLD_H,
   WORLD_W,
 } from '../engineState';
 import { getRegularKindsForAct } from '../runMap/nodeEncounters';
@@ -18,6 +17,7 @@ import type {
 } from '../types';
 import { resetWorldHazards } from './hazardRegistry';
 import { emitHudSnapshot } from './hudSnapshot';
+import { PLAYER_START_Y } from './dialogueHold';
 import type { EngineRuntime } from './runtime';
 import { queueWaveForCurrentEncounter } from './waveSpawner';
 
@@ -67,7 +67,7 @@ export function startEncounter(
 
   const p = w.player;
   p.x = WORLD_W * 0.5;
-  p.y = WORLD_H * 0.72;
+  p.y = PLAYER_START_Y;
   p.vx = 0;
   p.vy = 0;
   p.aimAngle = -Math.PI / 2;
@@ -97,6 +97,8 @@ export function startEncounter(
   w.bossLootWindowSec = 0;
   w.victoryEmittedForBoss = false;
   w.bossIntroHoldTimer = 0;
+  w.dialogueHold = false;
+  w.playerEntryTimer = 0;
   w.overchargeCellTimer = 0;
   w.scripCollectedInEncounter = 0;
   w.repairRivetsDroppedInEncounter = 0;

@@ -196,7 +196,9 @@ export function useChartFlight(params: ChartFlightParams) {
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const elapsed = Math.min(0.25, (now - last) / 1000);
+      // Hand flying takes small steps; the autopilot keeps its length on slow devices.
+      const dt = Math.min(0.05, elapsed);
       last = now;
       const { layout: chart, size: area, openStops, planeSize } = latest.current;
       let plane = flight.current;
@@ -218,7 +220,7 @@ export function useChartFlight(params: ChartFlightParams) {
           endAuto();
           return;
         }
-        run.t = Math.min(1, run.t + dt / AUTOPILOT_SEC);
+        run.t = Math.min(1, run.t + elapsed / AUTOPILOT_SEC);
         const eased = run.t < 0.5 ? 2 * run.t * run.t : 1 - (-2 * run.t + 2) ** 2 / 2;
         plane = { ...pointOnRoute(run.from, to, eased), vx: 0, vy: 0 };
         flight.current = plane;

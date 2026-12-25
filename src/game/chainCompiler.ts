@@ -285,7 +285,7 @@ function buildCastNode(
     chainRange: totalChain > 0 ? 210 : 0,
     chainFalloff: 0.78,
     chainDamageMult: totalChain > 0 ? 0.72 : 0,
-    loneBonusMult: 0,
+    loneBonusMult: totalChain > 0 ? LONE_TARGET_ARC_MULT : 0,
     bounceDamageRamp: archetypeId === 'sawtooth_disc' ? 0.2 : 0,
     bounceSpeedRamp: archetypeId === 'sawtooth_disc' ? 0.08 : 0,
     maxBounceStacks: archetypeId === 'sawtooth_disc' ? 4 : 0,
@@ -332,7 +332,7 @@ function buildCastNode(
     ballZapRadius: bp.isBallLightning ? (up ? 150 : 120) : 0,
     ballZapInterval: bp.isBallLightning ? 0.25 : 0,
     ballZapTargets: bp.isBallLightning ? (up ? 3 : 2) + mods.extraPierce : 0,
-    ballZapDamageMult: bp.isBallLightning ? 0.45 : 0,
+    ballZapDamageMult: bp.isBallLightning ? 0.95 : 0,
     beamRange: bp.isBeam ? 960 : 0,
     beamWidth: bp.isBeam ? (up ? 22 : 14) : 0,
     beamDuration: bp.isBeam ? 0.22 : 0,
@@ -371,10 +371,14 @@ function buildCastNode(
     corrosiveDpsMult: baseAcid + mods.extraAcid > 0 ? 0.34 : 0,
     corrosiveSplashRadius: archetypeId === 'vitriol_ampoule' ? (up ? 96 : 74) : 0,
     bellowsMaxRadius: 0,
-    waspSwarmCount: archetypeId === 'blight_wasp' ? (up ? 4 : 3) : 0,
-    waspCorrodedBonusPerStack: archetypeId === 'blight_wasp' ? 0.14 : 0,
-    corrosiveTickSpeedMult: 1,
-    corrosiveBoilMult: 1 + mods.bonusVsAcid,
+    // Darts already come from `count`; a swarm multiplier here would triple them
+    waspSwarmCount: archetypeId === 'blight_wasp' ? 1 : 0,
+    waspCorrodedBonusPerStack:
+      (up ? (bp.upgradedBonusVsAcid ?? bp.bonusVsAcid ?? 0) : (bp.bonusVsAcid ?? 0)) /
+      CORRODED_MAX_STACKS,
+    // Alkahest Catalyst only: faster acid ticks, and Boil from 3 Corroded stacks
+    corrosiveTickSpeedMult: mods.bonusVsAcid,
+    corrosiveBoilMult: mods.bonusVsAcid,
     corrodeDuration: baseAcid + mods.extraAcid > 0 ? 3.6 : 0,
     corrodeDpsMult: baseAcid + mods.extraAcid > 0 ? 0.28 : 0,
     rimeStacksOnHit: baseRime + mods.extraRime,
@@ -575,6 +579,10 @@ function compileSequence(
 
   return { blocks, unusedSlotIndices, unwiredTriggerIndices };
 }
+
+/** Share of a chaining shot's hit that arcs back into the target when no second enemy is in range. */
+const LONE_TARGET_ARC_MULT = 0.45;
+const CORRODED_MAX_STACKS = 5;
 
 function estimateNodeVolleyDamage(node: CastNode, depth = 0): number {
   const critFactor = 1 + node.critChance * (node.critMult - 1);

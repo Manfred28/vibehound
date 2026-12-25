@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_STARTER_PLANE_IDS } from '../airframes/starterPlanes';
 import { BOSS_KINDS } from '../enemies/enemyMeta';
-import { PILOT_SPEAKER, voiceForPilot } from '../pilotRadio';
+import { PILOT_SPEAKER, seenByPilot, seenIdForPilot, voiceForPilot } from '../pilotRadio';
 import {
   getBossDefeatChatter,
   getBossIntroChatter,
@@ -47,5 +47,19 @@ describe('voiceForPilot', () => {
       }
     }
     expect(answers.size).toBe(BOSS_KINDS.length * 2);
+  });
+
+  it('lets each pilot meet a boss for the first time, then keeps it to one line', () => {
+    const first = getBossIntroChatter('boss_ignis', []);
+    const seen = [first.markSeenId!];
+    expect(getBossIntroChatter('boss_ignis', seenByPilot(seen, 'terrier')).markSeenId).toBeUndefined();
+    expect(getBossIntroChatter('boss_ignis', seenByPilot(seen, 'swift')).markSeenId).toBeTruthy();
+
+    seen.push(seenIdForPilot(first.markSeenId!, 'swift'));
+    const again = getBossIntroChatter('boss_ignis', seenByPilot(seen, 'swift'));
+    expect(again.markSeenId).toBeUndefined();
+    const spoken = voiceForPilot(again.transmission, 'boss_ignis', 'intro_again', 'swift');
+    expect(spoken.lines).toHaveLength(1);
+    expect(spoken.lines[0].text).not.toMatch(BARNABY_ONLY);
   });
 });

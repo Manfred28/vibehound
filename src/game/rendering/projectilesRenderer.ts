@@ -319,9 +319,8 @@ export function renderPlayerBullets(
     }
 
     const isOvercharged = b.overchargeLevel > 0;
-    const stamp = isOvercharged
-      ? overchargeSet[b.projectileType]
-      : normalSet[b.projectileType];
+    const stampSet = isOvercharged ? overchargeSet : normalSet;
+    const stamp = stampSet[b.projectileType] ?? stampSet.rivet;
     const drawSize = stamp.width / PLAYER_STAMP_SCALE;
     const half = drawSize * 0.5;
 

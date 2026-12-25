@@ -12,6 +12,7 @@ import type {
 import { PinnedBarrelDock } from './PinnedBarrelDock';
 import { SceneShell } from './SceneShell';
 import { PlaneFigure } from './PlaneFigure';
+import { useTuneUpFitting } from './TuneUpOverwriteDialog';
 import { TuneUpSheets } from './TuneUpSheets';
 
 interface FieldHangarModalProps {
@@ -149,6 +150,11 @@ export function FieldHangarModal({
     onApplyTuneUp(tuneUp, slotIdx);
   };
 
+  const fitting = useTuneUpFitting(run.barrel, (tuneUp, slotIdx) => {
+    applyTuneUp(tuneUp, slotIdx);
+    setPendingEnchant(null);
+  });
+
   return (
     <SceneShell
       backdropUrl={hangarWorkshopBg}
@@ -172,12 +178,12 @@ export function FieldHangarModal({
           highlightSlotsForEnchant={Boolean(pendingEnchant)}
           onSelectSlotForEnchant={(slotIdx) => {
             if (!pendingEnchant) return;
-            applyTuneUp(pendingEnchant, slotIdx);
-            setPendingEnchant(null);
+            fitting.requestFit(pendingEnchant, slotIdx);
           }}
         />
       }
     >
+      {fitting.dialog}
       <div className="max-w-[1100px] min-h-full mx-auto flex flex-col gap-3 short:gap-1">
         <div className="flex items-start justify-between gap-3 pt-1">
           <h2 className="font-display text-xl sm:text-3xl short:text-lg font-bold text-[#FFF1CE] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">

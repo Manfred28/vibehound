@@ -10,6 +10,7 @@ import { RelicCharm } from './ModuleIcon';
 import { PinnedBarrelDock } from './PinnedBarrelDock';
 import { ModuleCard, SceneShell } from './SceneShell';
 import { BrassCornerRivets, CrimsonRibbonBanner } from './TactileChrome';
+import { useTuneUpFitting } from './TuneUpOverwriteDialog';
 import { TuneUpSheets } from './TuneUpSheets';
 
 interface NodeRewardModalProps {
@@ -87,6 +88,11 @@ export function NodeRewardModal({
     else onPickTuneUp(tu);
   };
 
+  const fitting = useTuneUpFitting(run.barrel, (tuneUp, slotIdx) => {
+    onPickTuneUp(tuneUp, slotIdx);
+    setPendingSlotEnchant(null);
+  });
+
   const showTuneUps = reward.tuneUpChoices.length > 0 && !reward.tuneUpPicked;
 
   return (
@@ -106,12 +112,12 @@ export function NodeRewardModal({
           highlightSlotsForEnchant={Boolean(pendingSlotEnchant)}
           onSelectSlotForEnchant={(slotIdx) => {
             if (!pendingSlotEnchant) return;
-            onPickTuneUp(pendingSlotEnchant, slotIdx);
-            setPendingSlotEnchant(null);
+            fitting.requestFit(pendingSlotEnchant, slotIdx);
           }}
         />
       }
     >
+      {fitting.dialog}
       <div className="max-w-[1040px] min-h-full mx-auto flex flex-col gap-3 sm:gap-5 short:gap-2 pt-1">
         <div
           className={`ribbon-unfurl ${

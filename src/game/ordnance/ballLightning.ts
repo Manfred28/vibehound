@@ -40,7 +40,7 @@ export function reaimBallLightning(
   fireBounceTriggers(world, b, reaimAngle, onEnemyDeath);
 }
 
-/** Ball Lightning periodic zap pulse (every 0.30s -> up to ballZapTargets within ballZapRange for 0.45x; can crit & apply Charge) */
+/** Ball Lightning periodic zap pulse (every 0.30s -> up to ballZapTargets within ballZapRange; can crit & apply Charge) */
 export function tickBallLightning(
   world: EngineWorldState,
   b: PlayerBullet,

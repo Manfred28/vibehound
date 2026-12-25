@@ -42,6 +42,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
     changePlayerOpacity,
     toggleScreenShake,
     toggleReducedFlash,
+    toggleConfirmTuneUpOverwrite,
   } = useSettings();
   const [confirmReset, setConfirmReset] = useState(false);
   const [telemetryEntries, setTelemetryEntries] = useState<EncounterTelemetryRecord[]>(
@@ -212,6 +213,20 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                   checked={saved.autoFireEnabled}
                   onToggle={toggleAutoFire}
                   ariaLabel="Toggle Auto-Fire"
+                />
+              </div>
+
+              <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-sm font-semibold text-[#FFF4DC]">Tune-up warning</div>
+                  <div className="text-xs text-[#D8C5A2]">
+                    Asks before replacing a chamber&apos;s tune-up
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={saved.confirmTuneUpOverwrite}
+                  onToggle={toggleConfirmTuneUpOverwrite}
+                  ariaLabel="Toggle tune-up replacement warning"
                 />
               </div>
             </div>

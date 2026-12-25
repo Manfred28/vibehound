@@ -16,6 +16,7 @@ export interface ActiveRadioDisplay {
   totalLines: number;
   elapsedSec: number;
   durationSec: number;
+  blocking: boolean;
 }
 
 interface InternalActiveState {
@@ -185,9 +186,9 @@ export function useRadioChatter(params: {
 
   const effectiveHeld = held && !active?.transmission.bypassHold;
 
-  // Pause-aware reading timer (only ticks while actively in flight)
+  // Pause-aware reading timer (only ticks while actively in flight). Blocking lines wait for the player.
   useEffect(() => {
-    if (!enabled || !isTicking || effectiveHeld || !active) return;
+    if (!enabled || !isTicking || effectiveHeld || !active || active.transmission.blocking) return;
 
     let lastTs = performance.now();
     const intervalId = window.setInterval(() => {
@@ -224,6 +225,7 @@ export function useRadioChatter(params: {
           totalLines: active.transmission.lines.length,
           elapsedSec: active.elapsedSec,
           durationSec: active.durationSec,
+          blocking: Boolean(active.transmission.blocking),
         }
       : null;
 

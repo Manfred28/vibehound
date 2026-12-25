@@ -297,7 +297,7 @@ export class SimPilot {
     const [ix, iy] = DIRS[dir];
     const norm = ix !== 0 && iy !== 0 ? Math.SQRT1_2 : 1;
     const speed = CRUISE_SPEED * def.moveSpeedMult * (w.player.webSlowed ? w.player.webSlowMult : 1);
-    // Crosswind pushes both the target velocity and the position (Sky Event handler).
+    // Crosswind is part of the target velocity (engine/playerUpdate.ts).
     const wind = w.crosswindDir * w.crosswindStrength;
     const accel = 1 - Math.exp(-16 * STEP);
     let cost = 0;
@@ -315,7 +315,7 @@ export class SimPilot {
         vx += (ix * norm * speed + wind - vx) * accel;
         vy += (iy * norm * speed - vy) * accel;
       }
-      const nx = Math.max(ab.minX + 22, Math.min(ab.maxX - 22, x + (vx + (rolling ? 0 : wind)) * STEP));
+      const nx = Math.max(ab.minX + 22, Math.min(ab.maxX - 22, x + vx * STEP));
       const ny = Math.max(ab.minY + 22, Math.min(ab.maxY - 22, y + vy * STEP));
 
       if (t1 > safeUntil) {

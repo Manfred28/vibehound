@@ -1758,6 +1758,39 @@ function tracePlayerShapePath(
     ctx.beginPath();
     ctx.arc(0, 0, 10.4 * s, 0, Math.PI * 2);
     ctx.closePath();
+  } else if (type === 'rocket') {
+    // Homing Wasp: stubby finned rocket
+    ctx.beginPath();
+    ctx.moveTo(11.6 * s, 0);
+    ctx.quadraticCurveTo(8.0 * s, -4.0 * s, 2.0 * s, -4.0 * s);
+    ctx.lineTo(-5.0 * s, -3.6 * s);
+    ctx.lineTo(-10.4 * s, -7.0 * s);
+    ctx.lineTo(-8.4 * s, 0);
+    ctx.lineTo(-10.4 * s, 7.0 * s);
+    ctx.lineTo(-5.0 * s, 3.6 * s);
+    ctx.lineTo(2.0 * s, 4.0 * s);
+    ctx.quadraticCurveTo(8.0 * s, 4.0 * s, 11.6 * s, 0);
+    ctx.closePath();
+  } else if (type === 'pierce') {
+    // Rail Slug: long, thin steel penetrator
+    ctx.beginPath();
+    ctx.moveTo(17.0 * s, 0);
+    ctx.lineTo(8.0 * s, -2.6 * s);
+    ctx.lineTo(-13.0 * s, -2.0 * s);
+    ctx.lineTo(-15.0 * s, 0);
+    ctx.lineTo(-13.0 * s, 2.0 * s);
+    ctx.lineTo(8.0 * s, 2.6 * s);
+    ctx.closePath();
+  } else if (type === 'nova') {
+    // Brass Nova: eight-point starburst
+    ctx.beginPath();
+    for (let i = 0; i < 16; i += 1) {
+      const a = (i / 16) * Math.PI * 2;
+      const r = (i % 2 === 0 ? 9.6 : 4.8) * s;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
   } else {
     // Sawtooth Disc: 10 aggressive forward-raked hooked ripper buzzsaw teeth
     const outer = 11.6 * s;
@@ -2746,6 +2779,36 @@ function bakePlayerStamp(
     ctx.beginPath();
     ctx.ellipse(0, 0, 10.2 * s, 3.4 * s, 0.45, 0, Math.PI * 2);
     ctx.stroke();
+  } else if (type === 'rocket' || type === 'pierce' || type === 'nova') {
+    const light = overcharged ? '#A7F3D0' : type === 'pierce' ? '#F8FAFC' : '#FEF3C7';
+    const mid = overcharged ? '#34D399' : type === 'pierce' ? '#94A3B8' : '#F5B041';
+    const dark = overcharged ? '#065F46' : type === 'pierce' ? '#334155' : '#92400E';
+    const grad =
+      type === 'nova'
+        ? ctx.createRadialGradient(0, 0, 0.8 * s, 0, 0, 9.6 * s)
+        : ctx.createLinearGradient(0, -4.2 * s, 0, 4.2 * s);
+    grad.addColorStop(0, light);
+    grad.addColorStop(0.45, mid);
+    grad.addColorStop(1, dark);
+    ctx.fillStyle = grad;
+    tracePlayerShapePath(ctx, type, overcharged);
+    ctx.fill();
+    ctx.strokeStyle = INK_OUTLINE;
+    ctx.lineWidth = 1.2 * s;
+    ctx.stroke();
+    if (type === 'rocket') {
+      // Dark wasp bands and a hot exhaust
+      ctx.fillStyle = '#1F1408';
+      ctx.fillRect(-3.4 * s, -3.4 * s, 1.8 * s, 6.8 * s);
+      ctx.fillRect(0.6 * s, -3.7 * s, 1.8 * s, 7.4 * s);
+      ctx.fillStyle = '#FB923C';
+      ctx.beginPath();
+      ctx.arc(-9.4 * s, 0, 2.1 * s, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (type === 'pierce') {
+      ctx.fillStyle = overcharged ? '#047857' : '#D4A048';
+      ctx.fillRect(-9.0 * s, -2.1 * s, 3.0 * s, 4.2 * s);
+    }
   } else {
     // 14. SAWTOOTH DISC — High-RPM machined steel ripper buzzsaw with dark-ink teeth & bolted brass arbor
     const discGrad = ctx.createRadialGradient(-2.8 * s, -2.8 * s, 1.5 * s, 0, 0, 11.6 * s);
@@ -3428,6 +3491,9 @@ export function createSpriteAtlas(): SpriteAtlas {
     'caustic_bellows',
     'blight_wasp',
     'ball_lightning',
+    'rocket',
+    'pierce',
+    'nova',
   ];
   const player = {} as Record<ProjectileArchetype, HTMLCanvasElement>;
   const playerOvercharged = {} as Record<ProjectileArchetype, HTMLCanvasElement>;

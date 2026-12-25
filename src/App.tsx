@@ -18,7 +18,7 @@ import { compileBarrelPlan } from './game/chainCompiler';
 import { compileFlatDefenseProfile } from './game/flight/defense';
 import { musicEngine } from './game/musicEngine';
 import { recordEncounterTelemetry } from './game/persistence/telemetryLog';
-import { voiceForPilot } from './game/pilotRadio';
+import { seenByPilot, seenIdForPilot, voiceForPilot } from './game/pilotRadio';
 import {
   getBossDefeatChatter,
   getBossIntroChatter,
@@ -28,6 +28,11 @@ import {
 import type { AscensionLevel, RunStats, StarterPlaneId } from './game/types';
 import { useLandscapeGate } from './hooks/useLandscapeGate';
 import { useMenuNavigation } from './hooks/useMenuNavigation';
+import {
+  clearSeenChatter,
+  loadSeenChatterIds,
+  markChatterSeen,
+} from './game/persistence/seenChatter';
 import { useRadioChatter } from './hooks/useRadioChatter';
 import { useRoguelikeRun } from './hooks/useRoguelikeRun';
 import { useSavedProgress } from './hooks/useSavedProgress';
@@ -90,8 +95,23 @@ export function App() {
     onEncounterDefeat: handleEncounterDefeat,
     onBossSpawned: (bossKind) => {
       musicEngine.setScene('boss', runCtrl.run?.act ?? 1);
-      const tx = getBossIntroChatter(bossKind, []);
-      if (tx) radio.enqueueChatter(voiceForPilot(tx.transmission, bossKind, 'intro', pilotPlane));
+      if (!settings.saved.radioChatterEnabled) return;
+      const intro = getBossIntroChatter(bossKind, seenByPilot(loadSeenChatterIds(), pilotPlane));
+      const { markSeenId } = intro;
+      const transmission = voiceForPilot(
+        intro.transmission,
+        bossKind,
+        markSeenId ? 'intro' : 'intro_again',
+        pilotPlane
+      );
+      if (markSeenId) {
+        // First meeting: stop the fight until the conversation is over.
+        markChatterSeen(seenIdForPilot(markSeenId, pilotPlane));
+        engine.setDialogueHold(true);
+        radio.interruptChatter({ ...transmission, blocking: true });
+      } else {
+        radio.enqueueChatter(transmission);
+      }
     },
     onBossPhaseShift: (bossKind, phase) => {
       const tx = getBossPhaseChatter(bossKind, phase);
@@ -106,10 +126,23 @@ export function App() {
       }
     },
     onBossDefeated: (bossKind) => {
-      const tx = getBossDefeatChatter(bossKind, []);
-      if (tx) radio.enqueueChatter(voiceForPilot(tx.transmission, bossKind, 'defeat', pilotPlane));
+      if (!settings.saved.radioChatterEnabled) return;
+      const { transmission, markSeenId } = getBossDefeatChatter(
+        bossKind,
+        seenByPilot(loadSeenChatterIds(), pilotPlane)
+      );
+      if (markSeenId) markChatterSeen(seenIdForPilot(markSeenId, pilotPlane));
+      radio.enqueueChatter(
+        voiceForPilot(transmission, bossKind, markSeenId ? 'defeat' : 'defeat_again', pilotPlane)
+      );
     },
   });
+
+  const talkBlocksFight = Boolean(radio.activeChatter?.blocking);
+  const { setDialogueHold } = engine;
+  useEffect(() => {
+    setDialogueHold(talkBlocksFight);
+  }, [setDialogueHold, talkBlocksFight]);
 
   const needsLandscape = useLandscapeGate(
     screen === 'combat',
@@ -147,6 +180,12 @@ export function App() {
       }
       if (screen !== 'combat') return;
 
+      if (talkBlocksFight && !paused && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault();
+        if (!e.repeat) radio.dismissChatter();
+        return;
+      }
+
       if (e.code === 'Escape') {
         if (showSettings) return;
         e.preventDefault();
@@ -163,7 +202,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screen, showSettings, engine, settings, radio]);
+  }, [screen, showSettings, engine, settings, radio, talkBlocksFight, paused]);
 
   const handleLaunchNewRun = useCallback(
     (planeId: StarterPlaneId, ascension: AscensionLevel) => {
@@ -463,6 +502,7 @@ export function App() {
               onResetMeta={() => {
                 engine.stop();
                 runCtrl.resetMetaProgress();
+                clearSeenChatter();
                 setScreen('title');
               }}
             />

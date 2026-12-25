@@ -8,7 +8,13 @@
 import type { ActBossKind, RadioLine, RadioSpeakerId, RadioTransmission } from './radioChatter';
 import type { StarterPlaneId } from './types';
 
-export type BossMoment = 'intro' | 'phase' | 'special' | 'defeat';
+export type BossMoment =
+  | 'intro'
+  | 'intro_again'
+  | 'phase'
+  | 'special'
+  | 'defeat'
+  | 'defeat_again';
 type GuestPlaneId = Exclude<StarterPlaneId, 'terrier'>;
 
 export const PILOT_SPEAKER: Record<StarterPlaneId, RadioSpeakerId> = {
@@ -204,6 +210,18 @@ const OPEN_MID_FIGHT_LINES: Record<string, string> = {
   'Full reserve release. Bury him in bullion.': 'Full reserve release. Bury that hound in bullion.',
 };
 
+/** Each pilot meets the bosses for the first time themselves, so seen ids are kept per pilot. */
+export function seenIdForPilot(id: string, planeId: StarterPlaneId): string {
+  return planeId === 'terrier' ? id : `${planeId}:${id}`;
+}
+
+/** The chatter ids this pilot has already heard, as `radioChatter.ts` knows them. */
+export function seenByPilot(seen: readonly string[], planeId: StarterPlaneId): string[] {
+  if (planeId === 'terrier') return [...seen];
+  const prefix = `${planeId}:`;
+  return seen.filter((id) => id.startsWith(prefix)).map((id) => id.slice(prefix.length));
+}
+
 /** Rewrites a boss transmission for whoever is flying. Barnaby's own script passes through. */
 export function voiceForPilot(
   tx: RadioTransmission,
@@ -212,8 +230,16 @@ export function voiceForPilot(
   planeId: StarterPlaneId
 ): RadioTransmission {
   if (planeId === 'terrier') return tx;
+  const boss = OPEN_BOSS_LINES[bossKind];
+  // Like Barnaby's repeat quips, later meetings get one line instead of a conversation.
+  if (moment === 'intro_again') {
+    return { ...tx, lines: [{ speaker: boss.speaker, text: boss.intro }] };
+  }
+  if (moment === 'defeat_again') {
+    const text = PILOT_REPLIES[planeId][bossKind].defeat;
+    return { ...tx, lines: [{ speaker: PILOT_SPEAKER[planeId], text }] };
+  }
   if (moment === 'intro' || moment === 'defeat') {
-    const boss = OPEN_BOSS_LINES[bossKind];
     const lines: RadioLine[] = [
       { speaker: boss.speaker, text: boss[moment] },
       { speaker: PILOT_SPEAKER[planeId], text: PILOT_REPLIES[planeId][bossKind][moment] },

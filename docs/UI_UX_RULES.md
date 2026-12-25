@@ -26,7 +26,7 @@ Every screen and standalone UI element is rated out of **10.0** across four equa
 | Screen | Component | Pre-Redesign | Current Score | Target | Key Tactile Upgrade & Next Step to 9.0+ |
 |---|---|---:|---:|---:|---|
 | **Title Screen** | `TitleScreen.tsx` | 6.8 | **8.2** | 7.0 | Key art and lockup with a three-line painted menu and a propeller cursor; the paragraph and pill buttons are gone. *(Next: moving propeller in the key art, takeoff on launch)* |
-| **Aerodrome Hangar (Plane Select)** | `PlaneSelectScreen.tsx` | 4.6 | **8.3** | 7.0 | Your plane stands full size on the turntable with its propeller turning; pilot photo and motto on the sheet. *(Next: painted turning frames for the three newer planes, a hangar-floor view of each)* |
+| **Aerodrome Hangar (Plane Select)** | `PlaneSelectScreen.tsx` | 4.6 | **8.3** | 7.0 | Your plane stands full size on the turntable with its propeller turning; pilot photo and motto on the sheet. *(Next: a hangar-floor view of each plane)* |
 | **War-Room Sky Chart** | `RunMapScreen.tsx` | 4.8 | **8.6** | 7.0 | The Act's own painting under the chart; you fly the plane yourself, with autopilot on click; living stops, landing ring. *(Next: scouts that scatter one by one, fog over later Acts)* |
 | **Combat Cockpit HUD** | `HudOverlay.tsx` | 5.2 | **8.1** | 7.0 | Cylinder shows your real modules and turns the loaded chamber to the pin; boss bar sits at the bottom on desktop; low-hull glow; debug strip removed. *(Next: damage direction cue)* |
 | **Workbench Draft & Spoils** | `NodeRewardModal.tsx` | 4.5 | **8.0** | 7.0 | Cards are dealt from the crate and slam into the rack; one emblem per module; `1`-`3` pick. *(Next: painted card art per module)* |

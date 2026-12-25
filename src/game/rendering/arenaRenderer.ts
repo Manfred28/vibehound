@@ -1,5 +1,11 @@
 import type { BiomeActConfig } from '../biomes';
-import { hasActiveBountyMutator, WORLD_H, WORLD_W } from '../engineState';
+import {
+  CROSSWIND_MAX_STRENGTH,
+  CROSSWIND_TURN_SEC,
+  hasActiveBountyMutator,
+  WORLD_H,
+  WORLD_W,
+} from '../engineState';
 import type { EngineWorldState } from '../engineState';
 import type { InputSnapshotView } from '../inputController';
 import type { SpriteAtlas } from '../sprites';
@@ -641,56 +647,59 @@ export function renderCrackedBaron(
   ctx.restore();
 }
 
-export function renderBountyCrosswind(
+/** Wind streaks and edge arrows for the Crosswind Sky Event, scaled to the actual push. */
+export function renderCrosswind(
   ctx: CanvasRenderingContext2D,
   world: EngineWorldState
 ): void {
-  if (
-    !hasActiveBountyMutator(world, 'crosswind') ||
-    world.crosswindStrength <= 0.05
-  ) {
-    return;
-  }
-  const str = Math.min(1, world.crosswindStrength);
+  if (world.activeWaveModifier?.id !== 'high_altitude_crosswind') return;
+  const gust = Math.min(1, world.crosswindStrength / CROSSWIND_MAX_STRENGTH);
   const dir = world.crosswindDir >= 0 ? 1 : -1;
+  const { minX, maxX, minY, maxY } = world.arenaBounds;
+  const width = maxX - minX;
+  const height = maxY - minY;
   ctx.save();
   ctx.lineCap = 'round';
 
-  // Subtle horizontal pale sky-gale ribbons scrolling smoothly across the arena
-  for (let i = 0; i < 16; i += 1) {
-    const laneY = ((i * 47 + 22) % (WORLD_H - 32)) + 16;
-    const speed = 340 + (i % 4) * 95;
-    const rawX = (world.totalTime * speed * dir + i * 173) % (WORLD_W + 260);
-    const x = rawX < -130 ? rawX + WORLD_W + 260 : rawX > WORLD_W + 130 ? rawX - (WORLD_W + 260) : rawX;
-    const len = 85 + (i % 3) * 42;
-    const alpha = (0.12 + (i % 3) * 0.055) * str;
-
-    ctx.strokeStyle =
-      i % 4 === 0
-        ? `rgba(254, 243, 199, ${alpha.toFixed(2)})`
-        : `rgba(186, 230, 253, ${alpha.toFixed(2)})`;
-    ctx.lineWidth = i % 3 === 0 ? 2.1 : 1.3;
+  // Pale gale ribbons with a curled leading end, racing downwind
+  const wrap = width + 520;
+  for (let i = 0; i < 26 && gust > 0.02; i += 1) {
+    const laneY = minY + 16 + ((i * 137 + 22) % (height - 32));
+    const speed = 620 + (i % 4) * 150;
+    const travelled = (world.totalTime * speed + i * 211) % wrap;
+    const headX = dir > 0 ? minX - 260 + travelled : maxX + 260 - travelled;
+    const len = 150 + (i % 3) * 80;
+    const sway = Math.sin(world.totalTime * 5 + i) * 7;
+    const alpha = (0.42 + (i % 3) * 0.12) * gust;
+    ctx.strokeStyle = `rgba(224, 242, 254, ${alpha.toFixed(2)})`;
+    ctx.lineWidth = i % 3 === 0 ? 3.4 : 2;
     ctx.beginPath();
-    ctx.moveTo(x - dir * len * 0.5, laneY);
-    ctx.quadraticCurveTo(
-      x,
-      laneY + Math.sin(world.totalTime * 5 + i) * 5,
-      x + dir * len * 0.5,
-      laneY
-    );
+    ctx.moveTo(headX - dir * len, laneY);
+    ctx.quadraticCurveTo(headX - dir * len * 0.5, laneY + sway, headX, laneY);
+    if (i % 3 === 0) {
+      ctx.quadraticCurveTo(headX + dir * 20, laneY - 3, headX + dir * 14, laneY - 14);
+    }
     ctx.stroke();
   }
 
-  // Subtle directional wind chevron hint near top corners
-  const chevAlpha = (0.28 + 0.14 * Math.sin(world.totalTime * 6)) * str;
-  ctx.strokeStyle = `rgba(186, 230, 253, ${chevAlpha.toFixed(2)})`;
-  ctx.lineWidth = 2.0;
-  for (const cx of [140, WORLD_W - 140]) {
-    ctx.beginPath();
-    ctx.moveTo(cx - dir * 8, 92 - 7);
-    ctx.lineTo(cx + dir * 6, 92);
-    ctx.lineTo(cx - dir * 8, 92 + 7);
-    ctx.stroke();
+  // Arrows point where the wind blows; as it dies down they already show the coming direction
+  const turning = world.crosswindTimer < CROSSWIND_TURN_SEC;
+  const arrowDir = turning ? -dir : dir;
+  const pulse = 0.5 + 0.5 * Math.sin(world.totalTime * (turning ? 16 : 6));
+  const midY = minY + height * 0.5;
+  ctx.lineWidth = 6;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = turning
+    ? `rgba(253, 224, 71, ${(0.5 + pulse * 0.4).toFixed(2)})`
+    : `rgba(186, 230, 253, ${(0.4 + pulse * 0.25).toFixed(2)})`;
+  for (const cx of [minX + 64, maxX - 64]) {
+    for (const off of [-20, 0, 20]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + off - arrowDir * 8, midY - 18);
+      ctx.lineTo(cx + off + arrowDir * 8, midY);
+      ctx.lineTo(cx + off - arrowDir * 8, midY + 18);
+      ctx.stroke();
+    }
   }
   ctx.restore();
 }
