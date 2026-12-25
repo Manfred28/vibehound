@@ -1,7 +1,7 @@
 /**
  * Flat Roguelike Enemy Scaling & Squad Fire-Token Budget (docs/ENEMY_RULES.md).
  *
- * Replaces exponential ARPG iLvl / Accuracy / Evasion formulas with a flat ~3x HP curve
+ * Replaces exponential ARPG iLvl / Accuracy / Evasion formulas with a flat ~4x HP curve
  * across Acts 1-3 and flat readable enemy bullet damage (10-18 regular, 22-32 boss slam).
  */
 
@@ -128,7 +128,7 @@ export function getScaledEnemyAttack(
 }
 
 /**
- * Calibrated flat ~3x HP curve across Acts 1-3 targeting 30-45s Skirmishes,
+ * Calibrated flat ~4x HP curve (~5x for bosses) across Acts 1-3 targeting 30-45s Skirmishes,
  * 45-65s Elites, and 60-95s Boss setpieces.
  */
 export function getFlatEnemyHp(
@@ -137,12 +137,12 @@ export function getFlatEnemyHp(
   ascension: AscensionLevel = 0
 ): number {
   const table: Record<typeof role, [number, number, number]> = {
-    light: [75, 145, 230],
-    medium: [110, 210, 330],
-    heavy: [160, 300, 470],
-    elite: [340, 640, 1020],
-    miniboss: [680, 1280, 2000],
-    boss: [2400, 5200, 9000],
+    light: [75, 160, 290],
+    medium: [110, 235, 420],
+    heavy: [160, 335, 600],
+    elite: [380, 780, 1450],
+    miniboss: [760, 1550, 2850],
+    boss: [3000, 7800, 16000],
   };
   let hp = table[role][act - 1];
   if (role === 'elite' || role === 'miniboss') {

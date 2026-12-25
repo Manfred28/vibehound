@@ -149,4 +149,20 @@ describe('roguelike forward chain compiler (ORD-R1..R12)', () => {
     );
     expect(upPlan.estimatedDps).toBeGreaterThan(basePlan.estimatedDps);
   });
+
+  it('keeps stacked multicasts from compounding out of control (ADR-008)', () => {
+    const multicasts = ['twin_barrel', 'tri_fan', 'ring_volley', 'burst_clock'] as const;
+    const volley = (ids: readonly (typeof multicasts)[number][], upgraded: boolean) => {
+      const mods = ids.map((id) => createModuleItem(id, upgraded));
+      const plan = compileBarrelPlan(makeBarrel([...mods, createModuleItem('rivet_bolt', false)]));
+      const root = plan.blocks[0].rootNodes[0];
+      return root.damage * root.count * root.burstRepeats;
+    };
+    const bare = volley([], false);
+    for (const id of multicasts) {
+      expect(volley([id], false), id).toBeGreaterThan(bare * 1.5);
+      expect(volley([id], true), id).toBeGreaterThan(volley([id], false));
+    }
+    expect(volley(multicasts, true)).toBeLessThan(bare * 12);
+  });
 });

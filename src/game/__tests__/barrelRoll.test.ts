@@ -16,7 +16,8 @@ describe('Barrel-Roll & Flat Brotato Defense', () => {
 
     const broadhead = compileFlatDefenseProfile('broadhead', ['riveted_cowling'], [], []);
     expect(broadhead.maxHull).toBe(120);
-    expect(broadhead.startShield).toBe(20);
+    expect(broadhead.startShield).toBe(12);
+    expect(broadhead.dashCooldownSec).toBeCloseTo(1.5, 2);
     expect(broadhead.heavyRoll).toBe(true);
 
     const swift = compileFlatDefenseProfile('swift', ['slipstream_coil'], [], []);

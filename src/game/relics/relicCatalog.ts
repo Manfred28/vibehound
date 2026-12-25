@@ -21,7 +21,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     id: 'riveted_cowling',
     name: 'Riveted Cowling',
     bucket: 'starter',
-    summary: 'Begin every combat with +20 flat Shield.',
+    summary: 'Begin every combat with +12 flat Shield.',
     accentColor: '#EF4444',
     isStarter: true,
     price: 0,
