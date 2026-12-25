@@ -1,25 +1,21 @@
-import {
-  Check,
-  Crown,
-  Flame,
-  Sparkles,
-  Store,
-  Swords,
-  Wrench,
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import warRoomChartBg from '../assets/images/ui_bg_warroom_chart_1798115715862.jpg';
+import { soundEngine } from '../game/audio';
 import type { ChainReadoutSummary } from '../game/chainReadout';
-import { getActMap } from '../game/runMap/mapGenerator';
+import { getActMap, getUnfinishedNode } from '../game/runMap/mapGenerator';
 import type {
   CastPlan,
   FlatDefenseProfile,
-  RunMapNode,
   RunNodeType,
   RunState,
 } from '../game/types';
-import { usePortraitOrientation } from '../hooks/useLandscapeGate';
+import { useChromaCutoutUrl } from '../hooks/useChromaCutout';
+import { useElementSize } from '../hooks/useElementSize';
+import { prefersReducedMotion } from '../ui/motion';
+import { layoutSkyChart, routePath } from '../ui/skyChartLayout';
+import { MapToken, type MapTokenState } from './MapTokens';
 import { PinnedBarrelDock } from './PinnedBarrelDock';
-import { FlightStripBar } from './TactileChrome';
+import { FlightStripBar, PLANE_SPRITE_BY_PLANE } from './TactileChrome';
 
 interface RunMapScreenProps {
   run: RunState;
@@ -37,82 +33,17 @@ interface RunMapScreenProps {
   onDiscardSlot: (slotIdx: number) => void;
 }
 
-const NODE_TOKEN_META: Record<
-  RunNodeType,
-  {
-    short: string;
-    enamelTop: string;
-    enamelBot: string;
-    rimColor: string;
-    iconColor: string;
-  }
-> = {
-  skirmish: {
-    short: 'Skirmish',
-    enamelTop: '#9A6C34',
-    enamelBot: '#5A3A16',
-    rimColor: '#F1CA72',
-    iconColor: '#FFF4DC',
-  },
-  elite: {
-    short: 'Ace Elite',
-    enamelTop: '#B92034',
-    enamelBot: '#6B0E1B',
-    rimColor: '#F5C469',
-    iconColor: '#FFE8E8',
-  },
-  sky_event: {
-    short: 'Sky Event',
-    enamelTop: '#2B5B84',
-    enamelBot: '#16324C',
-    rimColor: '#E8C57B',
-    iconColor: '#E0F2FE',
-  },
-  bazaar: {
-    short: 'Bazaar',
-    enamelTop: '#E8B647',
-    enamelBot: '#996A15',
-    rimColor: '#FFF1B8',
-    iconColor: '#2A1805',
-  },
-  hangar: {
-    short: 'Hangar',
-    enamelTop: '#2D6A52',
-    enamelBot: '#173E2F',
-    rimColor: '#E5C375',
-    iconColor: '#D1FAE5',
-  },
-  boss: {
-    short: 'Act Boss',
-    enamelTop: '#C42336',
-    enamelBot: '#6D0D1A',
-    rimColor: '#F8D481',
-    iconColor: '#FFF5D9',
-  },
+const NODE_COPY: Record<RunNodeType, { name: string; reward: string }> = {
+  skirmish: { name: 'Skirmish', reward: 'Module + Scrip' },
+  elite: { name: 'Ace Elite', reward: 'Relic + Module' },
+  sky_event: { name: 'Sky Event', reward: 'Module + Tune-Up' },
+  bazaar: { name: 'Bazaar', reward: 'Spend Scrip' },
+  hangar: { name: 'Hangar', reward: 'Repair or upgrade' },
+  boss: { name: 'Act Boss', reward: '+2 Chambers' },
 };
 
-function renderNodeIcon(type: RunNodeType, color: string, size: number) {
-  const props = {
-    width: size,
-    height: size,
-    color,
-    strokeWidth: 2.3,
-  };
-  switch (type) {
-    case 'skirmish':
-      return <Swords {...props} />;
-    case 'elite':
-      return <Flame {...props} />;
-    case 'sky_event':
-      return <Sparkles {...props} />;
-    case 'bazaar':
-      return <Store {...props} />;
-    case 'hangar':
-      return <Wrench {...props} />;
-    case 'boss':
-      return <Crown {...props} />;
-  }
-}
+/** Must match the `map-plane-fly` animation length in index.css. */
+const FLIGHT_MS = 950;
 
 export function RunMapScreen({
   run,
@@ -130,31 +61,75 @@ export function RunMapScreen({
   onDiscardSlot,
 }: RunMapScreenProps) {
   const actMap = getActMap(run.map, run.act);
-  const isPortrait = usePortraitOrientation();
+  const [chartRef, size] = useElementSize<HTMLDivElement>();
+  const planeUrl = useChromaCutoutUrl(PLANE_SPRITE_BY_PLANE[run.planeId]);
+  const [flightTo, setFlightTo] = useState<string | null>(null);
 
-  // Adaptive SVG coordinate grid: portrait phones get a tall 420x520 chart with large
-  // thumb-sized pins & crisp readable text; landscape/desktop gets the wide 920x430 table spread.
-  const mapWidth = isPortrait ? 420 : 920;
-  const mapHeight = isPortrait ? 520 : 430;
-  const padX = isPortrait ? 66 : 135;
-  const padY = isPortrait ? 52 : 58;
+  const layout = useMemo(
+    () => (size ? layoutSkyChart(actMap.nodes, actMap.rows, size.width, size.height) : null),
+    [actMap, size]
+  );
 
-  const nodePos = (node: RunMapNode) => {
-    const x = padX + node.xNorm * (mapWidth - padX * 2);
-    const yFrac = actMap.rows > 1 ? node.row / (actMap.rows - 1) : 0;
-    const y = mapHeight - padY - yFrac * (mapHeight - padY * 2);
-    return { x, y };
+  // The flight timer outlives re-renders, so it always calls the newest handler.
+  const selectRef = useRef(onSelectNode);
+  selectRef.current = onSelectNode;
+  const timerRef = useRef<number | null>(null);
+  const arrive = useCallback((nodeId: string) => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = null;
+    setFlightTo(null);
+    selectRef.current(nodeId);
+  }, []);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    },
+    []
+  );
+
+  // Any key or click during the flight lands the plane early.
+  useEffect(() => {
+    if (!flightTo) return;
+    const skip = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      // A held Enter that launched the flight must not also cancel it.
+      if (!e.repeat) arrive(flightTo);
+    };
+    window.addEventListener('keydown', skip, true);
+    return () => window.removeEventListener('keydown', skip, true);
+  }, [flightTo, arrive]);
+
+  const flyTo = (nodeId: string) => {
+    if (flightTo) return;
+    soundEngine.unlock();
+    if (prefersReducedMotion()) {
+      arrive(nodeId);
+      return;
+    }
+    soundEngine.playBarrelRoll();
+    setFlightTo(nodeId);
+    timerRef.current = window.setTimeout(() => arrive(nodeId), FLIGHT_MS);
   };
 
-  const nodeById = new Map(actMap.nodes.map((n) => [n.id, n]));
+  // After quitting mid-fight the plane waits at the stop before it and flies in again.
+  const unfinished = getUnfinishedNode(actMap, run.currentNodeId);
+  const parkedAt = unfinished
+    ? (actMap.nodes.find((n) => n.visited && n.nextIds.includes(unfinished.id))?.id ?? null)
+    : run.currentNodeId;
+  const origin = layout
+    ? ((parkedAt && layout.positions.get(parkedAt)) || layout.launchPoint)
+    : null;
+  const target = flightTo && layout ? layout.positions.get(flightTo) : null;
+  const planeSize = layout ? Math.round(layout.tokenSize * 0.72) : 0;
+  const pickOrder = actMap.nodes.filter((n) => reachableNodeIds.has(n.id)).map((n) => n.id);
 
   return (
     <div className="relative w-full h-full flex flex-col bg-[#22140B] text-[#FAF2E2] select-none overflow-hidden">
-      {/* Painted 1930s War-Room Parchment Sky Chart Backdrop */}
       <div className="pointer-events-none absolute inset-0 z-0">
         <img
           src={warRoomChartBg}
-          alt="Unfurled 1930s parchment aeronautical chart clamped to a mahogany war-room table"
+          alt=""
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover object-center"
         />
@@ -165,262 +140,168 @@ export function RunMapScreen({
               'radial-gradient(ellipse at 50% 48%, rgba(255, 245, 220, 0.04) 45%, rgba(20, 11, 5, 0.45) 100%)',
           }}
         />
+        <div className="map-cloud map-cloud-a" />
+        <div className="map-cloud map-cloud-b" />
       </div>
 
-      {/* Top Stitched-Leather Flight Strip */}
       <FlightStripBar
         run={run}
         defenseProfile={defenseProfile}
-        subtitle={`${actMap.title} · Boss: ${actMap.bossName}`}
         onOpenSettings={onOpenSettings}
         onAbandonRun={onAbandonRun}
       />
 
-      {/* Interactive Branching Sky Chart Over Parchment */}
-      <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-2.5 sm:px-8 py-1 overflow-hidden">
-        {/* Hand-Lettered Chart Title Stamp */}
-        <div className="mb-0.5 sm:mb-1 text-center shrink-0">
-          <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-0.5 sm:py-1 rounded-sm bg-[#2D1A0C]/88 border border-[#C6923A]/80 shadow-md max-w-full">
-            <span className="font-display text-xs sm:text-base font-bold text-[#FCE9BD] tracking-wide truncate">
-              {actMap.title}
-            </span>
-            <span aria-hidden="true" className="hidden sm:inline text-[#A87D36]">·</span>
-            <span className="hidden sm:inline text-[11px] font-mono-tabular font-semibold text-[#E8C98F]">
-              {run.currentNodeId
-                ? 'Plot next waypoint along the dotted route'
-                : 'Select your launch sortie at the base row'}
-            </span>
-          </div>
+      <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center px-2.5 sm:px-8 pt-1 pb-1.5 short:py-0">
+        <div className="shrink-0 text-center short:hidden">
+          <h1 className="font-display text-lg sm:text-2xl font-bold text-[#3A2210] leading-tight">
+            {actMap.title}
+          </h1>
+          <p className="font-display italic text-xs sm:text-sm text-[#5E3D1C]">
+            {unfinished
+              ? 'Finish this fight to fly on'
+              : run.currentNodeId
+                ? 'Where to next?'
+                : 'Pick your first fight'}
+          </p>
         </div>
 
-        {/* SVG Branching Flight Chart */}
-        <div className="w-full max-w-[980px] flex-1 min-h-0 flex items-center justify-center">
-          <svg
-            viewBox={`0 0 ${mapWidth} ${mapHeight}`}
-            className={`w-full h-full overflow-visible ${
-              isPortrait ? 'max-h-full' : 'max-h-[450px]'
-            }`}
-            role="region"
-            aria-label={`Act ${run.act} branching sky chart`}
-          >
-            <defs>
-              <filter id="wh-pin-shadow" x="-30%" y="-30%" width="160%" height="160%">
-                <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#1C0E05" floodOpacity="0.58" />
-              </filter>
-              <filter id="wh-gold-glow" x="-40%" y="-40%" width="180%" height="180%">
-                <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#F5B841" floodOpacity="0.85" />
-              </filter>
-              {Object.entries(NODE_TOKEN_META).map(([type, meta]) => (
-                <linearGradient key={type} id={`wh-enamel-${type}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={meta.enamelTop} />
-                  <stop offset="100%" stopColor={meta.enamelBot} />
-                </linearGradient>
-              ))}
-            </defs>
-
-            {/* Hand-Inked Dotted Flight Paths */}
-            {actMap.nodes.map((node) => {
-              const from = nodePos(node);
-              return node.nextIds.map((nextId) => {
-                const target = nodeById.get(nextId);
-                if (!target) return null;
-                const to = nodePos(target);
-                const isTraversed = node.visited && target.visited;
-                const isReachableEdge =
-                  (node.id === run.currentNodeId || !run.currentNodeId) &&
-                  reachableNodeIds.has(target.id);
-
-                const midX = (from.x + to.x) * 0.5 + (to.x - from.x) * 0.08;
-                const midY = (from.y + to.y) * 0.5;
-                const d = `M ${from.x} ${from.y} Q ${midX} ${midY} ${to.x} ${to.y}`;
-
-                return (
-                  <g key={`${node.id}-${nextId}`}>
-                    {isReachableEdge && (
-                      <path
-                        d={d}
-                        fill="none"
-                        stroke="#F5B841"
-                        strokeWidth={6}
-                        strokeOpacity={0.35}
-                        strokeLinecap="round"
-                      />
-                    )}
+        <div
+          ref={chartRef}
+          role="group"
+          aria-label={`${actMap.title} sky chart`}
+          className="relative w-full max-w-[1240px] flex-1 min-h-0"
+          onClickCapture={(e) => {
+            if (!flightTo) return;
+            e.stopPropagation();
+            arrive(flightTo);
+          }}
+        >
+          {layout && size && origin && (
+            <>
+              <svg
+                aria-hidden="true"
+                width={size.width}
+                height={size.height}
+                className="absolute inset-0 pointer-events-none overflow-visible"
+              >
+                {!parkedAt &&
+                  pickOrder.map((id) => (
                     <path
-                      d={d}
-                      fill="none"
-                      stroke={
-                        isTraversed
-                          ? '#265E44'
-                          : isReachableEdge
-                            ? '#8A2218'
-                            : '#5A3B1E'
-                      }
-                      strokeWidth={isTraversed ? 3.5 : isReachableEdge ? 3.2 : 2.2}
-                      strokeDasharray={isTraversed ? undefined : '7 7'}
-                      strokeOpacity={isTraversed ? 0.9 : isReachableEdge ? 0.95 : 0.58}
-                      strokeLinecap="round"
+                      key={`launch-${id}`}
+                      d={routePath(layout.launchPoint, layout.positions.get(id)!)}
+                      className="map-route map-route-open"
                     />
-                  </g>
-                );
-              });
-            })}
+                  ))}
+                {actMap.nodes.map((node) =>
+                  node.nextIds.map((nextId) => {
+                    const from = layout.positions.get(node.id);
+                    const to = layout.positions.get(nextId);
+                    const next = actMap.nodes.find((n) => n.id === nextId);
+                    if (!from || !to || !next) return null;
+                    const flown = node.visited && next.visited && next.id !== unfinished?.id;
+                    const open = node.id === parkedAt && reachableNodeIds.has(nextId);
+                    return (
+                      <path
+                        key={`${node.id}-${nextId}`}
+                        d={routePath(from, to)}
+                        className={`map-route ${
+                          flown ? 'map-route-flown' : open ? 'map-route-open' : ''
+                        }`}
+                      />
+                    );
+                  })
+                )}
+              </svg>
 
-            {/* Embossed Enamel & Brass Map Pin Medallions */}
-            {actMap.nodes.map((node) => {
-              const { x, y } = nodePos(node);
-              const meta = NODE_TOKEN_META[node.type];
-              const isReachable = reachableNodeIds.has(node.id);
-              const isCurrent = run.currentNodeId === node.id;
-              const isBoss = node.type === 'boss';
-              const r = isBoss ? (isPortrait ? 30 : 32) : isPortrait ? 24 : 23;
-
-              return (
-                <g
-                  key={node.id}
-                  transform={`translate(${x}, ${y})`}
-                  onClick={() => isReachable && onSelectNode(node.id)}
-                  role={isReachable ? 'button' : undefined}
-                  tabIndex={isReachable ? 0 : undefined}
-                  aria-label={`${meta.short}${isBoss ? ` — ${actMap.bossName}` : ''}${
-                    isReachable ? ' (Select sortie)' : node.visited ? ' (Cleared)' : ''
-                  }`}
-                  onKeyDown={(e) => {
-                    if (isReachable && (e.key === 'Enter' || e.key === ' ')) {
-                      e.preventDefault();
-                      onSelectNode(node.id);
-                    }
-                  }}
-                  className={isReachable ? 'cursor-pointer group' : 'cursor-default'}
-                >
-                  {/* Generous invisible thumb hit target on reachable pins */}
-                  {isReachable && (
-                    <circle r={r + 14} fill="transparent" />
-                  )}
-
-                  {/* Reachable Ink-Gold Beacon Ring */}
-                  {isReachable && (
-                    <circle
-                      r={r + 8}
-                      fill="none"
-                      stroke="#9F1C26"
-                      strokeWidth={2.6}
-                      strokeDasharray="5 4"
-                      filter="url(#wh-gold-glow)"
-                    />
-                  )}
-
-                  {/* Boss Wax-Seal Scalloped Rim */}
-                  {isBoss && (
-                    <circle
-                      r={r + 5}
-                      fill="#7D111E"
-                      stroke="#4C0810"
-                      strokeWidth={2}
-                      filter="url(#wh-pin-shadow)"
-                    />
-                  )}
-
-                  {/* Outer Brass Rim */}
-                  <circle
-                    r={r + 2.5}
-                    fill={
-                      isReachable
-                        ? '#F5CC72'
-                        : isCurrent
-                          ? '#34D399'
-                          : node.visited
-                            ? '#7A684C'
-                            : '#B8893A'
-                    }
-                    stroke="#2B180A"
-                    strokeWidth={1.8}
-                    filter={isBoss ? undefined : 'url(#wh-pin-shadow)'}
-                  />
-
-                  {/* Inner Enamel Disc */}
-                  <circle
-                    r={r - 1.5}
-                    fill={
-                      node.visited && !isCurrent
-                        ? '#4B3E2B'
-                        : `url(#wh-enamel-${node.type})`
-                    }
-                    stroke={meta.rimColor}
-                    strokeWidth={1.2}
-                    opacity={isReachable || node.visited || isCurrent ? 1 : 0.78}
-                  />
-
-                  {/* Center Icon or Cleared Stamp */}
-                  <g transform={`translate(${-(isBoss ? 13 : 10)}, ${-(isBoss ? 13 : 10)})`}>
-                    {node.visited && !isCurrent ? (
-                      <Check width={isBoss ? 26 : 20} height={isBoss ? 26 : 20} color="#D4E8C6" strokeWidth={2.8} />
-                    ) : (
-                      renderNodeIcon(
-                        node.type,
-                        meta.iconColor,
-                        isBoss ? 26 : 20
-                      )
-                    )}
-                  </g>
-
-                  {/* Crisp Ink Label Directly on Parchment */}
-                  <g transform={`translate(0, ${r + 16})`}>
-                    <rect
-                      x={isBoss ? -72 : -44}
-                      y={-11}
-                      width={isBoss ? 144 : 88}
-                      height={19}
-                      rx={3}
-                      fill="#F3E5C2"
-                      fillOpacity={isReachable || isBoss ? 0.94 : 0.78}
-                      stroke={isReachable ? '#8F5F1A' : 'none'}
-                      strokeWidth={1}
-                    />
-                    <text
-                      y={2.5}
-                      textAnchor="middle"
-                      fill={
-                        isReachable
-                          ? '#2B1306'
-                          : node.visited
-                            ? '#5E4B33'
-                            : '#3E2712'
-                      }
-                      fontSize={isBoss ? 12.5 : isPortrait ? 12 : 11}
-                      fontWeight={isReachable || isBoss ? 800 : 700}
-                      style={{ fontFamily: 'var(--font-display)' }}
+              {actMap.nodes.map((node) => {
+                const pos = layout.positions.get(node.id)!;
+                const reachable = reachableNodeIds.has(node.id);
+                const isBoss = node.type === 'boss';
+                const px = isBoss ? layout.bossSize : layout.tokenSize;
+                const state: MapTokenState = reachable
+                  ? 'live'
+                  : node.visited
+                    ? 'cleared'
+                    : 'sketch';
+                const copy = NODE_COPY[node.type];
+                const name = isBoss ? actMap.bossName : copy.name;
+                const hotkey = pickOrder.indexOf(node.id) + 1;
+                return (
+                  <button
+                    key={node.id}
+                    type="button"
+                    disabled={!reachable}
+                    data-sfx="none"
+                    data-hotkey={reachable ? hotkey : undefined}
+                    onClick={() => flyTo(node.id)}
+                    aria-label={`${name}. ${
+                      reachable ? copy.reward : node.visited ? 'Cleared' : 'Not reachable yet'
+                    }`}
+                    className={`map-node group absolute -translate-x-1/2 -translate-y-1/2 ${
+                      reachable ? 'cursor-pointer z-10' : 'cursor-default'
+                    } ${flightTo === node.id ? 'map-node-target' : ''}`}
+                    style={{ left: pos.x, top: pos.y, width: px, height: px }}
+                  >
+                    <MapToken type={node.type} state={state} bossKind={actMap.bossKind} />
+                    <span
+                      className={`absolute left-1/2 -translate-x-1/2 top-full whitespace-nowrap text-center leading-tight font-display ${
+                        reachable ? 'map-tag' : 'text-[#4A2F16]'
+                      } ${node.visited && !reachable ? 'opacity-60' : ''}`}
                     >
-                      {isBoss ? actMap.bossName : meta.short}
-                    </text>
-                  </g>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
+                      <span className="block text-xs sm:text-[13px] font-bold">
+                        {reachable && pickOrder.length > 1 && (
+                          <span className="hidden pointer-fine:inline-block wh-keycap mr-1">
+                            {hotkey}
+                          </span>
+                        )}
+                        {name}
+                      </span>
+                      {reachable && (
+                        <span className="block text-[10.5px] font-sans font-semibold text-[#6B3A12]">
+                          {copy.reward}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
 
-        {/* Compact Mobile Prompt vs Full Desktop Ink Legend */}
-        <div className="sm:hidden shrink-0 mt-0.5 px-3 py-0.5 rounded-sm bg-[#F3E5C2]/90 border border-[#9B6E2A]/70 text-[10.5px] font-mono-tabular font-bold text-[#36200D]">
-          {run.currentNodeId
-            ? 'Tap a glowing pin to fly next'
-            : 'Tap a glowing base pin to launch'}
-        </div>
-
-        <div className="hidden sm:flex shrink-0 mt-1 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-1 rounded-sm bg-[#F3E5C2]/88 border border-[#9B6E2A]/70 text-[11px] font-mono-tabular font-bold text-[#36200D] shadow-sm">
-          <span>Skirmish: Draft + Scrip</span>
-          <span aria-hidden="true" className="text-[#9B6E2A]">·</span>
-          <span className="text-[#991B28]">Ace Elite: Relic + Draft</span>
-          <span aria-hidden="true" className="text-[#9B6E2A]">·</span>
-          <span className="text-[#1E4B73]">Sky Event: Bonus Tune-Up</span>
-          <span aria-hidden="true" className="text-[#9B6E2A]">·</span>
-          <span className="text-[#784A08]">Bazaar: Spend Scrip</span>
-          <span aria-hidden="true" className="text-[#9B6E2A]">·</span>
-          <span className="text-[#19543D]">Hangar: Repair / Upgrade+</span>
+              {planeUrl && (
+                <div
+                  key={flightTo ?? 'parked'}
+                  aria-hidden="true"
+                  className={`absolute z-20 pointer-events-none ${
+                    target ? 'map-plane-fly left-0 top-0' : 'map-bob'
+                  }`}
+                  style={
+                    target
+                      ? {
+                          width: planeSize,
+                          height: planeSize,
+                          offsetPath: `path("${routePath(origin, target)}")`,
+                        }
+                      : {
+                          width: planeSize,
+                          height: planeSize,
+                          left: origin.x - planeSize / 2,
+                          top: origin.y - planeSize / 2,
+                        }
+                  }
+                >
+                  <img
+                    src={planeUrl}
+                    alt=""
+                    className={`w-full h-full object-contain map-lift ${
+                      layout.heading === 'east' && !target ? 'rotate-90' : ''
+                    }`}
+                  />
+                </div>
+              )}
+            </>
+          )}
         </div>
       </main>
 
-      {/* Pinned Brass Ordnance Barrel Rack */}
       <PinnedBarrelDock
         barrel={run.barrel}
         castPlan={castPlan}

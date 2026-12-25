@@ -9,6 +9,7 @@ import { PlaneSelectScreen } from './components/PlaneSelectScreen';
 import { RotateToLandscapeOverlay } from './components/RotateToLandscapeOverlay';
 import { RunBazaarModal } from './components/RunBazaarModal';
 import { RunMapScreen } from './components/RunMapScreen';
+import { SceneWipe } from './components/SceneShell';
 import { SettingsModal } from './components/SettingsModal';
 import { TitleScreen } from './components/TitleScreen';
 import { SettingsProvider } from './contexts/SettingsContext';
@@ -25,9 +26,11 @@ import {
 } from './game/radioChatter';
 import type { AscensionLevel, RunStats, StarterPlaneId } from './game/types';
 import { useLandscapeGate } from './hooks/useLandscapeGate';
+import { useMenuNavigation } from './hooks/useMenuNavigation';
 import { useRadioChatter } from './hooks/useRadioChatter';
 import { useRoguelikeRun } from './hooks/useRoguelikeRun';
 import { useSavedProgress } from './hooks/useSavedProgress';
+import { useUiSounds } from './hooks/useUiSounds';
 import { useWinghoundEngine } from './hooks/useWinghoundEngine';
 
 type AppScreen = 'title' | 'plane_select' | 'map' | 'combat' | 'victory' | 'defeat';
@@ -45,6 +48,8 @@ export function App() {
   );
 
   const isCombatActive = screen === 'combat' && !paused;
+  useUiSounds();
+  useMenuNavigation(!isCombatActive || showSettings);
 
   const radio = useRadioChatter({
     enabled: settings.saved.radioChatterEnabled,
@@ -214,6 +219,17 @@ export function App() {
   }, [engine, runCtrl]);
 
   const activeRun = runCtrl.run;
+  // A stop is a place layered over the chart: rewards, the Bazaar or the Hangar.
+  const activeStop =
+    screen !== 'map' || !activeRun
+      ? null
+      : activeRun.pendingReward
+        ? 'spoils'
+        : activeRun.activeBazaar
+          ? 'bazaar'
+          : activeRun.activeHangarNodeId
+            ? 'hangar'
+            : null;
 
   return (
     <ErrorBoundary>
@@ -268,6 +284,7 @@ export function App() {
             runCtrl.defenseProfile &&
             runCtrl.chainReadout && (
               <div className="absolute inset-0 z-20">
+                <div inert={activeStop !== null} className="w-full h-full">
                 <RunMapScreen
                   run={activeRun}
                   castPlan={runCtrl.castPlan}
@@ -283,6 +300,7 @@ export function App() {
                   onDiscardReserve={runCtrl.discardReserveModule}
                   onDiscardSlot={runCtrl.discardSlotModule}
                 />
+                </div>
 
                 {/* Post-Combat Node Reward / Draft Modal */}
                 {activeRun.pendingReward &&
@@ -369,7 +387,8 @@ export function App() {
             <HudOverlay
               hud={engine.hud}
               runBrassScrip={activeRun.brassScrip}
-              barrelSlotCount={activeRun.barrel.slotCount}
+              barrelSlots={activeRun.barrel.slots}
+              castPlan={runCtrl.castPlan}
               muted={settings.saved.muted}
               autoAimEnabled={settings.saved.autoAimEnabled}
               isTouchDevice={isTouchDevice}
@@ -424,6 +443,11 @@ export function App() {
               }}
             />
           )}
+
+          <SceneWipe
+            sceneKey={`${screen}:${activeStop ?? ''}:${activeRun?.act ?? 0}`}
+            tone={screen === 'combat' ? 'iris' : 'cloud'}
+          />
 
           {/* Global Flight Settings Modal */}
           {showSettings && (

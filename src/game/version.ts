@@ -21,7 +21,7 @@ export type TelemetryChannel = 'github-pages' | 'aistudio' | 'local' | 'other';
 export const GAME_VERSION: string =
   typeof __WINGHOUND_VERSION__ === 'string' && __WINGHOUND_VERSION__.length > 0
     ? __WINGHOUND_VERSION__
-    : '1.17.0';
+    : '1.18.0';
 
 /**
  * Bump whenever combat math, enemy HP/damage, drop weights, or iLvl scaling changes

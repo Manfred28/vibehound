@@ -15,3 +15,7 @@
 ## ADR-004: 3-Act Branching Sky Chart & Strictly Horizontal Meta
 - **Context**: Linear 16-stage campaign + Endless Dark stretched runs too thin and rewarded grind over run decisions.
 - **Decision**: Each run traverses 3 branching Acts (Skirmish, Ace Elite, Sky Event, Bazaar, Field Hangar, Act Boss). All 9 bosses rotate cleanly across the 3 Acts. Meta progression is strictly horizontal: Pack 1 modules, 4th Starter Plane (Alchemist's Moth), and Solar Crown Ascension Ranks 0–5.
+
+## ADR-005: Living Sky Chart Instead of a Free-Roam Overworld
+- **Context**: The Sky Chart read as a node diagram. A free-roam overworld was considered, but flying around between fights adds travel time without adding decisions, and hides the route planning that makes branching Acts work.
+- **Decision**: Keep the branching graph. Stops you can reach are live animated sprites, the rest are still ink drawings, and picking one flies your plane along the route for about a second (skippable, off with reduced motion). There is no reflex test on the map.

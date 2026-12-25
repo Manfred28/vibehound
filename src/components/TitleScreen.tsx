@@ -1,10 +1,11 @@
-import { Map, PlaneTakeoff, Settings, Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import keyArtUrl from '../assets/images/winghound_title_keyart_1795805156202.jpg';
 import { useSettings } from '../contexts/SettingsContext';
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import type { MetaSaveState, RunState } from '../game/types';
 import { VERSION_COMPACT } from '../game/version';
+import { GameMenu } from './GameMenu';
 
 if (typeof window !== 'undefined') {
   const preloadedKeyArt = new Image();
@@ -92,25 +93,6 @@ export function TitleScreen({
 
       {/* Top-right machined brass score plaque, visuals switchboard & audio dial */}
       <div className="absolute top-3 right-3 sm:top-6 sm:right-7 z-20 flex items-center gap-2 sm:gap-2.5 wh-safe-top">
-        {meta.bestScore > 0 && (
-          <div className="hidden sm:flex items-center gap-2 h-11 px-3.5 rounded-full wh-hud-bezel text-xs text-[#FFF6E0] font-mono-tabular">
-            <span className="text-[#FDE092] font-semibold">Best</span>
-            <strong className="text-white font-extrabold">
-              {meta.bestScore.toLocaleString()}
-            </strong>
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          aria-label="Open settings"
-          className="wh-btn-steel flex items-center gap-1.5 sm:gap-2 h-11 px-3 sm:px-3.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <Settings className="w-4 h-4 shrink-0 text-[#F5C563]" />
-          <span>Settings</span>
-        </button>
-
         <button
           type="button"
           onClick={toggleMute}
@@ -121,18 +103,12 @@ export function TitleScreen({
         </button>
       </div>
 
-      {/* Left Focal Anchor: Bespoke SVG Title Lockup + Roguelike Launch Controls */}
-      <div className="relative z-10 h-full overflow-y-auto hangar-scroll flex flex-col justify-between px-5 sm:px-14 py-4 sm:py-9 wh-safe-top wh-safe-bottom max-w-[600px]">
-        <div className="flex items-center gap-2 text-xs tracking-wide text-[#D4A048]/90 pr-36 sm:pr-0 pt-2 sm:pt-0">
-          <span className="whitespace-nowrap">360° Aerial Roguelike</span>
-          <span aria-hidden="true" className="hidden sm:inline">·</span>
-          <span className="hidden sm:inline whitespace-nowrap">Drafted Ordnance Barrel</span>
-        </div>
-
-        <div className="my-auto py-3 sm:py-4">
+      {/* Left Focal Anchor: Bespoke SVG Title Lockup + Launch Menu */}
+      <div className="relative z-10 h-full overflow-y-auto hangar-scroll flex flex-col justify-between px-5 sm:px-14 short:px-8 py-4 sm:py-9 short:py-2 wh-safe-top wh-safe-bottom max-w-[600px]">
+        <div className="my-auto py-3 sm:py-4 short:py-0">
           <svg
             viewBox="0 0 460 124"
-            className="w-full max-w-[290px] sm:max-w-[420px] h-auto mb-3 sm:mb-5"
+            className="w-full max-w-[290px] sm:max-w-[460px] short:max-w-[300px] h-auto mb-3 sm:mb-6 short:mb-1"
             role="img"
             aria-label="Winghound"
           >
@@ -178,81 +154,51 @@ export function TitleScreen({
             <circle cx="440" cy="108" r="2.2" fill="#D4A048" />
           </svg>
 
-          <p className="text-[15px] leading-relaxed text-[#E2E8F0]/90 max-w-[42ch] mb-6">
-            Fly a scrappy 1930s dogfight across a 3-Act sky chart. Barrel-roll through telegraphs, draft 1-of-3 ordnance modules, and rewire one evolving barrel into a wild aerial machine.
-          </p>
+          <GameMenu
+            label="Main menu"
+            items={[
+              ...(activeRun && activePlane
+                ? [
+                    {
+                      label: 'Continue Run',
+                      detail: `Act ${activeRun.act} in ${activePlane.name}`,
+                      onSelect: onContinueRun,
+                    },
+                  ]
+                : []),
+              { label: 'New Sortie', onSelect: onNewSortie },
+              { label: 'Settings', onSelect: onOpenSettings },
+            ]}
+          />
 
-          {/* Active Run or Meta Logbook Summary */}
-          {activeRun && activePlane ? (
-            <div className="mb-6 text-xs font-mono-tabular text-[#CBD5E1] flex flex-wrap items-center gap-2">
-              <span className="text-emerald-300 font-semibold">Active Sortie</span>
-              <span aria-hidden="true" className="text-[#475569]">·</span>
-              <span>{activePlane.name}</span>
-              <span aria-hidden="true" className="text-[#475569]">·</span>
-              <span>Act {activeRun.act}</span>
-              <span aria-hidden="true" className="text-[#475569]">·</span>
-              <span>{activeRun.barrel.slotCount} Slots</span>
-            </div>
-          ) : (
-            meta.totalRuns > 0 && (
-              <div className="mb-6 text-xs font-mono-tabular text-[#CBD5E1] flex flex-wrap items-center gap-2">
-                <span className="text-[#F5C563] font-semibold">Pilot Logbook</span>
-                <span aria-hidden="true" className="text-[#475569]">·</span>
-                <span>{meta.totalWins} Wins</span>
-                <span aria-hidden="true" className="text-[#475569]">·</span>
-                <span>Ascension {meta.maxUnlockedAscension}</span>
-              </div>
-            )
+          {meta.totalRuns > 0 && (
+            <p className="mt-5 short:hidden pl-12 text-sm text-[#E6D6B4]">
+              {meta.totalWins} {meta.totalWins === 1 ? 'win' : 'wins'} in {meta.totalRuns}{' '}
+              {meta.totalRuns === 1 ? 'run' : 'runs'}
+              {meta.bestScore > 0 && `, best score ${meta.bestScore.toLocaleString()}`}
+            </p>
           )}
-
-          {/* Primary Tactile Launch Controls */}
-          <div className="flex flex-wrap items-center gap-3">
-            {activeRun && (
-              <button
-                type="button"
-                onClick={onContinueRun}
-                className="wh-ignition-btn min-h-[50px] px-7 py-3 rounded-xl font-display font-bold text-base tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Map className="w-4 h-4" />
-                <span>Continue Run</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onNewSortie}
-              className={`${
-                activeRun ? 'wh-btn-brass' : 'wh-ignition-btn'
-              } min-h-[50px] px-7 py-3 rounded-xl font-display font-bold text-base tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer`}
-            >
-              <PlaneTakeoff className="w-4 h-4" />
-              <span>New Sortie</span>
-            </button>
-          </div>
         </div>
 
-        {/* Single Flat Control-Hint Line */}
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#CBD5E1]/90 font-mono-tabular">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] short:text-xs font-medium text-[#E6E1D3]">
           {isTouchDevice ? (
             <>
-              <span>Drag Left Move</span>
-              <span aria-hidden="true">·</span>
-              <span>Drag Right Aim</span>
-              <span aria-hidden="true">·</span>
-              <span className="text-[#F5C563]">Tap Roll Button to Dodge</span>
+              <span>Left thumb flies</span>
+              <span>Right thumb aims</span>
+              <span className="text-[#FFD873]">Roll button dodges</span>
             </>
           ) : (
-            <>
-              <span>WASD Move</span>
-              <span aria-hidden="true">·</span>
-              <span>Mouse Aim</span>
-              <span aria-hidden="true">·</span>
-              <span className="text-[#F5C563]">Space / Shift Barrel-Roll</span>
-              <span aria-hidden="true">·</span>
-              <span>Q Auto-Aim</span>
-              <span aria-hidden="true">·</span>
-              <span>Esc Pause</span>
-            </>
+            [
+              ['WASD', 'Fly'],
+              ['Mouse', 'Aim'],
+              ['Space', 'Roll'],
+              ['Esc', 'Pause'],
+            ].map(([key, action]) => (
+              <span key={key} className="inline-flex items-center gap-1.5">
+                <kbd className="wh-keycap">{key}</kbd>
+                {action}
+              </span>
+            ))
           )}
         </div>
       </div>

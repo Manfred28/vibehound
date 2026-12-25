@@ -135,6 +135,12 @@ class SoundEngine {
     this.playNoiseBurst(now, 0.025, 0.05, 'bandpass', 2400, 1200, 2.0);
   }
 
+  /** Barely-there tick when the pointer lands on a menu control. */
+  public playUiTick(): void {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    this.playNoiseBurst(this.ctx.currentTime, 0.014, 0.035, 'bandpass', 3200, 2200, 3.0);
+  }
+
   public playShot(type: ProjectileArchetype): void {
     if (this.muted || !this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;

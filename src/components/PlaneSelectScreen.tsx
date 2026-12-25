@@ -1,13 +1,4 @@
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Lock,
-  PlaneTakeoff,
-  Settings,
-  Shield,
-  Wind,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { useState } from 'react';
 import aerodromeHangarBg from '../assets/images/ui_bg_aerodrome_hangar_1798115713764.jpg';
 import {
@@ -18,11 +9,12 @@ import { SOLAR_CROWN_ASCENSIONS } from '../game/meta/metaProgression';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import { getRelicDef } from '../game/relics/relicCatalog';
 import type { AscensionLevel, MetaSaveState, StarterPlaneId } from '../game/types';
-import { ItemTypeIcon } from './ItemTypeIcon';
+import { useChromaCutoutUrl } from '../hooks/useChromaCutout';
+import { ModuleIcon, RelicCharm } from './ModuleIcon';
 import {
   BrassCornerRivets,
-  HangarPlaneTurntable,
   PilotPortraitMedallion,
+  PLANE_SPRITE_BY_PLANE,
 } from './TactileChrome';
 
 interface PlaneSelectScreenProps {
@@ -30,6 +22,17 @@ interface PlaneSelectScreenProps {
   onLaunchRun: (planeId: StarterPlaneId, ascension: AscensionLevel) => void;
   onBack: () => void;
   onOpenSettings: () => void;
+}
+
+function Spec({ label, value, tint }: { label: string; value: string; tint: string }) {
+  return (
+    <div>
+      <div className="font-display text-3xl short:text-xl font-bold leading-none" style={{ color: tint }}>
+        {value}
+      </div>
+      <div className="text-xs font-semibold text-[#5E3A12]">{label}</div>
+    </div>
+  );
 }
 
 export function PlaneSelectScreen({
@@ -47,304 +50,177 @@ export function PlaneSelectScreen({
   const activePlane = STARTER_PLANES[selectedPlane];
   const activeRelic = getRelicDef(activePlane.starterRelicId);
   const ascMeta = SOLAR_CROWN_ASCENSIONS[ascension];
+  const planeUrl = useChromaCutoutUrl(PLANE_SPRITE_BY_PLANE[selectedPlane]);
 
   return (
     <div className="relative w-full h-full flex flex-col bg-[#1A1008] text-[#FAF2E2] select-none overflow-hidden">
-      {/* Golden-Hour 1930s Wooden Aerodrome Hangar Backdrop */}
-      <div className="pointer-events-none absolute inset-0 z-0">
+      <div className="pointer-events-none absolute inset-0">
         <img
           src={aerodromeHangarBg}
-          alt="Sunlit 1930s wooden aircraft hangar with a circular timber turntable"
+          alt=""
           referrerPolicy="no-referrer"
-          className="w-full h-full object-cover object-center"
+          className="w-full h-full object-cover object-[70%_60%]"
         />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(95deg, rgba(22, 13, 6, 0.78) 0%, rgba(22, 13, 6, 0.44) 44%, rgba(22, 13, 6, 0.25) 75%, rgba(22, 13, 6, 0.62) 100%)',
-          }}
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(18, 10, 4, 0.62) 0%, transparent 22%, transparent 74%, rgba(16, 9, 4, 0.82) 100%)',
-          }}
-        />
+        <div className="absolute inset-0 bg-[linear-gradient(95deg,rgba(22,13,6,0.66)_0%,rgba(22,13,6,0.25)_42%,transparent_62%)]" />
       </div>
 
-      {/* Top Hangar Header Strip */}
-      <header className="relative z-10 shrink-0 px-3 sm:px-8 wh-safe-top pb-1.5 sm:pb-2 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={onBack}
-            className="wh-btn-steel min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#F5C563]" />
-            <span>Title</span>
-          </button>
-          <div className="min-w-0">
-            <h1 className="font-display text-xl sm:text-3xl font-bold text-[#FFF6E0] drop-shadow-[0_2px_4px_rgba(0,0,0,0.75)] leading-tight truncate">
-              Aerodrome Hangar
-            </h1>
-            <p className="hidden sm:block text-xs text-[#E8CFA1] font-medium drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
-              3-Act Sky Chart · One Evolving Barrel ·{' '}
-              {meta.pack1Unlocked
-                ? 'Pack 1 Frost & Acid Ordnance Unlocked'
-                : 'Defeat 2 Bosses to Unlock Pack 1 Ordnance'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="hidden sm:flex items-center gap-3 px-3.5 py-2 rounded-lg bg-[#1F130A]/82 border border-[#C6923A]/60 text-xs font-mono-tabular text-[#F2DFB8] shadow-md">
-            <span>Runs {meta.totalRuns}</span>
-            <span aria-hidden="true" className="text-[#8E6526]">·</span>
-            <span>Wins {meta.totalWins}</span>
-            <span aria-hidden="true" className="text-[#8E6526]">·</span>
-            <span>Bosses {meta.totalBossesDefeated}</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            aria-label="Open settings"
-            className="wh-btn-steel min-h-[44px] px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Settings className="w-4 h-4 text-[#F5C563]" />
-            <span>Settings</span>
-          </button>
+      <header className="relative z-10 shrink-0 px-3 sm:px-8 wh-safe-top pb-1 flex items-center justify-between gap-3">
+        <h1 className="font-display text-xl sm:text-4xl short:text-xl font-bold text-[#FFF1CE] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+          Choose your plane
+        </h1>
+        <div className="flex gap-2 shrink-0">
+          {[
+            { label: 'Back', onClick: onBack },
+            { label: 'Settings', onClick: onOpenSettings },
+          ].map((b) => (
+            <button
+              key={b.label}
+              type="button"
+              onClick={b.onClick}
+              className="wh-btn-steel min-h-[44px] short:min-h-[40px] px-4 rounded-lg text-sm font-bold cursor-pointer"
+            >
+              {b.label}
+            </button>
+          ))}
         </div>
       </header>
 
-      {/* Main Diegetic Hangar Stage (items-start on mobile so vertical scroll never clips the top) */}
-      <main className="relative z-10 flex-1 min-h-0 overflow-y-auto hangar-scroll px-3 sm:px-8 py-2 sm:py-3 wh-safe-bottom flex items-start lg:items-center">
-        <div className="w-full max-w-[1220px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-center pb-4 lg:pb-0">
-          {/* LEFT: 4 Stitched Leather Pilot Dossier Tabs (2x2 compact grid on phones, vertical stack on desktop) */}
-          <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-2 sm:gap-2.5">
-            {ALL_STARTER_PLANE_IDS.map((id) => {
-              const plane = STARTER_PLANES[id];
-              const unlocked = isPlaneUnlocked(id);
-              const isSelected = selectedPlane === id;
-
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  disabled={!unlocked}
-                  onClick={() => unlocked && setSelectedPlane(id)}
-                  className={`w-full text-left wh-leather-strap rounded-xl p-1 sm:p-1.5 transition-all relative ${
-                    !unlocked
-                      ? 'opacity-70 cursor-not-allowed grayscale-[30%]'
-                      : isSelected
-                        ? 'ring-2 ring-[#FCE09B] lg:translate-x-1.5 brightness-115 cursor-pointer shadow-[0_0_24px_rgba(245,197,99,0.4)]'
-                        : 'lg:hover:translate-x-1 hover:brightness-108 cursor-pointer'
-                  }`}
-                >
-                  <div className="wh-leather-stitch rounded-lg px-2.5 sm:px-3.5 py-2 sm:py-2.5 flex items-center gap-2 sm:gap-3">
+      <main className="relative z-10 flex-1 min-h-0 overflow-y-auto hangar-scroll px-3 sm:px-8 pb-3 wh-safe-bottom">
+        <div className="min-h-full max-w-[1280px] mx-auto flex flex-col-reverse sm:grid sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-4 sm:gap-8 short:gap-4 sm:items-center">
+          <div className="space-y-3 sm:space-y-5 short:space-y-2">
+            <div className="grid grid-cols-4 gap-2 sm:gap-3">
+              {ALL_STARTER_PLANE_IDS.map((id, i) => {
+                const unlocked = isPlaneUnlocked(id);
+                const isSelected = selectedPlane === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    disabled={!unlocked}
+                    data-hotkey={i + 1}
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedPlane(id)}
+                    className={`group flex flex-col items-center gap-1 transition-transform ${
+                      isSelected ? 'scale-105' : 'hover:-translate-y-1'
+                    } ${unlocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}
+                  >
                     {unlocked ? (
-                      <PilotPortraitMedallion
-                        planeId={id}
-                        sizeClass="w-9 h-9 sm:w-11 sm:h-11"
-                      />
+                      <span className={`rounded-full ${isSelected ? 'ring-4 ring-[#FFD34D]' : 'brightness-75 group-hover:brightness-100'}`}>
+                        <PilotPortraitMedallion
+                          planeId={id}
+                          sizeClass="w-16 h-16 sm:w-20 sm:h-20 short:w-12 short:h-12"
+                        />
+                      </span>
                     ) : (
-                      <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full shrink-0 flex items-center justify-center wh-brass-dial text-[#2B1705]">
-                        <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
-                      </div>
+                      <span className="w-16 h-16 sm:w-20 sm:h-20 short:w-12 short:h-12 rounded-full wh-brass-dial text-[#2B1705] flex items-center justify-center">
+                        <Lock className="w-7 h-7 short:w-5 short:h-5" />
+                      </span>
                     )}
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="font-display text-xs sm:text-base font-bold text-[#FFF6E0] truncate">
-                          {plane.name}
-                        </span>
-                        {unlocked && (
-                          <span className="hidden sm:inline text-[11px] font-mono-tabular font-bold text-[#F5CB72] shrink-0">
-                            {plane.maxHull} HP
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[10px] sm:text-[11px] font-mono-tabular text-[#D9BC8A] truncate">
-                        {unlocked
-                          ? `${plane.maxHull} HP · ${plane.dashCharges} Roll`
-                          : 'Win 1 Run'}
-                      </div>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* CENTER: Slanted Mahogany Aviator Clipboard with Blueprint & Specs */}
-          <div className="lg:col-span-4">
-            <div className="wh-clipboard rounded-2xl p-3 pt-5 relative">
-              {/* Silver/Brass Clipboard Spring Clip */}
-              <div
-                aria-hidden="true"
-                className="absolute -top-3 left-1/2 -translate-x-1/2 w-24 h-6 rounded-md bg-gradient-to-b from-[#E7E2D8] via-[#B4ACA0] to-[#6E675D] border border-[#FFFBF0]/60 shadow-md flex items-center justify-center"
-              >
-                <span className="w-10 h-1.5 rounded-full bg-[#3D352B]" />
-              </div>
-
-              <div className="wh-parchment-card rounded-xl p-4 space-y-3.5 relative">
-                <BrassCornerRivets inset="inset-1.5" />
-
-                {/* Cyanotype Blueprint Header */}
-                <div className="wh-blueprint-sheet rounded-lg p-3 text-[#E6F4FF]">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-display text-lg font-bold text-white">
-                      {activePlane.name}
+                    <span className="font-display text-[13px] sm:text-sm short:text-xs font-bold text-center leading-tight text-[#FFF6E0] drop-shadow-[0_1px_3px_rgba(0,0,0,1)]">
+                      {unlocked ? STARTER_PLANES[id].pilotName : 'Win a run'}
                     </span>
-                    <span className="text-[10.5px] font-mono-tabular text-sky-200 uppercase">
-                      {activePlane.pilotName}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-sky-100/90 leading-snug">
-                    {activePlane.tagline}
-                  </p>
-                </div>
-
-                {/* Tactile Airframe Spec Dials */}
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-lg bg-[#E4D1A5]/80 border border-[#9B6E2A]/55 py-2 px-1">
-                    <div className="text-[10px] font-mono-tabular uppercase font-bold text-[#6E4514]">
-                      Hull
-                    </div>
-                    <div className="font-display text-lg font-bold text-[#8E1724] leading-tight">
-                      {activePlane.maxHull}
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-[#E4D1A5]/80 border border-[#9B6E2A]/55 py-2 px-1">
-                    <div className="text-[10px] font-mono-tabular uppercase font-bold text-[#6E4514]">
-                      Roll
-                    </div>
-                    <div className="font-display text-lg font-bold text-[#1D4E7A] leading-tight inline-flex items-center gap-1">
-                      <Wind className="w-4 h-4" />
-                      <span>{activePlane.dashCharges}</span>
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-[#E4D1A5]/80 border border-[#9B6E2A]/55 py-2 px-1">
-                    <div className="text-[10px] font-mono-tabular uppercase font-bold text-[#6E4514]">
-                      Speed
-                    </div>
-                    <div className="font-display text-lg font-bold text-[#19543D] leading-tight inline-flex items-center gap-1">
-                      <Shield className="w-4 h-4" />
-                      <span>{Math.round(activePlane.speedMult * 100)}%</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Starting Ordnance Chambers */}
-                <div className="space-y-1.5">
-                  <div className="text-[10.5px] font-mono-tabular uppercase font-bold text-[#6E4514]">
-                    Starting Barrel (4 Slots)
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {activePlane.startingModules.map((modId, i) => {
-                      const bp = MODULE_BLUEPRINTS[modId];
-                      return (
-                        <span
-                          key={`${modId}-${i}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#2A1B0E] border border-[#B88735] text-[11px] font-semibold text-[#FFF4DC]"
-                        >
-                          <ItemTypeIcon kind={bp.kind} className="w-3.5 h-3.5 text-[#F5C563]" />
-                          <span>{bp.name}</span>
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Signature Trait & Starter Relic */}
-                <div className="pt-2 border-t border-[#9B6E2A]/40 space-y-1.5 text-xs">
-                  <div>
-                    <span className="font-bold text-[#5E380E]">Airframe Spec: </span>
-                    <span className="text-[#2D1A0B]">
-                      {activePlane.heavyRoll
-                        ? `Heavy Roll clears up to 3 nearby enemy shells (${activePlane.dashCooldownSec.toFixed(2)}s CD)`
-                        : `${activePlane.dashCharges} Barrel-Roll charge${activePlane.dashCharges > 1 ? 's' : ''} · ${activePlane.dashCooldownSec.toFixed(2)}s cooldown`}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="font-bold text-[#5E380E]">Relic · {activeRelic.name}: </span>
-                    <span className="text-[#2D1A0B]">{activeRelic.summary}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT: Sunlit Turntable Plane Showcase + Ascension Dial & Ignition Button */}
-          <div className="lg:col-span-4 flex flex-col items-center justify-between gap-6">
-            {/* Plane & Barnaby on the Turntable */}
-            <div className="py-2">
-              <HangarPlaneTurntable
-                planeId={selectedPlane}
-                accentColor={activePlane.accentColor}
-              />
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Cockpit Launch Console: Rotary Ascension Dial + Crimson Ignition Button */}
-            <div className="w-full wh-walnut-panel rounded-2xl p-4 relative space-y-3.5">
+            <div
+              key={selectedPlane}
+              className="page-turn wh-parchment-card relative rounded-xl p-4 sm:p-6 short:p-3 space-y-3 sm:space-y-4 short:space-y-1.5 text-[#2B180A]"
+            >
               <BrassCornerRivets inset="inset-1.5" />
+              <div>
+                <h2 className="font-display text-2xl sm:text-3xl short:text-lg font-bold leading-tight">
+                  {activePlane.name}
+                </h2>
+                <p className="short:hidden text-sm leading-snug">{activePlane.tagline}</p>
+              </div>
+              <div className="flex gap-8">
+                <Spec label="Hull" value={String(activePlane.maxHull)} tint="#8E1724" />
+                <Spec
+                  label={activePlane.heavyRoll ? 'Heavy rolls' : activePlane.dashCharges > 1 ? 'Rolls' : 'Roll'}
+                  value={String(activePlane.dashCharges)}
+                  tint="#1D4E7A"
+                />
+                <Spec label="Roll recharge" value={`${activePlane.dashCooldownSec.toFixed(2)}s`} tint="#1D4E7A" />
+                <Spec label="Speed" value={`${Math.round(activePlane.speedMult * 100)}%`} tint="#19543D" />
+              </div>
+              {activePlane.heavyRoll && (
+                <p className="text-[13px] short:text-xs leading-snug">
+                  A heavy roll also clears up to 3 nearby enemy shells.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {activePlane.startingModules.map((modId, i) => (
+                  <span
+                    key={`${modId}-${i}`}
+                    className="wh-chamber-bore inline-flex items-center gap-2 pl-2 pr-3 py-1.5 short:py-0.5 rounded-lg border-2 border-[#B88735] text-sm short:text-xs font-bold text-[#FFF4DC]"
+                  >
+                    <ModuleIcon id={modId} className="w-6 h-6 short:w-5 short:h-5" />
+                    {MODULE_BLUEPRINTS[modId].name}
+                  </span>
+                ))}
+              </div>
+              <div className="flex items-center gap-3">
+                <RelicCharm id={activeRelic.id} className="w-11 h-11 short:w-8 short:h-8" />
+                <p className="text-[13px] sm:text-sm short:text-xs leading-snug">
+                  <strong>{activeRelic.name}.</strong> {activeRelic.summary}
+                </p>
+              </div>
+            </div>
+          </div>
 
-              {/* Rotary Solar Crown Ascension Dial */}
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-mono-tabular uppercase font-bold text-[#F5CB72]">
-                    Solar Crown Ascension
-                  </div>
-                  <div className="text-xs text-[#E8D5B4] leading-snug">
-                    {ascMeta.title} — {ascMeta.summary}
-                  </div>
-                </div>
+          {/* The plane itself, standing on the painted turntable */}
+          <div className="flex flex-col items-center gap-3 sm:self-stretch sm:justify-end">
+            <div className="relative w-full flex-1 min-h-[200px] sm:min-h-0 flex items-end justify-center">
+              <span className="absolute bottom-[2%] left-1/2 -translate-x-1/2 w-[62%] h-[12%] rounded-[50%] bg-black/55 blur-md" />
+              {planeUrl && (
+                <img
+                  key={selectedPlane}
+                  src={planeUrl}
+                  alt={`${activePlane.name} on the turntable`}
+                  className="plane-roll-in relative h-[200px] sm:h-[min(52vh,500px)] short:h-[190px] max-w-full object-contain"
+                />
+              )}
+            </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+            <div className="w-full max-w-[520px] flex flex-col gap-2.5 short:gap-1.5">
+              {meta.maxUnlockedAscension > 0 && (
+                <div className="wh-walnut-panel rounded-xl px-3 py-2 short:py-1 flex items-center gap-3">
                   <button
                     type="button"
                     disabled={ascension <= 0}
-                    onClick={() =>
-                      setAscension((a) => Math.max(0, a - 1) as AscensionLevel)
-                    }
-                    aria-label="Decrease Ascension"
-                    className="wh-btn-steel w-11 h-11 rounded-md flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                    onClick={() => setAscension((a) => Math.max(0, a - 1) as AscensionLevel)}
+                    aria-label="Lower Ascension"
+                    className="wh-brass-dial w-11 h-11 rounded-full flex items-center justify-center text-[#241304] disabled:opacity-40 cursor-pointer shrink-0"
                   >
-                    <ChevronLeft className="w-5 h-5" />
+                    <ChevronLeft className="w-6 h-6" />
                   </button>
-                  <div className="wh-brass-dial w-11 h-11 rounded-full flex items-center justify-center font-mono-tabular text-base font-black text-[#221204]">
-                    {ascension}
-                  </div>
+                  <p aria-live="polite" className="flex-1 min-w-0 text-center text-[13px] leading-snug text-[#EBDCC0]">
+                    <strong className="block font-display text-base text-[#FFE3A0]">
+                      Ascension {ascension}: {ascMeta.title}
+                    </strong>
+                    <span className="short:hidden">{ascMeta.summary}</span>
+                  </p>
                   <button
                     type="button"
                     disabled={ascension >= meta.maxUnlockedAscension}
                     onClick={() =>
-                      setAscension(
-                        (a) =>
-                          Math.min(
-                            meta.maxUnlockedAscension,
-                            a + 1
-                          ) as AscensionLevel
-                      )
+                      setAscension((a) => Math.min(meta.maxUnlockedAscension, a + 1) as AscensionLevel)
                     }
-                    aria-label="Increase Ascension"
-                    className="wh-btn-steel w-11 h-11 rounded-md flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                    aria-label="Raise Ascension"
+                    className="wh-brass-dial w-11 h-11 rounded-full flex items-center justify-center text-[#241304] disabled:opacity-40 cursor-pointer shrink-0"
                   >
-                    <ChevronRight className="w-5 h-5" />
+                    <ChevronRight className="w-6 h-6" />
                   </button>
                 </div>
-              </div>
-
-              {/* Chunky Crimson Cockpit Ignition Launch Button */}
+              )}
               <button
                 type="button"
                 onClick={() => onLaunchRun(selectedPlane, ascension)}
-                className="wh-ignition-btn w-full min-h-[54px] px-6 py-3 rounded-xl font-display text-lg font-bold tracking-wide inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap"
+                className="wh-ignition-btn w-full min-h-[58px] short:min-h-[44px] rounded-xl font-display text-2xl short:text-lg font-bold cursor-pointer"
               >
-                <PlaneTakeoff className="w-5 h-5" />
-                <span>Launch Sortie</span>
+                Launch Sortie
               </button>
             </div>
           </div>

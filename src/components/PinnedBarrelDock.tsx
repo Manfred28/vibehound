@@ -7,12 +7,13 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { soundEngine } from '../game/audio';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import type { BarrelState, CastPlan, ModuleItem } from '../game/types';
 import { AIRFRAME_RETROFITS } from '../game/upgrades/airframeRetrofits';
-import { ItemTypeIcon } from './ItemTypeIcon';
+import { ModuleIcon } from './ModuleIcon';
 
 interface PinnedBarrelDockProps {
   barrel: BarrelState;
@@ -29,6 +30,8 @@ interface PinnedBarrelDockProps {
   /** Optional upgrade-picking mode (used in Field Hangar Upgrade action). */
   upgradePickMode?: boolean;
   onPickModuleToUpgrade?: (location: 'slot' | 'reserve', index: number) => void;
+  /** The last N chambers were just granted by a boss: rivet them on one by one. */
+  newChamberCount?: number;
 }
 
 type Selection =
@@ -56,6 +59,7 @@ export function PinnedBarrelDock({
   onSelectSlotForEnchant,
   upgradePickMode = false,
   onPickModuleToUpgrade,
+  newChamberCount = 0,
 }: PinnedBarrelDockProps) {
   const [selected, setSelected] = useState<Selection>(null);
   const [hoveredModule, setHoveredModule] = useState<{
@@ -63,6 +67,49 @@ export function PinnedBarrelDock({
     slotIdx?: number;
   } | null>(null);
   const [mobileCollapsed, setMobileCollapsed] = useState(false);
+
+  const dragFrom = useRef<NonNullable<Selection> | null>(null);
+  // Modules that arrive after the rack is on screen drop into place; the first draw is still.
+  const settled = useRef(false);
+  useEffect(() => {
+    settled.current = true;
+  }, []);
+  const landClass = settled.current ? 'chamber-land' : '';
+
+  const moveModule = (from: NonNullable<Selection>, to: NonNullable<Selection>) => {
+    if (from.location === 'slot' && to.location === 'slot') {
+      if (from.index !== to.index) onSwapSlots(from.index, to.index);
+    } else if (from.location === 'reserve' && to.location === 'slot') {
+      onSwapSlotWithReserve(to.index, from.index);
+    } else if (from.location === 'slot' && to.location === 'reserve') {
+      if (barrel.reserve[to.index]) onSwapSlotWithReserve(from.index, to.index);
+      else onMoveSlotToReserve(from.index);
+    }
+  };
+
+  const dragProps = (at: NonNullable<Selection>, hasItem: boolean) => ({
+    draggable: hasItem && !highlightSlotsForEnchant && !upgradePickMode,
+    onDragStart: (e: DragEvent) => {
+      dragFrom.current = at;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', '');
+      setSelected(null);
+      setHoveredModule(null);
+    },
+    onDragOver: (e: DragEvent) => {
+      if (dragFrom.current) e.preventDefault();
+    },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      if (!dragFrom.current) return;
+      soundEngine.playUiLatch();
+      moveModule(dragFrom.current, at);
+      dragFrom.current = null;
+    },
+    onDragEnd: () => {
+      dragFrom.current = null;
+    },
+  });
 
   // Never keep collapsed when the player must pick a chamber for Enchant or Upgrade+
   const forceExpanded = highlightSlotsForEnchant || upgradePickMode;
@@ -93,13 +140,13 @@ export function PinnedBarrelDock({
       if (selected.index === slotIdx) {
         setSelected(null);
       } else {
-        onSwapSlots(selected.index, slotIdx);
+        moveModule(selected, { location: 'slot', index: slotIdx });
         setSelected(null);
       }
       return;
     }
 
-    onSwapSlotWithReserve(slotIdx, selected.index);
+    moveModule(selected, { location: 'slot', index: slotIdx });
     setSelected(null);
   };
 
@@ -122,11 +169,7 @@ export function PinnedBarrelDock({
       return;
     }
 
-    if (item) {
-      onSwapSlotWithReserve(selected.index, resIdx);
-    } else {
-      onMoveSlotToReserve(selected.index);
-    }
+    moveModule(selected, { location: 'reserve', index: resIdx });
     setSelected(null);
   };
 
@@ -230,7 +273,11 @@ export function PinnedBarrelDock({
 
       <div className="max-w-[1260px] mx-auto space-y-1.5 sm:space-y-2">
         {/* Engraved Brass Plaque: Chain Readout + Active Retrofits + Mobile Collapse Handle */}
-        <div className="flex items-center justify-between gap-2 text-xs px-0.5">
+        <div
+          className={`flex items-center justify-between gap-2 text-xs px-0.5 ${
+            forceExpanded ? '' : 'short:hidden'
+          }`}
+        >
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
             <span className="font-display font-bold text-[#F5CB72] tracking-wide whitespace-nowrap">
               Barrel
@@ -277,7 +324,7 @@ export function PinnedBarrelDock({
               </span>
             ) : (
               <span className="hidden lg:inline text-[#B9A481]">
-                Click two chambers to rewire chain order
+                Drag modules to rewire
               </span>
             )}
 
@@ -316,16 +363,21 @@ export function PinnedBarrelDock({
         {/* Single Horizontal Rail on Mobile & Desktop: Brass Chambers + Divider + Leather Wing Reserve */}
         <div
           className={`${
-            isCollapsedOnMobile ? 'hidden md:flex' : 'flex'
+            isCollapsedOnMobile ? 'hidden md:flex short:flex' : 'flex'
           } items-stretch gap-2 sm:gap-3 overflow-x-auto hangar-scroll pb-0.5`}
         >
+          <div className="flex items-stretch gap-2 sm:gap-3 mx-auto w-max">
           {/* Left-to-Right Brass Chamber Manifold */}
-          <div className="relative flex items-stretch gap-1.5 sm:gap-2 pt-1.5 sm:pt-2 shrink-0">
+          <div className="relative flex items-stretch gap-1.5 sm:gap-2 pt-1.5 sm:pt-2 short:pt-1 shrink-0">
             {/* Copper Trigger Conduit Pipe running across top of all chambers */}
             <div
               aria-hidden="true"
-              className="pointer-events-none hidden sm:block absolute left-5 right-5 top-1.5 h-1.5 rounded-full bg-gradient-to-b from-[#F5AE67] via-[#C66B2B] to-[#6B310F] shadow-[0_2px_4px_rgba(0,0,0,0.75)] z-0"
-            />
+              className="pointer-events-none hidden sm:block short:hidden absolute left-5 right-5 top-1.5 h-1.5 rounded-full bg-gradient-to-b from-[#F5AE67] via-[#C66B2B] to-[#6B310F] shadow-[0_2px_4px_rgba(0,0,0,0.75)] z-0 overflow-hidden"
+            >
+              {unwiredSet.size === 0 && castPlan.blocks.length > 0 && (
+                <span className="conduit-pulse absolute inset-y-0 w-16" />
+              )}
+            </div>
             {Array.from({ length: barrel.slotCount }).map((_, idx) => {
               const item = barrel.slots[idx] ?? null;
               const enchant = barrel.enchantments[idx] ?? null;
@@ -337,11 +389,19 @@ export function PinnedBarrelDock({
               const isEnchantTarget = highlightSlotsForEnchant;
 
               return (
-                <div key={idx} className="relative z-10 shrink-0 flex flex-col items-center">
+                <div
+                  key={idx}
+                  className={`relative z-10 shrink-0 flex flex-col items-center ${
+                    idx >= barrel.slotCount - newChamberCount ? 'chamber-rivet-on' : ''
+                  }`}
+                  style={{
+                    animationDelay: `${500 + (idx - (barrel.slotCount - newChamberCount)) * 420}ms`,
+                  }}
+                >
                   {/* Copper feeder nozzle connecting chamber to overhead conduit */}
                   <div
                     aria-hidden="true"
-                    className={`hidden sm:block w-3 h-2 -mb-0.5 rounded-t-sm border-x border-t border-[#E69C53]/80 ${
+                    className={`hidden sm:block short:hidden w-3 h-2 -mb-0.5 rounded-t-sm border-x border-t border-[#E69C53]/80 ${
                       item && !isUnused && !isUnwired
                         ? 'bg-gradient-to-b from-[#F9B86E] to-[#B05C22]'
                         : 'bg-[#4E341D]'
@@ -349,6 +409,7 @@ export function PinnedBarrelDock({
                   />
                   <button
                     type="button"
+                    {...dragProps({ location: 'slot', index: idx }, Boolean(item))}
                     onClick={() => handleSlotClick(idx)}
                     onMouseEnter={() =>
                       item && setHoveredModule({ item, slotIdx: idx })
@@ -358,7 +419,7 @@ export function PinnedBarrelDock({
                       item && setHoveredModule({ item, slotIdx: idx })
                     }
                     onBlur={() => setHoveredModule(null)}
-                    className={`wh-chamber-shell relative w-[86px] sm:w-[106px] h-[68px] sm:h-[76px] rounded-xl px-1.5 sm:px-2 py-1 sm:py-1.5 flex flex-col justify-between text-left transition-transform cursor-pointer ${
+                    className={`wh-chamber-shell relative w-[100px] sm:w-[116px] h-[72px] sm:h-[84px] short:h-[54px] short:w-[104px] rounded-xl px-1.5 sm:px-2 py-1 sm:py-1.5 flex flex-col justify-between text-left transition-transform cursor-pointer ${
                       isSelected
                         ? 'ring-2 ring-[#FDE047] -translate-y-1 brightness-115'
                         : isEnchantTarget
@@ -371,7 +432,7 @@ export function PinnedBarrelDock({
                     }`}
                   >
                     {/* Brass Chamber Bore Header */}
-                    <div className="flex items-center justify-between gap-1 text-[10px] font-mono-tabular leading-none">
+                    <div className="short:absolute short:top-0.5 short:left-0.5 short:z-10 flex items-center justify-between gap-1 text-[10px] font-mono-tabular leading-none">
                       <span className="px-1 py-0.5 rounded bg-[#181009]/85 text-[#E8C782] font-bold">
                         {idx + 1}
                       </span>
@@ -387,22 +448,23 @@ export function PinnedBarrelDock({
 
                     {/* Recessed Bore Content */}
                     {item ? (
-                      <div className="wh-chamber-bore rounded-lg px-1.5 py-1 flex items-center gap-1 min-w-0">
-                        <ItemTypeIcon
-                          kind={item.kind}
-                          className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
-                          style={{ color: KIND_ACCENT[item.kind] }}
-                        />
+                      <div
+                        key={`${item.uid}-${item.upgraded}`}
+                        className={`wh-chamber-bore rounded-lg px-1 sm:px-1.5 short:px-1 py-1 mt-1 short:mt-0.5 flex-1 flex items-center gap-1 sm:gap-1.5 short:gap-1 min-w-0 ${landClass}`}
+                      >
+                        <ModuleIcon id={item.archetypeId} className="w-5 h-5 sm:w-6 sm:h-6 short:w-5 short:h-5" />
                         <div className="min-w-0 flex-1">
                           <div
-                            className="text-[10.5px] sm:text-[11px] font-bold leading-tight truncate"
+                            className="text-[10.5px] sm:text-[11.5px] short:text-[10.5px] font-bold leading-[1.15] line-clamp-2"
                             style={{ color: KIND_ACCENT[item.kind] }}
                           >
                             {item.name.replace(/\s*\+$/, '')}
                           </div>
-                          <div className="text-[9px] sm:text-[9.5px] font-mono-tabular text-[#BDA987] truncate">
-                            {enchant ? enchant.shortTag : item.kind}
-                          </div>
+                          {enchant && (
+                            <div className="text-[9.5px] font-bold text-emerald-300 truncate">
+                              {enchant.shortTag}
+                            </div>
+                          )}
                         </div>
                       </div>
                     ) : (
@@ -418,11 +480,11 @@ export function PinnedBarrelDock({
 
           {/* Brass Vertical Divider */}
           <div className="flex flex-col items-center justify-center py-2 shrink-0">
-            <div className="w-[2px] h-full min-h-[56px] bg-gradient-to-b from-transparent via-[#B88735]/75 to-transparent" />
+            <div className="w-[2px] h-full min-h-[44px] bg-gradient-to-b from-transparent via-[#B88735]/75 to-transparent" />
           </div>
 
           {/* 2-Slot Stitched Leather Wing Reserve Pouches */}
-          <div className="shrink-0 flex items-stretch gap-1.5 sm:gap-2 pt-1.5 sm:pt-3.5">
+          <div className="shrink-0 flex items-stretch gap-1.5 sm:gap-2 pt-1.5 sm:pt-3.5 short:pt-1">
             {Array.from({ length: barrel.reserveCapacity }).map((_, resIdx) => {
               const item = barrel.reserve[resIdx] ?? null;
               const isSelected =
@@ -434,12 +496,13 @@ export function PinnedBarrelDock({
                 <div key={resIdx} className="relative shrink-0">
                   <button
                     type="button"
+                    {...dragProps({ location: 'reserve', index: resIdx }, Boolean(item))}
                     onClick={() => handleReserveClick(resIdx)}
                     onMouseEnter={() => item && setHoveredModule({ item })}
                     onMouseLeave={() => setHoveredModule(null)}
                     onFocus={() => item && setHoveredModule({ item })}
                     onBlur={() => setHoveredModule(null)}
-                    className={`wh-leather-pouch relative w-[86px] sm:w-[106px] h-[68px] sm:h-[76px] rounded-xl p-1 sm:p-1.5 flex flex-col justify-between text-left transition-transform cursor-pointer ${
+                    className={`wh-leather-pouch relative w-[100px] sm:w-[116px] h-[72px] sm:h-[84px] short:h-[54px] short:w-[104px] rounded-xl p-1 sm:p-1.5 flex flex-col justify-between text-left transition-transform cursor-pointer ${
                       isSelected
                         ? 'ring-2 ring-[#FDE047] -translate-y-1'
                         : isUpgradeTarget
@@ -448,7 +511,7 @@ export function PinnedBarrelDock({
                     }`}
                   >
                     <div className="wh-leather-stitch rounded-lg w-full h-full px-1.5 py-1 flex flex-col justify-between">
-                      <div className="flex items-center justify-between text-[9.5px] font-mono-tabular text-[#E8CCA0]">
+                      <div className="short:hidden flex items-center justify-between text-[9.5px] font-mono-tabular text-[#E8CCA0]">
                         <span>Pouch {resIdx + 1}</span>
                         {item?.upgraded && (
                           <span className="text-[#FDE047] font-black">+</span>
@@ -456,14 +519,13 @@ export function PinnedBarrelDock({
                       </div>
 
                       {item ? (
-                        <div className="flex items-center gap-1 min-w-0">
-                          <ItemTypeIcon
-                            kind={item.kind}
-                            className="w-3.5 h-3.5 shrink-0"
-                            style={{ color: KIND_ACCENT[item.kind] }}
-                          />
+                        <div
+                          key={`${item.uid}-${item.upgraded}`}
+                          className={`flex-1 flex items-center gap-1 min-w-0 ${landClass}`}
+                        >
+                          <ModuleIcon id={item.archetypeId} className="w-5 h-5" />
                           <span
-                            className="text-[10.5px] sm:text-[11px] font-bold leading-tight truncate"
+                            className="text-[10.5px] sm:text-[11.5px] short:text-[10.5px] font-bold leading-[1.15] line-clamp-2"
                             style={{ color: KIND_ACCENT[item.kind] }}
                           >
                             {item.name.replace(/\s*\+$/, '')}
@@ -479,6 +541,7 @@ export function PinnedBarrelDock({
                 </div>
               );
             })}
+          </div>
           </div>
         </div>
       </div>

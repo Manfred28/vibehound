@@ -1,6 +1,7 @@
 import { Flame, Pause, Volume2, VolumeX, Wind, Zap } from 'lucide-react';
-import type { HudSnapshot } from '../game/types';
+import type { CastPlan, HudSnapshot, ModuleItem } from '../game/types';
 import type { ActiveRadioDisplay } from '../hooks/useRadioChatter';
+import { BarrelCylinder } from './BarrelCylinder';
 import { BrassScripIcon } from './BrassScripIcon';
 import { RadioChatterOverlay } from './RadioChatterOverlay';
 import { PilotPortraitMedallion } from './TactileChrome';
@@ -8,7 +9,8 @@ import { PilotPortraitMedallion } from './TactileChrome';
 interface HudOverlayProps {
   hud: HudSnapshot;
   runBrassScrip: number;
-  barrelSlotCount: number;
+  barrelSlots: (ModuleItem | null)[];
+  castPlan: CastPlan | null;
   muted: boolean;
   autoAimEnabled: boolean;
   isTouchDevice: boolean;
@@ -22,7 +24,8 @@ interface HudOverlayProps {
 export function HudOverlay({
   hud,
   runBrassScrip,
-  barrelSlotCount,
+  barrelSlots,
+  castPlan,
   muted,
   autoAimEnabled,
   isTouchDevice,
@@ -45,6 +48,10 @@ export function HudOverlay({
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between wh-safe-hud select-none">
+      {hpPct > 0 && hpPct <= 30 && (
+        <div aria-hidden="true" className="low-hull-vignette absolute inset-0 -z-10" />
+      )}
+
       {/* TOP DIEGETIC COCKPIT ROW */}
       <div className="flex items-start justify-between gap-2 sm:gap-3">
         {/* Top-Left: Barnaby Brass Medallion + Enamel Hull/Shield Gauges + Barrel-Roll Pilot Lamps */}
@@ -70,8 +77,8 @@ export function HudOverlay({
                   className="h-full wh-enamel-hull transition-[width] duration-75"
                   style={{ width: `${hpPct}%` }}
                 />
-                <div className="absolute inset-0 px-1.5 sm:px-2 flex items-center justify-between text-[10px] sm:text-[11px] font-mono-tabular font-bold text-[#FFF9EE] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-                  <span>HULL</span>
+                <div className="absolute inset-0 px-1.5 sm:px-2 flex items-center justify-between text-[11px] sm:text-[13px] font-bold text-white [text-shadow:0_0_3px_#000,0_0_3px_#000,0_1px_2px_#000]">
+                  <span>Hull</span>
                   <span>
                     {hud.hp}/{hud.maxHp}
                   </span>
@@ -94,15 +101,11 @@ export function HudOverlay({
                 </div>
               )}
 
-              {/* Encounter & Wave Stamp */}
-              <div className="flex items-center justify-between gap-1.5 text-[9.5px] sm:text-[10px] font-mono-tabular font-bold text-[#FFF2D2] leading-none pt-0.5">
-                <span className="truncate max-w-[100px] sm:max-w-[140px]">
-                  Act {hud.act} · {hud.encounterTitle}
-                </span>
-                <span className="shrink-0 text-[#FCE09B]">
-                  W{hud.wave}/{hud.totalWaves}
-                </span>
-              </div>
+              {hud.totalWaves > 1 && (
+                <div className="text-[11px] sm:text-xs font-bold text-[#FFF2D2] leading-none pt-0.5">
+                  Wave {hud.wave} of {hud.totalWaves}
+                </div>
+              )}
             </div>
           </div>
 
@@ -140,8 +143,8 @@ export function HudOverlay({
                   </div>
                 );
               })}
-              <span className="text-[9.5px] sm:text-[10px] font-mono-tabular font-bold text-[#F5D388] pr-0.5 sm:pr-1">
-                ROLL
+              <span className="text-[11px] sm:text-xs font-bold text-[#F5D388] pr-0.5 sm:pr-1">
+                {isTouchDevice ? 'Roll' : <kbd className="wh-keycap">Space</kbd>}
               </span>
             </div>
 
@@ -157,7 +160,7 @@ export function HudOverlay({
         {/* Top-Center: Always-Visible Ornate Boss Nameplate OR Sky Event Plaque */}
         <div className="flex flex-1 flex-col items-center min-w-0 max-w-[480px] gap-1">
           {hud.boss && (
-            <div className="w-full relative flex items-center justify-center">
+            <div className="w-full relative flex items-center justify-center lg:tall:fixed lg:tall:bottom-4 lg:tall:left-1/2 lg:tall:-translate-x-1/2 lg:tall:w-[460px]">
               {/* Left brass wing ornament (desktop/tablet) */}
               <svg
                 aria-hidden="true"
@@ -173,7 +176,7 @@ export function HudOverlay({
                     {hud.boss.name}
                   </span>
                   <span className="font-mono-tabular text-[10px] sm:text-[11px] font-bold text-[#FDE092] shrink-0">
-                    P{hud.boss.phase} · {hud.boss.hp.toLocaleString()}
+                    Phase {hud.boss.phase}
                   </span>
                 </div>
                 <div className="w-full h-2.5 sm:h-3 rounded-xs bg-[#260D12] border border-[#E5B558]/75 overflow-hidden shadow-[inset_0_2px_4px_rgba(0,0,0,0.85)]">
@@ -270,87 +273,21 @@ export function HudOverlay({
 
       {/* BOTTOM DIEGETIC ROW: Compact Rotary Brass Barrel Cylinder + Radio Chatter + Touch Roll */}
       <div className="flex items-end justify-between gap-2 sm:gap-3">
-        {/* Bottom-Left: Live Animated Rotary Brass Barrel Indicator & Quiet Flight Strip (desktop) */}
-        <div className="hidden md:flex items-center gap-2.5">
-          {(() => {
-            const chambers = Math.max(4, Math.min(8, barrelSlotCount || 4));
-            const activeIdx = hud.volleyCount % chambers;
-            const rotationDeg = -(hud.volleyCount * (360 / chambers));
-            const chamberRadius = chambers >= 8 ? 3.5 : chambers >= 6 ? 4.2 : 5.1;
-            const ringRadius = chambers >= 8 ? 15.8 : 14.6;
-            const blockCursor =
-              hud.castBlockCount > 1
-                ? (hud.castBlockCursor % hud.castBlockCount) + 1
-                : 1;
-
-            return (
-              <>
-                <div
-                  title={`${chambers}-Chamber Evolving Barrel · Volley #${hud.volleyCount}`}
-                  className="wh-hud-bezel w-14 h-14 rounded-full flex items-center justify-center relative"
-                >
-                  {/* Top brass firing-pin notch */}
-                  <div
-                    aria-hidden="true"
-                    className="absolute -top-1 left-1/2 -translate-x-1/2 w-2.5 h-2 rounded-b-sm bg-gradient-to-b from-[#FFF3C4] to-[#C89132] border border-[#3C2208] z-10 shadow"
-                  />
-                  <svg
-                    viewBox="0 0 56 56"
-                    className="w-12 h-12 transition-transform duration-150 ease-out"
-                    style={{ transform: `rotate(${rotationDeg}deg)` }}
-                    aria-hidden="true"
-                  >
-                    <circle cx="28" cy="28" r="24" fill="#3A2611" stroke="#F0CA74" strokeWidth="2.5" />
-                    <circle cx="28" cy="28" r="5" fill="#B58435" stroke="#241508" strokeWidth="1.5" />
-                    {Array.from({ length: chambers }).map((_, i) => {
-                      const ang = (i / chambers) * Math.PI * 2 - Math.PI / 2;
-                      const cx = 28 + Math.cos(ang) * ringRadius;
-                      const cy = 28 + Math.sin(ang) * ringRadius;
-                      const isHot = i === activeIdx;
-                      const isNext = i === (activeIdx + 1) % chambers;
-                      return (
-                        <circle
-                          key={i}
-                          cx={cx}
-                          cy={cy}
-                          r={chamberRadius}
-                          fill={
-                            isHot
-                              ? '#FDE047'
-                              : isNext
-                                ? '#7C5119'
-                                : '#191008'
-                          }
-                          stroke={
-                            isHot
-                              ? '#FFFBEB'
-                              : isNext
-                                ? '#F4C96C'
-                                : '#966B27'
-                          }
-                          strokeWidth="1.35"
-                        />
-                      );
-                    })}
-                  </svg>
-                </div>
-
-                <div className="px-3 py-1.5 rounded-lg bg-[#20140A]/82 border border-[#B88735]/65 text-[11px] font-mono-tabular text-[#EAD8B8] shadow-md flex items-center gap-2">
-                  <span className="text-[#FCE09B] font-bold">
-                    {chambers}-CH
-                    {hud.castBlockCount > 1
-                      ? ` · B${blockCursor}/${hud.castBlockCount}`
-                      : ''}
-                  </span>
-                  <span aria-hidden="true" className="text-[#8A6732]">·</span>
-                  <span className="text-[#F8CE6E] font-bold">Space / Shift</span>
-                  <span>Roll</span>
-                  <span aria-hidden="true" className="text-[#8A6732]">·</span>
-                  <span>Hostiles: {hud.enemiesRemaining}</span>
-                </div>
-              </>
-            );
-          })()}
+        <div className="hidden md:flex items-end gap-2.5">
+          <BarrelCylinder
+            slots={barrelSlots}
+            loadedSlots={
+              castPlan && castPlan.blocks.length > 0
+                ? castPlan.blocks[hud.castBlockCursor % castPlan.blocks.length].slotIndices
+                : []
+            }
+            volleyCount={hud.volleyCount}
+          />
+          {!hud.boss && hud.enemiesRemaining > 0 && (
+            <span className="mb-1 font-display text-lg font-bold text-[#FFE3A0] [text-shadow:0_0_4px_#000,0_1px_3px_#000]">
+              {hud.enemiesRemaining} left
+            </span>
+          )}
         </div>
 
         {/* Bottom-Right: Radio Chatter + Thumb-Sized Tactile Touch Roll Push-Button */}
