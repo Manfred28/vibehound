@@ -37,6 +37,8 @@ export function emitHudSnapshot(rt: EngineRuntime): void {
     ? WAVE_MODIFIER_HANDLERS[w.activeWaveModifier.id] ?? null
     : null;
 
+  const twist = enc?.flight?.twist;
+
   const snapshot: HudSnapshot = {
     hp: Math.ceil(p.hp),
     maxHp: Math.ceil(p.maxHp),
@@ -58,7 +60,11 @@ export function emitHudSnapshot(rt: EngineRuntime): void {
     overchargeEvents: w.overchargeEvents,
     waveBannerText: w.waveBannerTimer > 0 ? w.waveBannerText : null,
     boss,
-    waveModifier: modHandler ? modHandler.getHudInfo(w) : null,
+    waveModifier: modHandler
+      ? modHandler.getHudInfo(w)
+      : twist
+        ? { id: 'flight_log', name: twist.name, shortRule: twist.rule }
+        : null,
     encounterTitle: enc?.title ?? 'Sortie',
     act: enc?.act ?? 1,
     nodeType: enc?.nodeType ?? 'skirmish',

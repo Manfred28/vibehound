@@ -13,8 +13,8 @@ import type {
   StarterPlaneId,
 } from '../types';
 import {
+  ALL_MODULE_ARCHETYPE_IDS,
   createModuleItem,
-  getActivePoolModuleIds,
   MODULE_BLUEPRINTS,
   upgradeModuleItem,
 } from './moduleCatalog';
@@ -89,7 +89,7 @@ export function findFusionTarget(
 export function getEligibleDraftArchetypeIds(
   barrel: BarrelState,
   relicIds: readonly RelicId[],
-  includePack1: boolean
+  pool: readonly ModuleArchetypeId[] = ALL_MODULE_ARCHETYPE_IDS
 ): ModuleArchetypeId[] {
   const fireReady = hasFireEnabler(barrel, relicIds);
   const frostReady = hasFrostEnabler(barrel);
@@ -101,7 +101,7 @@ export function getEligibleDraftArchetypeIds(
     ownedModules.filter((m) => m.upgraded).map((m) => m.archetypeId)
   );
 
-  return getActivePoolModuleIds(includePack1).filter((id) => {
+  return pool.filter((id) => {
     const bp = MODULE_BLUEPRINTS[id];
     if (!bp) return false;
     if (bp.tags.includes('fire_payoff') && !fireReady) return false;
@@ -119,7 +119,8 @@ export function getEligibleDraftArchetypeIds(
 export interface RollDraftOptions {
   barrel: BarrelState;
   relicIds: readonly RelicId[];
-  includePack1: boolean;
+  /** What this run may draft. Defaults to every module. */
+  pool?: readonly ModuleArchetypeId[];
   isFirstDraft?: boolean;
   count?: number;
   rng?: () => number;
@@ -131,7 +132,7 @@ export function rollModuleDraftChoices(opts: RollDraftOptions): ModuleItem[] {
   const eligible = getEligibleDraftArchetypeIds(
     opts.barrel,
     opts.relicIds,
-    opts.includePack1
+    opts.pool
   );
 
   const picked: ModuleArchetypeId[] = [];

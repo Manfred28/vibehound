@@ -106,6 +106,9 @@ export function startEncounter(
   w.repairRivetsDroppedInEncounter = 0;
   w.dashesUsed = 0;
   w.volleyCount = 0;
+  w.bossShellCount = 0;
+  w.lastHitBounced = false;
+  w.bossFinishedByBounce = false;
   w.firstVolleyFired = false;
 
   w.stageElapsedSec = 0;

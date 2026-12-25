@@ -15,7 +15,7 @@ import {
 describe('Radio portraits & reactive expressions', () => {
   it('assigns every radio speaker a painted portrait file on disk or an SVG insignia crest', () => {
     const speakerIds = Object.keys(RADIO_SPEAKERS) as RadioSpeakerId[];
-    expect(speakerIds.length).toBe(17);
+    expect(speakerIds.length).toBe(18);
 
     for (const id of speakerIds) {
       const profile = RADIO_SPEAKERS[id];

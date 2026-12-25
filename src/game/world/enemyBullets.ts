@@ -84,6 +84,10 @@ export interface EnemyBullet {
   sickleCurved: boolean;
   /** Single-roll chaff immunity window so failed chaff clears cannot re-roll immediately. */
   chaffImmuneTimer: number;
+  /** Seconds since it was fired. */
+  age: number;
+  /** Has bounced once under `FlightRules.bulletsReturn`; drawn pale. */
+  returned: boolean;
 }
 
 export function formatEnemyBulletSource(b: EnemyBullet): string {
@@ -117,6 +121,12 @@ export function spawnEnemyBullet(
     sickleCurveRad?: number;
   }
 ): void {
+  const flight = world.activeEncounter?.flight;
+  if (flight?.maxEnemyBullets && world.activeEnemyBulletCount >= flight.maxEnemyBullets) return;
+  if (flight?.skipEveryBossShell && attack.isBoss) {
+    world.bossShellCount += 1;
+    if (world.bossShellCount % flight.skipEveryBossShell === 0) return;
+  }
   const overcharged = hasActiveBountyMutator(world, 'overcharged_munitions');
   const effectiveSpeed = speed * ENEMY_BULLET_SPEED_MULT * (overcharged ? 1.16 : 1.0);
   const effectiveDamage = overcharged
@@ -167,6 +177,8 @@ export function spawnEnemyBullet(
       b.sickleAge = 0;
       b.sickleCurved = false;
       b.chaffImmuneTimer = 0;
+      b.age = 0;
+      b.returned = false;
       world.activeEnemyBulletCount += 1;
       world.metrics.enemyShotsFired += 1;
       return;

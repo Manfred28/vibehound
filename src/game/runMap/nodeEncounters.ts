@@ -33,7 +33,8 @@ export function getRegularKindsForAct(
 export function buildCombatEncounter(
   actMap: ActMap,
   node: RunMapNode,
-  ascension: AscensionLevel
+  ascension: AscensionLevel,
+  bossHullMult = 1
 ): CombatEncounterConfig {
   const nodeType =
     node.type === 'boss' || node.type === 'elite' || node.type === 'sky_event'
@@ -55,6 +56,7 @@ export function buildCombatEncounter(
       isEliteNode: false,
       bossKind: actMap.bossKind,
       bossName: actMap.bossName,
+      bossHullMult,
       ascension,
     };
   }
@@ -115,6 +117,13 @@ export function buildWaveRosterForEncounter(
   waveNum: number
 ): WaveRosterEntry[] {
   const [light, heavy, sniper] = getRegularKindsForAct(enc.act);
+
+  const planned = enc.flight?.waves?.[waveNum - 1];
+  if (planned) {
+    return [light, heavy, sniper].flatMap((kind, i) =>
+      planned[i] > 0 ? [{ kind, count: planned[i] }] : []
+    );
+  }
 
   if (enc.isBossNode && enc.bossKind) {
     return [{ kind: enc.bossKind as EnemyKind, count: 1 }];

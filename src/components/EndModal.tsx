@@ -3,28 +3,31 @@ import sunlitSkyUrl from '../assets/images/arena_eternal_light_cathedral_v2_1797
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { getRelicDef } from '../game/relics/relicCatalog';
-import type { RunState } from '../game/types';
+import type { PostLanding, RunState } from '../game/types';
 import { GameMenu } from './GameMenu';
 import { ModuleIcon, RelicCharm } from './ModuleIcon';
 import { PlaneFigure } from './PlaneFigure';
 import { BrassCornerRivets } from './TactileChrome';
 
 interface EndModalProps {
-  mode: 'paused' | 'victory' | 'defeat';
+  mode: 'victory' | 'defeat';
   run: RunState;
   chainReadout: ChainReadoutSummary | null;
   newlyUnlocked?: string[];
-  onResume?: () => void;
-  onOpenSettings?: () => void;
+  landing?: PostLanding | null;
   onNewSortie: () => void;
   onReturnTitle: () => void;
 }
 
-export function EndModal(props: EndModalProps) {
-  return props.mode === 'paused' ? <PauseMenu {...props} /> : <Debrief {...props} />;
+interface PauseMenuProps {
+  subtitle: string;
+  onResume: () => void;
+  onOpenSettings: () => void;
+  onRestart?: () => void;
+  quit: { label: string; detail: string; onSelect: () => void };
 }
 
-function PauseMenu({ run, onResume, onOpenSettings, onReturnTitle }: EndModalProps) {
+export function PauseMenu({ subtitle, onResume, onOpenSettings, onRestart, quit }: PauseMenuProps) {
   return (
     <div
       className="fixed inset-0 z-30 flex items-center bg-[linear-gradient(95deg,rgba(12,7,3,0.93)_0%,rgba(12,7,3,0.78)_38%,rgba(12,7,3,0.35)_100%)] px-6 sm:px-16 select-none"
@@ -38,19 +41,18 @@ function PauseMenu({ run, onResume, onOpenSettings, onReturnTitle }: EndModalPro
             Paused
           </h2>
           <p className="text-sm text-[#E6D6B4]">
-            Act {run.act} in {getStarterPlane(run.planeId).name}
+            {subtitle}
           </p>
         </div>
         <GameMenu
           label="Pause menu"
           items={[
-            ...(onResume ? [{ label: 'Resume', onSelect: onResume }] : []),
-            ...(onOpenSettings ? [{ label: 'Settings', onSelect: onOpenSettings }] : []),
-            {
-              label: 'Quit to title',
-              detail: 'You will start this fight again',
-              onSelect: onReturnTitle,
-            },
+            { label: 'Resume', onSelect: onResume },
+            ...(onRestart
+              ? [{ label: 'Start again', detail: 'From the first fight', onSelect: onRestart }]
+              : []),
+            { label: 'Settings', onSelect: onOpenSettings },
+            quit,
           ]}
         />
       </div>
@@ -68,11 +70,12 @@ function LedgerLine({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Debrief({
+export function EndModal({
   mode,
   run,
   chainReadout,
   newlyUnlocked = [],
+  landing,
   onNewSortie,
   onReturnTitle,
 }: EndModalProps) {
@@ -141,6 +144,7 @@ function Debrief({
             <LedgerLine label="Cats downed" value={String(run.totalKills)} />
             <LedgerLine label="Bosses beaten" value={String(run.bossesSlain)} />
             <LedgerLine label="Score" value={run.score.toLocaleString()} />
+            {landing && <LedgerLine label="Postmarks earned" value={`+${landing.total}`} />}
           </dl>
 
           <div className="space-y-1.5">
@@ -186,7 +190,7 @@ function Debrief({
               onClick={onNewSortie}
               className="wh-ignition-btn flex-1 min-h-[52px] short:min-h-[44px] px-6 rounded-xl font-display font-bold text-lg cursor-pointer"
             >
-              Fly again
+              To the Post
             </button>
             <button
               type="button"

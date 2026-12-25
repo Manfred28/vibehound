@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "run-sim": "tsx scripts/runSim.ts",
+    "flight-sim": "tsx scripts/flightLogSim.ts",
     "engine-trace": "tsx scripts/engineTrace.ts",
     "lint:types": "tsc --noEmit"
   },

@@ -5,7 +5,6 @@ export {
   ALL_MODULE_ARCHETYPE_IDS,
   MODULE_BLUEPRINTS,
   createModuleItem,
-  getActivePoolModuleIds,
   upgradeModuleItem,
 } from './ordnance/moduleCatalog';
 export {

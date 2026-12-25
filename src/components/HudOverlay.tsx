@@ -1,6 +1,7 @@
-import { Flame, Pause, Volume2, VolumeX, Wind, Zap } from 'lucide-react';
+import { Flame, Maximize2, Minimize2, Pause, Volume2, VolumeX, Wind, Zap } from 'lucide-react';
 import { twinBreechSplitAt } from '../game/chainCompiler';
 import type { CastPlan, HudSnapshot, ModuleItem } from '../game/types';
+import { useFullscreen } from '../hooks/useFullscreen';
 import type { ActiveRadioDisplay } from '../hooks/useRadioChatter';
 import { BarrelCylinder } from './BarrelCylinder';
 import { BrassScripIcon } from './BrassScripIcon';
@@ -9,7 +10,8 @@ import { PilotPortraitMedallion } from './TactileChrome';
 
 interface HudOverlayProps {
   hud: HudSnapshot;
-  runBrassScrip: number;
+  /** Null in a flight log, where there is nothing to spend. */
+  runBrassScrip: number | null;
   barrelSlots: (ModuleItem | null)[];
   castPlan: CastPlan | null;
   muted: boolean;
@@ -36,6 +38,7 @@ export function HudOverlay({
   onToggleMute,
   onTriggerDash,
 }: HudOverlayProps) {
+  const fullscreen = useFullscreen();
   const hpPct =
     hud.maxHp > 0 ? Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)) : 0;
   const shieldPct =
@@ -76,7 +79,7 @@ export function HudOverlay({
 
             {/* Riveted Brass Gauge Housing */}
             <div
-              className={`wh-hud-bezel relative z-10 pl-5 sm:pl-6 pr-2.5 sm:pr-3 py-1.5 sm:py-2 rounded-r-xl rounded-l-sm min-w-[144px] sm:min-w-[210px] space-y-1 sm:space-y-1.5 ${
+              className={`wh-hud-bezel relative z-10 pl-5 sm:pl-6 pr-2 sm:pr-3 py-1.5 sm:py-2 rounded-r-xl rounded-l-sm min-w-[126px] sm:min-w-[210px] space-y-1 sm:space-y-1.5 ${
                 hpPct <= 30 ? 'ring-2 ring-rose-400/90' : ''
               }`}
             >
@@ -255,10 +258,27 @@ export function HudOverlay({
             </div>
           )}
 
-          <div className="wh-hud-bezel h-10 sm:h-11 px-2.5 sm:px-3 rounded-full flex items-center gap-1 sm:gap-1.5 text-xs font-mono-tabular font-extrabold text-[#FFF7E2]">
-            <BrassScripIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span>{runBrassScrip + hud.brassScripRun}</span>
-          </div>
+          {runBrassScrip !== null && (
+            <div className="wh-hud-bezel h-10 sm:h-11 px-2 sm:px-3 rounded-full flex items-center gap-1 sm:gap-1.5 text-xs font-mono-tabular font-extrabold text-[#FFF7E2]">
+              <BrassScripIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span>{runBrassScrip + hud.brassScripRun}</span>
+            </div>
+          )}
+
+          {isTouchDevice && fullscreen.supported && (
+            <button
+              type="button"
+              onClick={fullscreen.toggleFullscreen}
+              aria-label={fullscreen.isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              className="wh-brass-dial w-11 h-11 rounded-full flex items-center justify-center text-[#241304] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer touch-none"
+            >
+              {fullscreen.isFullscreen ? (
+                <Minimize2 className="w-4 h-4" />
+              ) : (
+                <Maximize2 className="w-4 h-4" />
+              )}
+            </button>
+          )}
 
           <button
             type="button"

@@ -23,7 +23,8 @@ export type RadioSpeakerId =
   | 'odile_fairweather'
   | 'aldous_thrimble'
   | 'vellum_pike'
-  | 'rook_calloway';
+  | 'rook_calloway'
+  | 'buster_hound';
 
 export type RadioPriority = 'story' | 'event' | 'drop';
 
@@ -240,6 +241,7 @@ export const RADIO_SPEAKERS: Record<RadioSpeakerId, RadioSpeakerProfile> = {
     id: 'odile_fairweather',
     name: 'Odile Fairweather',
     role: 'Postmistress, Winghound Post',
+    portraitUrl: './src/assets/images/portrait_odile_fairweather_1798250000000.jpg',
     crestId: 'post',
     initials: 'OF',
     borderHex: '#E8735A',
@@ -280,6 +282,17 @@ export const RADIO_SPEAKERS: Record<RadioSpeakerId, RadioSpeakerProfile> = {
     nameHex: '#D9F99D',
     chirpPitchHz: 540,
     chirpVoice: 'merchant',
+  },
+  buster_hound: {
+    id: 'buster_hound',
+    name: 'Buster Hound',
+    role: 'Sky-Cartographer',
+    portraitUrl: './src/assets/images/portrait_buster_hound_1798250000000.jpg',
+    initials: 'BH',
+    borderHex: '#C9A26B',
+    nameHex: '#EAD2A8',
+    chirpPitchHz: 480,
+    chirpVoice: 'hero',
   },
 };
 
@@ -699,11 +712,11 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstIntro: [
       {
         speaker: 'baron_whiskers',
-        text: 'Halt, unregistered biplane. You are crossing Imperial Whisker airspace without a toll-stamp.',
+        text: 'Halt. Eyes level, if you please. Nobody looks down in my airspace.',
       },
       {
         speaker: 'barnaby',
-        text: "Evening, Baron. Mind edging that gasbag to port? My compass says there's a draft right under you.",
+        text: "Funny rule, Baron. What's down there?",
       },
     ],
     repeatIntros: [
@@ -731,11 +744,7 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstDefeat: [
       {
         speaker: 'baron_whiskers',
-        text: 'My flagship... my impeccably pressed pennant... I am filing a formal protest!',
-      },
-      {
-        speaker: 'barnaby',
-        text: 'Well, the clouds parted. Looks like a sheer shaft straight into the rock below. Down we go.',
+        text: 'I am paid not to know! And now I must write to someone, and I have no idea whom.',
       },
     ],
     repeatDefeats: [
@@ -787,11 +796,7 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstDefeat: [
       {
         speaker: 'arachne',
-        text: 'Just as stubborn as the old cartographer. Follow the warm draft, then. See if the furnaces are kinder.',
-      },
-      {
-        speaker: 'barnaby',
-        text: 'Buster did come this way. And the air beneath these webs is rising like a chimney.',
+        text: 'Go on down, then. He always did.',
       },
     ],
     repeatDefeats: [
@@ -811,11 +816,11 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstIntro: [
       {
         speaker: 'ignis',
-        text: "A cloth-and-brass mail plane in my smelter. Either you're lost, hound, or you've got iron ribs.",
+        text: 'Mail plane. Is that my order going out, or a complaint coming in?',
       },
       {
         speaker: 'barnaby',
-        text: 'Bit of both, big fella. Looking for a way through the floor.',
+        text: 'What order?',
       },
     ],
     repeatIntros: [
@@ -843,11 +848,7 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstDefeat: [
       {
         speaker: 'ignis',
-        text: "Hmph. Cooled my hearth fair and square. The velvet fool beneath the crust won't fight this clean, hound.",
-      },
-      {
-        speaker: 'barnaby',
-        text: "Appreciate the fair warning. Didn't expect a royal court under a smelter.",
+        text: 'Teeth, hound. Four hundred, good steel. Fellow pays in stamps and never says for what.',
       },
     ],
     repeatDefeats: [
@@ -867,11 +868,11 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstIntro: [
       {
         speaker: 'purrdition',
-        text: 'You tore through three empires to burst into my sanctum? Tell me you at least brought an invitation.',
+        text: 'You are looking at my crown.',
       },
       {
         speaker: 'barnaby',
-        text: 'My compass locked onto something down here. Wait, is that crown solid lodestone?',
+        text: "It's ringing.",
       },
     ],
     repeatIntros: [
@@ -899,11 +900,7 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstDefeat: [
       {
         speaker: 'purrdition',
-        text: 'My crown... cracked in two! Take your wretched bearings and leave my sanctum in peace.',
-      },
-      {
-        speaker: 'barnaby',
-        text: "Hold on. The needle didn't swing north. It's pointing straight through the floor, and that floor's full of stars.",
+        text: 'It has never done that for me.',
       },
     ],
     repeatDefeats: [
@@ -987,7 +984,7 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
       },
       {
         speaker: 'charybdis',
-        text: 'Small brass spark. Everything loose in the sky sinks here.',
+        text: 'Softly, spark.',
       },
     ],
     repeatIntros: [
@@ -1015,11 +1012,7 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstDefeat: [
       {
         speaker: 'charybdis',
-        text: 'Sharp teeth for so small a frame. Sink past my lantern, spark. Even I guard only the upper throat.',
-      },
-      {
-        speaker: 'barnaby',
-        text: "Wait. That glow below the trench isn't cold starlight. That's sunlight coming up from the bottom.",
+        text: 'Mind how you go.',
       },
     ],
     repeatDefeats: [
@@ -1039,11 +1032,7 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstIntro: [
       {
         speaker: 'solarius',
-        text: 'A soot-streaked mail plane climbs through the inversion into the Spire. How wonderfully improbable.',
-      },
-      {
-        speaker: 'barnaby',
-        text: "Brass wings, stained glass, and Uncle Buster's compass finally pointing dead ahead. Mind telling me whose cathedral this is?",
+        text: 'Who let a mail plane into the choir?',
       },
     ],
     repeatIntros: [
@@ -1071,11 +1060,7 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstDefeat: [
       {
         speaker: 'solarius',
-        text: "Remarkable stick-work. Your uncle's brass relay still sings at the highest Crown, pilot. Climb when you are ready.",
-      },
-      {
-        speaker: 'barnaby',
-        text: "Buster made it all the way up here. Alright. Let's tune the frame and climb for the top.",
+        text: 'You came in on pitch. I did not expect that.',
       },
     ],
     repeatDefeats: [
@@ -1095,11 +1080,11 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstIntro: [
       {
         speaker: 'vault_king',
-        text: 'An unlicensed terrier crossing the Imperial Sky-Treasury? Unacceptable. Open the bullion chutes.',
+        text: 'Hound. We hold an account in that name. It is overdue.',
       },
       {
         speaker: 'barnaby',
-        text: 'A flying bank vault with brass broadsides. Guess the Baron finally called the auditors.',
+        text: "I've never been here.",
       },
     ],
     repeatIntros: [
@@ -1127,11 +1112,7 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstDefeat: [
       {
         speaker: 'vault_king',
-        text: 'My spotless quarterly ledger... perforated by a mail plane.',
-      },
-      {
-        speaker: 'barnaby',
-        text: "Audit settled. That's enough brass to keep the hangar lit for a year.",
+        text: 'Then who, pray, has been ordering?',
       },
     ],
     repeatDefeats: [
@@ -1152,11 +1133,11 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstIntro: [
       {
         speaker: 'rook_calloway',
-        text: 'No crates this time, Barnaby. Just you, me and the table.',
+        text: "That's his number on your tail. Mine used to be next to it.",
       },
       {
         speaker: 'barnaby',
-        text: "He's coming in off the edges. Watch the flanks.",
+        text: 'What did you do?',
       },
     ],
     repeatIntros: [
@@ -1180,11 +1161,7 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstDefeat: [
       {
         speaker: 'rook_calloway',
-        text: 'I fold. Straight hand, Barnaby. Straighter than Buster.',
-      },
-      {
-        speaker: 'barnaby',
-        text: 'Pot is ours. Somebody owes Odile a long story.',
+        text: 'I fold. Ask me at the desk, not on an open wire.',
       },
     ],
     repeatDefeats: [

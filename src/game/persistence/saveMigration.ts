@@ -2,31 +2,49 @@
  * Forward Save Migration for Winghound Roguelike Meta & Active Runs (docs/META_RULES.md).
  */
 
+import { isPilotUnlocked } from '../meta/chartPages';
 import { createDefaultMetaSave, META_SAVE_VERSION } from '../meta/metaProgression';
 import type { AscensionLevel, MetaSaveState, RunState } from '../types';
 import { STORAGE_KEYS } from './storageKeys';
 
+const asCount = (value: unknown): number => {
+  const n = Number(value ?? 0);
+  return Number.isFinite(n) ? Math.max(0, n) : 0;
+};
+const asStrings = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+
+/**
+ * Version 2 (Buster's Chart) starts everyone on a fresh chart: older saves are dropped on purpose.
+ * Later versions must add a forward step here instead.
+ */
 export function migrateMetaSave(raw: unknown): MetaSaveState {
-  if (!raw || typeof raw !== 'object') {
-    return createDefaultMetaSave();
-  }
-  const obj = raw as Partial<MetaSaveState>;
   const defaults = createDefaultMetaSave();
-  const maxAsc = Math.max(
-    0,
-    Math.min(5, Number(obj.maxUnlockedAscension ?? 0))
-  ) as AscensionLevel;
+  if (!raw || typeof raw !== 'object') return defaults;
+  const obj = raw as Partial<MetaSaveState>;
+  if (asCount(obj.version) < 2) return defaults;
 
   return {
+    ...defaults,
+    ...obj,
     version: META_SAVE_VERSION,
-    totalRuns: Number(obj.totalRuns ?? defaults.totalRuns),
-    totalWins: Number(obj.totalWins ?? defaults.totalWins),
-    totalBossesDefeated: Number(obj.totalBossesDefeated ?? defaults.totalBossesDefeated),
-    pack1Unlocked: Boolean(obj.pack1Unlocked),
-    mothUnlocked: Boolean(obj.mothUnlocked),
-    maxUnlockedAscension: maxAsc,
+    totalRuns: asCount(obj.totalRuns),
+    totalWins: asCount(obj.totalWins),
+    totalBossesDefeated: asCount(obj.totalBossesDefeated),
+    maxUnlockedAscension: Math.min(5, asCount(obj.maxUnlockedAscension)) as AscensionLevel,
     highestAscensionCleared: Number(obj.highestAscensionCleared ?? -1),
-    bestScore: Number(obj.bestScore ?? 0),
+    bestScore: asCount(obj.bestScore),
+    postmarks: asCount(obj.postmarks),
+    restoredPages: asStrings(obj.restoredPages),
+    playedBeats: asStrings(obj.playedBeats),
+    disabledUpgrades: asStrings(obj.disabledUpgrades),
+    bossKills: obj.bossKills ?? {},
+    bossLosses: obj.bossLosses ?? {},
+    flightLogs: obj.flightLogs ?? {},
+    ascensionByPlane: obj.ascensionByPlane ?? {},
+    lastPlaneId: isPilotUnlocked({ ...defaults, ...obj }, obj.lastPlaneId ?? 'terrier')
+      ? (obj.lastPlaneId ?? 'terrier')
+      : 'terrier',
   };
 }
 
@@ -54,6 +72,8 @@ export function loadActiveRun(): RunState | null {
     if (!text) return null;
     const parsed = JSON.parse(text) as RunState;
     if (!parsed || !parsed.runId || !parsed.barrel || !parsed.map) return null;
+    // Runs from before Buster's Chart carry no pools and belong to a save that was reset.
+    if (!parsed.modulePool || !parsed.relicPool) return null;
     return parsed;
   } catch {
     return null;

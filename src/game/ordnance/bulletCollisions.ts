@@ -97,6 +97,7 @@ export function resolveArenaWalls(
     b.vy = Math.sin(b.angle) * b.speed;
     spawnExplosionParticles(world, b.x, b.y, '#FDE68A', 5);
   } else if (bounced) {
+    b.hasBounced = true;
     b.homingTurnUsedRad = 0;
     if (b.returnApexSec > 0 && !b.hasReversed) {
       b.hasReversed = true;

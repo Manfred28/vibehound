@@ -8,6 +8,7 @@ import type {
   FlatDefenseProfile,
   RelicId,
   RetrofitId,
+  RunState,
   StarterPlaneId,
 } from '../types';
 import { BASE_DASH_DURATION_SEC, BASE_DASH_SPEED } from './barrelRoll';
@@ -73,4 +74,18 @@ export function compileFlatDefenseProfile(
     spreadReductionMult,
     pickupMagnetRadius,
   };
+}
+
+/** A run's defence, with the permanent hull bought at the Winghound Post. */
+export function compileRunDefense(
+  run: Pick<RunState, 'planeId' | 'relicIds' | 'airframeTweaks' | 'barrel' | 'elitesSlain' | 'bonusHull'>
+): FlatDefenseProfile {
+  const def = compileFlatDefenseProfile(
+    run.planeId,
+    run.relicIds,
+    run.airframeTweaks,
+    run.barrel.retrofits,
+    run.elitesSlain
+  );
+  return { ...def, maxHull: def.maxHull + run.bonusHull };
 }

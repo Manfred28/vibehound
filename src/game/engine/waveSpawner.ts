@@ -1,12 +1,22 @@
 /**
  * Roguelike Wave Spawner, Edge Warnings, Sky Event Modifier Ticks, and Encounter Clear Flow.
  */
+import { createSeededRng } from '../runMap/mapGenerator';
 import { buildWaveRosterForEncounter } from '../runMap/nodeEncounters';
 import { WAVE_MODIFIER_HANDLERS, WAVE_MODIFIERS } from '../waveModifiers';
 import { spawnEnemy } from './enemySpawner';
 import type { EngineRuntime } from './runtime';
 import { nextSquadSpawn, SPAWN_WARNING_SEC } from './spawnDirector';
 import { beginVictoryExit, VICTORY_BEAT_SEC } from './victoryExit';
+
+/** Flight logs replay the same rolls every attempt: one stream per wave and enemy left to come. */
+function spawnRng(rt: EngineRuntime): () => number {
+  const { activeEncounter, wave, waveSpawnQueue } = rt.world;
+  const seed = activeEncounter?.flight?.seed;
+  return seed === undefined
+    ? Math.random
+    : createSeededRng(seed + wave * 101 + waveSpawnQueue.length * 7);
+}
 
 export function queueWaveForCurrentEncounter(rt: EngineRuntime): void {
   const w = rt.world;
@@ -29,8 +39,9 @@ export function queueWaveForCurrentEncounter(rt: EngineRuntime): void {
 
   // Lightly shuffle non-boss wave order for organic dogfight silhouettes
   if (!enc.isBossNode && w.waveSpawnQueue.length > 2) {
+    const rng = spawnRng(rt);
     for (let i = w.waveSpawnQueue.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(rng() * (i + 1));
       const tmp = w.waveSpawnQueue[i];
       w.waveSpawnQueue[i] = w.waveSpawnQueue[j];
       w.waveSpawnQueue[j] = tmp;
@@ -92,7 +103,7 @@ export function updateWaveSpawner(rt: EngineRuntime, dt: number): void {
         spawnEnemy(rt, next.kind, 'top', false, false);
         w.waveSpawnTimer = 1.0;
       } else {
-        const slot = nextSquadSpawn(w);
+        const slot = nextSquadSpawn(w, spawnRng(rt));
         w.spawnWarnings.push({
           kind: next.kind,
           edge: slot.edge,

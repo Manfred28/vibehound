@@ -5,6 +5,7 @@ import {
   ALL_STARTER_PLANE_IDS,
   STARTER_PLANES,
 } from '../game/airframes/starterPlanes';
+import { getPilotPage, isPilotUnlocked } from '../game/meta/chartPages';
 import { SOLAR_CROWN_ASCENSIONS } from '../game/meta/metaProgression';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import { PILOT_MOTTO } from '../game/pilotRadio';
@@ -42,11 +43,15 @@ export function PlaneSelectScreen({
   onBack,
   onOpenSettings,
 }: PlaneSelectScreenProps) {
-  const [selectedPlane, setSelectedPlane] = useState<StarterPlaneId>('terrier');
-  const [ascension, setAscension] = useState<AscensionLevel>(0);
+  const [selectedPlane, setSelectedPlane] = useState<StarterPlaneId>(meta.lastPlaneId);
+  const [ascension, setAscension] = useState<AscensionLevel>(
+    meta.ascensionByPlane[meta.lastPlaneId] ?? 0
+  );
 
-  const isPlaneUnlocked = (id: StarterPlaneId): boolean =>
-    id !== 'moth' || meta.mothUnlocked;
+  const selectPlane = (id: StarterPlaneId) => {
+    setSelectedPlane(id);
+    setAscension(meta.ascensionByPlane[id] ?? 0);
+  };
 
   const activePlane = STARTER_PLANES[selectedPlane];
   const activeRelic = getRelicDef(activePlane.starterRelicId);
@@ -90,7 +95,7 @@ export function PlaneSelectScreen({
           <div className="space-y-3 sm:space-y-5 short:space-y-2">
             <div className="grid grid-cols-4 gap-2 sm:gap-3">
               {ALL_STARTER_PLANE_IDS.map((id, i) => {
-                const unlocked = isPlaneUnlocked(id);
+                const unlocked = isPilotUnlocked(meta, id);
                 const isSelected = selectedPlane === id;
                 return (
                   <button
@@ -99,7 +104,7 @@ export function PlaneSelectScreen({
                     disabled={!unlocked}
                     data-hotkey={i + 1}
                     aria-pressed={isSelected}
-                    onClick={() => setSelectedPlane(id)}
+                    onClick={() => selectPlane(id)}
                     className={`group flex flex-col items-center gap-1 transition-transform ${
                       isSelected ? 'scale-105' : 'hover:-translate-y-1'
                     } ${unlocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}
@@ -117,7 +122,7 @@ export function PlaneSelectScreen({
                       </span>
                     )}
                     <span className="font-display text-[13px] sm:text-sm short:text-xs font-bold text-center leading-tight text-[#FFF6E0] drop-shadow-[0_1px_3px_rgba(0,0,0,1)]">
-                      {unlocked ? STARTER_PLANES[id].pilotName : 'Win a run'}
+                      {unlocked ? STARTER_PLANES[id].pilotName : (getPilotPage(id)?.title ?? 'Locked')}
                     </span>
                   </button>
                 );

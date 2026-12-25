@@ -23,6 +23,7 @@ export function spawnDropForEnemyDeath(
   enemy: EnemyUnit
 ): void {
   const w = rt.world;
+  if (w.activeEncounter?.flight) return;
   const isBoss = enemy.kind.startsWith('boss_');
   const isElite = enemy.isElite || Boolean(enemy.isMiniboss);
   const dropRoll = Math.random();

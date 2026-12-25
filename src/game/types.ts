@@ -94,8 +94,7 @@ export type ModuleTag =
   | 'acid_payoff'
   | 'crit_synergy'
   | 'bounce_synergy'
-  | 'zone_control'
-  | 'pack1';
+  | 'zone_control';
 
 export type TriggerType =
   | 'on_hit'
@@ -121,7 +120,6 @@ export interface ModuleBlueprint {
   shortLabel: string;
   accentColor: string;
   tags: readonly ModuleTag[];
-  pack1Only?: boolean;
   /** Bazaar base price in Brass Scrip */
   price: number;
   baseSummary: string;
@@ -326,7 +324,8 @@ export type RelicId =
   | 'scavengers_habit'
   | 'ace_mechanic'
   | 'warrant_hunter'
-  | 'golden_compass';
+  | 'golden_compass'
+  | 'marked_card';
 
 export interface RelicDef {
   id: RelicId;
@@ -586,7 +585,7 @@ export type WaveModifierId =
   | 'ace_squadron';
 
 export interface WaveModifierHudInfo {
-  id: WaveModifierId;
+  id: WaveModifierId | 'flight_log';
   name: string;
   objectiveText?: string;
   progressPct?: number;
@@ -672,6 +671,33 @@ export interface CombatEncounterConfig {
   skyEventModifier?: WaveModifierId;
   ascension: AscensionLevel;
   actNumber: 1 | 2 | 3;
+  /** Newcomer help (docs/META_RULES.md): below 1 the boss starts with less hull. */
+  bossHullMult?: number;
+  /** Set when this fight belongs to a flight log (docs/CHALLENGE_RULES.md). */
+  flight?: FlightRules;
+}
+
+/** Light, heavy and sniper cats in one wave. */
+export type WaveCount = readonly [light: number, heavy: number, sniper: number];
+
+/** What a flight log changes about one fight. Flights also drop no pickups. */
+export interface FlightRules {
+  /** Enemies come from the same places in the same order on every attempt. */
+  seed: number;
+  /** Replaces the usual waves. */
+  waves?: readonly WaveCount[];
+  enemyHullMult?: number;
+  /** Damage of every hit the player takes. */
+  damageMult?: number;
+  /** Enemy bullets bounce once off the edge and come back slower. */
+  bulletsReturn?: boolean;
+  maxEnemyBullets?: number;
+  /** Leaves out every n-th boss bullet. */
+  skipEveryBossShell?: number;
+  /** Rook's extra attacks, one per step of the bet. */
+  rookStakes?: 0 | 1 | 2 | 3;
+  /** The plaque over the fight. */
+  twist?: { name: string; rule: string };
 }
 
 export interface BazaarModuleOffer {
@@ -706,6 +732,8 @@ export interface NodeRewardState {
   moduleChoices: ModuleItem[];
   modulePicked: boolean;
   relicChoice: RelicDef | null;
+  /** Marked Card: the other relic on the table. Taking one leaves the other. */
+  otherRelicChoice?: RelicDef | null;
   relicClaimed: boolean;
   tuneUpChoices: FieldTuneUp[];
   tuneUpPicked: boolean;
@@ -738,6 +766,27 @@ export interface RunState {
   activeHangarNodeId: string | null;
   hangarTuneUpChoices: FieldTuneUp[];
   status: 'active' | 'victory' | 'defeat';
+  /** What this run may draft and be offered, fixed when it starts. */
+  modulePool: ModuleArchetypeId[];
+  relicPool: RelicId[];
+  /** Permanent max hull bought at the Post. */
+  bonusHull: number;
+  rerollsLeft: number;
+  bossesBeaten: BossKindId[];
+}
+
+export type RunEndOutcome = 'won' | 'lost' | 'quit';
+
+/** The last run as the Winghound Post remembers it. */
+export interface PostLanding {
+  outcome: RunEndOutcome;
+  planeId: StarterPlaneId;
+  act: 1 | 2 | 3;
+  payout: { label: string; amount: number }[];
+  total: number;
+  odileLine: string;
+  /** Only one story scene plays per landing. */
+  scenePlayed: boolean;
 }
 
 export interface MetaSaveState {
@@ -745,11 +794,34 @@ export interface MetaSaveState {
   totalRuns: number;
   totalWins: number;
   totalBossesDefeated: number;
-  pack1Unlocked: boolean;
-  mothUnlocked: boolean;
   maxUnlockedAscension: AscensionLevel;
   highestAscensionCleared: number;
   bestScore: number;
+  postmarks: number;
+  /** Chart page ids (`meta/chartPages.ts`). Every unlock is derived from this list. */
+  restoredPages: string[];
+  bossKills: Partial<Record<BossKindId, number>>;
+  bossLosses: Partial<Record<BossKindId, number>>;
+  /** Story scenes already seen, in order (`story/postStory.ts`). */
+  playedBeats: string[];
+  /** The logbook keeps the merged opening scene for players who won their first run. */
+  firstRunWon: boolean;
+  disabledUpgrades: string[];
+  lastPlaneId: StarterPlaneId;
+  ascensionByPlane: Partial<Record<StarterPlaneId, AscensionLevel>>;
+  lossStreak: number;
+  lastLandingAt: number;
+  lastLanding: PostLanding | null;
+  /** How each flight log went (`challenges/flightLogs.ts`), by log id. */
+  flightLogs: Record<string, FlightRecord>;
+}
+
+export interface FlightRecord {
+  attempts: number;
+  /** Failed attempts. Second-class delivery is offered after enough of them. */
+  fails: number;
+  delivered: boolean;
+  gold: boolean;
 }
 
 export type InCombatPickupKind = 'scrip_coin' | 'repair_rivet' | 'overcharge_cell';
@@ -824,6 +896,8 @@ export interface RunStats {
   repairRivetsDropped?: number;
   overchargeEvents?: number;
   peakBullets?: number;
+  /** The boss fell to a shot that had bounced, or was thrown by a bounce. */
+  bossFinishedByBounce?: boolean;
 }
 
 export interface VisualSettings {

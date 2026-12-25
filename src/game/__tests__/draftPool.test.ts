@@ -19,7 +19,6 @@ describe('Draft Safety, Tag-Gated Payoffs, Duplicate Fusion & Slot Expansion', (
       const choices = rollModuleDraftChoices({
         barrel,
         relicIds: ['lucky_aviator_scarf'],
-        includePack1: true,
         isFirstDraft: true,
         count: 3,
         rng,
@@ -36,8 +35,7 @@ describe('Draft Safety, Tag-Gated Payoffs, Duplicate Fusion & Slot Expansion', (
     const barrel = createStarterBarrel('terrier');
     const eligibleBefore = getEligibleDraftArchetypeIds(
       barrel,
-      ['lucky_aviator_scarf'],
-      true
+      ['lucky_aviator_scarf']
     );
     expect(eligibleBefore).not.toContain('thermal_overpressure');
     expect(eligibleBefore).not.toContain('on_shatter_trigger');
@@ -46,8 +44,7 @@ describe('Draft Safety, Tag-Gated Payoffs, Duplicate Fusion & Slot Expansion', (
     // Afterburn Trail relic unlocks Fire payoffs
     const eligibleWithFireRelic = getEligibleDraftArchetypeIds(
       barrel,
-      ['lucky_aviator_scarf', 'afterburn_trail'],
-      true
+      ['lucky_aviator_scarf', 'afterburn_trail']
     );
     expect(eligibleWithFireRelic).toContain('thermal_overpressure');
 
@@ -58,8 +55,7 @@ describe('Draft Safety, Tag-Gated Payoffs, Duplicate Fusion & Slot Expansion', (
     ).barrel;
     const eligibleWithFrost = getEligibleDraftArchetypeIds(
       withFrost,
-      ['lucky_aviator_scarf'],
-      true
+      ['lucky_aviator_scarf']
     );
     expect(eligibleWithFrost).toContain('on_shatter_trigger');
   });

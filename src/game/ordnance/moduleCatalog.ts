@@ -348,8 +348,7 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     name: 'Hoarfrost Needle',
     shortLabel: 'FROST',
     accentColor: '#67E8F9',
-    tags: ['frost_enabler', 'pack1'],
-    pack1Only: true,
+    tags: ['frost_enabler'],
     price: 55,
     baseSummary: 'Ice dart that stacks Chill: foes slow, take +8% damage per stack, then Freeze.',
     upgradedSummary: 'Hoarfrost Needle+: Fires 2 darts and applies +2 Rime stacks.',
@@ -374,8 +373,7 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     name: 'Glacial Pincer',
     shortLabel: 'PINCER',
     accentColor: '#22D3EE',
-    tags: ['frost_payoff', 'frost_enabler', 'pack1'],
-    pack1Only: true,
+    tags: ['frost_payoff', 'frost_enabler'],
     price: 65,
     baseSummary: 'Curving twin ice blades that clap shut for heavy Shatter damage.',
     upgradedSummary: 'Glacial Pincer+: Wider clap blast and +40% convergence crunch.',
@@ -400,8 +398,7 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     name: 'Vitriol Ampoule',
     shortLabel: 'ACID',
     accentColor: '#4ADE80',
-    tags: ['acid_enabler', 'pack1'],
-    pack1Only: true,
+    tags: ['acid_enabler'],
     price: 55,
     baseSummary: 'Shattering chemical flask that stacks Corrosive acid and melts armor.',
     upgradedSummary: 'Vitriol Ampoule+: Applies 3 Acid stacks and +35% splash hit.',
@@ -425,8 +422,7 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     name: 'Blight Wasp',
     shortLabel: 'BLIGHT',
     accentColor: '#86EFAC',
-    tags: ['acid_payoff', 'pack1'],
-    pack1Only: true,
+    tags: ['acid_payoff'],
     price: 65,
     baseSummary: 'Homing darts that deal up to +45% damage as Corrosion stacks.',
     upgradedSummary: 'Blight Wasp+: Launches 3 darts with up to +75% damage vs Corroded.',
@@ -590,8 +586,7 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     name: 'Cryo Choke',
     shortLabel: 'RIME',
     accentColor: '#67E8F9',
-    tags: ['frost_enabler', 'pack1'],
-    pack1Only: true,
+    tags: ['frost_enabler'],
     price: 55,
     baseSummary: 'Chills the next projectile to stack +1 Rime on hit.',
     upgradedSummary: 'Cryo Choke+: Stacks +2 Rime and adds +18% damage.',
@@ -606,8 +601,7 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     name: 'Alkahest Catalyst',
     shortLabel: 'ACID+',
     accentColor: '#4ADE80',
-    tags: ['acid_payoff', 'pack1'],
-    pack1Only: true,
+    tags: ['acid_payoff'],
     price: 60,
     baseSummary: 'Acid from the next projectile burns 55% faster and Boils foes from 3 stacks.',
     upgradedSummary: 'Alkahest Catalyst+: Acid burns 95% faster, Boils harder and applies +1 Acid.',
@@ -763,8 +757,7 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     name: 'On-Shatter Relay',
     shortLabel: 'SHATTER',
     accentColor: '#22D3EE',
-    tags: ['frost_payoff', 'pack1'],
-    pack1Only: true,
+    tags: ['frost_payoff'],
     price: 65,
     baseSummary: 'Fires the next projectile at 135% power when you hit or Shatter a Frozen or Frostbound foe.',
     upgradedSummary: 'On-Shatter Relay+: Double-fires the payload at 145% power on every icy hit!',
@@ -778,12 +771,6 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
 export const ALL_MODULE_ARCHETYPE_IDS: readonly ModuleArchetypeId[] = Object.keys(
   MODULE_BLUEPRINTS
 ) as ModuleArchetypeId[];
-
-export function getActivePoolModuleIds(includePack1: boolean): ModuleArchetypeId[] {
-  return ALL_MODULE_ARCHETYPE_IDS.filter(
-    (id) => includePack1 || !MODULE_BLUEPRINTS[id].pack1Only
-  );
-}
 
 export function createModuleItem(
   archetypeId: ModuleArchetypeId,

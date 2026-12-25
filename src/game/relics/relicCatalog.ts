@@ -253,7 +253,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     price: 85,
   },
 
-  // --- MAP & ECONOMY (5) ---
+  // --- MAP & ECONOMY (6) ---
   barons_signet: {
     id: 'barons_signet',
     name: "Baron's Signet",
@@ -294,6 +294,14 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     accentColor: '#FBBF24',
     price: 90,
   },
+  marked_card: {
+    id: 'marked_card',
+    name: 'Marked Card',
+    bucket: 'map_economy',
+    summary: 'Ace Squadron Elites offer two Relics. Pick one.',
+    accentColor: '#F59E0B',
+    price: 95,
+  },
 };
 
 export const NORMAL_RELIC_IDS: readonly RelicId[] = (
@@ -302,14 +310,4 @@ export const NORMAL_RELIC_IDS: readonly RelicId[] = (
 
 export function getRelicDef(id: RelicId): RelicDef {
   return RELIC_CATALOG[id];
-}
-
-export function rollRelicOffer(
-  ownedRelicIds: readonly RelicId[],
-  rng: () => number = Math.random
-): RelicDef | null {
-  const pool = NORMAL_RELIC_IDS.filter((id) => !ownedRelicIds.includes(id));
-  if (pool.length === 0) return null;
-  const idx = Math.floor(rng() * pool.length);
-  return RELIC_CATALOG[pool[idx]];
 }

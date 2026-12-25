@@ -1,0 +1,556 @@
+/**
+ * Buster's Chart: every permanent unlock, one page each (docs/META_RULES.md).
+ *
+ * The save only stores which pages are restored. Modules, relics, pilots, bosses and strength
+ * are all worked out from that list, so a new page needs a row here and nothing else.
+ */
+import { getStarterPlane } from '../airframes/starterPlanes';
+import { ACT_BOSS_POOLS, type BossPools } from '../runMap/mapGenerator';
+import type {
+  BossKindId,
+  MetaSaveState,
+  ModuleArchetypeId,
+  RelicId,
+  StarterPlaneId,
+} from '../types';
+
+export type ChartPageId =
+  | 'P02' | 'P03' | 'P04' | 'P08' | 'C10' | 'C5' | 'T1a' | 'T1b'
+  | 'P07' | 'P20' | 'P09' | 'C1' | 'C2' | 'C7'
+  | 'P13' | 'P21' | 'P17' | 'C9' | 'C11' | 'C4' | 'C3'
+  | 'P22' | 'P24' | 'C6'
+  | 'P27';
+
+export type ChartSheetId = 1 | 2 | 3 | 4 | 5;
+
+export type StrengthUpgradeId = 'spare_plating' | 'second_look';
+
+interface Gate {
+  /** Shown on the page while it is shut. Finishes the sentence "Opens when ...". */
+  text: string;
+  isMet: (meta: MetaSaveState) => boolean;
+  /** Opens the page even while the rest of its sheet is torn. */
+  ignoresSheet?: boolean;
+}
+
+export interface ChartPage {
+  id: ChartPageId;
+  sheet: ChartSheetId;
+  title: string;
+  /** Postmarks. Zero for pages that are flown for. */
+  cost: number;
+  /** Restored by clearing the flight log with the same id (`challenges/flightLogs.ts`). */
+  flight?: true;
+  modules?: readonly ModuleArchetypeId[];
+  relics?: readonly RelicId[];
+  pilot?: StarterPlaneId;
+  wakes?: BossKindId;
+  strength?: { id: StrengthUpgradeId; summary: string };
+  gate?: Gate;
+  /** Buster's pencil on the back of the page. */
+  note?: string;
+}
+
+export interface ChartSheet {
+  id: ChartSheetId;
+  title: string;
+  /** Buster's one line on a sheet that is still torn. */
+  tornLine: string;
+  opensWhen: string;
+  isOpen: (meta: MetaSaveState) => boolean;
+}
+
+export const STARTING_MODULES: readonly ModuleArchetypeId[] = [
+  'incendiary_flare',
+  'thermal_overpressure',
+  'rail_slug',
+  'deadeye_lens',
+  'on_crit_trigger',
+  'flak_canister',
+  'tri_fan',
+  'pierce_choke',
+  'brass_nova',
+  'on_hit_trigger',
+  'on_kill_trigger',
+  'rivet_bolt',
+  'homing_wasp',
+  'twin_barrel',
+  'heavy_brass',
+  'rapid_breech',
+  'homing_vane',
+  'armor_shredder',
+];
+
+export const STARTING_RELICS: readonly RelicId[] = [
+  'aerobatic_reserve',
+  'gyro_stabilizer',
+  'windshear_magnet',
+  'afterburn_trail',
+  'first_strike_primer',
+  'brass_metronome',
+  'split_manifold',
+  'salvage_rivets',
+  'brass_bulkhead',
+  'gilded_plating',
+  'field_canteen',
+  'golden_compass',
+];
+
+const STARTING_BOSS_BY_ACT = {
+  1: 'boss_zeppelin',
+  2: 'boss_ignis',
+  3: 'boss_nyx_void',
+} as const satisfies Record<1 | 2 | 3, BossKindId>;
+
+const STARTING_BOSSES: readonly BossKindId[] = Object.values(STARTING_BOSS_BY_ACT);
+
+/** Runs without a win after which Odile opens some doors anyway. */
+const RUNS_UNTIL_ESCORT = 4;
+const RUNS_UNTIL_EARLY_PAGES = 7;
+
+export const hasBeaten = (meta: MetaSaveState, boss: BossKindId): boolean =>
+  (meta.bossKills[boss] ?? 0) > 0;
+const isRestored = (meta: MetaSaveState, id: ChartPageId): boolean =>
+  meta.restoredPages.includes(id);
+
+const FIRST_WIN_OR_SEVEN_RUNS: Gate = {
+  text: `you win a run, or after ${RUNS_UNTIL_EARLY_PAGES} runs`,
+  isMet: (m) => m.totalWins > 0 || m.totalRuns >= RUNS_UNTIL_EARLY_PAGES,
+  ignoresSheet: true,
+};
+const IGNIS_BEATEN: Gate = {
+  text: 'Baron Ignis is beaten',
+  isMet: (m) => hasBeaten(m, 'boss_ignis'),
+};
+const PIPPA_FLIES: Gate = {
+  text: 'Pippa has joined',
+  isMet: (m) => isRestored(m, 'C2'),
+  ignoresSheet: true,
+};
+const PURRDITION_BEATEN: Gate = {
+  text: 'Purrdition is beaten',
+  isMet: (m) => hasBeaten(m, 'boss_purrdition'),
+  ignoresSheet: true,
+};
+
+export const CHART_SHEETS: readonly ChartSheet[] = [
+  {
+    id: 1,
+    title: 'Cloudline',
+    tornLine: 'Start here. Everyone does.',
+    opensWhen: 'you have flown once',
+    isOpen: (m) => m.totalRuns > 0,
+  },
+  {
+    id: 2,
+    title: 'Silk Shafts',
+    tornLine: 'The way down is politer than you would think.',
+    opensWhen: 'you win a run',
+    isOpen: (m) => m.totalWins > 0,
+  },
+  {
+    id: 3,
+    title: 'Foundry and Sanctum',
+    tornLine: 'Warm. Then warmer. Then somebody starts singing.',
+    opensWhen: 'Lady Arachne or Rook Calloway is beaten',
+    isOpen: (m) => hasBeaten(m, 'boss_arachne') || hasBeaten(m, 'boss_rook'),
+  },
+  {
+    id: 4,
+    title: 'The Deep',
+    tornLine: 'Do not trust the stars here. They are lamps.',
+    opensWhen: 'Arachne and Purrdition are beaten, and Rook or the Vault King',
+    isOpen: (m) =>
+      hasBeaten(m, 'boss_arachne') &&
+      hasBeaten(m, 'boss_purrdition') &&
+      (hasBeaten(m, 'boss_rook') || hasBeaten(m, 'boss_vault_king')),
+  },
+  {
+    id: 5,
+    title: 'The Crown',
+    tornLine: 'Down is up. I checked twice.',
+    opensWhen: 'Charybdis is beaten',
+    isOpen: (m) => hasBeaten(m, 'boss_maw_leviathan'),
+  },
+];
+
+/** `C` pages belong to challenges. Those without `flight` are sold until their log is built. */
+export const CHART_PAGES: readonly ChartPage[] = [
+  // Sheet 1: Cloudline
+  {
+    id: 'P02',
+    sheet: 1,
+    title: 'Timed Fuses',
+    cost: 6,
+    modules: ['on_expire_trigger', 'clockwork_mine'],
+    note: 'Light it, leave it, be somewhere else when it goes. Works for fuses. Poor plan for family.',
+  },
+  {
+    id: 'P03',
+    sheet: 1,
+    title: 'Rainy-Day Tin',
+    cost: 6,
+    relics: ['emergency_chute', 'scavengers_habit'],
+    note: 'One spare chute, one tin of biscuits, one clean collar. Used the biscuits. Saving the collar.',
+  },
+  {
+    id: 'P04',
+    sheet: 1,
+    title: 'Paper Storm',
+    cost: 6,
+    modules: ['chaff_canister'],
+    relics: ['barons_signet'],
+    note: 'Old mail makes fine chaff. Kept the love letters. You never know.',
+  },
+  {
+    id: 'P08',
+    sheet: 1,
+    title: 'Escort Papers',
+    cost: 12,
+    pilot: 'broadhead',
+    gate: {
+      text: `you win a run, or after ${RUNS_UNTIL_ESCORT} runs`,
+      isMet: (m) => m.totalWins > 0 || m.totalRuns >= RUNS_UNTIL_ESCORT,
+    },
+  },
+  {
+    id: 'C10',
+    sheet: 1,
+    title: 'The Sorting Room',
+    cost: 0,
+    flight: true,
+    relics: ['palindrome_feed'],
+    gate: { text: 'you have flown twice', isMet: (m) => m.totalRuns >= 2 },
+  },
+  {
+    id: 'C5',
+    sheet: 1,
+    title: 'Escort Duty',
+    cost: 8,
+    relics: ['rivet_patch_kit', 'ace_mechanic'],
+    gate: { text: 'Sgt. Bruiser has joined', isMet: (m) => isRestored(m, 'P08') },
+  },
+  {
+    id: 'T1a',
+    sheet: 1,
+    title: 'Spare Plating',
+    cost: 8,
+    strength: { id: 'spare_plating', summary: '+5 max Hull on every run.' },
+    gate: IGNIS_BEATEN,
+  },
+  {
+    id: 'T1b',
+    sheet: 1,
+    title: 'Second Look',
+    cost: 8,
+    strength: { id: 'second_look', summary: 'Once per run, swap a crate of modules for a new one.' },
+    gate: IGNIS_BEATEN,
+  },
+  // Sheet 2: Silk Shafts
+  {
+    id: 'P07',
+    sheet: 2,
+    title: "The Weaver's Door",
+    cost: 10,
+    relics: ['shrapnel_fuse'],
+    wakes: 'boss_arachne',
+    note: 'Knock first. Wipe your boots. Do NOT compliment the curtains, she will give you some.',
+  },
+  {
+    id: 'P20',
+    sheet: 2,
+    title: 'Table Stakes',
+    cost: 12,
+    relics: ['warrant_hunter'],
+    wakes: 'boss_rook',
+    note: 'The Calloway boy bluffs at cards and is honest about everything else. Would trust him with my plane. Not my wallet.',
+  },
+  {
+    id: 'P09',
+    sheet: 2,
+    title: 'Snares',
+    cost: 14,
+    modules: ['gravity_vortex', 'siren_torpedo'],
+    gate: FIRST_WIN_OR_SEVEN_RUNS,
+    note: 'Everything loose falls toward the middle down here. Lost a sandwich that way. Watched it go for an hour.',
+  },
+  {
+    id: 'C1',
+    sheet: 2,
+    title: 'Return to Sender',
+    cost: 0,
+    flight: true,
+    modules: ['sawtooth_disc', 'ricochet_fins', 'on_bounce_trigger'],
+    gate: FIRST_WIN_OR_SEVEN_RUNS,
+  },
+  {
+    id: 'C2',
+    sheet: 2,
+    title: 'Express Delivery',
+    cost: 16,
+    pilot: 'swift',
+    modules: ['arc_spark', 'ball_lightning', 'voltaic_choke'],
+    gate: { text: 'Lady Arachne is beaten', isMet: (m) => hasBeaten(m, 'boss_arachne') },
+  },
+  {
+    id: 'C7',
+    sheet: 2,
+    title: "Calloway's Ante",
+    cost: 0,
+    flight: true,
+    relics: ['marked_card'],
+    gate: { text: 'Rook has told his story', isMet: (m) => m.playedBeats.includes('S5') },
+  },
+  // Sheet 3: Foundry and Sanctum
+  {
+    id: 'P13',
+    sheet: 3,
+    title: 'The Heavy Crown',
+    cost: 16,
+    relics: ['deadeye_hover'],
+    wakes: 'boss_purrdition',
+    note: 'His crown hums when he sulks. Did not know how to raise the subject.',
+  },
+  {
+    id: 'P21',
+    sheet: 3,
+    title: 'The Audit',
+    cost: 18,
+    relics: ['volatile_primer'],
+    wakes: 'boss_vault_king',
+    note: "Do not park in the Treasury's shadow. They charged me for the shadow.",
+  },
+  {
+    id: 'P17',
+    sheet: 3,
+    title: 'Live Wire',
+    cost: 16,
+    relics: ['conductive_coupling', 'static_siphon', 'thermal_shock'],
+    gate: PIPPA_FLIES,
+  },
+  {
+    id: 'C9',
+    sheet: 3,
+    title: 'Dead Stick',
+    cost: 10,
+    relics: ['slipstream_spark', 'spring_loaded_breech'],
+    gate: PIPPA_FLIES,
+  },
+  {
+    id: 'C11',
+    sheet: 3,
+    title: 'Keeping Time',
+    cost: 10,
+    modules: ['burst_clock'],
+    gate: PURRDITION_BEATEN,
+  },
+  {
+    id: 'C4',
+    sheet: 3,
+    title: 'Cold Front',
+    cost: 14,
+    modules: ['hoarfrost_needle', 'glacial_pincer', 'cryo_choke', 'on_shatter_trigger'],
+    relics: ['cryo_prism'],
+    gate: PURRDITION_BEATEN,
+  },
+  {
+    id: 'C3',
+    sheet: 3,
+    title: 'Bad Chemistry',
+    cost: 16,
+    pilot: 'moth',
+    modules: ['vitriol_ampoule', 'blight_wasp', 'alkahest_catalyst'],
+    relics: ['acid_reservoir'],
+    gate: PURRDITION_BEATEN,
+  },
+  // Sheet 4: The Deep
+  {
+    id: 'P22',
+    sheet: 4,
+    title: 'The Hum',
+    cost: 20,
+    modules: ['prism_beam', 'ring_volley'],
+  },
+  {
+    id: 'P24',
+    sheet: 4,
+    title: 'The Throat',
+    cost: 26,
+    wakes: 'boss_maw_leviathan',
+    gate: { text: 'The Hum is restored', isMet: (m) => isRestored(m, 'P22') },
+  },
+  {
+    id: 'C6',
+    sheet: 4,
+    title: 'Empty Chamber',
+    cost: 12,
+    relics: ['hairpin_capacitor'],
+    gate: {
+      text: 'the Vault King is beaten',
+      isMet: (m) => hasBeaten(m, 'boss_vault_king'),
+      ignoresSheet: true,
+    },
+  },
+  // Sheet 5: The Crown
+  {
+    id: 'P27',
+    sheet: 5,
+    title: 'The Highest Bell',
+    cost: 28,
+    wakes: 'boss_solarius_light',
+  },
+];
+
+const PAGE_BY_ID = new Map(CHART_PAGES.map((p) => [p.id as string, p]));
+
+export function getChartPage(id: string): ChartPage | undefined {
+  return PAGE_BY_ID.get(id);
+}
+
+function restoredPages(meta: MetaSaveState): ChartPage[] {
+  return CHART_PAGES.filter((p) => isRestored(meta, p.id));
+}
+
+export type ChartPageState = 'restored' | 'open' | 'sealed' | 'torn';
+
+export interface ChartPageStatus {
+  state: ChartPageState;
+  affordable: boolean;
+  /** Why the page cannot be bought yet, in words for the player. */
+  reason?: string;
+}
+
+/** The woken boss nobody has beaten yet. There is never more than one. */
+export function getNewcomer(meta: MetaSaveState): BossKindId | null {
+  return (
+    restoredPages(meta).find((p) => p.wakes && !hasBeaten(meta, p.wakes))?.wakes ?? null
+  );
+}
+
+export function getPageStatus(page: ChartPage, meta: MetaSaveState): ChartPageStatus {
+  if (isRestored(meta, page.id)) return { state: 'restored', affordable: false };
+  const sheet = CHART_SHEETS[page.sheet - 1];
+  const gateMet = page.gate?.isMet(meta) ?? true;
+  const sheetOk = sheet.isOpen(meta) || (page.gate?.ignoresSheet === true && gateMet);
+  if (!sheetOk) return { state: 'torn', affordable: false };
+  if (!gateMet) {
+    return { state: 'sealed', affordable: false, reason: `Opens when ${page.gate?.text}.` };
+  }
+  if (page.wakes && getNewcomer(meta)) {
+    return { state: 'sealed', affordable: false, reason: 'One fire at a time. – O.F.' };
+  }
+  if (page.flight) return { state: 'open', affordable: false };
+  const missing = page.cost - meta.postmarks;
+  return {
+    state: 'open',
+    affordable: missing <= 0,
+    reason: missing > 0 ? `${missing} more ${missing === 1 ? 'Postmark' : 'Postmarks'} needed.` : undefined,
+  };
+}
+
+/** Buys a page. Returns the save unchanged when the page is shut or too dear. */
+export function restorePage(meta: MetaSaveState, id: ChartPageId): MetaSaveState {
+  const page = getChartPage(id);
+  if (!page || !getPageStatus(page, meta).affordable) return meta;
+  return {
+    ...meta,
+    postmarks: meta.postmarks - page.cost,
+    restoredPages: [...meta.restoredPages, id],
+  };
+}
+
+export function isPilotUnlocked(meta: MetaSaveState, planeId: StarterPlaneId): boolean {
+  return planeId === 'terrier' || restoredPages(meta).some((p) => p.pilot === planeId);
+}
+
+export function getPilotPage(planeId: StarterPlaneId): ChartPage | undefined {
+  return CHART_PAGES.find((p) => p.pilot === planeId);
+}
+
+export function getModulePool(meta: MetaSaveState, planeId: StarterPlaneId): ModuleArchetypeId[] {
+  return [
+    ...new Set([
+      ...STARTING_MODULES,
+      ...getStarterPlane(planeId).startingModules,
+      ...restoredPages(meta).flatMap((p) => p.modules ?? []),
+    ]),
+  ];
+}
+
+export function getRelicPool(meta: MetaSaveState): RelicId[] {
+  return [...STARTING_RELICS, ...restoredPages(meta).flatMap((p) => p.relics ?? [])];
+}
+
+/** Each act's bosses for the next run. An unbeaten newcomer has its act to itself. */
+export function getBossPools(meta: MetaSaveState): Required<BossPools> {
+  const woken = restoredPages(meta).flatMap((p) => p.wakes ?? []);
+  const newcomer = getNewcomer(meta);
+  const poolFor = (act: 1 | 2 | 3): BossKindId[] => {
+    const inAct = ACT_BOSS_POOLS[act].map((b) => b.kind);
+    if (newcomer && inAct.includes(newcomer)) return [newcomer];
+    return inAct.filter((k) => STARTING_BOSSES.includes(k) || woken.includes(k));
+  };
+  return { 1: poolFor(1), 2: poolFor(2), 3: poolFor(3) };
+}
+
+/** Hull left on a boss the player keeps losing to. Full strength once it has been beaten. */
+export function getBossHullMult(meta: MetaSaveState, boss: BossKindId, act: 1 | 2 | 3): number {
+  if (hasBeaten(meta, boss)) return 1;
+  const losses = meta.bossLosses[boss] ?? 0;
+  const [first, second] = act === 3 ? [1, 2] : [2, 4];
+  if (losses >= second) return 0.7;
+  if (losses >= first) return 0.85;
+  return 1;
+}
+
+export function hasStrength(meta: MetaSaveState, id: StrengthUpgradeId): boolean {
+  return (
+    !meta.disabledUpgrades.includes(id) && restoredPages(meta).some((p) => p.strength?.id === id)
+  );
+}
+
+export const SPARE_PLATING_HULL = 5;
+
+export function getBossName(kind: BossKindId): string {
+  for (const act of [1, 2, 3] as const) {
+    const entry = ACT_BOSS_POOLS[act].find((b) => b.kind === kind);
+    if (entry) return entry.name;
+  }
+  return kind;
+}
+
+export function getBossAct(kind: BossKindId): 1 | 2 | 3 {
+  return ([1, 2, 3] as const).find((act) => ACT_BOSS_POOLS[act].some((b) => b.kind === kind)) ?? 1;
+}
+
+/** Odile's one pinned suggestion, for players who do not want to weigh the whole chart. */
+export function getSuggestion(meta: MetaSaveState): { text: string; pageId: ChartPageId | null } {
+  const newcomer = getNewcomer(meta);
+  if (newcomer) {
+    const rank = (meta.ascensionByPlane[meta.lastPlaneId] ?? 0) > 0 ? ' Fly at Ascension 0.' : '';
+    return {
+      text: `${getBossName(newcomer)} is waiting at the end of Act ${getBossAct(newcomer)}.${rank}`,
+      pageId: null,
+    };
+  }
+  const open = CHART_PAGES.filter((p) => getPageStatus(p, meta).state === 'open');
+  const affordable = open.filter((p) => !p.flight && p.cost <= meta.postmarks);
+  const pick =
+    affordable.find((p) => p.wakes) ??
+    affordable.find((p) => p.pilot) ??
+    [...affordable].sort((a, b) => b.cost - a.cost)[0];
+  if (pick) return { text: `You can afford ${pick.title}.`, pageId: pick.id };
+  const flight = open.find((p) => p.flight);
+  if (flight) {
+    return { text: `${flight.title} is on the desk. Fly it and the page is yours.`, pageId: flight.id };
+  }
+  const next = [...open].sort((a, b) => a.cost - b.cost)[0];
+  if (next) {
+    const missing = next.cost - meta.postmarks;
+    return {
+      text: `${missing} more ${missing === 1 ? 'Postmark' : 'Postmarks'} and ${next.title} is yours.`,
+      pageId: next.id,
+    };
+  }
+  return { text: 'Nothing on the desk today. Go and fly.', pageId: null };
+}

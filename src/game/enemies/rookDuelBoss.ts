@@ -153,6 +153,20 @@ const PHASES: Record<1 | 2 | 3, PhaseTuning> = {
   },
 };
 
+/** Calloway's Ante: every 10 hull on the table adds one more attack to his hand. */
+function tuningFor(world: EngineWorldState, phase: 1 | 2 | 3): PhaseTuning {
+  const base = PHASES[phase];
+  const stakes = world.activeEncounter?.flight?.rookStakes ?? 0;
+  if (stakes === 0) return base;
+  return {
+    ...base,
+    cards: base.cards + 2,
+    diveChain: base.diveChain + (stakes >= 2 ? 1 : 0),
+    volleySec: base.volleySec * (stakes >= 3 ? 0.6 : 1),
+    lullSec: base.lullSec * (stakes >= 3 ? 0.6 : 1),
+  };
+}
+
 interface Rect {
   minX: number;
   maxX: number;
@@ -484,7 +498,7 @@ function dealTable(e: EnemyUnit, world: EngineWorldState, st: RookDuelState, t: 
 }
 
 function startNextAttack(e: EnemyUnit, world: EngineWorldState, st: RookDuelState): void {
-  const tune = PHASES[e.phase];
+  const tune = tuningFor(world, e.phase);
   const step = tune.pattern[st.cycle % tune.pattern.length];
   st.cycle += 1;
   if (step === 'lull') {
@@ -580,7 +594,7 @@ export const bossRookHandler: EnemyArchetypeHandler = {
       );
     }
 
-    const tune = PHASES[e.phase];
+    const tune = tuningFor(world, e.phase);
     updateBossAimAxis(e, world, dt);
 
     // Decoy crates tick on their own: a crate he never reaches bursts at the end of its fuse.

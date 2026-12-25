@@ -378,6 +378,7 @@ function initBullet(
   const isCryoSpireCast = node.projectileType === 'cryo_spire';
   slot.active = true;
   resetPlayerBulletExperimentalFields(slot);
+  slot.hasBounced = world.firingFromBounce;
   slot.x = spawnX;
   slot.y = spawnY;
   slot.originX = spawnX;

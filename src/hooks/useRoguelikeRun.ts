@@ -1,15 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import { compileBarrelPlan } from '../game/chainCompiler';
+import type { FlightState } from '../game/challenges/flight';
+import { recordFlight, type FlightReward } from '../game/challenges/flightRecords';
 import {
   buildPlainLanguageChainReadout,
   type ChainReadoutSummary,
 } from '../game/chainReadout';
-import { compileFlatDefenseProfile } from '../game/flight/defense';
+import { compileRunDefense } from '../game/flight/defense';
 import {
-  createDefaultMetaSave,
-  recordRunCompletionInMeta,
-} from '../game/meta/metaProgression';
+  type ChartPageId,
+  getBossHullMult,
+  getBossPools,
+  getModulePool,
+  getRelicPool,
+  hasStrength,
+  restorePage,
+  SPARE_PLATING_HULL,
+  type StrengthUpgradeId,
+} from '../game/meta/chartPages';
+import { createDefaultMetaSave, landRun } from '../game/meta/metaProgression';
 import {
   addOrFuseModuleInBarrel,
   createStarterBarrel,
@@ -23,13 +33,14 @@ import {
   saveActiveRun,
   saveMetaSave,
 } from '../game/persistence/saveMigration';
-import { rollRelicOffer } from '../game/relics/relicCatalog';
+import { rollEliteRelics } from '../game/relics/relicOffers';
 import {
   getRelicEncounterClearHullHeal,
   getRelicHangarRepairFraction,
   getRelicNodeClearScripBonus,
   getRelicSkipDraftScripBonus,
 } from '../game/relics/relicHooks';
+import { markScenePlayed, type PostScene } from '../game/story/postStory';
 import { generateBazaarStock } from '../game/runMap/bazaarStock';
 import {
   generateRunMap,
@@ -45,8 +56,8 @@ import type {
   FieldTuneUp,
   FlatDefenseProfile,
   MetaSaveState,
-  ModuleItem,
   NodeRewardState,
+  RelicId,
   RetrofitId,
   RunMapNode,
   RunState,
@@ -83,7 +94,15 @@ export interface RoguelikeRunController {
   chainReadout: ChainReadoutSummary | null;
   reachableNodeIds: Set<string>;
   startNewRun: (planeId: StarterPlaneId, ascension: AscensionLevel) => RunState;
-  abandonRun: () => void;
+  /** Ends the run. An unfinished run is landed first; returns whether it earned a landing. */
+  abandonRun: () => boolean;
+  // Winghound Post
+  restoreChartPage: (id: ChartPageId) => void;
+  finishScene: (scene: PostScene) => void;
+  /** Writes a finished flight log attempt to the save and says what it earned. */
+  landFlight: (flight: FlightState) => FlightReward;
+  toggleStrength: (id: StrengthUpgradeId) => void;
+  rerollRewardModules: () => void;
   resetMetaProgress: () => void;
   enterMapNode: (
     nodeId: string
@@ -105,7 +124,7 @@ export interface RoguelikeRunController {
   // Reward actions
   draftRewardModule: (moduleUid: string) => 'fused' | 'slotted' | 'reserved' | 'full';
   skipRewardModule: () => void;
-  claimRewardRelic: () => void;
+  claimRewardRelic: (id: RelicId) => void;
   pickRewardTuneUp: (tuneUp: FieldTuneUp, targetSlotIndex?: number) => void;
   pickBossRetrofit: (retrofitId: RetrofitId) => void;
   finishRewardAndContinue: () => void;
@@ -136,13 +155,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
 
   const defenseProfile = useMemo<FlatDefenseProfile | null>(() => {
     if (!run) return null;
-    return compileFlatDefenseProfile(
-      run.planeId,
-      run.relicIds,
-      run.airframeTweaks,
-      run.barrel.retrofits,
-      run.elitesSlain
-    );
+    return compileRunDefense(run);
   }, [run]);
 
   const castPlan = useMemo<CastPlan | null>(() => {
@@ -167,23 +180,23 @@ export function useRoguelikeRun(): RoguelikeRunController {
 
   const startNewRun = useCallback(
     (planeId: StarterPlaneId, ascension: AscensionLevel): RunState => {
+      // Starting over an unfinished run still pays for what that run did.
+      const landed =
+        run?.status === 'active' ? landRun(meta, run, { outcome: 'quit' }).nextMeta : meta;
       const plane = getStarterPlane(planeId);
       const seed = Math.floor(Date.now() % 2147483647) || 1337;
-      const barrel = createStarterBarrel(planeId);
-      const relicIds = [plane.starterRelicId];
-      const def = compileFlatDefenseProfile(planeId, relicIds, [], [], 0);
-      const nextRun: RunState = {
+      const draft: RunState = {
         runId: `run_${seed}_${Math.floor(Math.random() * 9999)}`,
         seed,
         planeId,
         ascension,
         act: 1,
-        map: generateRunMap(seed),
+        map: generateRunMap(seed, getBossPools(landed)),
         currentNodeId: null,
-        hull: def.maxHull,
+        hull: 0,
         brassScrip: 30,
-        barrel,
-        relicIds,
+        barrel: createStarterBarrel(planeId),
+        relicIds: [plane.starterRelicId],
         airframeTweaks: [],
         elitesSlain: 0,
         bossesSlain: 0,
@@ -195,17 +208,62 @@ export function useRoguelikeRun(): RoguelikeRunController {
         activeHangarNodeId: null,
         hangarTuneUpChoices: [],
         status: 'active',
+        modulePool: getModulePool(landed, planeId),
+        relicPool: getRelicPool(landed),
+        bonusHull: hasStrength(landed, 'spare_plating') ? SPARE_PLATING_HULL : 0,
+        rerollsLeft: hasStrength(landed, 'second_look') ? 1 : 0,
+        bossesBeaten: [],
       };
+      const nextRun = { ...draft, hull: compileRunDefense(draft).maxHull };
+      setMeta({
+        ...landed,
+        lastPlaneId: planeId,
+        ascensionByPlane: { ...landed.ascensionByPlane, [planeId]: ascension },
+      });
       setLastRunUnlocks([]);
       setRun(nextRun);
       return nextRun;
     },
-    []
+    [run, meta]
   );
 
-  const abandonRun = useCallback(() => {
+  const abandonRun = useCallback((): boolean => {
+    let landed = false;
+    if (run?.status === 'active') {
+      const { nextMeta } = landRun(meta, run, { outcome: 'quit' });
+      landed = nextMeta !== meta;
+      setMeta(nextMeta);
+      setLastRunUnlocks([]);
+    }
     setRun(null);
     saveActiveRun(null);
+    return landed;
+  }, [run, meta]);
+
+  const restoreChartPage = useCallback((id: ChartPageId) => {
+    setMeta((prev) => restorePage(prev, id));
+  }, []);
+
+  const finishScene = useCallback((scene: PostScene) => {
+    setMeta((prev) => markScenePlayed(prev, scene));
+  }, []);
+
+  const landFlight = useCallback(
+    (flight: FlightState): FlightReward => {
+      const { nextMeta, reward } = recordFlight(meta, flight);
+      setMeta(nextMeta);
+      return reward;
+    },
+    [meta]
+  );
+
+  const toggleStrength = useCallback((id: StrengthUpgradeId) => {
+    setMeta((prev) => ({
+      ...prev,
+      disabledUpgrades: prev.disabledUpgrades.includes(id)
+        ? prev.disabledUpgrades.filter((u) => u !== id)
+        : [...prev.disabledUpgrades, id],
+    }));
   }, []);
 
   const resetMetaProgress = useCallback(() => {
@@ -226,19 +284,14 @@ export function useRoguelikeRun(): RoguelikeRunController {
       if (!node) return null;
 
       if (node.type === 'bazaar') {
-        const def = compileFlatDefenseProfile(
-          run.planeId,
-          run.relicIds,
-          run.airframeTweaks,
-          run.barrel.retrofits,
-          run.elitesSlain
-        );
+        const def = compileRunDefense(run);
         const stock = generateBazaarStock({
           nodeId: node.id,
           barrel: run.barrel,
           relicIds: run.relicIds,
           maxHull: def.maxHull,
-          includePack1: meta.pack1Unlocked,
+          modulePool: run.modulePool,
+          relicPool: run.relicPool,
           ascension: run.ascension,
         });
         let updated = markNodeState(run, node.id, { visited: true });
@@ -268,7 +321,12 @@ export function useRoguelikeRun(): RoguelikeRunController {
         return { kind: 'hangar' as const, nextRun: updated };
       }
 
-      const encounter = buildCombatEncounter(actMap, node, run.ascension);
+      const encounter = buildCombatEncounter(
+        actMap,
+        node,
+        run.ascension,
+        getBossHullMult(meta, actMap.bossKind, run.act)
+      );
       const updated = markNodeState(
         {
           ...run,
@@ -283,7 +341,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
       setRun(updated);
       return { kind: 'combat' as const, encounter, nextRun: updated };
     },
-    [run, meta.pack1Unlocked]
+    [run, meta]
   );
 
   const resolveCombatOutcome = useCallback(
@@ -296,22 +354,20 @@ export function useRoguelikeRun(): RoguelikeRunController {
       if (!run) return { outcome: 'defeat', newlyUnlocked: [] };
 
       if (stats.outcome === 'death') {
-        const finalScore = run.score + stats.kills * 15;
-        const { nextMeta, newlyUnlocked } = recordRunCompletionInMeta(meta, {
-          won: false,
-          ascension: run.ascension,
-          bossesDefeatedInRun: run.bossesSlain,
-          score: finalScore,
+        const lostRun: RunState = {
+          ...run,
+          hull: 0,
+          score: run.score + stats.kills * 15,
+          totalKills: run.totalKills + stats.kills,
+          status: 'defeat',
+        };
+        const { nextMeta, newlyUnlocked } = landRun(meta, lostRun, {
+          outcome: 'lost',
+          lostTo: stats.nodeType === 'boss' ? getActMap(run.map, run.act).bossKind : null,
         });
         setMeta(nextMeta);
         setLastRunUnlocks(newlyUnlocked);
-        setRun({
-          ...run,
-          hull: 0,
-          score: finalScore,
-          totalKills: run.totalKills + stats.kills,
-          status: 'defeat',
-        });
+        setRun(lostRun);
         return { outcome: 'defeat', newlyUnlocked };
       }
 
@@ -321,6 +377,9 @@ export function useRoguelikeRun(): RoguelikeRunController {
 
       const nextElitesSlain = run.elitesSlain + (isElite ? 1 : 0);
       const nextBossesSlain = run.bossesSlain + (isBoss ? 1 : 0);
+      const nextBossesBeaten = isBoss
+        ? [...run.bossesBeaten, getActMap(run.map, run.act).bossKind]
+        : run.bossesBeaten;
       const nextNodesCleared = run.nodesCleared + 1;
       const nextScore =
         run.score +
@@ -331,13 +390,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
       const relicBonusScrip = getRelicNodeClearScripBonus(run.relicIds, isElite);
       const scripEarned = stats.scripCollected + baseNodeScrip + relicBonusScrip;
 
-      const def = compileFlatDefenseProfile(
-        run.planeId,
-        run.relicIds,
-        run.airframeTweaks,
-        run.barrel.retrofits,
-        nextElitesSlain
-      );
+      const def = compileRunDefense({ ...run, elitesSlain: nextElitesSlain });
 
       // Post-combat relic healing (e.g. Lucky Aviator Scarf +10 Hull)
       const clearHeal = getRelicEncounterClearHullHeal(run.relicIds);
@@ -351,14 +404,6 @@ export function useRoguelikeRun(): RoguelikeRunController {
 
       // Act 3 Boss Victory!
       if (isBoss && run.act === 3) {
-        const { nextMeta, newlyUnlocked } = recordRunCompletionInMeta(meta, {
-          won: true,
-          ascension: run.ascension,
-          bossesDefeatedInRun: nextBossesSlain,
-          score: nextScore,
-        });
-        setMeta(nextMeta);
-        setLastRunUnlocks(newlyUnlocked);
         let clearedRun = markNodeState(run, stats.nodeId, { cleared: true });
         clearedRun = {
           ...clearedRun,
@@ -366,12 +411,19 @@ export function useRoguelikeRun(): RoguelikeRunController {
           brassScrip: run.brassScrip + scripEarned,
           elitesSlain: nextElitesSlain,
           bossesSlain: nextBossesSlain,
+          bossesBeaten: nextBossesBeaten,
           nodesCleared: nextNodesCleared,
           score: nextScore,
           totalKills: run.totalKills + stats.kills,
           status: 'victory',
           pendingReward: null,
         };
+        const { nextMeta, newlyUnlocked } = landRun(meta, clearedRun, {
+          outcome: 'won',
+          hullShare: Math.max(0, stats.remainingHull) / def.maxHull,
+        });
+        setMeta(nextMeta);
+        setLastRunUnlocks(newlyUnlocked);
         setRun(clearedRun);
         return { outcome: 'victory', newlyUnlocked };
       }
@@ -390,12 +442,18 @@ export function useRoguelikeRun(): RoguelikeRunController {
         : rollModuleDraftChoices({
             barrel: nextBarrel,
             relicIds: run.relicIds,
-            includePack1: meta.pack1Unlocked,
+            pool: run.modulePool,
             isFirstDraft: run.nodesCleared === 0,
             count: 3,
           });
 
-      const relicChoice = isElite ? rollRelicOffer(run.relicIds) : null;
+      const [relicChoice = null, otherRelicChoice = null] = isElite
+        ? rollEliteRelics({
+            ownedRelicIds: run.relicIds,
+            barrel: nextBarrel,
+            pool: run.relicPool,
+          })
+        : [];
       const tuneUpChoices = isSkyEvent
         ? rollFieldTuneUpChoices(3, run.airframeTweaks)
         : [];
@@ -411,6 +469,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         moduleChoices,
         modulePicked: moduleChoices.length === 0,
         relicChoice,
+        otherRelicChoice,
         relicClaimed: relicChoice === null,
         tuneUpChoices,
         tuneUpPicked: tuneUpChoices.length === 0,
@@ -428,6 +487,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         barrel: nextBarrel,
         elitesSlain: nextElitesSlain,
         bossesSlain: nextBossesSlain,
+        bossesBeaten: nextBossesBeaten,
         nodesCleared: nextNodesCleared,
         score: nextScore,
         totalKills: run.totalKills + stats.kills,
@@ -542,6 +602,24 @@ export function useRoguelikeRun(): RoguelikeRunController {
     [run]
   );
 
+  const rerollRewardModules = useCallback(() => {
+    if (!run?.pendingReward || run.pendingReward.modulePicked || run.rerollsLeft <= 0) return;
+    setRun({
+      ...run,
+      rerollsLeft: run.rerollsLeft - 1,
+      pendingReward: {
+        ...run.pendingReward,
+        moduleChoices: rollModuleDraftChoices({
+          barrel: run.barrel,
+          relicIds: run.relicIds,
+          pool: run.modulePool,
+          isFirstDraft: run.nodesCleared === 1,
+          count: run.pendingReward.moduleChoices.length,
+        }),
+      },
+    });
+  }, [run]);
+
   const skipRewardModule = useCallback(() => {
     setRun((prev) => {
       if (!prev?.pendingReward || prev.pendingReward.modulePicked) return prev;
@@ -556,33 +634,22 @@ export function useRoguelikeRun(): RoguelikeRunController {
     });
   }, []);
 
-  const claimRewardRelic = useCallback(() => {
+  const claimRewardRelic = useCallback((relicId: RelicId) => {
     setRun((prev) => {
       if (
         !prev?.pendingReward ||
         prev.pendingReward.relicClaimed ||
-        !prev.pendingReward.relicChoice
+        ![prev.pendingReward.relicChoice, prev.pendingReward.otherRelicChoice].some(
+          (r) => r?.id === relicId
+        )
       ) {
         return prev;
       }
-      const relicId = prev.pendingReward.relicChoice.id;
       const nextRelics = prev.relicIds.includes(relicId)
         ? prev.relicIds
         : [...prev.relicIds, relicId];
-      const nextDef = compileFlatDefenseProfile(
-        prev.planeId,
-        nextRelics,
-        prev.airframeTweaks,
-        prev.barrel.retrofits,
-        prev.elitesSlain
-      );
-      const prevDef = compileFlatDefenseProfile(
-        prev.planeId,
-        prev.relicIds,
-        prev.airframeTweaks,
-        prev.barrel.retrofits,
-        prev.elitesSlain
-      );
+      const nextDef = compileRunDefense({ ...prev, relicIds: nextRelics });
+      const prevDef = compileRunDefense(prev);
       const hullDelta = Math.max(0, nextDef.maxHull - prevDef.maxHull);
       return {
         ...prev,
@@ -629,13 +696,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
       tuneUp.id === 'extra_wing_clamp'
         ? { ...prev.barrel, reserveCapacity: Math.min(3, prev.barrel.reserveCapacity + 1) }
         : prev.barrel;
-    const nextDef = compileFlatDefenseProfile(
-      prev.planeId,
-      prev.relicIds,
-      nextTweaks,
-      nextBarrel.retrofits,
-      prev.elitesSlain
-    );
+    const nextDef = compileRunDefense({ ...prev, airframeTweaks: nextTweaks, barrel: nextBarrel });
     const hullBonus = tuneUp.id === 'reinforced_bulkhead' ? 15 : 0;
     return {
       ...prev,
@@ -668,13 +729,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
       const nextRetrofits = prev.barrel.retrofits.includes(retrofitId)
         ? prev.barrel.retrofits
         : [...prev.barrel.retrofits, retrofitId];
-      const nextDef = compileFlatDefenseProfile(
-        prev.planeId,
-        prev.relicIds,
-        prev.airframeTweaks,
-        nextRetrofits,
-        prev.elitesSlain
-      );
+      const nextDef = compileRunDefense({ ...prev, barrel: { ...prev.barrel, retrofits: nextRetrofits } });
       return {
         ...prev,
         hull: Math.min(nextDef.maxHull, prev.hull),
@@ -744,20 +799,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
     const nextRelics = run.relicIds.includes(offer.relic.id)
       ? run.relicIds
       : [...run.relicIds, offer.relic.id];
-    const prevDef = compileFlatDefenseProfile(
-      run.planeId,
-      run.relicIds,
-      run.airframeTweaks,
-      run.barrel.retrofits,
-      run.elitesSlain
-    );
-    const nextDef = compileFlatDefenseProfile(
-      run.planeId,
-      nextRelics,
-      run.airframeTweaks,
-      run.barrel.retrofits,
-      run.elitesSlain
-    );
+    const prevDef = compileRunDefense(run);
+    const nextDef = compileRunDefense({ ...run, relicIds: nextRelics });
     const hullDelta = Math.max(0, nextDef.maxHull - prevDef.maxHull);
 
     setRun({
@@ -776,13 +819,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
   const buyBazaarRepair = useCallback((): boolean => {
     if (!run?.activeBazaar || run.activeBazaar.repairPurchased) return false;
     if (run.brassScrip < run.activeBazaar.repairCost) return false;
-    const def = compileFlatDefenseProfile(
-      run.planeId,
-      run.relicIds,
-      run.airframeTweaks,
-      run.barrel.retrofits,
-      run.elitesSlain
-    );
+    const def = compileRunDefense(run);
     setRun({
       ...run,
       brassScrip: run.brassScrip - run.activeBazaar.repairCost,
@@ -807,13 +844,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
   const hangarRepairHull = useCallback(() => {
     setRun((prev) => {
       if (!prev?.activeHangarNodeId) return prev;
-      const def = compileFlatDefenseProfile(
-        prev.planeId,
-        prev.relicIds,
-        prev.airframeTweaks,
-        prev.barrel.retrofits,
-        prev.elitesSlain
-      );
+      const def = compileRunDefense(prev);
       const heal = Math.round(
         def.maxHull * getRelicHangarRepairFraction(prev.relicIds)
       );
@@ -846,13 +877,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
           nextBarrel = { ...prev.barrel, reserve: nextReserve };
         }
 
-        const def = compileFlatDefenseProfile(
-          prev.planeId,
-          prev.relicIds,
-          prev.airframeTweaks,
-          nextBarrel.retrofits,
-          prev.elitesSlain
-        );
+        const def = compileRunDefense({ ...prev, barrel: nextBarrel });
         const aceMechanicHeal = prev.relicIds.includes('ace_mechanic') ? 15 : 0;
         const cleared = markNodeState(prev, prev.activeHangarNodeId, { cleared: true });
         return {
@@ -903,6 +928,11 @@ export function useRoguelikeRun(): RoguelikeRunController {
     reachableNodeIds,
     startNewRun,
     abandonRun,
+    restoreChartPage,
+    finishScene,
+    landFlight,
+    toggleStrength,
+    rerollRewardModules,
     resetMetaProgress,
     enterMapNode,
     resolveCombatOutcome,

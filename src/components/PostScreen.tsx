@@ -1,0 +1,535 @@
+import { BookOpen, Check, Lock, Plane } from 'lucide-react';
+import { useState } from 'react';
+import deskUrl from '../assets/images/post_desk_backdrop_1798250000000.jpg';
+import chartUrl from '../assets/images/ui_bg_warroom_chart_1798115715862.jpg';
+import { FLIGHT_LOGS, getFlightLog, type FlightLogId } from '../game/challenges/flightLogs';
+import { getClearReward, getFlightRecord, GOLD_POSTMARKS } from '../game/challenges/flightRecords';
+import { STARTER_PLANES } from '../game/airframes/starterPlanes';
+import {
+  CHART_PAGES,
+  CHART_SHEETS,
+  type ChartPage,
+  type ChartPageId,
+  type ChartPageStatus,
+  type ChartSheetId,
+  getBossAct,
+  getBossName,
+  getChartPage,
+  getNewcomer,
+  getPageStatus,
+  getSuggestion,
+  isPilotUnlocked,
+  type StrengthUpgradeId,
+} from '../game/meta/chartPages';
+import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
+import { PILOT_SPEAKER } from '../game/pilotRadio';
+import { getBossSpeakerId, type RadioSpeakerId } from '../game/radioChatter';
+import { getRelicDef } from '../game/relics/relicCatalog';
+import { ODILE_SOLD_STRENGTH, ODILE_WAKES_BOSS } from '../game/story/odileLines';
+import { getDueScene, getLogbook, getPageScene, type PostScene as Scene } from '../game/story/postStory';
+import type { AscensionLevel, MetaSaveState, StarterPlaneId } from '../game/types';
+import { LEVEL_NAME } from './FlightLogScreen';
+import { ModuleIcon, RelicCharm } from './ModuleIcon';
+import { PostScene } from './PostScene';
+import { SpeakerPortrait } from './RadioChatterOverlay';
+import { BrassCornerRivets, PilotPortraitMedallion } from './TactileChrome';
+
+interface PostScreenProps {
+  meta: MetaSaveState;
+  onRestorePage: (id: ChartPageId) => void;
+  onSceneDone: (scene: Scene) => void;
+  onToggleStrength: (id: StrengthUpgradeId) => void;
+  onFlyLog: (id: FlightLogId) => void;
+  onFly: (planeId: StarterPlaneId, ascension: AscensionLevel) => void;
+  onChangePlane: () => void;
+  onReturnTitle: () => void;
+}
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V'] as const;
+
+/** The sheet worth looking at first: Odile's pick, else the newest one open. */
+function pickOpeningSheet(meta: MetaSaveState): ChartSheetId {
+  const suggested = getSuggestion(meta).pageId;
+  if (suggested) return getChartPage(suggested)?.sheet ?? 1;
+  return CHART_SHEETS.filter((s) => s.isOpen(meta)).at(-1)?.id ?? 1;
+}
+
+const isVisible = (page: ChartPage, meta: MetaSaveState): boolean =>
+  getPageStatus(page, meta).state !== 'torn';
+
+export function PostScreen({
+  meta,
+  onRestorePage,
+  onSceneDone,
+  onToggleStrength,
+  onFlyLog,
+  onFly,
+  onChangePlane,
+  onReturnTitle,
+}: PostScreenProps) {
+  const [sheetId, setSheetId] = useState<ChartSheetId>(() => pickOpeningSheet(meta));
+  const [selectedId, setSelectedId] = useState<ChartPageId | null>(
+    () => getSuggestion(meta).pageId
+  );
+  const [odileSays, setOdileSays] = useState<string | null>(null);
+  const [pageScene, setPageScene] = useState<Scene | null>(null);
+  const [logbookOpen, setLogbookOpen] = useState(false);
+
+  const scene = getDueScene(meta) ?? pageScene;
+  const landing = meta.lastLanding;
+  const suggestion = getSuggestion(meta);
+  const sheet = CHART_SHEETS[sheetId - 1];
+  const pages = CHART_PAGES.filter((p) => p.sheet === sheetId);
+  const selected = pages.find((p) => p.id === selectedId && isVisible(p, meta)) ?? null;
+
+  const planeId = isPilotUnlocked(meta, meta.lastPlaneId) ? meta.lastPlaneId : 'terrier';
+  // Climbing slows the story, so a waiting newcomer is always met at Ascension 0.
+  const rank = getNewcomer(meta) ? 0 : (meta.ascensionByPlane[planeId] ?? 0);
+
+  const showSheet = (id: ChartSheetId) => {
+    setSheetId(id);
+    const pick = CHART_PAGES.find((p) => p.id === suggestion.pageId);
+    setSelectedId(pick?.sheet === id ? pick.id : null);
+  };
+
+  const restore = (page: ChartPage) => {
+    onRestorePage(page.id);
+    if (page.wakes) setOdileSays(ODILE_WAKES_BOSS);
+    else if (page.strength) setOdileSays(ODILE_SOLD_STRENGTH);
+    setPageScene(getPageScene(page.id, meta));
+  };
+
+  const finishScene = (done: Scene) => {
+    onSceneDone(done);
+    setPageScene(null);
+    if (done.unrollsChart) showSheet(2);
+  };
+
+  return (
+    <div className="relative w-full h-full overflow-hidden bg-[#160E08] text-[#FAF2E2] select-none">
+      <img src={deskUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,8,4,0.45)_0%,rgba(14,8,4,0.12)_45%,rgba(14,8,4,0.6)_100%)]" />
+
+      <div inert={scene !== null || logbookOpen} className="relative h-full flex flex-col">
+        <header className="shrink-0 px-3 sm:px-8 wh-safe-top pb-1 flex items-center justify-between gap-3">
+          <h1 className="font-display text-xl sm:text-4xl short:text-xl font-bold text-[#FFF1CE] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+            Winghound Post
+          </h1>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="wh-walnut-panel rounded-lg px-3 min-h-[44px] short:min-h-[40px] inline-flex items-center gap-2 font-bold">
+              <PostmarkIcon className="w-6 h-6" />
+              <span className="font-display text-xl">{meta.postmarks}</span>
+              <span className="hidden sm:inline text-sm">{meta.postmarks === 1 ? 'Postmark' : 'Postmarks'}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setLogbookOpen(true)}
+              aria-label="Logbook"
+              className="wh-btn-steel min-h-[44px] short:min-h-[40px] px-3 rounded-lg text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span className="hidden sm:inline">Logbook</span>
+            </button>
+            <button
+              type="button"
+              onClick={onReturnTitle}
+              className="wh-btn-steel min-h-[44px] short:min-h-[40px] px-4 rounded-lg text-sm font-bold cursor-pointer"
+            >
+              Title
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 min-h-0 overflow-y-auto hangar-scroll px-3 sm:px-8 py-2">
+          <div className="max-w-[1280px] mx-auto flex flex-col lg:grid lg:grid-cols-[320px_minmax(0,1fr)] gap-3 sm:gap-5 short:gap-2">
+            <aside className="space-y-3 short:space-y-2">
+              <section aria-label="Odile" className="wh-walnut-panel rounded-xl p-3 sm:p-4 short:py-1.5 flex short:items-center lg:flex-col gap-3">
+                <SpeakerPortrait
+                  speakerId="odile_fairweather"
+                  sizeClass="w-20 h-20 lg:w-full lg:h-auto lg:aspect-[4/3] short:w-11 short:h-11"
+                />
+                <div className="min-w-0 short:flex short:flex-wrap short:items-baseline short:gap-x-3">
+                  <p className="font-display font-bold text-[#FDBA9F]">Odile</p>
+                  <p aria-live="polite" className="text-[15px] short:text-sm leading-snug">
+                    {odileSays ?? landing?.odileLine ?? 'There you are.'}
+                  </p>
+                  <p className="mt-2 short:mt-0 text-sm text-[#FFD873]">{suggestion.text}</p>
+                </div>
+              </section>
+              {landing && landing.payout.length > 0 && (
+                <section
+                  aria-label="Last run"
+                  className="wh-parchment-card rounded-xl px-4 py-3 text-[#2B180A] hidden lg:block"
+                >
+                  <h2 className="font-display text-lg font-bold">Last run</h2>
+                  <ul className="mt-1 space-y-1 text-sm">
+                    {landing.payout.map((p, i) => (
+                      <li key={`${p.label}-${i}`} className="flex items-center justify-between gap-2">
+                        <span>{p.label}</span>
+                        <span
+                          className="stamp-hit font-display font-bold text-[#8E1724]"
+                          style={{ animationDelay: `${240 + i * 140}ms` }}
+                        >
+                          +{p.amount}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </aside>
+
+            <section
+              aria-label="Buster's chart"
+              className="relative rounded-xl overflow-hidden shadow-2xl shadow-black/70 text-[#2B180A]"
+            >
+              <img src={chartUrl} alt="" className="absolute inset-0 w-full h-full object-fill" />
+              <div className="relative px-5 sm:px-14 py-5 sm:py-10 short:px-10 short:py-3">
+                <div role="tablist" aria-label="Chart sheets" className="flex flex-wrap gap-1.5 sm:gap-2">
+                  {CHART_SHEETS.map((s) => {
+                    const open = s.isOpen(meta);
+                    const canBuy = CHART_PAGES.some(
+                      (p) => p.sheet === s.id && getPageStatus(p, meta).affordable
+                    );
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={s.id === sheetId}
+                        onClick={() => showSheet(s.id)}
+                        className={`min-h-[40px] px-3 rounded-md border-2 font-display text-sm font-bold cursor-pointer ${
+                          s.id === sheetId
+                            ? 'bg-[#6B3A12] border-[#3A1D07] text-[#FFF1CE]'
+                            : 'bg-[#F4E3BC]/80 border-[#8A5E22]/60 hover:bg-[#FBF0D3]'
+                        } ${open || canBuy ? '' : 'opacity-60'}`}
+                      >
+                        {ROMAN[s.id - 1]}
+                        <span className="hidden xl:inline">. {s.title}</span>
+                        {canBuy && <span className="ml-1.5 inline-block w-2 h-2 rounded-full bg-[#B3202F]" aria-label="has a page you can afford" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div key={sheetId} className="page-turn mt-3 sm:mt-4 short:mt-1.5">
+                  <h2 className="font-display text-xl sm:text-3xl short:text-lg font-bold">{sheet.title}</h2>
+                  {!sheet.isOpen(meta) && (
+                    <p className="text-sm sm:text-base">
+                      <em className="font-display">“{sheet.tornLine}”</em>{' '}
+                      <span className="font-semibold">Torn. Opens when {sheet.opensWhen}.</span>
+                    </p>
+                  )}
+                  <div className="mt-3 short:mt-1.5 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,290px)]">
+                    <div className="grid grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-3 content-start">
+                      {pages.map((p) => (
+                        <PageCard
+                          key={p.id}
+                          page={p}
+                          status={getPageStatus(p, meta)}
+                          gold={meta.flightLogs[p.id]?.gold ?? false}
+                          selected={p.id === selected?.id}
+                          onSelect={() => setSelectedId(p.id)}
+                        />
+                      ))}
+                    </div>
+                    <PageDetail
+                      page={selected}
+                      meta={meta}
+                      onRestore={restore}
+                      onToggleStrength={onToggleStrength}
+                      onFlyLog={onFlyLog}
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+
+        <footer className="shrink-0 px-3 sm:px-8 pt-2 pb-3 short:pb-2 wh-safe-bottom flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={onChangePlane}
+            className="wh-btn-steel min-h-[52px] short:min-h-[44px] pl-2 pr-4 rounded-xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+          >
+            <PilotPortraitMedallion planeId={planeId} sizeClass="w-10 h-10 short:w-8 short:h-8" />
+            Change
+          </button>
+          <button
+            type="button"
+            onClick={() => onFly(planeId, rank)}
+            className="wh-ignition-btn w-full max-w-[420px] min-h-[56px] short:min-h-[44px] px-5 rounded-xl font-display font-bold text-xl short:text-base leading-tight cursor-pointer"
+          >
+            Fly {STARTER_PLANES[planeId].pilotName}
+            {rank > 0 && `, Ascension ${rank}`}
+          </button>
+        </footer>
+      </div>
+
+      {scene && <PostScene key={scene.id} scene={scene} onDone={() => finishScene(scene)} />}
+      {logbookOpen && <Logbook meta={meta} onClose={() => setLogbookOpen(false)} />}
+    </div>
+  );
+}
+
+function PostmarkIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
+      <path d="M4 5h24v3a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4v-2a2 2 0 0 0 0-4v-2a2 2 0 0 0 0-4z" fill="#F4E3BC" stroke="#8A5E22" strokeWidth="1.5" />
+      <circle cx="16" cy="16" r="7.5" fill="none" stroke="#A11C2B" strokeWidth="2" />
+      <path d="M8 13q4-2.5 8 0t8 0M8 19q4-2.5 8 0t8 0" fill="none" stroke="#A11C2B" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+function PageCard({
+  page,
+  status,
+  gold,
+  selected,
+  onSelect,
+}: {
+  page: ChartPage;
+  status: ChartPageStatus;
+  /** Its flight log has the gold stamp. */
+  gold: boolean;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  if (status.state === 'torn') {
+    return (
+      <div
+        aria-label="A torn page"
+        className="min-h-[76px] short:min-h-[60px] rounded-md border-2 border-dashed border-[#8A5E22]/45 [clip-path:polygon(0_6%,12%_0,30%_7%,52%_1%,74%_6%,100%_0,97%_52%,100%_96%,70%_100%,44%_94%,20%_100%,0_95%)] bg-[#8A5E22]/10"
+      />
+    );
+  }
+  const restored = status.state === 'restored';
+  const canFly = Boolean(page.flight) && status.state === 'open';
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={`relative min-h-[76px] short:min-h-[60px] p-2.5 rounded-md border-2 text-left flex flex-col justify-between gap-1 cursor-pointer transition-transform hover:-translate-y-0.5 ${
+        restored
+          ? 'bg-[#DDE5C4] border-[#4F6B2C]'
+          : status.affordable || canFly
+            ? 'page-glow bg-[#FFF6DC] border-[#B8811F]'
+            : 'bg-[#EAD6A8] border-[#8A5E22]/60'
+      } ${selected ? 'ring-4 ring-[#8E1724]' : ''}`}
+    >
+      <span className="font-display font-bold leading-tight text-[15px] short:text-sm">{page.title}</span>
+      <span className="flex items-center justify-between gap-1 text-[13px] font-bold">
+        {restored ? (
+          <span className="inline-flex items-center gap-1 text-[#35501A]">
+            <Check className="w-4 h-4" /> Restored
+          </span>
+        ) : status.state === 'sealed' ? (
+          <span className="inline-flex items-center gap-1">
+            <Lock className="w-3.5 h-3.5" /> Sealed
+          </span>
+        ) : canFly ? (
+          <span className="inline-flex items-center gap-1 text-[#1D4E7A]">
+            <Plane className="w-4 h-4" /> Fly it
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1">
+            <PostmarkIcon className="w-5 h-5" /> {page.cost}
+          </span>
+        )}
+        {gold && <span className="text-[#8A5A00]">Gold</span>}
+        {page.wakes && !restored && <span className="text-[#8E1724]">Wakes a boss</span>}
+        {page.pilot && !restored && <span className="text-[#1D4E7A]">Pilot</span>}
+      </span>
+    </button>
+  );
+}
+
+function PageDetail({
+  page,
+  meta,
+  onRestore,
+  onToggleStrength,
+  onFlyLog,
+}: {
+  page: ChartPage | null;
+  meta: MetaSaveState;
+  onRestore: (page: ChartPage) => void;
+  onToggleStrength: (id: StrengthUpgradeId) => void;
+  onFlyLog: (id: FlightLogId) => void;
+}) {
+  if (!page) {
+    return (
+      <p className="self-start rounded-lg border-2 border-dashed border-[#8A5E22]/50 p-4 text-sm">
+        Pick a page to see what is on it.
+      </p>
+    );
+  }
+  const status = getPageStatus(page, meta);
+  const log = page.flight ? getFlightLog(page.id) : undefined;
+  const strengthOn = page.strength && !meta.disabledUpgrades.includes(page.strength.id);
+  return (
+    <article key={page.id} className="self-start relative rounded-lg bg-[#FFF8E4] border-2 border-[#8A5E22] p-4 short:p-3 space-y-2.5 shadow-lg shadow-black/25">
+      <BrassCornerRivets inset="inset-1" />
+      <h3 className="font-display text-xl font-bold leading-tight">{page.title}</h3>
+      {log && (
+        <p className="text-sm leading-snug">
+          <strong>{LEVEL_NAME[log.level]} flight log.</strong> {log.twist}
+        </p>
+      )}
+      <ul className="space-y-2 text-[13px] leading-snug">
+        {page.pilot && (
+          <PersonRow
+            speakerId={PILOT_SPEAKER[page.pilot]}
+            title={`${STARTER_PLANES[page.pilot].pilotName} joins`}
+            text={STARTER_PLANES[page.pilot].tagline}
+          />
+        )}
+        {page.wakes && (
+          <PersonRow
+            speakerId={getBossSpeakerId(page.wakes)}
+            title={`Wakes ${getBossName(page.wakes)}`}
+            text={`The boss of Act ${getBossAct(page.wakes)} until you win.`}
+          />
+        )}
+        {page.modules?.map((id) => (
+          <li key={id} className="flex items-start gap-2">
+            <span className="wh-chamber-bore w-8 h-8 shrink-0 rounded-md border border-[#B88735] flex items-center justify-center">
+              <ModuleIcon id={id} className="w-5 h-5" />
+            </span>
+            <span>
+              <strong>{MODULE_BLUEPRINTS[id].name}.</strong> {MODULE_BLUEPRINTS[id].baseSummary}
+            </span>
+          </li>
+        ))}
+        {page.relics?.map((id) => (
+          <li key={id} className="flex items-start gap-2">
+            <RelicCharm id={id} className="w-8 h-8 shrink-0" />
+            <span>
+              <strong>{getRelicDef(id).name}.</strong> {getRelicDef(id).summary}
+            </span>
+          </li>
+        ))}
+        {page.strength && <li>{page.strength.summary}</li>}
+      </ul>
+      {page.note && (
+        <figure className="flex items-start gap-2.5 pt-1 border-t border-[#8A5E22]/40">
+          <SpeakerPortrait speakerId="buster_hound" sizeClass="w-12 h-12 -rotate-3" />
+          <blockquote className="font-display italic text-sm leading-snug text-[#5E3A12]">
+            “{page.note}”
+            <figcaption className="not-italic text-xs">On the back, in Buster's pencil</figcaption>
+          </blockquote>
+        </figure>
+      )}
+      {status.reason && <p className="text-sm font-semibold text-[#8E1724]">{status.reason}</p>}
+      {log && status.state !== 'sealed' && (
+        <FlightLogOffer id={log.id} meta={meta} onFly={() => onFlyLog(log.id)} />
+      )}
+      {status.state === 'open' && !log && (
+        <button
+          type="button"
+          disabled={!status.affordable}
+          onClick={() => onRestore(page)}
+          className="wh-btn-brass w-full min-h-[44px] rounded-lg font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-default"
+        >
+          Restore for <PostmarkIcon className="w-5 h-5" /> {page.cost}
+        </button>
+      )}
+      {status.state === 'restored' && page.strength && (
+        <button
+          type="button"
+          aria-pressed={strengthOn}
+          onClick={() => page.strength && onToggleStrength(page.strength.id)}
+          className="wh-btn-steel w-full min-h-[44px] rounded-lg text-sm font-bold cursor-pointer"
+        >
+          {strengthOn ? 'On. Switch off' : 'Off. Switch on'}
+        </button>
+      )}
+    </article>
+  );
+}
+
+function FlightLogOffer({ id, meta, onFly }: { id: FlightLogId; meta: MetaSaveState; onFly: () => void }) {
+  const record = getFlightRecord(meta, id);
+  return (
+    <div className="space-y-2 text-sm leading-snug">
+      {!record.delivered && (
+        <p>
+          Clear it for this page and <strong>{getClearReward(id)} Postmarks</strong>.
+        </p>
+      )}
+      <p>
+        <strong className="text-[#8A5A00]">{record.gold ? 'Gold stamp earned.' : `Gold, +${GOLD_POSTMARKS} Postmarks:`}</strong>{' '}
+        {!record.gold && FLIGHT_LOGS[id].goldGoal}
+      </p>
+      <button
+        type="button"
+        onClick={onFly}
+        className="wh-btn-brass w-full min-h-[44px] rounded-lg font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+      >
+        <Plane className="w-4 h-4" />
+        {record.delivered ? 'Fly it again' : 'Open the log'}
+      </button>
+    </div>
+  );
+}
+
+function PersonRow({
+  speakerId,
+  title,
+  text,
+}: {
+  speakerId: RadioSpeakerId;
+  title: string;
+  text: string;
+}) {
+  return (
+    <li className="flex items-center gap-2.5">
+      <SpeakerPortrait speakerId={speakerId} sizeClass="w-14 h-14" />
+      <span>
+        <strong className="block font-display text-base leading-tight">{title}</strong>
+        {text}
+      </span>
+    </li>
+  );
+}
+
+function Logbook({ meta, onClose }: { meta: MetaSaveState; onClose: () => void }) {
+  const [reading, setReading] = useState<Scene | null>(null);
+  const scenes = getLogbook(meta);
+  if (reading) return <PostScene scene={reading} onDone={() => setReading(null)} />;
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Logbook"
+      className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/65"
+    >
+      <div className="wh-parchment-card relative w-full max-w-[460px] max-h-full overflow-y-auto rounded-xl p-6 short:p-4 space-y-3 text-[#2B180A]">
+        <BrassCornerRivets inset="inset-1.5" />
+        <h2 className="font-display text-2xl font-bold">Logbook</h2>
+        {scenes.length === 0 && <p className="text-sm">Nothing written down yet.</p>}
+        {scenes.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setReading(s)}
+            className="block w-full min-h-[44px] px-3 rounded-lg border-2 border-[#8A5E22]/60 bg-[#FFF8E4] text-left font-display font-bold cursor-pointer hover:bg-white"
+          >
+            {s.title}
+          </button>
+        ))}
+        <button
+          type="button"
+          autoFocus
+          onClick={onClose}
+          className="wh-btn-steel w-full min-h-[44px] rounded-lg text-sm font-bold cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}

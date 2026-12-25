@@ -13,6 +13,7 @@
 - **Decision**: Room 1 drafts guarantee at least 1 Projectile and 1 Modifier/Multicast. Fire, Frost, and Acid payoff modules stay locked out of the draft pool until a matching enabler is owned. Non-fusion Triggers stay gated until the barrel owns at least 2 Projectiles.
 
 ## ADR-004: 3-Act Branching Sky Chart & Strictly Horizontal Meta
+- **Status**: The map part stands. The meta part (strictly horizontal, all 9 bosses from the start) is replaced by ADR-010.
 - **Context**: Linear 16-stage campaign + Endless Dark stretched runs too thin and rewarded grind over run decisions.
 - **Decision**: Each run traverses 3 branching Acts (Skirmish, Ace Elite, Sky Event, Bazaar, Field Hangar, Act Boss). All 9 bosses rotate cleanly across the 3 Acts. Meta progression is strictly horizontal: Pack 1 modules, 4th Starter Plane (Alchemist's Moth), and Solar Crown Ascension Ranks 0–5.
 
@@ -40,3 +41,9 @@
 ## ADR-010: Rook Sits Down at the Card Table
 - **Context**: Rook left the arena before every dive and strafe, so players spent much of the fight unable to hit him and slow builds dragged.
 - **Decision**: Every phase includes a card table: a 0.95s telegraph, then 6.5–7.5s parked in the arena at the central anchor farthest from the player, open to fire. Phase 1 deals a coin spiral that reverses halfway, Phase 2 card rings with one gap that shifts each ring, Phase 3 both. He never rams at the table. It replaces Phase 1's second dive; the other phases add it to their existing attacks.
+
+## ADR-011: Buster's Chart, Postmarks And A Little Permanent Strength
+- **Context**: Everything was open after about two runs, so there was no reason to fly the tenth. Players also met all nine bosses, 39 modules and 34 relics at once, and the story had nowhere to happen.
+- **Decision**: Runs pay Postmarks, which restore pages of Buster's chart at the Winghound Post. Pages open modules, relics, pilots and bosses, and carry the story. New players start with Barnaby, 18 modules, 12 relics and three fixed bosses. Permanent strength is allowed but small, never damage, capped by Ascension rank, and can be switched off. This replaces the meta half of ADR-004.
+- **Accepted costs**: Early runs are a little easier because a small pool gives more duplicates. New sets may lower the win rate. Balance is tuned with everything unlocked. Version 1 saves are reset.
+- **For now**: Pages meant to be opened by challenges are sold for Postmarks until the challenges exist (`docs/plans/long-term/M3_FIRST_TEN_RUNS.md`).

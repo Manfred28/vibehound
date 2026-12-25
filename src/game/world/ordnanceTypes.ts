@@ -21,6 +21,8 @@ export interface PlayerBullet {
   pierce: number;
   bounces: number;
   bounceStacks: number;
+  /** Has bounced off an edge, or was thrown by a shot that did. */
+  hasBounced: boolean;
   homing: number;
   homingMaxTurnRad: number;
   homingTurnUsedRad: number;

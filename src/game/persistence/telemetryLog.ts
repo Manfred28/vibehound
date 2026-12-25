@@ -2,7 +2,7 @@
  * Local Playtest Telemetry Recorder (stored in localStorage ring buffer).
  * Accessible for inspection and JSON/summary export inside Cockpit Switchboard (Settings).
  */
-import { compileFlatDefenseProfile } from '../flight/defense';
+import { compileRunDefense } from '../flight/defense';
 import type {
   AscensionLevel,
   ProjectileArchetype,
@@ -91,13 +91,7 @@ export function recordEncounterTelemetry(
   const barrelSlots = run.barrel.slots.map((slot) =>
     slot ? `${slot.archetypeId}${slot.upgraded ? '+' : ''}` : 'empty'
   );
-  const maxHull = compileFlatDefenseProfile(
-    run.planeId,
-    run.relicIds,
-    run.airframeTweaks,
-    run.barrel.retrofits,
-    run.elitesSlain
-  ).maxHull;
+  const maxHull = compileRunDefense(run).maxHull;
   const record: EncounterTelemetryRecord = {
     id: `${run.runId}_${stats.nodeId}_${Date.now()}`,
     recordedAt: new Date().toISOString(),

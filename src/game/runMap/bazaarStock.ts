@@ -3,12 +3,13 @@
  */
 
 import { rollModuleDraftChoices } from '../ordnance/draftPool';
-import { rollRelicOffer } from '../relics/relicCatalog';
+import { rollRelicOffer } from '../relics/relicOffers';
 import { getRelicBazaarDiscountPct } from '../relics/relicHooks';
 import type {
   AscensionLevel,
   BarrelState,
   BazaarStock,
+  ModuleArchetypeId,
   RelicId,
 } from '../types';
 
@@ -17,7 +18,8 @@ export interface GenerateBazaarOptions {
   barrel: BarrelState;
   relicIds: readonly RelicId[];
   maxHull: number;
-  includePack1: boolean;
+  modulePool?: readonly ModuleArchetypeId[];
+  relicPool?: readonly RelicId[];
   ascension: AscensionLevel;
   rng?: () => number;
 }
@@ -31,12 +33,17 @@ export function generateBazaarStock(opts: GenerateBazaarOptions): BazaarStock {
   const mods = rollModuleDraftChoices({
     barrel: opts.barrel,
     relicIds: opts.relicIds,
-    includePack1: opts.includePack1,
+    pool: opts.modulePool,
     count: 3,
     rng,
   });
 
-  const relic = rollRelicOffer(opts.relicIds, rng);
+  const relic = rollRelicOffer({
+    ownedRelicIds: opts.relicIds,
+    barrel: opts.barrel,
+    pool: opts.relicPool,
+    rng,
+  });
   const repairAmount = Math.round(opts.maxHull * 0.35);
   const repairCost = Math.max(20, Math.round(40 * priceMult));
 

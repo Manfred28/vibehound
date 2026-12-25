@@ -1869,6 +1869,17 @@ export function renderEnemyBullets(
       ctx.restore();
     }
 
+    // Return to Sender: a bullet on its way back turns pale, inside a white ring.
+    if (b.returned) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
     // Explicit high-contrast danger ring when Bullet Highlight is toggled ON
     if (world.projectileOutlines) {
       const ringR = Math.max(6.2, b.radius + 1.5);

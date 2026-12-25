@@ -3,6 +3,7 @@ import {
   distToPlayerHitbox,
   ENEMY_BULLET_CAP,
   ENEMY_BULLET_RADII,
+  type EnemyBullet,
   EngineWorldState,
   formatEnemyBulletSource,
   hasActiveBountyMutator,
@@ -52,6 +53,29 @@ export function updateWebSlowZones(world: EngineWorldState, dt: number): void {
   }
 }
 
+/** A bullet must fly this long before it can bounce, so nobody is shot point-blank off a wall. */
+const RETURN_MIN_AGE_SEC = 0.4;
+const RETURN_SPEED_MULT = 0.75;
+
+/** Return to Sender: one plain bounce, by the angle and never toward the player. */
+function returnFromEdge(world: EngineWorldState, b: EnemyBullet): void {
+  if (b.returned || b.age < RETURN_MIN_AGE_SEC || b.piercesPlayer) return;
+  const ab = world.arenaBounds;
+  const pad = b.radius;
+  const hitX = (b.x <= ab.minX + pad && b.vx < 0) || (b.x >= ab.maxX - pad && b.vx > 0);
+  const hitY = (b.y <= ab.minY + pad && b.vy < 0) || (b.y >= ab.maxY - pad && b.vy > 0);
+  if (!hitX && !hitY) return;
+  b.returned = true;
+  b.vx *= hitX ? -RETURN_SPEED_MULT : RETURN_SPEED_MULT;
+  b.vy *= hitY ? -RETURN_SPEED_MULT : RETURN_SPEED_MULT;
+  b.baseVx = b.vx;
+  b.baseVy = b.vy;
+  b.angle = Math.atan2(b.vy, b.vx);
+  b.waveAmp = 0;
+  b.sickleBrakeAt = 0;
+  b.bouncesRemaining = 0;
+}
+
 export function updateEnemyBullets(
   world: EngineWorldState,
   dt: number,
@@ -65,6 +89,7 @@ export function updateEnemyBullets(
     if (!b.active) continue;
 
     b.lifetime -= dt;
+    b.age += dt;
     if (b.chaffImmuneTimer > 0) {
       b.chaffImmuneTimer = Math.max(0, b.chaffImmuneTimer - dt);
     }
@@ -102,6 +127,8 @@ export function updateEnemyBullets(
     }
     b.x += b.vx * dt;
     b.y += b.vy * dt;
+
+    if (world.activeEncounter?.flight?.bulletsReturn) returnFromEdge(world, b);
 
     // Wall-Ricochet Sun-Discs & Ricochet Airspace Bounty heavy shell rebounds
     const bounds = world.arenaBounds;
