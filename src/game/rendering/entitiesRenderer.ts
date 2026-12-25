@@ -16,88 +16,221 @@ export function renderLootDrops(
   world: EngineWorldState,
   _atlas: SpriteAtlas
 ): void {
+  const tNow = world.totalTime;
   for (const drop of world.lootDrops) {
-    const bobY = Math.sin(world.totalTime * 4.6 + drop.id * 1.4) * 3.0;
-    const pulse = 1 + Math.sin(world.totalTime * 6.5 + drop.id) * 0.08;
+    const rem = drop.maxAge - drop.age;
+    // Clear gentle expiry blink in final 2.4s so players notice fading pickups
+    const expiryAlpha =
+      rem < 2.4 ? 0.38 + 0.62 * (0.5 + 0.5 * Math.sin(tNow * 18 + drop.id)) : 1;
+    const bobY = Math.sin(tNow * 4.6 + drop.id * 1.4) * 3.0;
+    const pulse = 1 + Math.sin(tNow * 6.5 + drop.id) * 0.06;
+
     ctx.save();
+    ctx.globalAlpha = expiryAlpha;
     ctx.translate(drop.x, drop.y + bobY);
 
     if (drop.kind === 'scrip_coin') {
-      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
-      glow.addColorStop(0, 'rgba(245, 176, 65, 0.58)');
-      glow.addColorStop(0.6, 'rgba(212, 160, 72, 0.22)');
+      // Soft amber aura + subtle dark grounding shadow
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 22);
+      glow.addColorStop(0, 'rgba(245, 176, 65, 0.55)');
+      glow.addColorStop(0.58, 'rgba(212, 160, 72, 0.2)');
       glow.addColorStop(1, 'rgba(212, 160, 72, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
       ctx.fill();
 
-      // Stamped octagonal Brass Scrip coin
-      ctx.fillStyle = '#B45309';
-      ctx.strokeStyle = '#FEF08A';
-      ctx.lineWidth = 1.8;
+      // Gentle 3D coin tilt shimmer
+      const spinX = 0.72 + 0.28 * Math.cos(tNow * 3.4 + drop.id * 1.7);
+      ctx.save();
+      ctx.scale(spinX * pulse, pulse);
+
+      // Dark ink silhouette backing + metallic brass rim gradient
+      const rimGrad = ctx.createLinearGradient(-10, -10, 10, 10);
+      rimGrad.addColorStop(0, '#FEF08A');
+      rimGrad.addColorStop(0.45, '#D97706');
+      rimGrad.addColorStop(1, '#78350F');
+      ctx.fillStyle = rimGrad;
+      ctx.strokeStyle = '#1C1208';
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
       for (let k = 0; k < 8; k += 1) {
         const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
-        const r = 9.5 * pulse;
-        if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        const rx = Math.cos(a) * 10.2;
+        const ry = Math.sin(a) * 10.2;
+        if (k === 0) ctx.moveTo(rx, ry);
+        else ctx.lineTo(rx, ry);
       }
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#F5B041';
+      // Recessed inner milled medallion disc
+      const faceGrad = ctx.createRadialGradient(-2.2, -2.5, 1, 0, 0, 7.2);
+      faceGrad.addColorStop(0, '#FEF9C3');
+      faceGrad.addColorStop(0.55, '#F5B041');
+      faceGrad.addColorStop(1, '#B45309');
+      ctx.fillStyle = faceGrad;
+      ctx.strokeStyle = '#FEF08A';
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+      ctx.arc(0, 0, 6.6, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+
+      // Embossed Winghound wing-and-bar stamp
+      ctx.fillStyle = '#78350F';
+      ctx.fillRect(-1.3, -3.8, 2.6, 7.6);
       ctx.fillStyle = '#FFFBEB';
-      ctx.fillRect(-1.2, -3.5, 2.4, 7);
+      ctx.fillRect(-0.8, -3.4, 1.3, 6.8);
+      ctx.restore();
+
+      // Crisp 4-point brass glint star twinkling on upper-left rim
+      const star = 0.55 + 0.45 * Math.sin(tNow * 8.5 + drop.id * 2.1);
+      ctx.fillStyle = `rgba(255, 251, 235, ${star.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.moveTo(-6, -8.8);
+      ctx.lineTo(-5.2, -6.4);
+      ctx.lineTo(-2.8, -5.6);
+      ctx.lineTo(-5.2, -4.8);
+      ctx.lineTo(-6, -2.4);
+      ctx.lineTo(-6.8, -4.8);
+      ctx.lineTo(-9.2, -5.6);
+      ctx.lineTo(-6.8, -6.4);
+      ctx.closePath();
+      ctx.fill();
     } else if (drop.kind === 'repair_rivet') {
-      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
-      glow.addColorStop(0, 'rgba(52, 211, 153, 0.62)');
-      glow.addColorStop(0.6, 'rgba(16, 185, 129, 0.24)');
+      // Restorative emerald halo + gentle expanding pulse ring
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
+      glow.addColorStop(0, 'rgba(52, 211, 153, 0.58)');
+      glow.addColorStop(0.55, 'rgba(16, 185, 129, 0.22)');
       glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
       ctx.fill();
 
-      // Painted emerald Hull Repair Rivet badge
-      ctx.fillStyle = '#065F46';
-      ctx.strokeStyle = '#6EE7B7';
-      ctx.lineWidth = 2;
+      const ringCyc = (tNow * 1.15 + drop.id * 0.37) % 1;
+      ctx.strokeStyle = `rgba(110, 231, 183, ${((1 - ringCyc) * 0.52).toFixed(2)})`;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(0, 0, 11 * pulse, 0, Math.PI * 2);
+      ctx.arc(0, 0, 12 + ringCyc * 9, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Machined brass octagonal bezel with dark ink outline
+      const rBezel = 12.2 * pulse;
+      const bezelGrad = ctx.createLinearGradient(-11, -11, 11, 11);
+      bezelGrad.addColorStop(0, '#FDE68A');
+      bezelGrad.addColorStop(0.5, '#C28A2B');
+      bezelGrad.addColorStop(1, '#5C3A0E');
+      ctx.fillStyle = bezelGrad;
+      ctx.strokeStyle = '#0F1A17';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (let k = 0; k < 8; k += 1) {
+        const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+        const rx = Math.cos(a) * rBezel;
+        const ry = Math.sin(a) * rBezel;
+        if (k === 0) ctx.moveTo(rx, ry);
+        else ctx.lineTo(rx, ry);
+      }
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
+      // Glossy emerald-enamel domed core
+      const domeGrad = ctx.createRadialGradient(-2.6, -3.0, 1.2, 0, 0, 9.6 * pulse);
+      domeGrad.addColorStop(0, '#34D399');
+      domeGrad.addColorStop(0.62, '#047857');
+      domeGrad.addColorStop(1, '#064E3B');
+      ctx.fillStyle = domeGrad;
+      ctx.strokeStyle = '#A7F3D0';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.arc(0, 0, 9.2 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Shadowed crisp ivory repair cross + gloss reflection
+      ctx.fillStyle = 'rgba(6, 46, 36, 0.55)';
+      ctx.fillRect(-5.2, -1.3, 11, 3.8);
+      ctx.fillRect(-1.3, -5.2, 3.8, 11);
       ctx.fillStyle = '#ECFDF5';
-      ctx.fillRect(-6, -2.2, 12, 4.4);
-      ctx.fillRect(-2.2, -6, 4.4, 12);
+      ctx.fillRect(-5.6, -2.0, 11.2, 4.0);
+      ctx.fillRect(-2.0, -5.6, 4.0, 11.2);
     } else if (drop.kind === 'overcharge_cell') {
-      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
-      glow.addColorStop(0, 'rgba(56, 189, 248, 0.65)');
-      glow.addColorStop(0.6, 'rgba(14, 165, 233, 0.25)');
+      // Electric cobalt-cyan Leyden aura
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 27);
+      glow.addColorStop(0, 'rgba(56, 189, 248, 0.62)');
+      glow.addColorStop(0.55, 'rgba(14, 165, 233, 0.24)');
       glow.addColorStop(1, 'rgba(14, 165, 233, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.arc(0, 0, 27, 0, Math.PI * 2);
       ctx.fill();
 
-      // Brass-capped electric Overcharge Cell
-      ctx.fillStyle = '#0C4A6E';
-      ctx.strokeStyle = '#7DD3FC';
-      ctx.lineWidth = 2;
+      ctx.save();
+      ctx.scale(pulse, pulse);
+
+      // Riveted glass & brass Leyden Overcharge Battery casing
+      const glassGrad = ctx.createLinearGradient(-7.5, 0, 7.5, 0);
+      glassGrad.addColorStop(0, '#082F49');
+      glassGrad.addColorStop(0.38, '#0284C7');
+      glassGrad.addColorStop(0.68, '#38BDF8');
+      glassGrad.addColorStop(1, '#0C4A6E');
+      ctx.fillStyle = glassGrad;
+      ctx.strokeStyle = '#0B111E';
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
-      ctx.roundRect(-7, -10.5, 14, 21, 4);
+      ctx.roundRect(-7.5, -10, 15, 20, 3.5);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#38BDF8';
-      ctx.fillRect(-4.5, -5.5, 9, 11);
-      ctx.fillStyle = '#F5B041';
-      ctx.fillRect(-5, -13, 10, 3);
+      // Glowing surging plasma core + specular glass streak
+      const surge = 0.72 + 0.28 * Math.sin(tNow * 12 + drop.id);
+      ctx.fillStyle = `rgba(186, 230, 253, ${surge.toFixed(2)})`;
+      ctx.fillRect(-4.2, -5.8, 8.4, 11.6);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.fillRect(-4.6, -6.5, 2.0, 13.0);
+
+      // Machined brass top & bottom terminal caps
+      const capGrad = ctx.createLinearGradient(-8, 0, 8, 0);
+      capGrad.addColorStop(0, '#92400E');
+      capGrad.addColorStop(0.45, '#FDE68A');
+      capGrad.addColorStop(1, '#B45309');
+      ctx.fillStyle = capGrad;
+      ctx.strokeStyle = '#1C1208';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.roundRect(-8.2, -12.5, 16.4, 4.2, 1.5);
+      ctx.roundRect(-8.2, 8.3, 16.4, 4.2, 1.5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Top brass cathode nub
+      ctx.fillStyle = '#FEF08A';
+      ctx.fillRect(-3.2, -14.8, 6.4, 2.5);
+      ctx.restore();
+
+      // Crackling micro-arc zigzags around the cell
+      const arcAng = tNow * 3.8 + drop.id * 1.9;
+      ctx.strokeStyle = '#E0F2FE';
+      ctx.lineWidth = 1.3;
+      ctx.lineCap = 'round';
+      for (let a = 0; a < 2; a += 1) {
+        const ang = arcAng + a * Math.PI;
+        const ax0 = Math.cos(ang) * 11;
+        const ay0 = Math.sin(ang) * 11;
+        const ax1 = Math.cos(ang + 0.42) * 15;
+        const ay1 = Math.sin(ang + 0.42) * 15;
+        const ax2 = Math.cos(ang + 0.78) * 11.5;
+        const ay2 = Math.sin(ang + 0.78) * 11.5;
+        ctx.beginPath();
+        ctx.moveTo(ax0, ay0);
+        ctx.lineTo(ax1, ay1);
+        ctx.lineTo(ax2, ay2);
+        ctx.stroke();
+      }
     } else {
       const meta = RARITY_META[drop.rarity] ?? RARITY_META.common;
       ctx.fillStyle = '#18202E';
@@ -990,53 +1123,127 @@ export function renderEnemies(
       ctx.restore();
     }
 
-    // Unmistakable multi-layered animated Burning Flame VFX drawn OVER burning enemies
+    // Multi-layered gouache Burning Flame & Oil-Smoke VFX drawn OVER burning enemies
     if (e.igniteTimer > 0) {
       ctx.save();
       ctx.translate(e.x, e.y);
+      const tNow = world.totalTime;
+      const baseScale = handler.isBoss ? 1.32 : e.isElite ? 1.08 : 0.9;
+
+      // Subtle warm thermal glow + rising charcoal oil-smoke wisp off the hull
+      const heatGlow = ctx.createRadialGradient(0, -e.radius * 0.1, 2, 0, 0, e.radius * 1.1);
+      heatGlow.addColorStop(0, 'rgba(251, 146, 60, 0.26)');
+      heatGlow.addColorStop(0.6, 'rgba(185, 28, 28, 0.14)');
+      heatGlow.addColorStop(1, 'rgba(185, 28, 28, 0)');
+      ctx.fillStyle = heatGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, e.radius * 1.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      const smokeCount = handler.isBoss ? 3 : 2;
+      for (let sm = 0; sm < smokeCount; sm += 1) {
+        const sc = (tNow * 0.85 + e.id * 0.41 + sm * (1 / smokeCount)) % 1;
+        const smx = Math.sin(e.id * 1.9 + sm * 2.4 + sc * 3.8) * e.radius * 0.45;
+        const smy = -e.radius * 0.28 - sc * (e.radius * 0.8 + 18);
+        const smr = (4.5 + sc * 6.5) * baseScale;
+        const smAlpha = Math.sin(sc * Math.PI) * 0.34;
+        ctx.fillStyle = `rgba(32, 20, 18, ${smAlpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(smx, smy, smr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       const flameCount = handler.isBoss ? 7 : e.isElite ? 6 : 5;
       const span = e.radius * 0.78;
-      const baseScale = handler.isBoss ? 1.35 : e.isElite ? 1.1 : 0.92;
       for (let fi = 0; fi < flameCount; fi += 1) {
         const norm = (fi / (flameCount - 1)) * 2 - 1;
-        const phase = world.totalTime * (11.5 + (fi % 3) * 2.4) + e.id * 1.7 + fi * 1.3;
-        const flicker = 0.78 + 0.34 * Math.sin(phase);
-        const sway = Math.sin(phase * 0.75) * 3.2 * baseScale;
-        const fx = norm * span + sway * 0.35;
-        const fy = -e.radius * 0.12 + Math.abs(norm) * e.radius * 0.28;
-        const fh = (12 + (1 - Math.abs(norm) * 0.45) * 8) * baseScale * flicker;
-        const fw = (5.2 + (1 - Math.abs(norm) * 0.35) * 2.4) * baseScale;
+        const p1 = tNow * (11.2 + (fi % 3) * 2.3) + e.id * 1.7 + fi * 1.45;
+        const p2 = tNow * (17.5 + (fi % 2) * 3.1) - e.id + fi * 2.1;
+        const flicker = 0.78 + 0.28 * Math.sin(p1) + 0.1 * Math.sin(p2);
+        const lean = Math.sin(p1 * 0.68) * 3.4 * baseScale;
+        const whip = Math.sin(p2 * 0.88) * 2.4 * baseScale;
+        const fx = norm * span + lean * 0.28;
+        const fy = -e.radius * 0.1 + Math.abs(norm) * e.radius * 0.26;
+        const fh = (12.5 + (1 - Math.abs(norm) * 0.45) * 8.5) * baseScale * flicker;
+        const fw = (5.0 + (1 - Math.abs(norm) * 0.35) * 2.2) * baseScale;
 
-        // Outer orange-red flame tongue
-        ctx.fillStyle = 'rgba(234, 88, 12, 0.86)';
+        // 1. Deep crimson-vermilion outer envelope with S-curve lick
+        ctx.fillStyle = 'rgba(185, 28, 28, 0.78)';
         ctx.beginPath();
-        ctx.moveTo(fx - fw, fy);
-        ctx.quadraticCurveTo(fx - fw * 0.55, fy - fh * 0.6, fx + sway, fy - fh);
-        ctx.quadraticCurveTo(fx + fw * 0.55, fy - fh * 0.6, fx + fw, fy);
-        ctx.quadraticCurveTo(fx, fy + fw * 0.5, fx - fw, fy);
+        ctx.moveTo(fx - fw, fy + fw * 0.15);
+        ctx.bezierCurveTo(
+          fx - fw * 1.05 + lean * 0.25,
+          fy - fh * 0.32,
+          fx - fw * 0.35 + lean * 0.72,
+          fy - fh * 0.72,
+          fx + lean + whip,
+          fy - fh
+        );
+        ctx.bezierCurveTo(
+          fx + fw * 0.42 + lean * 0.68,
+          fy - fh * 0.68,
+          fx + fw * 1.02 + lean * 0.2,
+          fy - fh * 0.3,
+          fx + fw,
+          fy + fw * 0.15
+        );
+        ctx.quadraticCurveTo(fx, fy + fw * 0.55, fx - fw, fy + fw * 0.15);
         ctx.closePath();
         ctx.fill();
 
-        // Inner amber-gold hot flame core
-        ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
+        // 2. Blazing tangerine mid flame
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.88)';
         ctx.beginPath();
-        ctx.moveTo(fx - fw * 0.48, fy - 1);
-        ctx.quadraticCurveTo(fx - fw * 0.2, fy - fh * 0.42, fx + sway * 0.65, fy - fh * 0.64);
-        ctx.quadraticCurveTo(fx + fw * 0.2, fy - fh * 0.42, fx + fw * 0.48, fy - 1);
+        ctx.moveTo(fx - fw * 0.66, fy + fw * 0.08);
+        ctx.bezierCurveTo(
+          fx - fw * 0.62 + lean * 0.22,
+          fy - fh * 0.3,
+          fx - fw * 0.2 + lean * 0.65,
+          fy - fh * 0.62,
+          fx + lean * 0.75 + whip * 0.68,
+          fy - fh * 0.78
+        );
+        ctx.bezierCurveTo(
+          fx + fw * 0.24 + lean * 0.6,
+          fy - fh * 0.58,
+          fx + fw * 0.6 + lean * 0.18,
+          fy - fh * 0.28,
+          fx + fw * 0.66,
+          fy + fw * 0.08
+        );
+        ctx.closePath();
+        ctx.fill();
+
+        // 3. Incandescent butter-gold core tongue
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.94)';
+        ctx.beginPath();
+        ctx.moveTo(fx - fw * 0.38, fy);
+        ctx.quadraticCurveTo(
+          fx - fw * 0.18 + lean * 0.2,
+          fy - fh * 0.32,
+          fx + lean * 0.45 + whip * 0.3,
+          fy - fh * 0.52
+        );
+        ctx.quadraticCurveTo(fx + fw * 0.18 + lean * 0.2, fy - fh * 0.32, fx + fw * 0.38, fy);
         ctx.closePath();
         ctx.fill();
       }
 
       // Rising glowing embers drifting off the burning hull
-      const sparkCount = handler.isBoss ? 5 : 3;
+      const sparkCount = handler.isBoss ? 6 : 4;
       for (let si = 0; si < sparkCount; si += 1) {
-        const cycle = (world.totalTime * 1.65 + e.id * 0.37 + si * (1 / sparkCount)) % 1;
-        const sx = Math.sin(e.id * 2.3 + si * 2.7 + cycle * 4.2) * e.radius * 0.72;
-        const sy = -e.radius * 0.15 - cycle * (e.radius * 0.95 + 16);
-        const alpha = (1 - cycle) * 0.92;
-        ctx.fillStyle = si % 2 === 0 ? `rgba(254, 240, 138, ${alpha})` : `rgba(251, 146, 60, ${alpha})`;
+        const cycle = (tNow * 1.65 + e.id * 0.37 + si * (1 / sparkCount)) % 1;
+        const sx = Math.sin(e.id * 2.3 + si * 2.7 + cycle * 4.8) * e.radius * 0.74;
+        const sy = -e.radius * 0.15 - cycle * (e.radius * 0.98 + 18);
+        const alpha = (1 - cycle * cycle) * 0.92;
+        ctx.fillStyle =
+          cycle < 0.32
+            ? `rgba(255, 251, 235, ${alpha.toFixed(3)})`
+            : si % 2 === 0
+              ? `rgba(254, 240, 138, ${alpha.toFixed(3)})`
+              : `rgba(251, 146, 60, ${alpha.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(sx, sy, (1 - cycle * 0.5) * (handler.isBoss ? 2.6 : 1.9), 0, Math.PI * 2);
+        ctx.arc(sx, sy, (1 - cycle * 0.5) * (handler.isBoss ? 2.5 : 1.85), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();

@@ -200,106 +200,411 @@ export function renderMineProximityRings(
   }
 }
 
+function traceOrganicFuelSlick(
+  ctx: CanvasRenderingContext2D,
+  radius: number,
+  seed: number,
+  time: number,
+  amp = 0.085
+): void {
+  const segs = 24;
+  const ptsX = new Array<number>(segs);
+  const ptsY = new Array<number>(segs);
+  for (let k = 0; k < segs; k += 1) {
+    const a = (k / segs) * Math.PI * 2;
+    const lobe =
+      Math.sin(a * 2 + seed * 1.13) * 0.42 +
+      Math.cos(a * 3 - seed * 0.77) * 0.34 +
+      Math.sin(a * 5 + seed * 2.11) * 0.16 +
+      Math.sin(a * 4 + time * 1.9 + seed) * 0.14;
+    const rad = radius * (0.945 + lobe * amp);
+    ptsX[k] = Math.cos(a) * rad;
+    ptsY[k] = Math.sin(a) * rad;
+  }
+
+  ctx.beginPath();
+  const lastX = (ptsX[segs - 1] + ptsX[0]) * 0.5;
+  const lastY = (ptsY[segs - 1] + ptsY[0]) * 0.5;
+  ctx.moveTo(lastX, lastY);
+  for (let k = 0; k < segs; k += 1) {
+    const next = (k + 1) % segs;
+    const mx = (ptsX[k] + ptsX[next]) * 0.5;
+    const my = (ptsY[k] + ptsY[next]) * 0.5;
+    ctx.quadraticCurveTo(ptsX[k], ptsY[k], mx, my);
+  }
+  ctx.closePath();
+}
+
+function drawGouacheFlamePlume(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  lean: number,
+  tipWhip: number,
+  overcharged: boolean,
+  alpha: number
+): void {
+  if (height < 2.5 || alpha <= 0.01) return;
+
+  // 1. Deep outer vermilion/crimson (or emerald) flame envelope with S-curve curl
+  ctx.fillStyle = overcharged
+    ? `rgba(5, 150, 105, ${(0.56 * alpha).toFixed(3)})`
+    : `rgba(185, 28, 28, ${(0.54 * alpha).toFixed(3)})`;
+  ctx.beginPath();
+  ctx.moveTo(x - width * 0.85, y + width * 0.22);
+  ctx.bezierCurveTo(
+    x - width * 1.18 + lean * 0.25,
+    y - height * 0.24,
+    x - width * 0.45 + lean * 0.75,
+    y - height * 0.72,
+    x + lean + tipWhip,
+    y - height
+  );
+  ctx.bezierCurveTo(
+    x + width * 0.52 + lean * 0.7,
+    y - height * 0.66,
+    x + width * 1.15 + lean * 0.2,
+    y - height * 0.22,
+    x + width * 0.85,
+    y + width * 0.22
+  );
+  ctx.quadraticCurveTo(x, y + width * 0.58, x - width * 0.85, y + width * 0.22);
+  ctx.closePath();
+  ctx.fill();
+
+  // 2. Blazing mid amber-orange (or bright jade) tongue
+  const midH = height * 0.76;
+  const midW = width * 0.62;
+  ctx.fillStyle = overcharged
+    ? `rgba(52, 211, 153, ${(0.62 * alpha).toFixed(3)})`
+    : `rgba(249, 115, 22, ${(0.64 * alpha).toFixed(3)})`;
+  ctx.beginPath();
+  ctx.moveTo(x - midW, y + width * 0.14);
+  ctx.bezierCurveTo(
+    x - midW * 1.1 + lean * 0.22,
+    y - midH * 0.26,
+    x - midW * 0.35 + lean * 0.68,
+    y - midH * 0.74,
+    x + lean * 0.78 + tipWhip * 0.72,
+    y - midH
+  );
+  ctx.bezierCurveTo(
+    x + midW * 0.38 + lean * 0.62,
+    y - midH * 0.68,
+    x + midW * 1.05 + lean * 0.18,
+    y - midH * 0.24,
+    x + midW,
+    y + width * 0.14
+  );
+  ctx.quadraticCurveTo(x, y + width * 0.38, x - midW, y + width * 0.14);
+  ctx.closePath();
+  ctx.fill();
+
+  // 3. Incandescent butter-gold (or pale phosphor) inner core lick
+  const coreH = height * 0.48;
+  const coreW = width * 0.36;
+  ctx.fillStyle = overcharged
+    ? `rgba(209, 250, 229, ${(0.66 * alpha).toFixed(3)})`
+    : `rgba(254, 240, 138, ${(0.68 * alpha).toFixed(3)})`;
+  ctx.beginPath();
+  ctx.moveTo(x - coreW, y + width * 0.08);
+  ctx.quadraticCurveTo(
+    x - coreW * 0.7 + lean * 0.2,
+    y - coreH * 0.42,
+    x + lean * 0.45 + tipWhip * 0.35,
+    y - coreH
+  );
+  ctx.quadraticCurveTo(
+    x + coreW * 0.7 + lean * 0.2,
+    y - coreH * 0.42,
+    x + coreW,
+    y + width * 0.08
+  );
+  ctx.quadraticCurveTo(x, y + width * 0.24, x - coreW, y + width * 0.08);
+  ctx.closePath();
+  ctx.fill();
+}
+
 export function renderFireZones(ctx: CanvasRenderingContext2D, world: EngineWorldState): void {
   const opacity = world.playerProjectileOpacity;
+  const tNow = world.totalTime;
+
   for (let i = 0; i < MAX_FIRE_ZONES; i += 1) {
     const z = world.fireZones[i];
     if (!z.active) continue;
 
-    const fadeIn = Math.min(1, z.age / 0.16);
-    const fadeOut = Math.min(1, Math.max(0, (z.duration - z.age) / 0.45));
-    const env = fadeIn * fadeOut;
+    const igniteLinear = Math.min(1, z.age / 0.22);
+    const igniteEase = 1 - Math.pow(1 - igniteLinear, 3);
+    const flashEnv = Math.max(0, 1 - z.age / 0.28);
+    const rem = Math.max(0, z.duration - z.age);
+    const burnoutFrac = Math.min(1, rem / 0.65);
+    const env = Math.min(1, z.age / 0.09) * Math.min(1, rem / 0.35);
     if (env <= 0.01) continue;
 
-    const wobble = 1 + Math.sin(world.totalTime * 5 + z.seed) * 0.025;
-    const r = z.radius * wobble;
+    // Rapid fuel-splash spread on ignition, then holds truthful damage radius
+    const r = z.radius * (0.56 + 0.44 * igniteEase);
+    const eff = env * opacity;
+    const flameIntensity = (0.32 + 0.68 * burnoutFrac) * eff;
 
     ctx.save();
     ctx.translate(z.x, z.y);
 
-    // Scorched dark oil-soot & burnt-copper under-layer wash (never obscures enemy bullets above)
-    const grad = ctx.createRadialGradient(0, 0, r * 0.08, 0, 0, r);
+    // 1. Charred dark oil-soot grounding shadow (creates crisp gouache contrast on any sky biome
+    //    while keeping center luminance calm so enemy bullets above remain razor-readable)
+    const sootGrad = ctx.createRadialGradient(0, 0, r * 0.15, 0, 0, r * 1.12);
     if (z.overcharged) {
-      grad.addColorStop(0, `rgba(16, 185, 129, ${(0.28 * env * opacity).toFixed(3)})`);
-      grad.addColorStop(0.55, `rgba(217, 119, 6, ${(0.16 * env * opacity).toFixed(3)})`);
-      grad.addColorStop(0.84, `rgba(28, 25, 23, ${(0.1 * env * opacity).toFixed(3)})`);
-      grad.addColorStop(1, 'rgba(185, 28, 28, 0)');
+      sootGrad.addColorStop(0, `rgba(4, 24, 20, ${(0.34 * eff).toFixed(3)})`);
+      sootGrad.addColorStop(0.68, `rgba(6, 32, 26, ${(0.28 * eff).toFixed(3)})`);
+      sootGrad.addColorStop(0.92, `rgba(12, 22, 20, ${(0.14 * eff).toFixed(3)})`);
+      sootGrad.addColorStop(1, 'rgba(6, 20, 18, 0)');
     } else {
-      grad.addColorStop(0, `rgba(234, 88, 12, ${(0.3 * env * opacity).toFixed(3)})`);
-      grad.addColorStop(0.55, `rgba(194, 65, 12, ${(0.16 * env * opacity).toFixed(3)})`);
-      grad.addColorStop(0.84, `rgba(41, 20, 12, ${(0.11 * env * opacity).toFixed(3)})`);
-      grad.addColorStop(1, 'rgba(154, 52, 18, 0)');
+      sootGrad.addColorStop(0, `rgba(28, 10, 6, ${(0.36 * eff).toFixed(3)})`);
+      sootGrad.addColorStop(0.68, `rgba(34, 14, 9, ${(0.30 * eff).toFixed(3)})`);
+      sootGrad.addColorStop(0.92, `rgba(18, 12, 10, ${(0.15 * eff).toFixed(3)})`);
+      sootGrad.addColorStop(1, 'rgba(18, 10, 8, 0)');
     }
-    ctx.fillStyle = grad;
+    ctx.fillStyle = sootGrad;
     ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 1.12, 0, Math.PI * 2);
     ctx.fill();
 
-    // 5 animated swaying layered gouache flame-tongue silhouettes
-    for (let k = 0; k < 5; k += 1) {
-      const ang = z.seed + k * 1.256 + world.totalTime * (0.45 + (k % 2) * 0.22);
-      const dist = r * (0.24 + (k % 3) * 0.17);
-      const fx = Math.cos(ang) * dist;
-      const fy = Math.sin(ang) * dist;
-      const flick = Math.sin(world.totalTime * 11 + k * 2.3 + z.seed);
-      const fh = r * (0.28 + 0.07 * flick);
-      const fw = r * 0.14;
-      const sway = flick * fw * 0.45;
-
-      // Outer crimson-orange flame tongue
-      ctx.fillStyle = z.overcharged
-        ? `rgba(16, 185, 129, ${(0.24 * env * opacity).toFixed(3)})`
-        : `rgba(234, 88, 12, ${(0.26 * env * opacity).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.moveTo(fx - fw, fy + fh * 0.25);
-      ctx.quadraticCurveTo(fx - fw * 0.85, fy - fh * 0.35, fx + sway, fy - fh);
-      ctx.quadraticCurveTo(fx + fw * 0.85, fy - fh * 0.35, fx + fw, fy + fh * 0.25);
-      ctx.quadraticCurveTo(fx, fy + fh * 0.55, fx - fw, fy + fh * 0.25);
-      ctx.closePath();
-      ctx.fill();
-
-      // Inner amber-gold lick
-      ctx.fillStyle = z.overcharged
-        ? `rgba(167, 243, 208, ${(0.22 * env * opacity).toFixed(3)})`
-        : `rgba(253, 224, 71, ${(0.22 * env * opacity).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.moveTo(fx - fw * 0.52, fy + fh * 0.16);
-      ctx.quadraticCurveTo(fx - fw * 0.35, fy - fh * 0.22, fx + sway * 0.65, fy - fh * 0.62);
-      ctx.quadraticCurveTo(fx + fw * 0.35, fy - fh * 0.22, fx + fw * 0.52, fy + fh * 0.16);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // 4 rising golden ember flecks drifting up inside the burning pool
-    ctx.fillStyle = z.overcharged
-      ? `rgba(209, 250, 229, ${(0.55 * env * opacity).toFixed(3)})`
-      : `rgba(254, 240, 138, ${(0.58 * env * opacity).toFixed(3)})`;
-    for (let e = 0; e < 4; e += 1) {
-      const cyc = (world.totalTime * 1.4 + z.seed * 0.19 + e * 0.25) % 1;
-      const ex = Math.cos(z.seed + e * 1.8) * r * 0.58 + Math.sin(cyc * 6 + e) * 4;
-      const ey = Math.sin(z.seed + e * 1.8) * r * 0.42 - cyc * r * 0.34;
-      ctx.beginPath();
-      ctx.arc(ex, ey, 1.8 * (1 - cyc * 0.5), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Crisp dashed antique-amber AoE boundary ring (remains softly legible even at 30% opacity)
-    const rimAlpha = Math.max(0.24, opacity * 0.58) * env;
-    ctx.strokeStyle = z.overcharged
-      ? `rgba(110, 231, 183, ${rimAlpha.toFixed(3)})`
-      : `rgba(251, 191, 36, ${rimAlpha.toFixed(3)})`;
-    ctx.lineWidth = 1.45;
-    ctx.setLineDash([7, 6]);
-    ctx.beginPath();
-    ctx.arc(
+    // 2. Organic splashed jellied-napalm slick body with molten crust gradient
+    ctx.save();
+    traceOrganicFuelSlick(ctx, r, z.seed, tNow, 0.088);
+    const fuelGrad = ctx.createRadialGradient(
+      Math.cos(z.seed) * r * 0.12,
+      Math.sin(z.seed) * r * 0.12,
+      r * 0.06,
       0,
       0,
-      r - 1,
-      world.totalTime * 0.35 + z.seed,
-      world.totalTime * 0.35 + z.seed + Math.PI * 2
+      r * 1.02
     );
+    if (z.overcharged) {
+      fuelGrad.addColorStop(0, `rgba(52, 211, 153, ${(0.34 * eff).toFixed(3)})`);
+      fuelGrad.addColorStop(0.45, `rgba(16, 185, 129, ${(0.24 * eff).toFixed(3)})`);
+      fuelGrad.addColorStop(0.8, `rgba(6, 95, 70, ${(0.24 * eff).toFixed(3)})`);
+      fuelGrad.addColorStop(1, `rgba(6, 42, 34, ${(0.18 * eff).toFixed(3)})`);
+    } else {
+      fuelGrad.addColorStop(0, `rgba(251, 146, 60, ${(0.36 * eff).toFixed(3)})`);
+      fuelGrad.addColorStop(0.42, `rgba(234, 88, 12, ${(0.27 * eff).toFixed(3)})`);
+      fuelGrad.addColorStop(0.78, `rgba(153, 27, 27, ${(0.26 * eff).toFixed(3)})`);
+      fuelGrad.addColorStop(1, `rgba(45, 15, 10, ${(0.22 * eff).toFixed(3)})`);
+    }
+    ctx.fillStyle = fuelGrad;
+    ctx.fill();
+
+    // Clip interior molten fissures, simmering fuel bubbles & ignition bloom inside the slick
+    ctx.clip();
+
+    // Glowing molten fuel veins & scorched magma cracks across the viscous pool
+    ctx.lineCap = 'round';
+    for (let v = 0; v < 5; v += 1) {
+      const va = z.seed * 0.9 + v * 1.26 + Math.sin(z.seed + v) * 0.3;
+      const vPulse = 0.55 + 0.45 * Math.sin(tNow * (3.2 + v * 0.65) + z.seed + v * 1.9);
+      const startR = r * (0.08 + (v % 2) * 0.1);
+      const endR = r * (0.74 + (v % 3) * 0.08);
+      const midR = (startR + endR) * 0.52;
+      const bend = (v % 2 === 0 ? 1 : -1) * 0.28;
+      ctx.strokeStyle = z.overcharged
+        ? `rgba(167, 243, 208, ${(0.28 * vPulse * eff).toFixed(3)})`
+        : `rgba(253, 186, 116, ${(0.30 * vPulse * eff).toFixed(3)})`;
+      ctx.lineWidth = Math.max(1.4, r * 0.038 * (0.75 + 0.35 * vPulse));
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(va) * startR, Math.sin(va) * startR);
+      ctx.quadraticCurveTo(
+        Math.cos(va + bend) * midR,
+        Math.sin(va + bend) * midR,
+        Math.cos(va - bend * 0.35) * endR,
+        Math.sin(va - bend * 0.35) * endR
+      );
+      ctx.stroke();
+    }
+
+    // Simmering fuel blisters popping gently inside the jellied slick
+    for (let b = 0; b < 4; b += 1) {
+      const bCyc = (tNow * (1.1 + b * 0.23) + z.seed * 0.37 + b * 0.27) % 1;
+      const ba = z.seed * 1.7 + b * 1.62;
+      const bDist = r * (0.24 + ((b * 0.19 + z.seed * 0.07) % 0.42));
+      const bx = Math.cos(ba) * bDist;
+      const by = Math.sin(ba) * bDist;
+      const br = (2.2 + bCyc * Math.max(4.5, r * 0.095));
+      const bAlpha = Math.sin(bCyc * Math.PI) * 0.38 * eff;
+      ctx.strokeStyle = z.overcharged
+        ? `rgba(209, 250, 229, ${bAlpha.toFixed(3)})`
+        : `rgba(254, 240, 138, ${bAlpha.toFixed(3)})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Ignition flash-bloom wave right as the napalm canister ruptures
+    if (flashEnv > 0.01) {
+      const bloomR = r * (0.35 + (1 - flashEnv) * 0.85);
+      const bloomGrad = ctx.createRadialGradient(0, 0, bloomR * 0.15, 0, 0, bloomR);
+      if (z.overcharged) {
+        bloomGrad.addColorStop(0, `rgba(236, 253, 245, ${(0.52 * flashEnv * opacity).toFixed(3)})`);
+        bloomGrad.addColorStop(0.55, `rgba(110, 231, 183, ${(0.34 * flashEnv * opacity).toFixed(3)})`);
+        bloomGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      } else {
+        bloomGrad.addColorStop(0, `rgba(255, 251, 235, ${(0.56 * flashEnv * opacity).toFixed(3)})`);
+        bloomGrad.addColorStop(0.52, `rgba(251, 146, 60, ${(0.36 * flashEnv * opacity).toFixed(3)})`);
+        bloomGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      }
+      ctx.fillStyle = bloomGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, bloomR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore(); // end slick clip
+
+    // 3. Soft rising dark oil-smoke wisps curling upward off the burning slick
+    const smokeCount = r >= 75 ? 7 : 5;
+    for (let s = 0; s < smokeCount; s += 1) {
+      const sCyc = (tNow * (0.48 + (s % 3) * 0.11) + z.seed * 0.31 + s / smokeCount) % 1;
+      const sa = z.seed * 1.3 + s * 2.39996;
+      const sDist = r * (0.28 + ((s * 0.21) % 0.52));
+      const sx = Math.cos(sa) * sDist + Math.sin(sCyc * 4.5 + s + z.seed) * 5.5;
+      const sy = Math.sin(sa) * sDist * 0.82 - sCyc * (14 + r * 0.26);
+      const sr = (5.5 + r * 0.085) * (0.55 + sCyc * 0.95);
+      const sAlpha = Math.sin(sCyc * Math.PI) * (0.26 + (1 - burnoutFrac) * 0.14) * eff;
+      if (sAlpha <= 0.01) continue;
+
+      const sg = ctx.createRadialGradient(sx, sy + sr * 0.22, sr * 0.12, sx, sy, sr);
+      if (z.overcharged) {
+        sg.addColorStop(0, `rgba(12, 46, 38, ${sAlpha.toFixed(3)})`);
+        sg.addColorStop(0.55, `rgba(17, 24, 28, ${(sAlpha * 0.65).toFixed(3)})`);
+        sg.addColorStop(1, 'rgba(15, 23, 28, 0)');
+      } else {
+        // Warm fire-lit underbelly fading into charcoal oil-soot
+        sg.addColorStop(0, `rgba(68, 28, 14, ${sAlpha.toFixed(3)})`);
+        sg.addColorStop(0.52, `rgba(26, 20, 20, ${(sAlpha * 0.72).toFixed(3)})`);
+        sg.addColorStop(1, 'rgba(20, 16, 16, 0)');
+      }
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. Stationary anchored organic fire plumes (golden-angle seeded distribution — zero orbiting!)
+    //    Sorted roughly back-to-front by Y so lower flames naturally layer in front of upper ones.
+    const outerPlumes = r >= 78 ? 8 : 6;
+    const innerPlumes = r >= 78 ? 4 : 3;
+    const totalPlumes = outerPlumes + innerPlumes;
+    const flameScale = Math.max(0.72, Math.min(1.55, r / 68));
+
+    for (let k = 0; k < totalPlumes; k += 1) {
+      const isInner = k >= outerPlumes;
+      const idx = isInner ? k - outerPlumes : k;
+      const baseAngle = isInner
+        ? z.seed * 1.41 + idx * ((Math.PI * 2) / innerPlumes) + 0.42
+        : z.seed * 0.73 + idx * ((Math.PI * 2) / outerPlumes) + Math.sin(z.seed + idx * 2.1) * 0.18;
+      const radialFrac = isInner
+        ? 0.24 + ((idx * 0.17 + z.seed * 0.05) % 0.24)
+        : 0.64 + Math.sin(z.seed * 1.9 + idx * 2.7) * 0.13;
+
+      const fx = Math.cos(baseAngle) * r * radialFrac;
+      const fy = Math.sin(baseAngle) * r * radialFrac;
+
+      // Multi-harmonic organic flicker so flames breathe, surge, and whip independently
+      const p1 = tNow * (8.2 + (k % 4) * 1.65) + z.seed * 1.7 + k * 2.31;
+      const p2 = tNow * (14.4 + (k % 3) * 2.1) - z.seed + k * 1.17;
+      const surge = 0.78 + 0.26 * Math.sin(p1) + 0.11 * Math.sin(p2);
+      const baseH = (isInner ? 21.5 : 16.5) * flameScale * surge * (0.28 + 0.72 * burnoutFrac);
+      const baseW = (isInner ? 8.2 : 6.4) * flameScale * (0.88 + 0.16 * Math.cos(p1 * 0.8));
+      const lean = Math.sin(p1 * 0.62) * baseW * 0.52;
+      const tipWhip = Math.sin(p2 * 0.9) * baseW * 0.44;
+
+      // Soft localized ember glow right at the flame root
+      const rootGlow = ctx.createRadialGradient(fx, fy, 1, fx, fy, baseW * 1.75);
+      if (z.overcharged) {
+        rootGlow.addColorStop(0, `rgba(110, 231, 183, ${(0.24 * flameIntensity).toFixed(3)})`);
+        rootGlow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      } else {
+        rootGlow.addColorStop(0, `rgba(253, 186, 116, ${(0.26 * flameIntensity).toFixed(3)})`);
+        rootGlow.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      }
+      ctx.fillStyle = rootGlow;
+      ctx.beginPath();
+      ctx.arc(fx, fy, baseW * 1.75, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawGouacheFlamePlume(
+        ctx,
+        fx,
+        fy,
+        baseW,
+        baseH,
+        lean,
+        tipWhip,
+        z.overcharged,
+        flameIntensity
+      );
+    }
+
+    // 5. Rising corkscrew ember sparks & glowing ash flecks cooling as they drift upward
+    const emberCount = r >= 72 ? 10 : 7;
+    for (let e = 0; e < emberCount; e += 1) {
+      const eSpd = 0.85 + (e % 4) * 0.24;
+      const cyc = (tNow * eSpd + z.seed * 0.23 + e * (1 / emberCount)) % 1;
+      const ea = z.seed * 1.9 + e * 2.39996;
+      const eDist = r * (0.14 + ((e * 0.19) % 0.68));
+      const ex = Math.cos(ea) * eDist + Math.sin(cyc * 7.2 + e * 1.8 + z.seed) * 5.2;
+      const ey = Math.sin(ea) * eDist * 0.85 - cyc * (18 + r * 0.36);
+      const eAlpha = (1 - cyc * cyc) * Math.min(1, cyc * 6) * 0.88 * eff;
+      if (eAlpha <= 0.02) continue;
+
+      const eRad = (1.35 + (e % 2) * 0.75) * (1 - cyc * 0.45);
+      if (z.overcharged) {
+        ctx.fillStyle =
+          cyc < 0.35
+            ? `rgba(236, 253, 245, ${eAlpha.toFixed(3)})`
+            : `rgba(52, 211, 153, ${eAlpha.toFixed(3)})`;
+      } else {
+        ctx.fillStyle =
+          cyc < 0.3
+            ? `rgba(255, 251, 235, ${eAlpha.toFixed(3)})`
+            : cyc < 0.7
+              ? `rgba(251, 146, 60, ${eAlpha.toFixed(3)})`
+              : `rgba(220, 38, 38, ${eAlpha.toFixed(3)})`;
+      }
+      ctx.beginPath();
+      ctx.arc(ex, ey, eRad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 6. Truthful tactical perimeter: scorched dark rim + shimmering glowing ember contour
+    //    hugging the real damage radius (replaces the flat programmer dashed circle!)
+    const rimAlpha = Math.max(0.24, opacity * 0.66) * env;
+    traceOrganicFuelSlick(ctx, r, z.seed, tNow, 0.068);
+    ctx.strokeStyle = `rgba(24, 10, 8, ${(rimAlpha * 0.62).toFixed(3)})`;
+    ctx.lineWidth = 3.1;
     ctx.stroke();
-    ctx.setLineDash([]);
+
+    ctx.strokeStyle = z.overcharged
+      ? `rgba(52, 211, 153, ${(rimAlpha * 0.78).toFixed(3)})`
+      : `rgba(234, 88, 12, ${(rimAlpha * 0.82).toFixed(3)})`;
+    ctx.lineWidth = 1.65;
+    ctx.stroke();
+
+    // Shimmering incandescent coal-arcs hugging exact z.radius so AoE edge reads crisply
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = z.overcharged
+      ? `rgba(167, 243, 208, ${(rimAlpha * 0.82).toFixed(3)})`
+      : `rgba(254, 240, 138, ${(rimAlpha * 0.82).toFixed(3)})`;
+    ctx.lineWidth = 1.35;
+    for (let arcIdx = 0; arcIdx < 6; arcIdx += 1) {
+      const arcStart =
+        z.seed + arcIdx * ((Math.PI * 2) / 6) + Math.sin(tNow * 1.4 + arcIdx + z.seed) * 0.08;
+      const arcLen = 0.24 + 0.12 * Math.sin(tNow * 4.5 + arcIdx * 1.7 + z.seed);
+      ctx.beginPath();
+      ctx.arc(0, 0, r - 0.8, arcStart, arcStart + arcLen);
+      ctx.stroke();
+    }
 
     // Optional subtle green friendly outline around ground/arena AoE footprint
     if (world.projectileOutlines) {
@@ -454,29 +759,38 @@ export function renderBlastRings(ctx: CanvasRenderingContext2D, world: EngineWor
       }
       ctx.stroke();
     } else if (ring.shape === 'napalm') {
-      // Napalm Ignition: undulating 16-point liquid-fire crest wave + molten gold inner ripple
-      const pts = 16;
-      ctx.globalAlpha = baseAlpha * 0.84;
-      ctx.strokeStyle = ring.color;
-      ctx.lineWidth = 3.2 * (1 - t * 0.4);
-      ctx.beginPath();
-      for (let k = 0; k <= pts; k += 1) {
-        const a = (k / pts) * Math.PI * 2;
-        const wob = 1 + Math.sin(a * 6 + i * 1.4 + t * 5) * 0.075;
-        const px = Math.cos(a) * r * wob;
-        const py = Math.sin(a) * r * wob;
-        if (k === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
+      // Napalm Canister Rupture: charred oil-soot wave + organic splashing fuel crest + flying liquid fire drops
+      ctx.globalAlpha = baseAlpha * 0.44;
+      ctx.strokeStyle = '#29120B';
+      ctx.lineWidth = 7.5 * (1 - t * 0.35);
+      traceOrganicFuelSlick(ctx, r * 0.96, i * 1.37, t * 2.5, 0.085);
       ctx.stroke();
 
-      ctx.globalAlpha = baseAlpha * 0.78;
-      ctx.strokeStyle = '#FDE047';
-      ctx.lineWidth = 1.6 * (1 - t * 0.45);
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+      ctx.globalAlpha = baseAlpha * 0.88;
+      ctx.strokeStyle = ring.color;
+      ctx.lineWidth = 3.6 * (1 - t * 0.42);
+      traceOrganicFuelSlick(ctx, r, i * 1.37, t * 2.5, 0.092);
       ctx.stroke();
+
+      ctx.globalAlpha = baseAlpha * 0.82;
+      ctx.strokeStyle = '#FEF08A';
+      ctx.lineWidth = 1.8 * (1 - t * 0.5);
+      traceOrganicFuelSlick(ctx, r * 0.84, i * 1.37 + 0.5, t * 2.5, 0.06);
+      ctx.stroke();
+
+      // Splashing incandescent fuel globules arcing outward from rupture
+      for (let d = 0; d < 8; d += 1) {
+        const da = (d / 8) * Math.PI * 2 + i * 0.73 + (d % 2) * 0.18;
+        const dr = r * (0.94 + t * 0.24 + (d % 3) * 0.06);
+        const gx = Math.cos(da) * dr;
+        const gy = Math.sin(da) * dr;
+        const gr = Math.max(1.2, (3.2 - t * 2.1) * (d % 2 === 0 ? 1.15 : 0.82));
+        ctx.globalAlpha = baseAlpha * 0.9;
+        ctx.fillStyle = d % 2 === 0 ? '#FEF08A' : '#FB923C';
+        ctx.beginPath();
+        ctx.ellipse(gx, gy, gr * 1.45, gr * 0.82, da, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (ring.shape === 'mine') {
       // Clockwork Sky-Mine: twin heavy machined-brass shock rings + 6 Hertz-horn detonation spikes
       ctx.globalAlpha = baseAlpha * 0.86;
@@ -1052,25 +1366,49 @@ export function renderParticles(ctx: CanvasRenderingContext2D, world: EngineWorl
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
       ctx.fill();
+      if (r >= 2.2) {
+        ctx.globalAlpha = alpha * 0.72;
+        ctx.fillStyle = '#FFFBEB';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, r * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (pt.shape === 'smoke') {
-      const smokeR = pt.size * (0.68 + (1 - alpha) * 1.15);
-      ctx.globalAlpha = alpha * 0.66;
+      // Volumetric 3-lobe painted gouache smoke puff (replaces flat single circle)
+      const smokeR = pt.size * (0.68 + (1 - alpha) * 1.18);
+      const ca = Math.cos(pt.angle);
+      const sa = Math.sin(pt.angle);
       ctx.fillStyle = pt.color;
+      ctx.globalAlpha = alpha * 0.34;
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, smokeR, 0, Math.PI * 2);
+      ctx.arc(pt.x + ca * smokeR * 0.34, pt.y + sa * smokeR * 0.34, smokeR * 0.82, 0, Math.PI * 2);
+      ctx.arc(pt.x - ca * smokeR * 0.3, pt.y - sa * smokeR * 0.28, smokeR * 0.74, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = alpha * 0.52;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, smokeR * 0.9, 0, Math.PI * 2);
       ctx.fill();
     } else if (pt.shape === 'spark') {
       const spd = Math.hypot(pt.vx, pt.vy);
       const nx = spd > 1 ? pt.vx / spd : Math.cos(pt.angle);
       const ny = spd > 1 ? pt.vy / spd : Math.sin(pt.angle);
-      const len = Math.max(5, r * 3.2);
+      const len = Math.max(5.5, r * 3.4);
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = pt.color;
-      ctx.lineWidth = Math.max(1.2, r * 0.68);
+      ctx.lineWidth = Math.max(1.4, r * 0.78);
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(pt.x, pt.y);
       ctx.lineTo(pt.x - nx * len, pt.y - ny * len);
+      ctx.stroke();
+
+      // Incandescent white-gold hot leading filament
+      ctx.globalAlpha = alpha * 0.88;
+      ctx.strokeStyle = '#FFFBEB';
+      ctx.lineWidth = Math.max(0.75, r * 0.34);
+      ctx.beginPath();
+      ctx.moveTo(pt.x, pt.y);
+      ctx.lineTo(pt.x - nx * (len * 0.56), pt.y - ny * (len * 0.56));
       ctx.stroke();
     } else if (pt.shape === 'feather') {
       ctx.save();

@@ -873,29 +873,80 @@ export const bossRookHandler: EnemyArchetypeHandler = {
     if (!st) return;
     const pulse = 0.5 + 0.5 * Math.sin(totalTime * 18);
 
-    // Decoy crates: brass strongbox crates with a shrinking fuse ring.
+    // Decoy crates: riveted brass-bound oak strongbox crates with a vernier fuse arc.
     for (const c of st.decoys) {
       const frac = Math.max(0, Math.min(1, c.fuse / Math.max(0.01, c.maxFuse)));
+      const urgent = frac < 0.35;
+      const seamPulse = urgent ? 0.65 + 0.35 * Math.sin(totalTime * 30) : 0.45 + pulse * 0.35;
       ctx.save();
       ctx.translate(c.x, c.y);
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+
+      // Soft brass-amber warning aura + dark backing ring
+      const aura = ctx.createRadialGradient(0, 0, 6, 0, 0, 32);
+      aura.addColorStop(0, urgent ? 'rgba(244, 63, 94, 0.34)' : 'rgba(245, 158, 11, 0.24)');
+      aura.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, 32, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(11, 17, 30, 0.68)';
+      ctx.lineWidth = 4.2;
       ctx.beginPath();
       ctx.arc(0, 0, 30, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = `rgba(253, 224, 71, ${(0.55 + pulse * 0.35).toFixed(2)})`;
+      ctx.stroke();
+
+      ctx.strokeStyle = urgent
+        ? `rgba(251, 113, 133, ${(0.72 + pulse * 0.28).toFixed(2)})`
+        : `rgba(253, 224, 71, ${(0.62 + pulse * 0.32).toFixed(2)})`;
       ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(0, 0, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
       ctx.stroke();
-      ctx.fillStyle = '#7C4A12';
-      ctx.strokeStyle = '#FDE68A';
-      ctx.lineWidth = 1.6;
-      ctx.fillRect(-11, -9, 22, 18);
-      ctx.strokeRect(-11, -9, 22, 18);
+
+      // Strongbox drop shadow
+      ctx.fillStyle = 'rgba(11, 17, 30, 0.45)';
       ctx.beginPath();
-      ctx.moveTo(-11, -2);
-      ctx.lineTo(11, -2);
+      ctx.roundRect(-12, -8, 26, 20, 3);
+      ctx.fill();
+
+      // Beveled walnut & brass strongbox body
+      const boxGrad = ctx.createLinearGradient(0, -10, 0, 10);
+      boxGrad.addColorStop(0, '#925418');
+      boxGrad.addColorStop(0.5, '#6B3A0E');
+      boxGrad.addColorStop(1, '#452309');
+      ctx.fillStyle = boxGrad;
+      ctx.strokeStyle = '#18100A';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-13, -10, 26, 20, 2.5);
+      ctx.fill();
       ctx.stroke();
+
+      // Vertical brass strapping + corner brackets
+      ctx.fillStyle = '#D4A048';
+      ctx.fillRect(-10, -9.5, 3, 19);
+      ctx.fillRect(7, -9.5, 3, 19);
+      ctx.strokeStyle = '#FEF08A';
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(-12.2, -9.2, 24.4, 18.4);
+
+      // Glowing volatile lid seam + central brass latch
+      ctx.strokeStyle = urgent
+        ? `rgba(254, 205, 211, ${seamPulse.toFixed(2)})`
+        : `rgba(254, 240, 138, ${seamPulse.toFixed(2)})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-11.5, -2);
+      ctx.lineTo(11.5, -2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#F5B041';
+      ctx.strokeStyle = '#18100A';
+      ctx.lineWidth = 1.1;
+      ctx.fillRect(-3, -4.5, 6, 5.5);
+      ctx.strokeRect(-3, -4.5, 6, 5.5);
       ctx.restore();
     }
 
@@ -965,23 +1016,65 @@ export const bossRookHandler: EnemyArchetypeHandler = {
       drawChevron(d.ax, d.ay, d.edge, frac);
     }
 
-    // Card table: a brass-rimmed felt disc that fills in during the tell and stays while he deals.
+    // Card table: ornate 1930s emerald-baize felt disc with walnut rail, gilt trim & card suits.
     if (st.table) {
       const t = st.table;
       const grow = st.mode === 'table_tell' ? 1 - Math.max(0, st.timer / st.modeMax) : 1;
+      const tableR = 96 * grow;
       ctx.save();
       ctx.translate(t.x, t.y);
-      ctx.fillStyle = `rgba(6, 78, 59, ${(0.34 * grow).toFixed(2)})`;
+
+      // Rich radial emerald-baize velvet felt surface
+      const feltGrad = ctx.createRadialGradient(0, 0, tableR * 0.12, 0, 0, tableR);
+      feltGrad.addColorStop(0, `rgba(16, 122, 87, ${(0.42 * grow).toFixed(3)})`);
+      feltGrad.addColorStop(0.72, `rgba(6, 78, 59, ${(0.38 * grow).toFixed(3)})`);
+      feltGrad.addColorStop(1, `rgba(4, 47, 46, ${(0.48 * grow).toFixed(3)})`);
+      ctx.fillStyle = feltGrad;
       ctx.beginPath();
-      ctx.arc(0, 0, 96 * grow, 0, Math.PI * 2);
+      ctx.arc(0, 0, tableR, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = `rgba(253, 224, 71, ${(0.55 + pulse * 0.3).toFixed(2)})`;
-      ctx.lineWidth = 2.6;
-      ctx.setLineDash([18, 10]);
-      ctx.lineDashOffset = -totalTime * 60;
+
+      // Dark-walnut cushioned saloon rail + double burnished-gold Art Deco pinstripe
+      ctx.strokeStyle = `rgba(38, 20, 10, ${(0.68 * grow).toFixed(3)})`;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(2, tableR - 1.5), 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(212, 160, 72, ${(0.66 * grow).toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(2, tableR * 0.78), 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Subtle inlaid gilt card-suit markings at cardinal compass points
+      if (grow > 0.35) {
+        const suitAlpha = Math.min(1, (grow - 0.35) / 0.65) * 0.54;
+        ctx.font = '700 13px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const suits = [
+          { sym: '♠', ang: -Math.PI / 2, col: `rgba(254, 240, 138, ${suitAlpha.toFixed(3)})` },
+          { sym: '♦', ang: 0, col: `rgba(251, 146, 60, ${suitAlpha.toFixed(3)})` },
+          { sym: '♣', ang: Math.PI / 2, col: `rgba(254, 240, 138, ${suitAlpha.toFixed(3)})` },
+          { sym: '♥', ang: Math.PI, col: `rgba(251, 113, 133, ${suitAlpha.toFixed(3)})` },
+        ];
+        const suitR = tableR * 0.62;
+        for (const s of suits) {
+          ctx.fillStyle = s.col;
+          ctx.fillText(s.sym, Math.cos(s.ang) * suitR, Math.sin(s.ang) * suitR);
+        }
+      }
+
+      // Outer pulsing burnished-gold dealing rim matching exact 96px table footprint
+      ctx.strokeStyle = `rgba(253, 224, 71, ${(0.62 + pulse * 0.32).toFixed(2)})`;
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([20, 8]);
+      ctx.lineDashOffset = -totalTime * 58;
       ctx.beginPath();
       ctx.arc(0, 0, 96, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.setLineDash([]);
       ctx.restore();
     }
 
@@ -1026,38 +1119,75 @@ export const bossRookHandler: EnemyArchetypeHandler = {
   drawSprite(ctx, e, sprite, _flash, totalTime) {
     const st = e.rook;
     const aspect = sprite.height / sprite.width;
-    const drawH = 132;
+    const drawH = 148;
     const drawW = drawH / aspect;
     const spawnS = computeSpawnScale(e);
     const rec = computeRecoilKinematics(e, 6.5);
     const hit = computeHitJolt(e);
     const diving = st?.mode === 'dive' || st?.mode === 'strafe';
 
-    // Black-lacquer racer aura (the Sable Lurcher) with a gilt trim ring.
+    // Subtle obsidian-lacquer racer shadow aura + Art Deco gilt trim ring
     ctx.save();
-    const aura = ctx.createRadialGradient(0, 0, 10, 0, 0, 70);
-    aura.addColorStop(0, `rgba(17, 12, 10, ${diving ? 0.65 : 0.45})`);
+    const aura = ctx.createRadialGradient(0, 0, 12, 0, 0, 74);
+    aura.addColorStop(0, `rgba(12, 16, 20, ${diving ? 0.56 : 0.36})`);
+    aura.addColorStop(0.65, `rgba(6, 78, 59, ${diving ? 0.22 : 0.12})`);
     aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(0, 0, 70, 0, Math.PI * 2);
+    ctx.arc(0, 0, 74, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = e.phase === 3 ? 'rgba(244, 63, 94, 0.85)' : 'rgba(253, 224, 71, 0.75)';
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle =
+      e.phase === 3 ? 'rgba(244, 63, 94, 0.85)' : 'rgba(253, 224, 71, 0.72)';
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
-    ctx.arc(0, 0, 46 + Math.sin(totalTime * 6) * 2, 0, Math.PI * 2);
+    ctx.arc(0, 0, 48 + Math.sin(totalTime * 6) * 2, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
     ctx.rotate(e.angle - Math.PI / 2);
+
+    // High-speed gilt & emerald wingtip slipstream ribbons during dives & strafes
+    if (diving) {
+      ctx.save();
+      const trailLen = 58 + Math.sin(totalTime * 28) * 10;
+      for (const side of [-1, 1]) {
+        const wx = side * (drawW * 0.42);
+        const wy = -drawH * 0.14;
+        const grad = ctx.createLinearGradient(wx, wy, wx, wy - trailLen);
+        grad.addColorStop(0, e.phase === 3 ? 'rgba(251, 113, 133, 0.75)' : 'rgba(163, 230, 53, 0.72)');
+        grad.addColorStop(0.45, 'rgba(253, 224, 71, 0.42)');
+        grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 3.0;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx + side * 4, wy - trailLen);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     ctx.translate(hit.jitterX, rec.kickY);
-    const stretch = diving ? 1.12 : 1;
-    ctx.scale(spawnS * rec.scaleX * hit.scaleX / stretch, spawnS * rec.scaleY * hit.scaleY * stretch);
+    const stretch = diving ? 1.1 : 1;
+    ctx.scale(
+      (spawnS * rec.scaleX * hit.scaleX) / stretch,
+      spawnS * rec.scaleY * hit.scaleY * stretch
+    );
     const ox = -drawW * sprite.pivotX;
     const oy = -drawH * sprite.pivotY;
-    ctx.filter = 'saturate(0.35) brightness(0.62) contrast(1.25)';
-    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, true, false, (e.recoilTimer ?? 0) > 0 ? 2 : 0);
-    ctx.filter = 'none';
+    drawUnitSpriteWithFlash(
+      ctx,
+      sprite,
+      ox,
+      oy,
+      drawW,
+      drawH,
+      e.hitFlash,
+      true,
+      false,
+      (e.recoilTimer ?? 0) > 0 ? 2 : 0
+    );
     drawBossPhaseDamageOverlay(ctx, e, drawW, drawH, totalTime, 'brass');
   },
 
