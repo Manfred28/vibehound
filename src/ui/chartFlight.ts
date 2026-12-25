@@ -1,7 +1,7 @@
 import type { ChartPoint } from './skyChartLayout';
 
 /** How long the plane must stay over a stop before it lands there. */
-export const LANDING_HOLD_SEC = 0.55;
+export const LANDING_HOLD_SEC = 1.2;
 
 export interface ChartFlight {
   x: number;
@@ -19,9 +19,9 @@ export interface ChartBounds {
   margin: number;
 }
 
-/** Top speed that covers the long side of the chart in about two seconds. */
+/** Top speed that covers the long side of the chart in about four seconds. */
 export function chartTopSpeed(width: number, height: number): number {
-  return Math.max(220, Math.min(720, Math.max(width, height) * 0.5));
+  return Math.max(150, Math.min(380, Math.max(width, height) * 0.26));
 }
 
 function turnToward(from: number, to: number, maxStep: number): number {

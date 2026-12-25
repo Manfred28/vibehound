@@ -75,9 +75,10 @@ describe('sky chart flight', () => {
     return plane;
   };
 
-  it('reaches the next stop in about half a second of steering and crosses the chart in under 3', () => {
-    expect(fly({}, { x: 1, y: 0 }, 0.6).x).toBeGreaterThan(256);
-    expect(fly({}, { x: 1, y: 0 }, 3).x).toBe(bounds.width - bounds.margin);
+  it('takes about a second of steering between stops and about four across the chart', () => {
+    expect(fly({}, { x: 1, y: 0 }, 0.5).x).toBeLessThan(180);
+    expect(fly({}, { x: 1, y: 0 }, 1).x).toBeGreaterThan(256);
+    expect(fly({}, { x: 1, y: 0 }, 4.5).x).toBe(bounds.width - bounds.margin);
   });
 
   it('keeps the plane on the chart, turns its nose and coasts to a stop', () => {

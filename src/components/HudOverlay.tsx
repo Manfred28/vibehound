@@ -1,4 +1,5 @@
 import { Flame, Pause, Volume2, VolumeX, Wind, Zap } from 'lucide-react';
+import { twinBreechSplitAt } from '../game/chainCompiler';
 import type { CastPlan, HudSnapshot, ModuleItem } from '../game/types';
 import type { ActiveRadioDisplay } from '../hooks/useRadioChatter';
 import { BarrelCylinder } from './BarrelCylinder';
@@ -290,6 +291,7 @@ export function HudOverlay({
                 : []
             }
             volleyCount={hud.volleyCount}
+            splitAt={castPlan?.hasTwinBreechSplit ? twinBreechSplitAt(barrelSlots.length) : null}
           />
           {!hud.boss && hud.enemiesRemaining > 0 && (
             <span className="mb-1 font-display text-lg font-bold text-[#FFE3A0] [text-shadow:0_0_4px_#000,0_1px_3px_#000]">

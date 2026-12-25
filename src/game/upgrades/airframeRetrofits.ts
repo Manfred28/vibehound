@@ -16,7 +16,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     id: 'twin_breech_split',
     name: 'Twin Breech Split',
     shortTag: 'DUAL CAST',
-    description: 'Splits the barrel in half so both halves fire simultaneously in one volley.',
+    description: 'Cuts your barrel into two, A and B. Both fire at the same time, each running only its own modules.',
     accentColor: '#38BDF8',
   },
   welded_free_relay: {

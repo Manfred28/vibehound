@@ -6,7 +6,7 @@ import { WAVE_MODIFIER_HANDLERS, WAVE_MODIFIERS } from '../waveModifiers';
 import { spawnEnemy } from './enemySpawner';
 import type { EngineRuntime } from './runtime';
 import { nextSquadSpawn, SPAWN_WARNING_SEC } from './spawnDirector';
-import { buildRunStats } from './stageFlow';
+import { beginVictoryExit, VICTORY_BEAT_SEC } from './victoryExit';
 
 export function queueWaveForCurrentEncounter(rt: EngineRuntime): void {
   const w = rt.world;
@@ -61,11 +61,7 @@ export function updateWaveSpawner(rt: EngineRuntime, dt: number): void {
   // Boss post-kill loot vacuum window -> emit victory
   if (w.bossLootWindowSec > 0) {
     w.bossLootWindowSec = Math.max(0, w.bossLootWindowSec - dt);
-    if (w.bossLootWindowSec <= 0 && !w.victoryEmittedForBoss) {
-      w.victoryEmittedForBoss = true;
-      rt.running = false;
-      rt.callbacks.onVictoryReady(buildRunStats(w, 'clear'));
-    }
+    if (w.bossLootWindowSec <= 0) beginVictoryExit(rt, 0);
     return;
   }
 
@@ -132,9 +128,5 @@ export function updateWaveSpawner(rt: EngineRuntime, dt: number): void {
   }
 
   // Final wave cleared
-  if (!w.victoryEmittedForBoss) {
-    w.victoryEmittedForBoss = true;
-    rt.running = false;
-    rt.callbacks.onVictoryReady(buildRunStats(w, 'clear'));
-  }
+  beginVictoryExit(rt, VICTORY_BEAT_SEC);
 }

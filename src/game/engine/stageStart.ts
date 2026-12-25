@@ -99,6 +99,8 @@ export function startEncounter(
   w.bossIntroHoldTimer = 0;
   w.dialogueHold = false;
   w.playerEntryTimer = 0;
+  w.victoryExitSec = 0;
+  w.victoryExitFromY = null;
   w.overchargeCellTimer = 0;
   w.scripCollectedInEncounter = 0;
   w.repairRivetsDroppedInEncounter = 0;

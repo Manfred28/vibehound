@@ -606,6 +606,11 @@ function estimateNodeVolleyDamage(node: CastNode, depth = 0): number {
   return direct + childSum;
 }
 
+/** First slot of Barrel B when Twin Breech Split cuts the barrel in two. */
+export function twinBreechSplitAt(slotCount: number): number {
+  return Math.ceil(slotCount / 2);
+}
+
 export function compileBarrelPlan(
   barrel: BarrelState,
   relicIds: readonly RelicId[] = [],
@@ -638,7 +643,7 @@ export function compileBarrelPlan(
   let unwiredTriggerIndices: number[] = [];
 
   if (hasTwinBreechSplit) {
-    const mid = Math.ceil(barrel.slotCount / 2);
+    const mid = twinBreechSplitAt(barrel.slotCount);
     const leftEntries = entries.filter((e) => e.slotIndex < mid);
     const rightEntries = entries.filter((e) => e.slotIndex >= mid);
     const left = compileSequence(

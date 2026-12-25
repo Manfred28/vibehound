@@ -30,7 +30,7 @@ export function damagePlayer(
 ): void {
   const w = rt.world;
   const p = w.player;
-  if (!rt.running || p.hp <= 0) return;
+  if (!rt.running || p.hp <= 0 || w.victoryExitSec > 0) return;
 
   // Barrel-Roll i-frames or post-hit invulnerability
   if (isPlayerDashInvulnerable(w) || p.invulnTimer > 0) {
