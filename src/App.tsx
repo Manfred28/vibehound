@@ -6,6 +6,7 @@ import { FieldHangarModal } from './components/FieldHangarModal';
 import { HudOverlay } from './components/HudOverlay';
 import { NodeRewardModal } from './components/NodeRewardModal';
 import { PlaneSelectScreen } from './components/PlaneSelectScreen';
+import { RelicCabinetModal } from './components/RelicCabinetModal';
 import { RotateToLandscapeOverlay } from './components/RotateToLandscapeOverlay';
 import { RunBazaarModal } from './components/RunBazaarModal';
 import { RunMapScreen } from './components/RunMapScreen';
@@ -47,6 +48,11 @@ export function App() {
   const [screen, setScreen] = useState<AppScreen>('title');
   const [paused, setPaused] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showRelicCabinet, setShowRelicCabinet] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('relics') === '1'
+  );
   const [isTouchDevice] = useState<boolean>(
     () =>
       typeof window !== 'undefined' &&
@@ -55,7 +61,7 @@ export function App() {
 
   const isCombatActive = screen === 'combat' && !paused;
   useUiSounds();
-  useMenuNavigation(!isCombatActive || showSettings);
+  useMenuNavigation(!isCombatActive || showSettings || showRelicCabinet);
 
   const radio = useRadioChatter({
     enabled: settings.saved.radioChatterEnabled,
@@ -304,6 +310,7 @@ export function App() {
                   soundEngine.unlock();
                   setScreen('plane_select');
                 }}
+                onOpenRelicCabinet={() => setShowRelicCabinet(true)}
                 onOpenSettings={() => setShowSettings(true)}
                 isTouchDevice={isTouchDevice}
               />
@@ -506,6 +513,11 @@ export function App() {
                 setScreen('title');
               }}
             />
+          )}
+
+          {/* Relic Cabinet Compendium Modal */}
+          {showRelicCabinet && (
+            <RelicCabinetModal onClose={() => setShowRelicCabinet(false)} />
           )}
 
           {/* Mobile Portrait Landscape Gate */}

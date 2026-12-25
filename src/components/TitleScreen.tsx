@@ -17,6 +17,7 @@ interface TitleScreenProps {
   activeRun: RunState | null;
   onContinueRun: () => void;
   onNewSortie: () => void;
+  onOpenRelicCabinet: () => void;
   onOpenSettings: () => void;
   isTouchDevice: boolean;
 }
@@ -26,6 +27,7 @@ export function TitleScreen({
   activeRun,
   onContinueRun,
   onNewSortie,
+  onOpenRelicCabinet,
   onOpenSettings,
   isTouchDevice,
 }: TitleScreenProps) {
@@ -167,6 +169,7 @@ export function TitleScreen({
                   ]
                 : []),
               { label: 'New Sortie', onSelect: onNewSortie },
+              { label: 'Relic Cabinet', onSelect: onOpenRelicCabinet },
               { label: 'Settings', onSelect: onOpenSettings },
             ]}
           />
