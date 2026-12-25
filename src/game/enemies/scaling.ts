@@ -142,7 +142,7 @@ export function getFlatEnemyHp(
     heavy: [160, 335, 600],
     elite: [380, 780, 1450],
     miniboss: [760, 1550, 2850],
-    boss: [3000, 7800, 16000],
+    boss: [3500, 9400, 19000],
   };
   let hp = table[role][act - 1];
   if (role === 'elite' || role === 'miniboss') {
