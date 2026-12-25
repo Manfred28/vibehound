@@ -8,6 +8,9 @@ type BountyPillar = 'dark' | 'maw' | 'light';
 
 export type RadioSpeakerId =
   | 'barnaby'
+  | 'sgt_bruiser'
+  | 'pippa_spark'
+  | 'dr_mottle'
   | 'baron_whiskers'
   | 'arachne'
   | 'ignis'
@@ -97,6 +100,39 @@ export const RADIO_SPEAKERS: Record<RadioSpeakerId, RadioSpeakerProfile> = {
     borderHex: '#D4A048',
     nameHex: '#F5B041',
     chirpPitchHz: 620,
+    chirpVoice: 'hero',
+  },
+  sgt_bruiser: {
+    id: 'sgt_bruiser',
+    name: 'Sgt. Bruiser',
+    role: 'Flak Gunner',
+    portraitUrl: './src/assets/images/portrait_sgt_bruiser_1798125437005.jpg',
+    initials: 'SB',
+    borderHex: '#EF4444',
+    nameHex: '#FCA5A5',
+    chirpPitchHz: 430,
+    chirpVoice: 'hero',
+  },
+  pippa_spark: {
+    id: 'pippa_spark',
+    name: 'Pippa Spark',
+    role: 'Lightning Racer',
+    portraitUrl: './src/assets/images/portrait_pippa_spark_1798125437388.jpg',
+    initials: 'PS',
+    borderHex: '#38BDF8',
+    nameHex: '#BAE6FD',
+    chirpPitchHz: 780,
+    chirpVoice: 'hero',
+  },
+  dr_mottle: {
+    id: 'dr_mottle',
+    name: 'Dr. Mottle',
+    role: 'Flying Chemist',
+    portraitUrl: './src/assets/images/portrait_dr_mottle_1798125439092.jpg',
+    initials: 'DM',
+    borderHex: '#4ADE80',
+    nameHex: '#BBF7D0',
+    chirpPitchHz: 540,
     chirpVoice: 'hero',
   },
   baron_whiskers: {

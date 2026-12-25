@@ -18,6 +18,7 @@ import { compileBarrelPlan } from './game/chainCompiler';
 import { compileFlatDefenseProfile } from './game/flight/defense';
 import { musicEngine } from './game/musicEngine';
 import { recordEncounterTelemetry } from './game/persistence/telemetryLog';
+import { voiceForPilot } from './game/pilotRadio';
 import {
   getBossDefeatChatter,
   getBossIntroChatter,
@@ -80,6 +81,7 @@ export function App() {
     [runCtrl]
   );
 
+  const pilotPlane = runCtrl.run?.planeId ?? 'terrier';
   const engine = useWinghoundEngine({
     visualSettings: settings.visualSettings,
     autoAimEnabled: settings.saved.autoAimEnabled,
@@ -89,19 +91,23 @@ export function App() {
     onBossSpawned: (bossKind) => {
       musicEngine.setScene('boss', runCtrl.run?.act ?? 1);
       const tx = getBossIntroChatter(bossKind, []);
-      if (tx) radio.enqueueChatter(tx.transmission);
+      if (tx) radio.enqueueChatter(voiceForPilot(tx.transmission, bossKind, 'intro', pilotPlane));
     },
     onBossPhaseShift: (bossKind, phase) => {
       const tx = getBossPhaseChatter(bossKind, phase);
-      if (tx) radio.enqueueChatter(tx);
+      if (tx) radio.enqueueChatter(voiceForPilot(tx, bossKind, 'phase', pilotPlane));
     },
     onBossSpecialChatter: (bossKind, attackId, castIndex) => {
       const tx = getBossSpecialAttackChatter(bossKind, attackId, castIndex);
-      if (tx) radio.enqueueChatter(tx, { skipIfBusy: true });
+      if (tx) {
+        radio.enqueueChatter(voiceForPilot(tx, bossKind, 'special', pilotPlane), {
+          skipIfBusy: true,
+        });
+      }
     },
     onBossDefeated: (bossKind) => {
       const tx = getBossDefeatChatter(bossKind, []);
-      if (tx) radio.enqueueChatter(tx.transmission);
+      if (tx) radio.enqueueChatter(voiceForPilot(tx.transmission, bossKind, 'defeat', pilotPlane));
     },
   });
 
@@ -291,6 +297,7 @@ export function App() {
                   defenseProfile={runCtrl.defenseProfile}
                   chainReadout={runCtrl.chainReadout}
                   reachableNodeIds={runCtrl.reachableNodeIds}
+                  active={activeStop === null && !showSettings}
                   onSelectNode={handleSelectMapNode}
                   onOpenSettings={() => setShowSettings(true)}
                   onAbandonRun={handleAbandonRun}

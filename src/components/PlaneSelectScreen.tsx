@@ -7,14 +7,15 @@ import {
 } from '../game/airframes/starterPlanes';
 import { SOLAR_CROWN_ASCENSIONS } from '../game/meta/metaProgression';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
+import { PILOT_MOTTO } from '../game/pilotRadio';
 import { getRelicDef } from '../game/relics/relicCatalog';
 import type { AscensionLevel, MetaSaveState, StarterPlaneId } from '../game/types';
-import { useChromaCutoutUrl } from '../hooks/useChromaCutout';
 import { ModuleIcon, RelicCharm } from './ModuleIcon';
+import { PlaneFigure } from './PlaneFigure';
 import {
   BrassCornerRivets,
   PilotPortraitMedallion,
-  PLANE_SPRITE_BY_PLANE,
+  PILOT_PORTRAIT_BY_PLANE,
 } from './TactileChrome';
 
 interface PlaneSelectScreenProps {
@@ -50,7 +51,6 @@ export function PlaneSelectScreen({
   const activePlane = STARTER_PLANES[selectedPlane];
   const activeRelic = getRelicDef(activePlane.starterRelicId);
   const ascMeta = SOLAR_CROWN_ASCENSIONS[ascension];
-  const planeUrl = useChromaCutoutUrl(PLANE_SPRITE_BY_PLANE[selectedPlane]);
 
   return (
     <div className="relative w-full h-full flex flex-col bg-[#1A1008] text-[#FAF2E2] select-none overflow-hidden">
@@ -129,11 +129,23 @@ export function PlaneSelectScreen({
               className="page-turn wh-parchment-card relative rounded-xl p-4 sm:p-6 short:p-3 space-y-3 sm:space-y-4 short:space-y-1.5 text-[#2B180A]"
             >
               <BrassCornerRivets inset="inset-1.5" />
-              <div>
-                <h2 className="font-display text-2xl sm:text-3xl short:text-lg font-bold leading-tight">
-                  {activePlane.name}
-                </h2>
-                <p className="short:hidden text-sm leading-snug">{activePlane.tagline}</p>
+              <div className="flex items-start gap-4 sm:gap-5 short:gap-3">
+                <figure className="shrink-0 -rotate-3 p-1.5 pb-2 short:p-1 bg-[#FBF5E4] shadow-[0_3px_8px_rgba(43,22,6,0.45)]">
+                  <img
+                    src={PILOT_PORTRAIT_BY_PLANE[selectedPlane]}
+                    alt={activePlane.pilotName}
+                    className="w-20 h-20 sm:w-32 sm:h-32 short:w-14 short:h-14 object-cover"
+                  />
+                </figure>
+                <div className="min-w-0 space-y-1 sm:space-y-1.5 short:space-y-0">
+                  <h2 className="font-display text-2xl sm:text-3xl short:text-lg font-bold leading-tight">
+                    {activePlane.name}
+                  </h2>
+                  <p className="font-display italic text-sm sm:text-base short:text-xs leading-snug text-[#6B3A12]">
+                    “{PILOT_MOTTO[selectedPlane]}”
+                  </p>
+                  <p className="short:hidden text-sm leading-snug">{activePlane.tagline}</p>
+                </div>
               </div>
               <div className="flex gap-8">
                 <Spec label="Hull" value={String(activePlane.maxHull)} tint="#8E1724" />
@@ -146,7 +158,7 @@ export function PlaneSelectScreen({
                 <Spec label="Speed" value={`${Math.round(activePlane.speedMult * 100)}%`} tint="#19543D" />
               </div>
               {activePlane.heavyRoll && (
-                <p className="text-[13px] short:text-xs leading-snug">
+                <p className="hidden short:block text-xs leading-snug">
                   A heavy roll also clears up to 3 nearby enemy shells.
                 </p>
               )}
@@ -174,14 +186,13 @@ export function PlaneSelectScreen({
           <div className="flex flex-col items-center gap-3 sm:self-stretch sm:justify-end">
             <div className="relative w-full flex-1 min-h-[200px] sm:min-h-0 flex items-end justify-center">
               <span className="absolute bottom-[2%] left-1/2 -translate-x-1/2 w-[62%] h-[12%] rounded-[50%] bg-black/55 blur-md" />
-              {planeUrl && (
-                <img
-                  key={selectedPlane}
-                  src={planeUrl}
-                  alt={`${activePlane.name} on the turntable`}
-                  className="plane-roll-in relative h-[200px] sm:h-[min(52vh,500px)] short:h-[190px] max-w-full object-contain"
-                />
-              )}
+              <PlaneFigure
+                key={selectedPlane}
+                planeId={selectedPlane}
+                fit="height"
+                alt={`${activePlane.name} on the turntable`}
+                className="plane-roll-in h-[200px] sm:h-[min(52vh,500px)] short:h-[190px]"
+              />
             </div>
 
             <div className="w-full max-w-[520px] flex flex-col gap-2.5 short:gap-1.5">

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { generateRunMap } from '../../game/runMap/mapGenerator';
+import { chartTopSpeed, stepChartFlight, stopUnderPlane, type ChartFlight } from '../chartFlight';
 import { nextCylinderAngle } from '../cylinder';
 import { pickInDirection } from '../menuNavigation';
-import { layoutSkyChart, NODE_TAG_HEIGHT } from '../skyChartLayout';
+import { layoutSkyChart, NODE_TAG_HEIGHT, pointOnRoute } from '../skyChartLayout';
 
 const SCREENS = [
   { name: 'desktop', width: 1240, height: 620 },
@@ -62,5 +63,45 @@ describe('nextCylinderAngle', () => {
 
   it('stays put while the same chamber is loaded', () => {
     expect(nextCylinderAngle(-120, 2, 6)).toBe(-120);
+  });
+});
+
+describe('sky chart flight', () => {
+  const bounds = { width: 1240, height: 580, margin: 30 };
+  const speed = chartTopSpeed(bounds.width, bounds.height);
+  const fly = (start: Partial<ChartFlight>, steer: { x: number; y: number }, seconds: number) => {
+    let plane: ChartFlight = { x: 30, y: 290, vx: 0, vy: 0, heading: 0, ...start };
+    for (let t = 0; t < seconds; t += 1 / 60) plane = stepChartFlight(plane, steer, 1 / 60, speed, bounds);
+    return plane;
+  };
+
+  it('reaches the next stop in about half a second of steering and crosses the chart in under 3', () => {
+    expect(fly({}, { x: 1, y: 0 }, 0.6).x).toBeGreaterThan(256);
+    expect(fly({}, { x: 1, y: 0 }, 3).x).toBe(bounds.width - bounds.margin);
+  });
+
+  it('keeps the plane on the chart, turns its nose and coasts to a stop', () => {
+    const corner = fly({}, { x: -0.7, y: -0.7 }, 3);
+    expect([corner.x, corner.y]).toEqual([bounds.margin, bounds.margin]);
+    expect(corner.heading).toBeCloseTo(-Math.PI / 4);
+    const coasting = fly({ x: 600, vx: speed }, { x: 0, y: 0 }, 1);
+    expect(Math.abs(coasting.vx)).toBeLessThan(1);
+    expect(coasting.x - 600).toBeLessThan(90);
+  });
+
+  it('lands on the nearest open stop only while the plane is over it', () => {
+    const stops = [
+      { id: 'a', at: { x: 100, y: 100 }, radius: 40 },
+      { id: 'b', at: { x: 150, y: 100 }, radius: 40 },
+    ];
+    expect(stopUnderPlane({ x: 130, y: 100 }, stops)).toBe('b');
+    expect(stopUnderPlane({ x: 100, y: 150 }, stops)).toBeNull();
+  });
+
+  it('flies the drawn route from end to end on autopilot', () => {
+    const from = { x: 40, y: 300 };
+    const to = { x: 300, y: 90 };
+    expect(pointOnRoute(from, to, 0)).toMatchObject(from);
+    expect(pointOnRoute(from, to, 1)).toMatchObject(to);
   });
 });
