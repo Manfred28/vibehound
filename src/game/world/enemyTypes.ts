@@ -315,8 +315,22 @@ export interface RookDecoyCrate {
   maxFuse: number;
 }
 
+/** Rook's card table: he parks at (x, y) and deals weaving bullet patterns. */
+export interface RookCardTable {
+  x: number;
+  y: number;
+  /** Current angle and turn direction of the coin spiral. */
+  spin: number;
+  spinDir: 1 | -1;
+  reversed: boolean;
+  spiralTimer: number;
+  /** Centre of the next card ring's gap, and seconds until that ring. */
+  gapAngle: number;
+  ringTimer: number;
+}
+
 export interface RookDuelState {
-  mode: 'enter' | 'prowl' | 'dive_tell' | 'dive' | 'lane_tell' | 'strafe' | 'regroup';
+  mode: 'enter' | 'prowl' | 'dive_tell' | 'dive' | 'lane_tell' | 'strafe' | 'table_tell' | 'table' | 'regroup';
   /** Seconds left in the current mode. */
   timer: number;
   modeMax: number;
@@ -324,6 +338,7 @@ export interface RookDuelState {
   orbit: number;
   /** Current dive line (edge entry -> through the locked target -> out the far edge). */
   dive?: { edge: SpawnEdge; ax: number; ay: number; bx: number; by: number; t: number; dur: number };
+  table?: RookCardTable;
   /** Dives left in the current chain. */
   divesLeft: number;
   lanes: RookLane[];

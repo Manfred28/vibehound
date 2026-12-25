@@ -16,6 +16,7 @@ import type {
   EngineWorldState,
   EnemyUnit,
   RookDecoyCrate,
+  RookCardTable,
   RookDuelState,
   RookLane,
   SpawnEdge,
@@ -36,6 +37,8 @@ import type { EnemyArchetypeHandler } from './types';
  * edge chevrons.
  *
  * Phases (66% / 33%):
+ *  Every phase also sits down at the **card table**: Rook parks inside the arena, in plain view and
+ *  open to fire, and deals a pattern to weave through (coin spiral, gapped card rings, or both).
  *  1. **Dive & snatch**: tosses decoy crates onto Barnaby's position, then dives through them
  *     from the far edge; each crate bursts into a ring of brass when he snatches it.
  *  2. **Strafing runs**: three parallel lanes centred on the tracked bearing (`bossAimAxis`),
@@ -49,6 +52,8 @@ import type { EnemyArchetypeHandler } from './types';
  *    director's 220px safe-entry rule with margin) and shows a 0.7–0.9s chevron + line.
  *  - While repositioning off-screen Rook is intangible (`rook.intangible`), so he never rams
  *    Barnaby on an untelegraphed path.
+ *  - The card table is telegraphed, never rams, and sits at the anchor farthest from Barnaby. Each
+ *    card ring leaves one wide gap; the first faces Barnaby and the next is always in flying reach.
  *  - Phase shifts open a 1.1s lull; every attack cycle ends with a >= 0.8s breather.
  *  - Death clears his bullets, crates and lanes (all held on the unit; no world hazards).
  */
@@ -84,8 +89,21 @@ interface PhaseTuning {
   lanes: number;
   decoys: boolean;
   lullSec: number;
-  pattern: ReadonlyArray<'dive' | 'lanes' | 'lull'>;
+  pattern: ReadonlyArray<'dive' | 'lanes' | 'table' | 'lull'>;
+  tableSec: number;
+  /** Coin spiral arms (0 = no spiral) and seconds between card rings (0 = no rings). */
+  spiralArms: number;
+  ringSec: number;
 }
+
+const TABLE_TELL_SEC = 0.95;
+/** Rook stops dealing this long before he leaves the table, so the last pattern can clear. */
+const TABLE_FOLD_SEC = 0.9;
+const SPIRAL_SHOT_SEC = 0.16;
+const SPIRAL_TURN_RAD_PER_SEC = 1.05;
+const RING_CARDS = 26;
+export const ROOK_RING_GAP_RAD = 0.95;
+const RING_GAP_STEP_RAD = 0.6;
 
 const PHASES: Record<1 | 2 | 3, PhaseTuning> = {
   1: {
@@ -98,7 +116,10 @@ const PHASES: Record<1 | 2 | 3, PhaseTuning> = {
     lanes: 3,
     decoys: true,
     lullSec: 0.95,
-    pattern: ['dive', 'dive', 'lull'],
+    pattern: ['dive', 'table', 'lull'],
+    tableSec: 6.5,
+    spiralArms: 5,
+    ringSec: 0,
   },
   2: {
     tellSec: 0.8,
@@ -110,7 +131,10 @@ const PHASES: Record<1 | 2 | 3, PhaseTuning> = {
     lanes: 3,
     decoys: false,
     lullSec: 0.9,
-    pattern: ['lanes', 'dive', 'lull'],
+    pattern: ['lanes', 'table', 'dive', 'lull'],
+    tableSec: 7,
+    spiralArms: 0,
+    ringSec: 0.85,
   },
   3: {
     tellSec: 0.75,
@@ -122,7 +146,10 @@ const PHASES: Record<1 | 2 | 3, PhaseTuning> = {
     lanes: 2,
     decoys: true,
     lullSec: 0.85,
-    pattern: ['dive', 'lanes', 'lull'],
+    pattern: ['dive', 'table', 'lanes', 'table', 'lull'],
+    tableSec: 7.5,
+    spiralArms: 3,
+    ringSec: 1.15,
   },
 };
 
@@ -382,6 +409,80 @@ function beginLaneTell(e: EnemyUnit, world: EngineWorldState, st: RookDuelState,
   soundEngine.playWarrantStamp();
 }
 
+/** Parks at whichever of three central anchors is farthest from Barnaby. */
+function beginTableTell(e: EnemyUnit, world: EngineWorldState, st: RookDuelState): void {
+  const r = arenaRect(world);
+  const p = world.player;
+  const cy = (r.minY + r.maxY) * 0.5;
+  let x = (r.minX + r.maxX) * 0.5;
+  let best = -1;
+  for (const f of [0.28, 0.5, 0.72]) {
+    const ax = r.minX + (r.maxX - r.minX) * f;
+    const d = Math.hypot(ax - p.x, cy - p.y);
+    if (d > best) {
+      best = d;
+      x = ax;
+    }
+  }
+  st.table = {
+    x,
+    y: cy,
+    spin: Math.random() * Math.PI * 2,
+    spinDir: e.orbitDir < 0 ? -1 : 1,
+    reversed: false,
+    spiralTimer: 0,
+    gapAngle: 0,
+    ringTimer: 0,
+  };
+  st.mode = 'table_tell';
+  st.timer = TABLE_TELL_SEC;
+  st.modeMax = TABLE_TELL_SEC;
+  st.tellSerial += 1;
+  soundEngine.playWarrantStamp();
+}
+
+/** Card directions for one ring: evenly spread, leaving `ROOK_RING_GAP_RAD` clear around `gapAngle`. */
+export function cardRingAngles(gapAngle: number): number[] {
+  const span = Math.PI * 2 - ROOK_RING_GAP_RAD;
+  return Array.from(
+    { length: RING_CARDS },
+    (_, i) => gapAngle + ROOK_RING_GAP_RAD / 2 + (i / (RING_CARDS - 1)) * span
+  );
+}
+
+function dealTable(e: EnemyUnit, world: EngineWorldState, st: RookDuelState, t: RookCardTable, tune: PhaseTuning, dt: number): void {
+  const atk = getScaledEnemyAttack('rook_card', e.level);
+  if (tune.spiralArms > 0) {
+    // Halfway through the deal the spiral turns back on itself.
+    if (!t.reversed && st.timer < st.modeMax / 2) {
+      t.reversed = true;
+      t.spinDir = t.spinDir === 1 ? -1 : 1;
+      t.spiralTimer = 0.45;
+    }
+    t.spin += t.spinDir * SPIRAL_TURN_RAD_PER_SEC * dt;
+    t.spiralTimer -= dt;
+    if (t.spiralTimer <= 0) {
+      t.spiralTimer += SPIRAL_SHOT_SEC;
+      for (let i = 0; i < tune.spiralArms; i += 1) {
+        const a = t.spin + (i / tune.spiralArms) * Math.PI * 2;
+        spawnEnemyBullet(world, e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 30, a, 170, ENEMY_BULLET_RADII.gold_coin, 'gold_coin', atk, 6);
+      }
+    }
+  }
+  if (tune.ringSec > 0) {
+    t.ringTimer -= dt;
+    if (t.ringTimer <= 0) {
+      t.ringTimer += tune.ringSec;
+      for (const a of cardRingAngles(t.gapAngle)) {
+        spawnEnemyBullet(world, e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 30, a, 185, ENEMY_BULLET_RADII.magenta_needle, 'magenta_needle', atk, 6);
+      }
+      t.gapAngle += Math.random() < 0.5 ? RING_GAP_STEP_RAD : -RING_GAP_STEP_RAD;
+      e.recoilTimer = 0.16;
+      spawnBlastRing(world, e.x, e.y, 48, '#F472B6', false);
+    }
+  }
+}
+
 function startNextAttack(e: EnemyUnit, world: EngineWorldState, st: RookDuelState): void {
   const tune = PHASES[e.phase];
   const step = tune.pattern[st.cycle % tune.pattern.length];
@@ -397,6 +498,10 @@ function startNextAttack(e: EnemyUnit, world: EngineWorldState, st: RookDuelStat
   if (step === 'dive') {
     st.divesLeft = tune.diveChain;
     beginDiveTell(e, world, st, tune);
+    return;
+  }
+  if (step === 'table') {
+    beginTableTell(e, world, st);
     return;
   }
   beginLaneTell(e, world, st, tune);
@@ -456,6 +561,7 @@ export const bossRookHandler: EnemyArchetypeHandler = {
       st.modeMax = 1.1;
       st.intangible = false;
       st.dive = undefined;
+      st.table = undefined;
       st.lanes = [];
       st.decoys = [];
       st.cycle = 0;
@@ -676,6 +782,34 @@ export const bossRookHandler: EnemyArchetypeHandler = {
         }
         break;
       }
+      case 'table_tell':
+      case 'table': {
+        const t = st.table;
+        if (!t) {
+          enterProwl(st, tune);
+          break;
+        }
+        moveToward(e, t.x, t.y, 760, dt);
+        e.angle = Math.atan2(world.player.y - e.y, world.player.x - e.x);
+        if (st.mode === 'table_tell') {
+          if (st.timer <= 0) {
+            t.gapAngle = e.angle;
+            st.mode = 'table';
+            st.timer = tune.tableSec;
+            st.modeMax = tune.tableSec;
+            soundEngine.playBossHorn();
+          }
+          break;
+        }
+        if (st.timer > TABLE_FOLD_SEC) dealTable(e, world, st, t, tune, dt);
+        if (st.timer <= 0) {
+          st.table = undefined;
+          st.mode = 'regroup';
+          st.timer = 0.5;
+          st.modeMax = 0.5;
+        }
+        break;
+      }
       default:
         enterProwl(st, tune);
     }
@@ -693,6 +827,7 @@ export const bossRookHandler: EnemyArchetypeHandler = {
       e.rook.decoys = [];
       e.rook.lanes = [];
       e.rook.dive = undefined;
+      e.rook.table = undefined;
       e.rook.intangible = true;
     }
     if (!otherBossAlive) {
@@ -814,6 +949,26 @@ export const bossRookHandler: EnemyArchetypeHandler = {
       ctx.setLineDash([]);
       ctx.restore();
       drawChevron(d.ax, d.ay, d.edge, frac);
+    }
+
+    // Card table: a brass-rimmed felt disc that fills in during the tell and stays while he deals.
+    if (st.table) {
+      const t = st.table;
+      const grow = st.mode === 'table_tell' ? 1 - Math.max(0, st.timer / st.modeMax) : 1;
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.fillStyle = `rgba(6, 78, 59, ${(0.34 * grow).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, 96 * grow, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(253, 224, 71, ${(0.55 + pulse * 0.3).toFixed(2)})`;
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([18, 10]);
+      ctx.lineDashOffset = -totalTime * 60;
+      ctx.beginPath();
+      ctx.arc(0, 0, 96, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Lane tell / strafe: translucent strips with dashed borders; the active lane glows.
