@@ -9,6 +9,7 @@ import {
   rebuildEnemySpatialGrid,
   type EnemyUnit,
 } from '../engineState';
+import { getFrontSpeed, holdsOwnFire } from './flightSky';
 import type { EngineRuntime } from './runtime';
 
 function pruneExpiredFireTokens(rt: EngineRuntime): void {
@@ -90,11 +91,13 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
     }
 
     // Behaviour clock: drives patrol paths and attack rhythm, slowed by Chill and paused while frozen
-    const behaviorDt = isBoss ? dt : dt * getChillSlowMult(e);
+    const behaviorDt = isBoss
+      ? dt * (w.activeEncounter?.flight?.bossSpeed ?? 1)
+      : dt * (getFrontSpeed(w, e) ?? getChillSlowMult(e));
     e.stateTimer += behaviorDt;
 
     const angleToPlayer = Math.atan2(p.y - e.y, p.x - e.x);
-    let canFire = !suppressFiring;
+    let canFire = !suppressFiring && !holdsOwnFire(w, e);
     if (canFire && !isBoss && !e.isElite && !e.isMiniboss) {
       if (e.fireCooldown <= dt) {
         canFire = canRegularEnemyAcquireFireToken(rt, e);

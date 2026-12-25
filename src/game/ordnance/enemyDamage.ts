@@ -19,6 +19,7 @@ import {
   SWARM_TRIGGER_PROC_COEFF,
   isSwarmEnemyKind,
 } from '../enemies/scaling';
+import { getPlateMult, noteFlightHit } from '../engine/flightSky';
 import { isActBossKind } from '../radioChatter';
 import type { ProjectileArchetype } from '../types';
 
@@ -68,6 +69,7 @@ export function dealEnemyDamage(
   armorBonusMult = 1
 ): void {
   if (dmg <= 0 || enemy.hp <= 0) return;
+  noteFlightHit(world, archetype);
 
   // Silent pre-boss first-intro arrival beat: prevent stray in-flight projectiles or DoTs from chipping the boss
   if (world.bossIntroHoldTimer > 0 && isActBossKind(enemy.kind) && !enemy.isMiniboss) {
@@ -150,7 +152,8 @@ export function dealEnemyDamage(
     empOverchargeMult *
     corrodedVulnMult *
     acidReservoirMult *
-    brittleMult;
+    brittleMult *
+    getPlateMult(world, enemy);
   const scaledDmg =
     combinedMult !== 1 ? Math.max(1, Math.round(dmg * combinedMult)) : dmg;
 

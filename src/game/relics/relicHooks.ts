@@ -24,7 +24,7 @@ export function onRelicBulletHit(
 
   // Spring-Loaded Breech: crits shave 0.15s off Barrel-Roll cooldown
   if (isCrit && relics.has('spring_loaded_breech')) {
-    shaveDashCooldown(world, 0.15);
+    shaveDashCooldown(world, world.activeEncounter?.flight?.critRollSec ?? 0.15);
   }
 
   // Volatile Primer: crits explode for 18 secondary splash damage

@@ -384,7 +384,7 @@ export function App() {
                 onToggleStrength={runCtrl.toggleStrength}
                 onFlyLog={(id) => {
                   soundEngine.unlock();
-                  flightLog.open(id);
+                  flightLog.open(id, false, runCtrl.meta.flightLogs[id]?.attempts ?? 0);
                   setScreen('flight_log');
                 }}
                 onFly={handleLaunchNewRun}
@@ -402,7 +402,7 @@ export function App() {
                 reward={flightLog.reward}
                 meta={runCtrl.meta}
                 onChange={flightLog.setFlight}
-                onSecondClass={(on) => flightLog.open(flight.logId, on)}
+                onSecondClass={(on) => flightLog.open(flight.logId, on, flight.swapped ? 1 : 0)}
                 onTakeOff={() => flightLog.launch(flight)}
                 onRestart={flightLog.restart}
                 onLeave={() => {

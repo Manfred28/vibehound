@@ -210,7 +210,7 @@ export function HudOverlay({
             </div>
           )}
 
-          {!hud.boss && hud.waveModifier && (
+          {hud.waveModifier && (!hud.boss || hud.waveModifier.staysWithBoss) && (
             <div className="w-full wh-walnut-panel rounded-lg px-2.5 sm:px-3.5 py-1.5 sm:py-2 space-y-0.5 sm:space-y-1">
               <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
                 <span

@@ -39,9 +39,9 @@ export function useFlightLog({ onLand, onLaunch }: UseFlightLogParams) {
     }
   }, [flight, onLand]);
 
-  const open = useCallback((id: FlightLogId, secondClass = false) => {
+  const open = useCallback((id: FlightLogId, secondClass = false, attempt = 0) => {
     setReward(null);
-    setFlight(startFlight(id, { secondClass }));
+    setFlight(startFlight(id, { secondClass, attempt }));
   }, []);
 
   const finish = useCallback(
@@ -59,7 +59,10 @@ export function useFlightLog({ onLand, onLaunch }: UseFlightLogParams) {
     if (!flight) return false;
     giveUp();
     setReward(null);
-    const fresh = startFlight(flight.logId, { secondClass: flight.secondClass });
+    const fresh = startFlight(flight.logId, {
+      secondClass: flight.secondClass,
+      attempt: flight.swapped ? 0 : 1,
+    });
     if (getLog(fresh).prep !== 'none') {
       setFlight(fresh);
       return false;

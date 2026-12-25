@@ -226,7 +226,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C5',
     sheet: 1,
     title: 'Escort Duty',
-    cost: 8,
+    cost: 0,
+    flight: true,
     relics: ['rivet_patch_kit', 'ace_mechanic'],
     gate: { text: 'Sgt. Bruiser has joined', isMet: (m) => isRestored(m, 'P08') },
   },
@@ -287,7 +288,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C2',
     sheet: 2,
     title: 'Express Delivery',
-    cost: 16,
+    cost: 0,
+    flight: true,
     pilot: 'swift',
     modules: ['arc_spark', 'ball_lightning', 'voltaic_choke'],
     gate: { text: 'Lady Arachne is beaten', isMet: (m) => hasBeaten(m, 'boss_arachne') },
@@ -332,7 +334,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C9',
     sheet: 3,
     title: 'Dead Stick',
-    cost: 10,
+    cost: 0,
+    flight: true,
     relics: ['slipstream_spark', 'spring_loaded_breech'],
     gate: PIPPA_FLIES,
   },
@@ -340,7 +343,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C11',
     sheet: 3,
     title: 'Keeping Time',
-    cost: 10,
+    cost: 0,
+    flight: true,
     modules: ['burst_clock'],
     gate: PURRDITION_BEATEN,
   },
@@ -348,7 +352,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C4',
     sheet: 3,
     title: 'Cold Front',
-    cost: 14,
+    cost: 0,
+    flight: true,
     modules: ['hoarfrost_needle', 'glacial_pincer', 'cryo_choke', 'on_shatter_trigger'],
     relics: ['cryo_prism'],
     gate: PURRDITION_BEATEN,
@@ -357,7 +362,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C3',
     sheet: 3,
     title: 'Bad Chemistry',
-    cost: 16,
+    cost: 0,
+    flight: true,
     pilot: 'moth',
     modules: ['vitriol_ampoule', 'blight_wasp', 'alkahest_catalyst'],
     relics: ['acid_reservoir'],
@@ -383,7 +389,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C6',
     sheet: 4,
     title: 'Empty Chamber',
-    cost: 12,
+    cost: 0,
+    flight: true,
     relics: ['hairpin_capacitor'],
     gate: {
       text: 'the Vault King is beaten',
@@ -538,9 +545,10 @@ export function getSuggestion(meta: MetaSaveState): { text: string; pageId: Char
   const pick =
     affordable.find((p) => p.wakes) ??
     affordable.find((p) => p.pilot) ??
+    open.find((p) => p.flight && p.pilot) ??
     [...affordable].sort((a, b) => b.cost - a.cost)[0];
-  if (pick) return { text: `You can afford ${pick.title}.`, pageId: pick.id };
-  const flight = open.find((p) => p.flight);
+  if (pick && !pick.flight) return { text: `You can afford ${pick.title}.`, pageId: pick.id };
+  const flight = pick ?? open.find((p) => p.flight);
   if (flight) {
     return { text: `${flight.title} is on the desk. Fly it and the page is yours.`, pageId: flight.id };
   }

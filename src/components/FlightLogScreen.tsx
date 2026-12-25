@@ -4,6 +4,7 @@ import deskUrl from '../assets/images/post_desk_backdrop_1798250000000.jpg';
 import {
   getFight,
   getLog,
+  chooseOffer,
   getTakeOffProblem,
   placeBet,
   SECOND_CLASS_HULL,
@@ -25,6 +26,9 @@ import { BettingTable } from './BettingTable';
 import { ModuleIcon, RelicCharm } from './ModuleIcon';
 import { PostScene } from './PostScene';
 import { SpeakerPortrait } from './RadioChatterOverlay';
+import { OfferTable } from './OfferTable';
+import { PILOT_SPEAKER } from '../game/pilotRadio';
+import { getStarterPlane } from '../game/airframes/starterPlanes';
 import { SortingTray } from './SortingTray';
 import { BrassCornerRivets } from './TactileChrome';
 
@@ -113,10 +117,13 @@ function LogHeader({ flight }: { flight: FlightState }) {
 }
 
 function HullLine({ flight }: { flight: FlightState }) {
+  const log = getLog(flight);
   return (
     <p className="font-bold">
       Hull {flight.hull}
       {flight.hullGained > 0 && <span className="text-[#35501A]"> (+{flight.hullGained})</span>}
+      {log.clockSec && <span className="ml-3">Clock {Math.floor(flight.clockLeft / 60)}:{String(Math.floor(flight.clockLeft % 60)).padStart(2, '0')}</span>}
+      {log.bargeHull && <span className="ml-3">Barge {Math.ceil(flight.bargeHull)}</span>}
     </p>
   );
 }
@@ -154,6 +161,9 @@ function Preparation({ flight, meta, onChange, onSecondClass, onTakeOff, onLeave
       )}
       {log.prep === 'betting' && (
         <BettingTable flight={flight} onBet={(bet) => onChange(placeBet(flight, bet))} />
+      )}
+      {log.prep === 'offers' && (
+        <OfferTable flight={flight} onChoose={(id) => onChange(chooseOffer(flight, id))} />
       )}
       {log.prep === 'none' && (
         <ul aria-label="Your barrel" className="flex flex-wrap gap-2">
@@ -246,6 +256,12 @@ function Outcome({ flight, reward, meta, onRestart, onLeave }: FlightLogScreenPr
             <div className="rounded-lg bg-[#F9DE8C] border-2 border-[#B8811F] px-4 py-3 space-y-2">
               <h3 className="font-display text-lg font-bold">A page of the chart is back</h3>
               <ul className="space-y-1.5 text-sm">
+                {page?.pilot && (
+                  <li className="flex items-center gap-2">
+                    <SpeakerPortrait speakerId={PILOT_SPEAKER[page.pilot]} sizeClass="w-12 h-12" />
+                    <strong>{getStarterPlane(page.pilot).pilotName} joins the Post.</strong>
+                  </li>
+                )}
                 {page?.modules?.map((id) => (
                   <li key={id} className="flex items-center gap-2">
                     <span className="wh-chamber-bore w-8 h-8 shrink-0 rounded-md flex items-center justify-center">
@@ -270,7 +286,7 @@ function Outcome({ flight, reward, meta, onRestart, onLeave }: FlightLogScreenPr
         </div>
       ) : (
         <p className="font-display text-xl sm:text-2xl font-bold text-[#8E1724]">
-          Shot down in fight {flight.fight + 1} of {log.fights.length}: {getFight(flight).name}
+          {log.bargeHull && flight.bargeHull <= 0 ? 'The barge went down' : 'Shot down'} in fight {flight.fight + 1} of {log.fights.length}: {getFight(flight).name}
         </p>
       )}
 

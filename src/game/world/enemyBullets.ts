@@ -88,6 +88,8 @@ export interface EnemyBullet {
   age: number;
   /** Has bounced once under `FlightRules.bulletsReturn`; drawn pale. */
   returned: boolean;
+  /** A roll already went through it, so it counts once. */
+  rolledThrough: boolean;
 }
 
 export function formatEnemyBulletSource(b: EnemyBullet): string {
@@ -179,6 +181,7 @@ export function spawnEnemyBullet(
       b.chaffImmuneTimer = 0;
       b.age = 0;
       b.returned = false;
+      b.rolledThrough = false;
       world.activeEnemyBulletCount += 1;
       world.metrics.enemyShotsFired += 1;
       return;

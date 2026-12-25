@@ -7,6 +7,7 @@
  * A 0.27 s reaction delay and a cap on tracked bullets keep it from dodging like a machine; neither
  * is calibrated against real players.
  */
+import { getGunRate } from '../../src/game/engine/flightSky';
 import { ENEMY_BULLET_CAP, WORLD_H, WORLD_W } from '../../src/game/world/constants';
 import type { EnemyBullet } from '../../src/game/world/enemyBullets';
 import type { EngineWorldState } from '../../src/game/world/worldTypes';
@@ -235,7 +236,10 @@ export class SimPilot {
 
     for (let d = 0; d < DIRS.length; d += 1) tryLeg(d, false);
     // Only consider spending a roll when every plain path gets hit.
-    if (best > 9 && p.dashCharges > 0 && p.dashTimer <= 0 && !this.pending.some((leg) => leg.dash)) {
+    // Dead Stick: a silent gun is worth a roll of its own.
+    const wantsGuns = getGunRate(w) === 0 && w.enemies.length > 0;
+    if (wantsGuns) best += 12;
+    if ((best > 9 || wantsGuns) && p.dashCharges > 0 && p.dashTimer <= 0 && !this.pending.some((leg) => leg.dash)) {
       for (let d = 1; d < DIRS.length; d += 1) tryLeg(d, true);
     }
 

@@ -1,6 +1,7 @@
 /**
  * `EngineWorldState` and player, input, pickup, and callback types for Winghound Roguelike.
  */
+import type { FlightSky } from '../engine/flightSky';
 import type {
   CastPlan,
   CombatEncounterConfig,
@@ -297,6 +298,8 @@ export interface EngineWorldState {
   firingFromBounce: boolean;
   lastHitBounced: boolean;
   bossFinishedByBounce: boolean;
+  /** The rules of a flight log, null in a normal fight. */
+  flightSky: FlightSky | null;
   firstVolleyFired: boolean;
   delayedMythicCasts: DelayedMythicCast[];
 

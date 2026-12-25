@@ -15,6 +15,7 @@ import type {
   RelicId,
   StarterPlaneId,
 } from '../types';
+import { createFlightSky } from './flightSky';
 import { resetWorldHazards } from './hazardRegistry';
 import { emitHudSnapshot } from './hudSnapshot';
 import { PLAYER_START_Y } from './dialogueHold';
@@ -59,7 +60,7 @@ export function startEncounter(
     stageIndex: 1,
     areaLevel: opts.encounter.act,
   };
-  w.biomeRegularKinds = getRegularKindsForAct(opts.encounter.act);
+  w.biomeRegularKinds = getRegularKindsForAct(opts.encounter.flight?.rosterAct ?? opts.encounter.act);
 
   w.castPlan = opts.castPlan;
   w.defenseProfile = opts.defenseProfile;
@@ -109,6 +110,7 @@ export function startEncounter(
   w.bossShellCount = 0;
   w.lastHitBounced = false;
   w.bossFinishedByBounce = false;
+  w.flightSky = createFlightSky(opts.encounter.flight);
   w.firstVolleyFired = false;
 
   w.stageElapsedSec = 0;

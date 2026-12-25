@@ -116,7 +116,9 @@ export function buildWaveRosterForEncounter(
   enc: CombatEncounterConfig,
   waveNum: number
 ): WaveRosterEntry[] {
-  const [light, heavy, sniper] = getRegularKindsForAct(enc.act);
+  const [light, heavy, sniper] = getRegularKindsForAct(
+    enc.flight?.rosterAct ?? enc.act
+  );
 
   const planned = enc.flight?.waves?.[waveNum - 1];
   if (planned) {

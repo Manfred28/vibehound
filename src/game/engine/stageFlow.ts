@@ -3,6 +3,7 @@
  */
 import type { EngineWorldState } from '../engineState';
 import type { RunStats } from '../types';
+import { getFlightReport } from './flightSky';
 import type { EngineRuntime } from './runtime';
 import { beginVictoryExit } from './victoryExit';
 
@@ -36,6 +37,7 @@ export function buildRunStats(
     overchargeEvents: world.overchargeEvents,
     peakBullets: world.peakBullets,
     bossFinishedByBounce: world.bossFinishedByBounce,
+    flight: getFlightReport(world),
   };
 }
 

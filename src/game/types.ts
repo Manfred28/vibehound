@@ -597,6 +597,8 @@ export interface WaveModifierHudInfo {
   accentHex?: string;
   statusLabel?: string;
   progress?: number;
+  /** Also shown while a boss bar is up. */
+  staysWithBoss?: boolean;
   intensityTier?: number;
   treasureCatHpPct?: number;
   treasureCatDir?: string | number;
@@ -696,8 +698,43 @@ export interface FlightRules {
   skipEveryBossShell?: number;
   /** Rook's extra attacks, one per step of the bet. */
   rookStakes?: 0 | 1 | 2 | 3;
+  /** Extra hull for light enemies, on top of `enemyHullMult`. */
+  lightHullMult?: number;
+  /** Whose squads fly, when it is not this act's. */
+  rosterAct?: 1 | 2 | 3;
+  /** The only sides enemies come from. */
+  edges?: readonly ('top' | 'right' | 'bottom' | 'left')[];
+  /** How much faster the boss moves and attacks. */
+  bossSpeed?: number;
+  /** Counts down. Bullets rolled through give a second back; at zero the hull drains. */
+  clock?: { sec: number; fullSec: number; gainCap: number };
+  /** Guns only fire for a moment after a roll. */
+  engine?: { sec: number; rate: number };
+  /** Seconds a critical hit takes off the next roll, with Spring-Loaded Breech. */
+  critRollSec?: number;
+  /** Plate stops most damage until it carries this many stacks of acid. */
+  plate?: { stacks: number };
+  /** A mail barge to protect. Losing it ends the flight. */
+  barge?: { hull: number; fullHull: number; heal: number };
+  /** Enemies are this much faster until they are cold. */
+  front?: { speed: number };
+  /** Every enemy fires on one shared beat. */
+  beat?: { everySec: number; bellSec: number };
   /** The plaque over the fight. */
   twist?: { name: string; rule: string };
+}
+
+/** What a flight log needs to know about a fight once it is over. */
+export interface FlightReport {
+  clockLeft: number;
+  bargeHull?: number;
+  silentSec: number;
+  aliveSec: number;
+  /** Bullets rolled through while the sky keeps time. */
+  beatsDodged: number;
+  attacksCancelled: number;
+  /** Every enemy of the fight died to acid. */
+  acidOnly: boolean;
 }
 
 export interface BazaarModuleOffer {
@@ -898,6 +935,7 @@ export interface RunStats {
   peakBullets?: number;
   /** The boss fell to a shot that had bounced, or was thrown by a bounce. */
   bossFinishedByBounce?: boolean;
+  flight?: FlightReport;
 }
 
 export interface VisualSettings {

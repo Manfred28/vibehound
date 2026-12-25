@@ -12,6 +12,7 @@ import {
   type EngineActBossKind,
 } from '../engineState';
 import { onRelicEnemyKilled } from '../relics/relicHooks';
+import { noteFlightKill } from './flightSky';
 import { spawnDropForEnemyDeath } from './lootSystem';
 import type { EngineRuntime } from './runtime';
 
@@ -37,6 +38,7 @@ export function handleEnemyDeath(rt: EngineRuntime, enemy: EnemyUnit): void {
   }
   soundEngine.playExplosion(isBoss || enemy.isElite);
 
+  noteFlightKill(w);
   onRelicEnemyKilled(w, enemy);
   spawnDropForEnemyDeath(rt, enemy);
 

@@ -3,7 +3,7 @@ import { compileBarrelPlan } from '../chainCompiler';
 import type { StartEncounterOptions } from '../engine/stageStart';
 import { compileFlatDefenseProfile } from '../flight/defense';
 import { createModuleItem } from '../ordnance/moduleCatalog';
-import type { BarrelState, RunStats } from '../types';
+import type { BarrelState, CastPlan, ModuleArchetypeId, ModuleItem, RunStats } from '../types';
 import { FLIGHT_LOGS, type FlightLog, type FlightLogId, type PlannedFight } from './flightLogs';
 import { applyRule, checkSorting, getFiringBarrel, moveOnTray, type TrayPlace } from './sorting';
 
@@ -13,7 +13,6 @@ export type Bet = 0 | 10 | 20 | 30;
 export const BETS: readonly Bet[] = [0, 10, 20, 30];
 export const ROOK_HAND_DAMAGE: Record<RookHand, number> = { weak: 0.6, even: 1, strong: 1.4 };
 const MAX_WINNINGS_HULL = 160;
-const GOLD_TABLE_HULL = 60;
 
 export const SECOND_CLASS_HULL = 40;
 
@@ -34,11 +33,25 @@ export interface FlightState {
   bet: Bet;
   /** Hull repaired or won just before the fight that is ready now. */
   hullGained: number;
+  clockLeft: number;
+  bargeHull: number;
+  silentSec: number;
+  aliveSec: number;
+  beatsDodged: number;
+  /** Bad Chemistry: one fight was finished by acid alone. */
+  acidFight: boolean;
+  /** Empty Chamber: the second and third squads change places every other attempt. */
+  swapped: boolean;
+  offer: ModuleArchetypeId | null;
 }
 
 export const getLog = (state: FlightState): FlightLog => FLIGHT_LOGS[state.logId];
-export const getFight = (state: FlightState): PlannedFight =>
-  FLIGHT_LOGS[state.logId].fights[state.fight];
+export function getFight(state: FlightState): PlannedFight {
+  const { fights } = FLIGHT_LOGS[state.logId];
+  const fight = fights[state.fight];
+  if (!state.swapped || state.fight < 1 || state.fight > 2) return fight;
+  return { ...fights[3 - state.fight], repairAfter: fight.repairAfter };
+}
 const getRule = (state: FlightState) => getFight(state).sorting ?? 'free';
 
 function shuffledHands(rng: () => number): RookHand[] {
@@ -52,7 +65,7 @@ function shuffledHands(rng: () => number): RookHand[] {
 
 export function startFlight(
   logId: FlightLogId,
-  opts: { secondClass?: boolean; rng?: () => number } = {}
+  opts: { secondClass?: boolean; rng?: () => number; attempt?: number } = {}
 ): FlightState {
   const log = FLIGHT_LOGS[logId];
   const secondClass = Boolean(opts.secondClass) && log.level !== 'hard';
@@ -66,7 +79,7 @@ export function startFlight(
     fullHull: hull,
     barrel: {
       slotCount: log.slots,
-      slots: items.slice(0, log.slots),
+      slots: Array.from({ length: log.slots }, (_, i) => items[i] ?? null),
       enchantments: {},
       reserveCapacity: items.length,
       reserve: items.slice(log.slots),
@@ -77,6 +90,14 @@ export function startFlight(
     hands: log.prep === 'betting' ? shuffledHands(opts.rng ?? Math.random) : [],
     bet: 0,
     hullGained: 0,
+    clockLeft: log.clockSec ?? 0,
+    bargeHull: log.bargeHull ?? 0,
+    silentSec: 0,
+    aliveSec: 0,
+    beatsDodged: 0,
+    acidFight: false,
+    swapped: log.prep === 'offers' && (opts.attempt ?? 0) % 2 === 1,
+    offer: null,
   };
 }
 
@@ -95,6 +116,39 @@ export function placeBet(state: FlightState, bet: Bet): FlightState {
   return { ...state, bet };
 }
 
+export function chooseOffer(state: FlightState, offer: ModuleArchetypeId | null): FlightState {
+  const offers = getFight(state).offers;
+  if (state.status !== 'ready' || (offer && !offers?.modules.includes(offer))) return state;
+  return { ...state, offer };
+}
+
+/** Helpers go in front of the guns, another gun goes behind them. */
+export function boltIn(barrel: BarrelState, id: ModuleArchetypeId): BarrelState {
+  const item = createModuleItem(id);
+  const filled = barrel.slots.filter((m): m is ModuleItem => m !== null);
+  const next = item.kind === 'projectile' ? [...filled, item] : [item, ...filled];
+  return { ...barrel, slots: Array.from({ length: barrel.slotCount }, (_, i) => next[i] ?? null) };
+}
+
+/** Fire rate from empty slots, against the bare plane. */
+export function getEmptySlotRate(log: FlightLog, barrel: BarrelState): number {
+  if (!log.emptySlotRate) return 1;
+  const empty = barrel.slots.filter((m) => m === null).length;
+  const bare = log.slots - log.modules.length;
+  return (1 + empty * log.emptySlotRate) / (1 + bare * log.emptySlotRate);
+}
+
+export function compileFlightPlan(state: FlightState): CastPlan {
+  const log = getLog(state);
+  const barrel = state.offer ? boltIn(state.barrel, state.offer) : state.barrel;
+  const plan = compileBarrelPlan(getFiringBarrel(barrel, getRule(state)));
+  const rate = getEmptySlotRate(log, barrel);
+  if (rate === 1) return plan;
+  const faster = (blocks: CastPlan['blocks']) =>
+    blocks.map((b) => ({ ...b, fireIntervalSec: b.fireIntervalSec / rate }));
+  return { ...plan, blocks: faster(plan.blocks), reversedBlocks: faster(plan.reversedBlocks) };
+}
+
 /** Why the next fight cannot start yet, or null. */
 export function getTakeOffProblem(state: FlightState): string | null {
   return getLog(state).prep === 'sorting'
@@ -110,24 +164,33 @@ export function takeOff(
   const log = getLog(state);
   const fight = getFight(state);
   const hand = state.hands[state.fight];
-  const hull = state.hull - state.bet;
+  const givesUpRepair = state.offer !== null && fight.offers?.costsRepair;
+  const hull = state.hull - state.bet - (givesUpRepair ? state.hullGained : 0);
   const goldInReach =
     state.goldInReach &&
     (log.prep !== 'sorting' || checkSorting(state.barrel, getRule(state)).tidy);
-  const firing = getFiringBarrel(state.barrel, getRule(state));
   const isBoss = fight.kind === 'boss';
 
   return {
-    state: { ...state, status: 'flying', hull, goldInReach, hullGained: 0 },
+    state: {
+      ...state,
+      status: 'flying',
+      hull,
+      goldInReach,
+      hullGained: 0,
+      barrel: state.offer ? boltIn(state.barrel, state.offer) : state.barrel,
+      offer: null,
+    },
     encounter: {
-      planeId: 'terrier',
+      planeId: log.plane,
       currentHull: hull,
-      castPlan: compileBarrelPlan(firing),
+      castPlan: compileFlightPlan(state),
       defenseProfile: {
-        ...compileFlatDefenseProfile('terrier', [], [], []),
+        ...compileFlatDefenseProfile(log.plane, log.relics ?? [], [], []),
+        ...log.handling,
         maxHull: Math.max(state.fullHull, hull),
       },
-      relicIds: [],
+      relicIds: log.relics ?? [],
       encounter: {
         id: `log_${log.id}_${state.fight + 1}`,
         nodeId: `log_${log.id}_${state.fight + 1}`,
@@ -147,6 +210,12 @@ export function takeOff(
         flight: {
           seed: [...log.id].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) * 10 + state.fight,
           ...fight.rules,
+          ...(fight.rules?.clock && {
+            clock: { ...fight.rules.clock, sec: state.clockLeft },
+          }),
+          ...(fight.rules?.barge && {
+            barge: { ...fight.rules.barge, hull: state.bargeHull },
+          }),
           ...(hand && {
             damageMult: ROOK_HAND_DAMAGE[hand] * (fight.rules?.damageMult ?? 1),
             rookStakes: (state.bet / 10) as 0 | 1 | 2 | 3,
@@ -159,26 +228,57 @@ export function takeOff(
 
 export function finishFight(state: FlightState, stats: RunStats): FlightState {
   if (state.status !== 'flying') return state;
-  if (stats.outcome === 'death') return { ...state, status: 'lost', hull: 0 };
-
   const log = getLog(state);
+  const report = stats.flight;
+  if (stats.outcome === 'death') {
+    return {
+      ...state,
+      status: 'lost',
+      hull: 0,
+      bargeHull: report?.bargeHull ?? state.bargeHull,
+      clockLeft: report?.clockLeft ?? state.clockLeft,
+    };
+  }
   const fight = getFight(state);
   const landed = Math.max(1, stats.remainingHull);
   const hull =
     log.prep === 'betting'
       ? Math.min(MAX_WINNINGS_HULL, landed + state.bet * 2)
       : Math.min(state.fullHull, landed + (fight.repairAfter ?? 0));
-  const next: FlightState = { ...state, hull, bet: 0, hullGained: hull - landed };
+  const next: FlightState = {
+    ...state,
+    hull,
+    bet: 0,
+    hullGained: hull - landed,
+    clockLeft: report?.clockLeft ?? 0,
+    bargeHull: report?.bargeHull ?? 0,
+    silentSec: state.silentSec + (report?.silentSec ?? 0),
+    aliveSec: state.aliveSec + (report?.aliveSec ?? 0),
+    beatsDodged: state.beatsDodged + (report?.beatsDodged ?? 0),
+    acidFight: state.acidFight || Boolean(report?.acidOnly),
+  };
 
   if (state.fight + 1 < log.fights.length) {
     const ahead: FlightState = { ...next, status: 'ready', fight: state.fight + 1 };
     return { ...ahead, barrel: applyRule(ahead.barrel, getRule(ahead)) };
   }
-  const goldMet =
-    log.id === 'C1'
-      ? Boolean(stats.bossFinishedByBounce)
-      : log.id === 'C7'
-        ? hull >= GOLD_TABLE_HULL
-        : true;
-  return { ...next, status: 'cleared', goldInReach: state.goldInReach && goldMet };
+  return {
+    ...next,
+    status: 'cleared',
+    goldInReach: state.goldInReach && GOLD_GOALS[log.id](next, stats),
+  };
 }
+
+const GOLD_GOALS: Record<FlightLogId, (end: FlightState, last: RunStats) => boolean> = {
+  // Checked before every fight in `takeOff`.
+  C10: () => true,
+  C1: (_, last) => Boolean(last.bossFinishedByBounce),
+  C7: (end) => end.hull >= 60,
+  C5: (end) => end.bargeHull > 200,
+  C2: (end) => end.clockLeft >= 30,
+  C9: (end) => end.silentSec < end.aliveSec * 0.3,
+  C11: (end) => end.beatsDodged >= 25,
+  C4: (_, last) => (last.flight?.attacksCancelled ?? 0) >= 6,
+  C3: (end) => end.acidFight,
+  C6: (end) => end.hull >= 50,
+};

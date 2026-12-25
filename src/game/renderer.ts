@@ -1,3 +1,4 @@
+import { renderFlightGround, renderFlightMarks } from './rendering/flightSkyRenderer';
 import { renderSpawnWarnings } from './rendering/spawnWarningsRenderer';
 import type { BiomeActConfig } from './biomes';
 import {
@@ -166,6 +167,7 @@ export function renderGameWorld(
   renderSkyArena(ctx, world, biome, atlas);
   renderCrosswind(ctx, world);
   activeModifierHandler?.renderUnderLayer?.(world, ctx);
+  renderFlightGround(ctx, world);
   renderSpawnWarnings(ctx, world);
   renderWorldHazards(ctx, world, 'ground');
   renderVortexZones(ctx, world);
@@ -179,6 +181,7 @@ export function renderGameWorld(
   renderEnemies(ctx, world, atlas, input.usedTouchInput || input.autoAimEnabled);
   renderWorldHazards(ctx, world, 'aboveEnemies');
   renderPlayer(ctx, world, atlas);
+  renderFlightMarks(ctx, world);
   renderWorldHazards(ctx, world, 'abovePlayer');
   // Blackout Trench shroud renders BEFORE bullets so enemy & player projectiles remain 100% emissive!
   renderBlackoutTrenchOverlay(ctx, world);

@@ -35,10 +35,12 @@ export function spawnEnemy(
   });
 
   const canonicalHp = getCanonicalEnemyHp(kind, act, isElite, isMiniboss, asc);
+  const isLight = kind === w.biomeRegularKinds[0] && !isElite && !isMiniboss;
+  const lightMult = isLight ? (enc?.flight?.lightHullMult ?? 1) : 1;
   const maxHp =
     kind === enc?.bossKind
       ? Math.round(canonicalHp * (enc.bossHullMult ?? 1))
-      : Math.round(canonicalHp * (enc?.flight?.enemyHullMult ?? 1));
+      : Math.round(canonicalHp * (enc?.flight?.enemyHullMult ?? 1) * lightMult);
   const maxArmor = getCanonicalEnemyArmor(kind, act, isElite);
   const radius = handler.getRadius(isElite, isMiniboss);
 

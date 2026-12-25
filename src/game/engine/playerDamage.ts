@@ -94,10 +94,14 @@ export function damagePlayer(
     spawnFloatingText(w, p.x, p.y - 38, 'EMERGENCY CHUTE!', '#F43F5E', 1.1);
   }
 
-  if (p.hp <= 0) {
-    rt.running = false;
-    spawnExplosionParticles(w, p.x, p.y, '#EF4444', 28);
-    soundEngine.playExplosion(true);
-    rt.callbacks.onGameOver(buildRunStats(w, 'death'));
-  }
+  if (p.hp <= 0) downPlayer(rt);
+}
+
+/** Ends the fight as a loss. */
+export function downPlayer(rt: EngineRuntime): void {
+  const w = rt.world;
+  rt.running = false;
+  spawnExplosionParticles(w, w.player.x, w.player.y, '#EF4444', 28);
+  soundEngine.playExplosion(true);
+  rt.callbacks.onGameOver(buildRunStats(w, 'death'));
 }

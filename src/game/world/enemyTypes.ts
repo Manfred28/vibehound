@@ -144,6 +144,11 @@ export interface EnemyUnit {
   chargeStacks?: number;
   chargeTimer?: number;
   corrodedStacks?: number;
+  /** Flight log plates: open state, thirds passed, and how long a new one is sealed. */
+  plateOpen?: boolean;
+  plateIndex?: number;
+  plateLockTimer?: number;
+  bargeShotTimer?: number;
   corrodedTimer?: number;
   corrodedDps?: number;
   corrodedTickAccum?: number;
