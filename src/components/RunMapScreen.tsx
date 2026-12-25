@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import warRoomChartBg from '../assets/images/ui_bg_warroom_chart_1798115715862.jpg';
 import { soundEngine } from '../game/audio';
 import type { ChainReadoutSummary } from '../game/chainReadout';
-import { getActMap } from '../game/runMap/mapGenerator';
+import { getActMap, getUnfinishedNode } from '../game/runMap/mapGenerator';
 import type {
   CastPlan,
   FlatDefenseProfile,
@@ -112,8 +112,13 @@ export function RunMapScreen({
     timerRef.current = window.setTimeout(() => arrive(nodeId), FLIGHT_MS);
   };
 
+  // After quitting mid-fight the plane waits at the stop before it and flies in again.
+  const unfinished = getUnfinishedNode(actMap, run.currentNodeId);
+  const parkedAt = unfinished
+    ? (actMap.nodes.find((n) => n.visited && n.nextIds.includes(unfinished.id))?.id ?? null)
+    : run.currentNodeId;
   const origin = layout
-    ? ((run.currentNodeId && layout.positions.get(run.currentNodeId)) || layout.launchPoint)
+    ? ((parkedAt && layout.positions.get(parkedAt)) || layout.launchPoint)
     : null;
   const target = flightTo && layout ? layout.positions.get(flightTo) : null;
   const planeSize = layout ? Math.round(layout.tokenSize * 0.72) : 0;
@@ -152,7 +157,11 @@ export function RunMapScreen({
             {actMap.title}
           </h1>
           <p className="font-display italic text-xs sm:text-sm text-[#5E3D1C]">
-            {run.currentNodeId ? 'Where to next?' : 'Pick your first fight'}
+            {unfinished
+              ? 'Finish this fight to fly on'
+              : run.currentNodeId
+                ? 'Where to next?'
+                : 'Pick your first fight'}
           </p>
         </div>
 
@@ -175,7 +184,7 @@ export function RunMapScreen({
                 height={size.height}
                 className="absolute inset-0 pointer-events-none overflow-visible"
               >
-                {!run.currentNodeId &&
+                {!parkedAt &&
                   pickOrder.map((id) => (
                     <path
                       key={`launch-${id}`}
@@ -189,8 +198,8 @@ export function RunMapScreen({
                     const to = layout.positions.get(nextId);
                     const next = actMap.nodes.find((n) => n.id === nextId);
                     if (!from || !to || !next) return null;
-                    const flown = node.visited && next.visited;
-                    const open = node.id === run.currentNodeId && reachableNodeIds.has(nextId);
+                    const flown = node.visited && next.visited && next.id !== unfinished?.id;
+                    const open = node.id === parkedAt && reachableNodeIds.has(nextId);
                     return (
                       <path
                         key={`${node.id}-${nextId}`}

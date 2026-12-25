@@ -259,6 +259,15 @@ export function getActMap(map: RunMapGraph, act: 1 | 2 | 3): ActMap {
   return map.acts[act - 1];
 }
 
+/** The stop the player entered but left before finishing (quit mid-fight), if any. */
+export function getUnfinishedNode(
+  actMap: ActMap,
+  currentNodeId: string | null
+): RunMapNode | null {
+  const current = actMap.nodes.find((n) => n.id === currentNodeId);
+  return current && current.visited && !current.cleared ? current : null;
+}
+
 export function getReachableNodeIds(
   actMap: ActMap,
   currentNodeId: string | null
@@ -268,5 +277,7 @@ export function getReachableNodeIds(
   }
   const current = actMap.nodes.find((n) => n.id === currentNodeId);
   if (!current) return new Set();
+  // Quitting mid-fight must not skip the fight: it has to be finished first.
+  if (getUnfinishedNode(actMap, currentNodeId)) return new Set([current.id]);
   return new Set(current.nextIds);
 }

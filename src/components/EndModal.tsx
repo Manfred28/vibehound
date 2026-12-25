@@ -48,7 +48,7 @@ function PauseMenu({ run, onResume, onOpenSettings, onReturnTitle }: EndModalPro
             ...(onOpenSettings ? [{ label: 'Settings', onSelect: onOpenSettings }] : []),
             {
               label: 'Quit to title',
-              detail: 'Your run is saved at the sky chart',
+              detail: 'You will start this fight again',
               onSelect: onReturnTitle,
             },
           ]}

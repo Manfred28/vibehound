@@ -3,6 +3,7 @@ import {
   generateRunMap,
   getActMap,
   getReachableNodeIds,
+  getUnfinishedNode,
 } from '../runMap/mapGenerator';
 
 describe('3-Act Branching Sky Chart Generator', () => {
@@ -53,6 +54,22 @@ describe('3-Act Branching Sky Chart Generator', () => {
           }
         }
       }
+    }
+  });
+
+  it('sends you back into an unfinished fight, and onward once it is cleared', () => {
+    const actMap = getActMap(generateRunMap(997), 1);
+    const start = actMap.nodes.find((n) => n.row === 0)!;
+    const boss = actMap.nodes.find((n) => n.type === 'boss')!;
+
+    for (const node of [start, boss]) {
+      node.visited = true;
+      expect(getUnfinishedNode(actMap, node.id)).toBe(node);
+      expect([...getReachableNodeIds(actMap, node.id)]).toEqual([node.id]);
+
+      node.cleared = true;
+      expect(getUnfinishedNode(actMap, node.id)).toBeNull();
+      expect([...getReachableNodeIds(actMap, node.id)]).toEqual(node.nextIds);
     }
   });
 });
