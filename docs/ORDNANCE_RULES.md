@@ -9,4 +9,10 @@
    - Room 1 draft guarantees at least 1 Projectile and 1 Modifier/Multicast.
    - `fire_payoff`, `frost_payoff`, and `acid_payoff` modules never enter the draft pool until a matching enabler is owned.
    - Non-fusion `trigger` modules stay gated until the player owns at least 2 Projectiles.
-7. **Ordnance Role Invariants (`ORD-R1..R12`)**: Every module blueprint has an entry in `MODULE_ROLES`. Secondary damage (`ORD-R12`) never crits, applies Charge, or recurses.
+7. **Elemental Identities** (decision `0019`; keep these distinct when tuning):
+   - **Fire** burns steadily and hits burning targets harder.
+   - **Acid** is patient: Corrosion keeps melting while the player dodges, eats Armor and spreads on death. Early Boil and faster ticks belong to Alkahest Catalyst alone.
+   - **Lightning** is spiky crowd control: chains and crit Discharges. With no second enemy in range both arc back into the target, at a lower rate than Fire or Kinetic on bosses.
+   - **Cryo** controls: Chill slows regular enemies and makes any target Brittle (`+8%` damage taken per stack, `+64%` while Frozen or Frostbound). It should deal the least damage of the four, but no more than about 25% less.
+   - **Kinetic** has no status: raw, reliable damage.
+8. **Ordnance Role Invariants (`ORD-R1..R12`)**: Every module blueprint has an entry in `MODULE_ROLES`. Secondary damage (`ORD-R12`) never crits, applies Charge, or recurses.

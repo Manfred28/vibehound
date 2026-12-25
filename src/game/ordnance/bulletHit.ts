@@ -185,7 +185,7 @@ export function applyBulletHit(
   ) {
     hitDamage = Math.round(hitDamage * (1 + b.resonantStatusBonusMult));
   }
-  // Blight-Wasp Swarm: +14% bonus damage per Corroded stack on the victim!
+  // Blight-Wasp Swarm: bonus damage per Corroded stack on the victim!
   if (!b.isShrapnel && b.waspCorrodedBonusPerStack > 0 && (e.corrodedStacks ?? 0) > 0) {
     const stacks = Math.min(5, e.corrodedStacks ?? 0);
     hitDamage = Math.round(hitDamage * (1 + stacks * b.waspCorrodedBonusPerStack));
@@ -320,7 +320,7 @@ export function applyBulletHit(
     );
   }
 
-  // 4. Arc Spark: True Chain Lightning Jumps (or +15% Static Overload vs lone target)
+  // 4. Arc Spark: True Chain Lightning Jumps (or Static Overload back into a lone target)
   if (!b.isShrapnel && b.chainJumps > 0 && b.chainRange > 0) {
     const jumped = performArcChainLightning(world, b, e, hitDamage, handleBulletKill);
     if (jumped === 0) {

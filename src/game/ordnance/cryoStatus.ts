@@ -147,10 +147,11 @@ export function spawnCryoSplinters(
 
 /**
  * Cryo Chill, Freeze (with DR), Boss Frostbound, and Frozen-Only Shatter handler.
- * - Chill (rimeStacks, max 5, 5s decay): -8% move speed and -8% fire rate per stack.
+ * - Chill (rimeStacks, max 5, 5s decay): -8% speed and fire rate per stack on non-bosses, +8% damage taken per stack.
+ * - Frozen or Frostbound: +64% damage taken. While immune to another freeze, full Chill holds.
  * - At 5 Chill stacks (or 3+ on Glacial Pincer focal clap):
  *   - Non-bosses Freeze (1.2s regular / 0.72s elite / 0.42s miniboss) with DR [1, 0.5, 0.25, immune] over 10s.
- *   - Bosses never Freeze; they become Frostbound (1.5s of 25% slower bullet emission, then 6s immunity).
+ *   - Bosses never Freeze; they become Frostbound (1.5s, then 6s immunity).
  * - Shatter triggers ONLY on an already-Frozen enemy via a Crit, a heavy hit (>= 12% maxHp),
  *   or Glacial Pincer focal clap. Ends freeze early, bursts stored Chill power (secondary, ORD-R12),
  *   and immediately sets Freeze DR to immune (level 3, 10s) so shatter-refreeze loops cannot happen.
@@ -263,6 +264,25 @@ export function applyRimeAndShatter(
     return true;
   }
 
+  // 1b. On-Shatter Relay also cracks ice that is still holding, so it works on bosses (which never Freeze)
+  const isIced = wasFrozen || (enemy.frostboundTimer ?? 0) > 0;
+  if (isIced && enemy.hp > 0 && triggers.length > 0 && shouldFireTriggerOnEnemy(world, enemy)) {
+    for (const trig of triggers) {
+      if (trig.event === 'onShatter') {
+        fireTriggerPayload(
+          world,
+          trig,
+          enemy.x,
+          enemy.y,
+          aimAngle,
+          -1,
+          onEnemyDeath ?? (() => {}),
+          rootShotId
+        );
+      }
+    }
+  }
+
   // 2. Apply fresh Chill stacks if not currently Frozen
   if (rimeStacksToAdd > 0 && enemy.hp > 0 && !wasFrozen) {
     const prevStacks = enemy.rimeStacks ?? 0;
@@ -288,7 +308,7 @@ export function applyRimeAndShatter(
 
   if (shouldTriggerFreeze) {
     if (isBossKind(enemy.kind)) {
-      // Bosses never Freeze — apply Frostbound (1.5s of 25% slower bullet emission, then 6s immunity)
+      // Bosses never Freeze — apply Frostbound (1.5s Brittle window, then 6s immunity)
       if ((enemy.frostboundTimer ?? 0) <= 0 && (enemy.frostboundImmunityTimer ?? 0) <= 0) {
         enemy.frostboundTimer = FROSTBOUND_DURATION_SEC;
         spawnBlastRing(
@@ -308,10 +328,11 @@ export function applyRimeAndShatter(
           '#7DD3FC',
           0.96
         );
+        enemy.rimeStacks = 0;
+        enemy.rimeTimer = 0;
+        enemy.rimeStoredPower = 0;
       }
-      enemy.rimeStacks = 0;
-      enemy.rimeTimer = 0;
-      enemy.rimeStoredPower = 0;
+      // While immune, full Chill holds: the boss stays Brittle until the next Frostbound
     } else {
       const drLevel = (enemy.freezeDrTimer ?? 0) > 0 ? (enemy.freezeDrLevel ?? 0) : 0;
       if (drLevel < 3) {
@@ -347,12 +368,8 @@ export function applyRimeAndShatter(
           '#38BDF8',
           0.92
         );
-      } else {
-        // Immune under Freeze DR: clear stacks without freezing
-        enemy.rimeStacks = 0;
-        enemy.rimeTimer = 0;
-        enemy.rimeStoredPower = 0;
       }
+      // Under Freeze DR immunity full Chill holds instead: slowed and Brittle, but still moving
     }
   }
 

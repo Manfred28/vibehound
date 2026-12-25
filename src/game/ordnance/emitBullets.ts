@@ -528,7 +528,7 @@ function initBullet(
   slot.shatterBonusMult = node.shatterBonusMult;
   slot.shatterSplintersAdd = node.shatterSplintersAdd;
   // Blight-Wasp Swarm: lead Alpha hornet primes Corrosion and carries child triggers,
-  // while wingmen hunt Corroded targets (+14%/stack) without multiplying trigger cascades.
+  // while wingmen hunt Corroded targets without multiplying trigger cascades.
   const isWaspWingman = isBlightWasp && i % subPerCast !== 0;
   slot.corrosiveStacksOnHit = isWaspWingman
     ? Math.max(0, node.corrosiveStacksOnHit - 1)

@@ -47,6 +47,16 @@ export function applyConcussiveVulnBonus(
   return dmg;
 }
 
+/** Brittle: extra damage taken per Chill stack, and while Frozen (or Frostbound, the boss version). */
+export const BRITTLE_PER_CHILL_STACK = 0.08;
+export const BRITTLE_FROZEN = 0.64;
+
+export function getBrittleDamageMult(enemy: EnemyUnit): number {
+  if ((enemy.frozenTimer ?? 0) > 0 || (enemy.frostboundTimer ?? 0) > 0) return 1 + BRITTLE_FROZEN;
+  if ((enemy.rimeTimer ?? 0) <= 0) return 1;
+  return 1 + Math.min(5, enemy.rimeStacks ?? 0) * BRITTLE_PER_CHILL_STACK;
+}
+
 export function dealEnemyDamage(
   world: EngineWorldState,
   enemy: EnemyUnit,
@@ -126,6 +136,7 @@ export function dealEnemyDamage(
   // Acid Reservoir relic: Corroded enemies take +15% extra damage from all sources
   const acidReservoirMult =
     isCorroded && world.ownedRelicIds.has('acid_reservoir') ? 1.15 : 1;
+  const brittleMult = getBrittleDamageMult(enemy);
   const combinedMult =
     staggerMult *
     mawBossMult *
@@ -138,7 +149,8 @@ export function dealEnemyDamage(
     overdriveMult *
     empOverchargeMult *
     corrodedVulnMult *
-    acidReservoirMult;
+    acidReservoirMult *
+    brittleMult;
   const scaledDmg =
     combinedMult !== 1 ? Math.max(1, Math.round(dmg * combinedMult)) : dmg;
 
