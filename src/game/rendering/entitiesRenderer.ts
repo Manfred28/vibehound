@@ -847,6 +847,20 @@ export function renderEnemies(
       ctx.restore();
     }
 
+    // Stray relic that goes off when its ace falls (Ascension 2)
+    if (e.strayRelic === 'burst') {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      ctx.fillStyle = `rgba(251, 146, 60, ${(0.7 + 0.3 * Math.sin(world.totalTime * 7)).toFixed(2)})`;
+      for (let k = 0; k < 5; k += 1) {
+        const a = world.totalTime * 1.6 + (k * Math.PI * 2) / 5;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * (e.radius + 12), Math.sin(a) * (e.radius + 12), 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // Boss Phase-Transition Invulnerable Aegis hex ring (Arch-Baroness Nyx)
     if ((e.invulnTimer ?? 0) > 0) {
       ctx.save();

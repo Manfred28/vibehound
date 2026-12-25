@@ -7,6 +7,12 @@ import {
   CHART_PAGES,
   getBossHullMult,
   getBossPools,
+  getNewcomer,
+  getNewPages,
+  getOpeningTab,
+  getPageTab,
+  getRouteChoices,
+  getRunStrength,
   getModulePool,
   getPageStatus,
   getRelicPool,
@@ -83,7 +89,9 @@ describe("Buster's Chart", () => {
     while (meta.restoredPages.length < CHART_PAGES.length && runs < 60) {
       const pools = getBossPools(meta);
       const bossesBeaten = ([1, 2, 3] as const).map((act) => pools[act][runs % pools[act].length]);
-      meta = landRun(meta, run({ act: 3, bossesBeaten }), { outcome: 'won' }).nextMeta;
+      // Climbs a rank with every win, as the Crew Ledger asks for wins at each of them.
+      const ascension = getNewcomer(meta) ? 0 : meta.maxUnlockedAscension;
+      meta = landRun(meta, run({ act: 3, bossesBeaten, ascension }), { outcome: 'won' }).nextMeta;
       runs += 1;
       for (let pick = getSuggestion(meta).pageId; pick; pick = getSuggestion(meta).pageId) {
         const next = page(pick).flight
@@ -337,6 +345,61 @@ describe('The story to the ending', () => {
     expect(line(['S7'], 'boss_solarius_light')).toBeUndefined();
     expect(line(['S7', 'S8'], 'boss_solarius_light')).toContain('Keeper');
     expect(line(['S7', 'S8', 'S9'], 'boss_solarius_light')).toBeUndefined();
+  });
+});
+
+describe('Crew Ledger', () => {
+  const bought = (rank: number, patch: Partial<MetaSaveState> = {}) =>
+    save({
+      highestAscensionCleared: rank,
+      restoredPages: ['T1a', 'T1b', 'T2a', 'T2b', 'T3a', 'T3b', 'T4a', 'T4b', 'T5'],
+      ...patch,
+    });
+
+  it('opens one tier for each Ascension rank won', () => {
+    const openAt = (rank: number) =>
+      CHART_PAGES.filter((p) => p.sheet === 6)
+        .filter((p) => getPageStatus(p, save({ highestAscensionCleared: rank, restoredPages: ['P07'] })).state === 'open')
+        .map((p) => p.id);
+    expect(openAt(0)).toEqual([]);
+    expect(openAt(1)).toEqual(['T2a', 'T2b']);
+    expect(openAt(2)).toEqual(['T2a', 'T2b', 'T3a', 'T3b']);
+    expect(openAt(3)).toEqual(['T2a', 'T2b', 'T3a', 'T3b', 'T4a', 'T4b']);
+    expect(openAt(4)).toContain('T5');
+  });
+
+  it('adds up to the numbers a run starts with, and nothing when switched off', () => {
+    const none = { bonusHull: 0, bonusScrip: 0, bonusReserve: 0, rerollsLeft: 0, bossRecoveryBonus: 0, safeReturnLeft: false };
+    expect(getRunStrength(save())).toEqual(none);
+    const all = bought(4);
+    expect(getRunStrength(all)).toEqual({
+      bonusHull: 10, bonusScrip: 25, bonusReserve: 1, rerollsLeft: 2, bossRecoveryBonus: 0.05, safeReturnLeft: true,
+    });
+    const ids = CHART_PAGES.flatMap((p) => (p.strength ? [p.strength.id] : []));
+    expect(getRunStrength({ ...all, disabledUpgrades: ids })).toEqual(none);
+  });
+
+  it('lets Known Route pick a boss, but never over somebody the story is waiting for', () => {
+    const beaten = { boss_arachne: 1, boss_rook: 1 };
+    const pages = ['P07', 'T4b'];
+    const chosen = save({ restoredPages: pages, bossKills: beaten, knownRoute: 'boss_arachne' });
+    expect(getRouteChoices(chosen)).toEqual(expect.arrayContaining(['boss_zeppelin', 'boss_arachne']));
+    expect(getBossPools(chosen)[1]).toEqual(['boss_arachne']);
+    expect(getBossPools({ ...chosen, disabledUpgrades: ['known_route'] })[1]).toHaveLength(2);
+    const waiting = { ...chosen, bossKills: {}, knownRoute: 'boss_zeppelin' as const };
+    expect(getBossPools(waiting)[1]).toEqual(['boss_arachne']);
+  });
+});
+
+describe('Tabs at the Post', () => {
+  it('stays on the first sheet after a first win, and marks what is new', () => {
+    const won = landRun(save(), run({ act: 3, bossesBeaten: ['boss_zeppelin', 'boss_ignis', 'boss_nyx_void'] }), { outcome: 'won' }).nextMeta;
+    expect(getOpeningTab(won)).toBe(1);
+    const newTabs = new Set(getNewPages(won).map(getPageTab));
+    expect([...newTabs]).toEqual(expect.arrayContaining([1, 2]));
+    const seen = { ...won, seenPages: getNewPages(won).map((p) => p.id) };
+    expect(getNewPages(seen)).toEqual([]);
+    expect(getOpeningTab(seen)).toBe(getPageTab(page(getSuggestion(seen).pageId!)));
   });
 });
 

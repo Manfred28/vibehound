@@ -301,6 +301,9 @@ function Outcome({ flight, reward, meta, onRestart, onLeave }: FlightLogScreenPr
           {reward?.opensPage && (
             <div className="rounded-lg bg-[#F9DE8C] border-2 border-[#B8811F] px-4 py-3 space-y-2">
               <h3 className="font-display text-lg font-bold">A page of the chart is back</h3>
+              {(page?.modules || page?.relics) && (
+                <p className="text-sm font-bold text-[#35501A]">Unlocked for good. Look for it in every run from now on.</p>
+              )}
               <ul className="space-y-1.5 text-sm">
                 {page?.gives && <li>{page.gives}</li>}
                 {page?.pilot && (

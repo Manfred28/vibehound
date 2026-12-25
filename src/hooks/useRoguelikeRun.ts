@@ -7,6 +7,7 @@ import {
   buildPlainLanguageChainReadout,
   type ChainReadoutSummary,
 } from '../game/chainReadout';
+import { getBossRecovery, getHangarSupply } from '../game/ascension';
 import { compileRunDefense } from '../game/flight/defense';
 import {
   type ChartPageId,
@@ -14,9 +15,8 @@ import {
   getBossPools,
   getModulePool,
   getRelicPool,
-  hasStrength,
+  getRunStrength,
   restorePage,
-  SPARE_PLATING_HULL,
   type StrengthUpgradeId,
 } from '../game/meta/chartPages';
 import { createDefaultMetaSave, landRun } from '../game/meta/metaProgression';
@@ -50,6 +50,7 @@ import {
 import { buildCombatEncounter } from '../game/runMap/nodeEncounters';
 import type {
   AscensionLevel,
+  BossKindId,
   BarrelState,
   CastPlan,
   CombatEncounterConfig,
@@ -102,6 +103,8 @@ export interface RoguelikeRunController {
   /** Writes a finished flight log attempt to the save and says what it earned. */
   landFlight: (flight: FlightState) => FlightReward;
   toggleStrength: (id: StrengthUpgradeId) => void;
+  chooseRoute: (boss: BossKindId | null) => void;
+  seePages: (ids: ChartPageId[]) => void;
   rerollRewardModules: () => void;
   resetMetaProgress: () => void;
   enterMapNode: (
@@ -184,6 +187,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
       const landed =
         run?.status === 'active' ? landRun(meta, run, { outcome: 'quit' }).nextMeta : meta;
       const plane = getStarterPlane(planeId);
+      const { bonusScrip, bonusReserve, ...strength } = getRunStrength(landed);
+      const barrel = createStarterBarrel(planeId);
       const seed = Math.floor(Date.now() % 2147483647) || 1337;
       const draft: RunState = {
         runId: `run_${seed}_${Math.floor(Math.random() * 9999)}`,
@@ -191,11 +196,11 @@ export function useRoguelikeRun(): RoguelikeRunController {
         planeId,
         ascension,
         act: 1,
-        map: generateRunMap(seed, getBossPools(landed)),
+        map: generateRunMap(seed, getBossPools(landed), ascension),
         currentNodeId: null,
         hull: 0,
-        brassScrip: 30,
-        barrel: createStarterBarrel(planeId),
+        brassScrip: 30 + bonusScrip,
+        barrel: { ...barrel, reserveCapacity: barrel.reserveCapacity + bonusReserve },
         relicIds: [plane.starterRelicId],
         airframeTweaks: [],
         elitesSlain: 0,
@@ -210,8 +215,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         status: 'active',
         modulePool: getModulePool(landed, planeId),
         relicPool: getRelicPool(landed),
-        bonusHull: hasStrength(landed, 'spare_plating') ? SPARE_PLATING_HULL : 0,
-        rerollsLeft: hasStrength(landed, 'second_look') ? 1 : 0,
+        ...strength,
         bossesBeaten: [],
       };
       const nextRun = { ...draft, hull: compileRunDefense(draft).maxHull };
@@ -264,6 +268,14 @@ export function useRoguelikeRun(): RoguelikeRunController {
         ? prev.disabledUpgrades.filter((u) => u !== id)
         : [...prev.disabledUpgrades, id],
     }));
+  }, []);
+
+  const chooseRoute = useCallback((boss: BossKindId | null) => {
+    setMeta((prev) => ({ ...prev, knownRoute: boss }));
+  }, []);
+
+  const seePages = useCallback((ids: ChartPageId[]) => {
+    setMeta((prev) => ({ ...prev, seenPages: [...new Set([...prev.seenPages, ...ids])] }));
   }, []);
 
   const resetMetaProgress = useCallback(() => {
@@ -394,7 +406,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
 
       // Post-combat relic healing (e.g. Lucky Aviator Scarf +10 Hull)
       const clearHeal = getRelicEncounterClearHullHeal(run.relicIds);
-      const bossHealFrac = run.ascension >= 2 ? 0.25 : 0.4;
+      const bossHealFrac = getBossRecovery(run.ascension) + (run.bossRecoveryBonus ?? 0);
       const bossHeal = isBoss ? Math.round(def.maxHull * bossHealFrac) : 0;
       const totalHeal = clearHeal + bossHeal;
       const nextHull = Math.min(
@@ -491,6 +503,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         nodesCleared: nextNodesCleared,
         score: nextScore,
         totalKills: run.totalKills + stats.kills,
+        safeReturnLeft: Boolean(run.safeReturnLeft) && !stats.safeReturnUsed,
         pendingReward: reward,
       };
       setRun(clearedRun);
@@ -694,7 +707,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
     const nextTweaks = [...prev.airframeTweaks, tuneUp.id];
     const nextBarrel: BarrelState =
       tuneUp.id === 'extra_wing_clamp'
-        ? { ...prev.barrel, reserveCapacity: Math.min(3, prev.barrel.reserveCapacity + 1) }
+        ? { ...prev.barrel, reserveCapacity: Math.min(4, prev.barrel.reserveCapacity + 1) }
         : prev.barrel;
     const nextDef = compileRunDefense({ ...prev, airframeTweaks: nextTweaks, barrel: nextBarrel });
     const hullBonus = tuneUp.id === 'reinforced_bulkhead' ? 15 : 0;
@@ -846,7 +859,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
       if (!prev?.activeHangarNodeId) return prev;
       const def = compileRunDefense(prev);
       const heal = Math.round(
-        def.maxHull * getRelicHangarRepairFraction(prev.relicIds)
+        def.maxHull * getRelicHangarRepairFraction(prev.relicIds) * getHangarSupply(prev.ascension)
       );
       const cleared = markNodeState(prev, prev.activeHangarNodeId, { cleared: true });
       return {
@@ -932,6 +945,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
     finishScene,
     landFlight,
     toggleStrength,
+    chooseRoute,
+    seePages,
     rerollRewardModules,
     resetMetaProgress,
     enterMapNode,

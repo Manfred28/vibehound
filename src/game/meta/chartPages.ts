@@ -19,11 +19,21 @@ export type ChartPageId =
   | 'P07' | 'P20' | 'P09' | 'C1' | 'C2' | 'C7'
   | 'P13' | 'P21' | 'P17' | 'C9' | 'C11' | 'C4' | 'C3'
   | 'P22' | 'P24' | 'C6'
-  | 'P27' | 'C8' | 'C12';
+  | 'P27' | 'C8' | 'C12'
+  | 'T2a' | 'T2b' | 'T3a' | 'T3b' | 'T4a' | 'T4b' | 'T5';
 
-export type ChartSheetId = 1 | 2 | 3 | 4 | 5;
+export type ChartSheetId = 1 | 2 | 3 | 4 | 5 | 6;
 
-export type StrengthUpgradeId = 'spare_plating' | 'second_look';
+export type StrengthUpgradeId =
+  | 'spare_plating'
+  | 'second_look'
+  | 'post_crew'
+  | 'mail_float'
+  | 'spare_plating_2'
+  | 'bigger_mailbag'
+  | 'third_look'
+  | 'known_route'
+  | 'safe_return';
 
 interface Gate {
   /** Shown on the page while it is shut. Finishes the sentence "Opens when ...". */
@@ -174,9 +184,21 @@ export const CHART_SHEETS: readonly ChartSheet[] = [
     opensWhen: 'Charybdis is beaten',
     isOpen: (m) => hasBeaten(m, 'boss_maw_leviathan'),
   },
+  {
+    id: 6,
+    title: 'Crew Ledger',
+    tornLine: 'Accounts. Odile keeps the pencil.',
+    opensWhen: 'you have won at Ascension 1',
+    isOpen: (m) => m.highestAscensionCleared >= 1,
+  },
 ];
 
 /** `C` pages belong to challenges. Those without `flight` are sold until their log is built. */
+const wonAt = (rank: number): Gate => ({
+  text: `you have won at Ascension ${rank}`,
+  isMet: (m) => m.highestAscensionCleared >= rank,
+});
+
 export const CHART_PAGES: readonly ChartPage[] = [
   // Sheet 1: Cloudline
   {
@@ -426,6 +448,64 @@ export const CHART_PAGES: readonly ChartPage[] = [
     gives: 'Your name on the watch, over the desk.',
     gate: { text: 'Buster is home', isMet: (m) => m.playedBeats.includes('S11') },
   },
+  // Sheet 6: Crew Ledger. Strength, one tier for each Ascension rank won.
+  {
+    id: 'T2a',
+    sheet: 6,
+    title: 'Post Crew',
+    cost: 18,
+    strength: { id: 'post_crew', summary: 'Repair 5% more Hull after the bosses of Act 1 and 2.' },
+  },
+  {
+    id: 'T2b',
+    sheet: 6,
+    title: 'Mail Float',
+    cost: 14,
+    strength: { id: 'mail_float', summary: 'Start every run with 25 more Scrip.' },
+  },
+  {
+    id: 'T3a',
+    sheet: 6,
+    title: 'More Plating',
+    cost: 22,
+    strength: { id: 'spare_plating_2', summary: '+5 max Hull on every run.' },
+    gate: wonAt(2),
+  },
+  {
+    id: 'T3b',
+    sheet: 6,
+    title: 'Bigger Mailbag',
+    cost: 22,
+    strength: { id: 'bigger_mailbag', summary: 'One more Wing Reserve pouch.' },
+    gate: wonAt(2),
+  },
+  {
+    id: 'T4a',
+    sheet: 6,
+    title: 'Third Look',
+    cost: 26,
+    strength: { id: 'third_look', summary: 'Swap a crate of modules once more per run.' },
+    gate: wonAt(3),
+  },
+  {
+    id: 'T4b',
+    sheet: 6,
+    title: 'Known Route',
+    cost: 26,
+    strength: { id: 'known_route', summary: 'Before a run, choose the boss of one act.' },
+    gate: {
+      text: 'you have won at Ascension 3 and some act has two bosses',
+      isMet: (m) => m.highestAscensionCleared >= 3 && getRouteChoices(m).length > 0,
+    },
+  },
+  {
+    id: 'T5',
+    sheet: 6,
+    title: 'Safe Return',
+    cost: 34,
+    strength: { id: 'safe_return', summary: 'Once per run, a killing blow leaves you with 10 Hull.' },
+    gate: wonAt(4),
+  },
 ];
 
 const PAGE_BY_ID = new Map(CHART_PAGES.map((p) => [p.id as string, p]));
@@ -486,6 +566,29 @@ export function getPageStatus(page: ChartPage, meta: MetaSaveState): ChartPageSt
   };
 }
 
+/** Tabs at the Post: the five sheets and the ledger hold what is bought, flight logs have their own. */
+export type ChartTab = ChartSheetId | 'logs';
+
+export const getPageTab = (page: ChartPage): ChartTab => (page.flight ? 'logs' : page.sheet);
+
+/** Open pages the player has not looked at yet. */
+export function getNewPages(meta: MetaSaveState): ChartPage[] {
+  return CHART_PAGES.filter(
+    (p) => !meta.seenPages.includes(p.id) && getPageStatus(p, meta).state === 'open'
+  );
+}
+
+/**
+ * Where the chart opens: on Odile's pick, but never on a tab the player has not turned to
+ * themselves. New tabs are marked instead.
+ */
+export function getOpeningTab(meta: MetaSaveState): ChartTab {
+  const pick = getChartPage(getSuggestion(meta).pageId ?? '');
+  const tab = pick && getPageTab(pick);
+  const known = CHART_PAGES.some((p) => getPageTab(p) === tab && meta.seenPages.includes(p.id));
+  return tab && known ? tab : 1;
+}
+
 /** Buys a page. Returns the save unchanged when the page is shut or too dear. */
 export function restorePage(meta: MetaSaveState, id: ChartPageId): MetaSaveState {
   const page = getChartPage(id);
@@ -519,15 +622,22 @@ export function getRelicPool(meta: MetaSaveState): RelicId[] {
   return [...STARTING_RELICS, ...restoredPages(meta).flatMap((p) => p.relics ?? [])];
 }
 
+function getOpenBosses(meta: MetaSaveState, act: 1 | 2 | 3): BossKindId[] {
+  const woken = restoredPages(meta).flatMap((p) => p.wakes ?? []);
+  return ACT_BOSS_POOLS[act]
+    .map((b) => b.kind)
+    .filter((k) => STARTING_BOSSES.includes(k) || woken.includes(k));
+}
+
 /** Each act's bosses for the next run. An unbeaten newcomer has its act to itself. */
 export function getBossPools(meta: MetaSaveState): Required<BossPools> {
-  const woken = restoredPages(meta).flatMap((p) => p.wakes ?? []);
+  const route = hasStrength(meta, 'known_route') ? meta.knownRoute : null;
   const newcomer = getNewcomer(meta);
   const poolFor = (act: 1 | 2 | 3): BossKindId[] => {
-    const inAct = ACT_BOSS_POOLS[act].map((b) => b.kind);
+    const open = getOpenBosses(meta, act);
     if (act === 3 && getNyxTalk(meta)) return ['boss_nyx_void'];
-    if (newcomer && inAct.includes(newcomer)) return [newcomer];
-    return inAct.filter((k) => STARTING_BOSSES.includes(k) || woken.includes(k));
+    if (newcomer && open.includes(newcomer)) return [newcomer];
+    return route && open.includes(route) ? [route] : open;
   };
   return { 1: poolFor(1), 2: poolFor(2), 3: poolFor(3) };
 }
@@ -549,6 +659,27 @@ export function hasStrength(meta: MetaSaveState, id: StrengthUpgradeId): boolean
 }
 
 export const SPARE_PLATING_HULL = 5;
+
+/** Everything bought and switched on, as the numbers a new run starts with. */
+export function getRunStrength(meta: MetaSaveState) {
+  const has = (id: StrengthUpgradeId) => hasStrength(meta, id);
+  return {
+    bonusHull: SPARE_PLATING_HULL * (Number(has('spare_plating')) + Number(has('spare_plating_2'))),
+    bonusScrip: has('mail_float') ? 25 : 0,
+    bonusReserve: has('bigger_mailbag') ? 1 : 0,
+    rerollsLeft: Number(has('second_look')) + Number(has('third_look')),
+    bossRecoveryBonus: has('post_crew') ? 0.05 : 0,
+    safeReturnLeft: has('safe_return'),
+  };
+}
+
+/** Bosses Known Route can ask for: only in acts where there is a choice. */
+export function getRouteChoices(meta: MetaSaveState): BossKindId[] {
+  return ([1, 2, 3] as const).flatMap((act) => {
+    const open = getOpenBosses(meta, act);
+    return open.length > 1 ? open : [];
+  });
+}
 
 export function getBossName(kind: BossKindId): string {
   for (const act of [1, 2, 3] as const) {

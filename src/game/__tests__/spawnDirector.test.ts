@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   clampArenaX,
   clampArenaY,
@@ -108,6 +108,8 @@ describe('spawn squadrons', () => {
     world.player.x = WORLD_W * 0.5;
     world.player.y = WORLD_H * 0.5;
     const rng = seeded(21);
+    // Hover anchors roll on Math.random; unseeded, about one full run in many failed by chance.
+    vi.spyOn(Math, 'random').mockImplementation(seeded(22));
     for (let trial = 0; trial < 40; trial += 1) {
       world.spawnSquad = null;
       world.enemies = [];
@@ -126,6 +128,7 @@ describe('spawn squadrons', () => {
       nextSquadSpawn(world, rng);
       expect((world.spawnSquad as { remaining: number } | null)?.remaining).toBe(2);
     }
+    vi.restoreAllMocks();
   });
 });
 

@@ -408,6 +408,8 @@ export function createInitialWorldState(): EngineWorldState {
     firingFromBounce: false,
     lastHitBounced: false,
     bossFinishedByBounce: false,
+    safeReturnReady: false,
+    safeReturnUsed: false,
     flightSky: null,
     firstVolleyFired: false,
     apexCapacitorCritCounter: 0,

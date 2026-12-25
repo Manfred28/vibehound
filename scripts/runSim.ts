@@ -2,7 +2,8 @@
  * Winghound Roguelike Run Simulator (docs/VERIFICATION_RULES.md).
  *
  * Part 2 flies full 3-act runs on the real engine and prints a combat report (`lib/combatReport.ts`).
- * `--runs N` sets the runs per launch plane and ascension (default 10).
+ * `--runs N` sets the runs per launch plane and ascension (default 10), `--asc 0,1,2` the ranks
+ * (default 0 and 3). `--ledger` gives each rank the Crew Ledger upgrades its players can own.
  *
  * Part 1 walks 200 draft-only runs across all 4 Starter Planes to verify:
  *  - Act 1 DeadDraft@N3 rate (< 5% target)

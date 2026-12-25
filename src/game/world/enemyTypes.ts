@@ -249,6 +249,10 @@ export interface EnemyUnit {
   /** Deep Endless Dark (D-15+) brief spawn-in damage-reduction ward on elites/minibosses/bosses. */
   spawnWardTimer?: number;
   spawnWardMax?: number;
+  /** Ascension 2 (`engine/strayRelics.ts`). */
+  strayRelic?: 'shield' | 'burst';
+  /** Ascension 5 (`engine/finalVerse.ts`). Beat -1 is the rest between two verses. */
+  finalVerse?: { timer: number; beat: number; aim: { x: number; y: number; angle: number } };
   staggerTimer?: number;
   staggerDamageMult?: number;
   phaseSetpieceDone?: 0 | 2 | 3;

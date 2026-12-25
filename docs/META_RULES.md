@@ -12,9 +12,19 @@
    - Pages with `flight: true` are restored by clearing their flight log, never with Postmarks (`CHALLENGE_RULES`).
    - Everything unlocked is worked out from `restoredPages`. Do not store separate unlock flags.
 3. **Permanent strength is small and capped by Ascension**:
-   - Tier 1 (after the first Act 2 boss kill): `+5` Hull, and one draft reroll per run. Later tiers each need a win at the next Ascension rank.
+   - Tier 1 (after the first Act 2 boss kill): `+5` Hull, and one draft reroll per run. The rest is the **Crew Ledger**, its own tab at the Post. A win at Ascension 1, 2, 3 and 4 opens a tier each.
+   - `getRunStrength` turns what is bought and switched on into the numbers a run starts with. Challenges never read it.
+   - All of it together may raise the win rate by at most 10 points at any rank. Measured at rank 5: 34% without, 42% with.
    - Never damage. Every upgrade can be switched off.
-4. **Newcomer help**: an unbeaten boss loses 15% Hull after 2 losses to it and 30% after 4 (Act 3: after 1 and 2). It ends with the first win against it.
-5. **Balance is tuned with the full chart unlocked.** A fresh chart only needs to be winnable.
-6. **Story**: scenes are plain data in `src/game/story/`. `getDueScene` picks at most one per landing, and beats wait for each other (`BEAT_WAITS_FOR`). Before S9 nobody says keeper, key or winding (tested).
-7. **Save Migrations**: All `localStorage` keys live in `src/game/persistence/storageKeys.ts` with versioned forward migration. Version 2 deliberately resets version 1 saves.
+4. **Ascension ranks add up** (`src/game/ascension.ts`). In the story, the music is slipping.
+   - 1 Restless Sky: enemies from another region join every wave outside boss fights.
+   - 2 Loose Parts: aces carry a stray relic, a 4s shield or a slow burst when they fall. Boss recovery is 25%, not 40%.
+   - 3 Bad Weather: one skirmish per act has flak or crosswind, named on the map. +2 damage per hit.
+   - 4 Short Supply: Bazaar +15%, hangars repair 30% less, and one spare hangar per act is a skirmish. The one before the boss stays.
+   - 5 The Music Stops: each boss adds one announced attack in its last phase (`engine/finalVerse.ts`). +4 damage per hit in total.
+   - Every rank must be harder than the last **with the ledger bought**. Test pilot, 150 runs per rank: 68, 62, 58, 47, 45, 42%.
+5. **The Post screen**: flight logs have their own tab, apart from pages that are bought. A tab with open pages nobody has looked at says "New" (`seenPages`). The chart never opens on a tab the player has not turned to themselves. Pages say that what they give is kept for good.
+6. **Newcomer help**: an unbeaten boss loses 15% Hull after 2 losses to it and 30% after 4 (Act 3: after 1 and 2). It ends with the first win against it.
+7. **Balance is tuned with the full chart unlocked.** A fresh chart only needs to be winnable.
+8. **Story**: scenes are plain data in `src/game/story/`. `getDueScene` picks at most one per landing, and beats wait for each other (`BEAT_WAITS_FOR`). Before S9 nobody says keeper, key or winding (tested).
+9. **Save Migrations**: All `localStorage` keys live in `src/game/persistence/storageKeys.ts` with versioned forward migration. Version 2 deliberately resets version 1 saves.

@@ -11,6 +11,7 @@ import {
   type SpawnEdge,
 } from '../engineState';
 import type { EngineRuntime } from './runtime';
+import { giveStrayRelic } from './strayRelics';
 
 export function spawnEnemy(
   rt: EngineRuntime,
@@ -24,7 +25,6 @@ export function spawnEnemy(
   const w = rt.world;
   const enc = w.activeEncounter;
   const act = enc?.act ?? 1;
-  const asc = enc?.ascension ?? 0;
 
   const handler = getEnemyHandler(kind);
   const init = handler.initSpawn({
@@ -34,7 +34,7 @@ export function spawnEnemy(
     anchorBearing: squadBearing,
   });
 
-  const canonicalHp = getCanonicalEnemyHp(kind, act, isElite, isMiniboss, asc);
+  const canonicalHp = getCanonicalEnemyHp(kind, act, isElite, isMiniboss);
   const isLight = kind === w.biomeRegularKinds[0] && !isElite && !isMiniboss;
   const lightMult = isLight ? (enc?.flight?.lightHullMult ?? 1) : 1;
   const maxHp =
@@ -86,6 +86,7 @@ export function spawnEnemy(
     minibossName: isMiniboss ? `Ace Wing Commander` : undefined,
   };
 
+  giveStrayRelic(w, enemy);
   w.enemies.push(enemy);
 
   if (kind.startsWith('boss_')) {

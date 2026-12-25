@@ -37,6 +37,7 @@ export function buildRunStats(
     overchargeEvents: world.overchargeEvents,
     peakBullets: world.peakBullets,
     bossFinishedByBounce: world.bossFinishedByBounce,
+    safeReturnUsed: world.safeReturnUsed,
     flight: getFlightReport(world),
   };
 }

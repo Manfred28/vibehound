@@ -818,6 +818,9 @@ export interface RunState {
   /** Permanent max hull bought at the Post. */
   bonusHull: number;
   rerollsLeft: number;
+  /** Crew Ledger, on top of the rank's boss recovery. Missing on runs saved before it existed. */
+  bossRecoveryBonus?: number;
+  safeReturnLeft?: boolean;
   bossesBeaten: BossKindId[];
 }
 
@@ -853,9 +856,13 @@ export interface MetaSaveState {
    * once Nyx has been met after that scene.
    */
   playedBeats: string[];
+  /** Chart pages looked at since they opened. Tabs mark the others as new. */
+  seenPages: string[];
   /** The logbook keeps the merged opening scene for players who won their first run. */
   firstRunWon: boolean;
   disabledUpgrades: string[];
+  /** Crew Ledger, Known Route: the boss asked for. Null leaves every act to chance. */
+  knownRoute: BossKindId | null;
   lastPlaneId: StarterPlaneId;
   ascensionByPlane: Partial<Record<StarterPlaneId, AscensionLevel>>;
   /** Landings per pilot. Their own stories wait for a few. */
@@ -949,6 +956,7 @@ export interface RunStats {
   peakBullets?: number;
   /** The boss fell to a shot that had bounced, or was thrown by a bounce. */
   bossFinishedByBounce?: boolean;
+  safeReturnUsed?: boolean;
   flight?: FlightReport;
 }
 

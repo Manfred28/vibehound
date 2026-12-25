@@ -8,6 +8,7 @@
  */
 
 import type {
+  AscensionLevel,
   ActMap,
   BossKindId,
   RunMapGraph,
@@ -253,14 +254,37 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
   };
 }
 
-export function generateRunMap(seed: number, bossPools: BossPools = {}): RunMapGraph {
+/** Ranks 3 and 4 change stops on a finished map, so every rank flies the same routes. */
+function applyRank(actMap: ActMap, seed: number, rank: AscensionLevel): ActMap {
+  const { nodes, rows, act } = actMap;
+  if (rank >= 4) {
+    // The hangar before the boss always stays open.
+    const spare = nodes.find((n) => n.type === 'hangar' && !(n.row === rows - 2 && n.col === 0));
+    if (spare) Object.assign(spare, { type: 'skirmish', label: labelForNodeType('skirmish') });
+  }
+  if (rank >= 3) {
+    const rng = createSeededRng(seed + act * 7919);
+    const skirmishes = nodes.filter((n) => n.type === 'skirmish');
+    const later = skirmishes.filter((n) => n.row > 0);
+    const pool = later.length > 0 ? later : skirmishes;
+    const stop = pool[Math.floor(rng() * pool.length)];
+    stop.skyEventModifier = rng() < 0.5 ? 'flak_barrage' : 'high_altitude_crosswind';
+  }
+  return actMap;
+}
+
+export function generateRunMap(
+  seed: number,
+  bossPools: BossPools = {},
+  rank: AscensionLevel = 0
+): RunMapGraph {
   const rng = createSeededRng(seed);
   return {
     seed,
     acts: [
-      generateActMap(1, rng, bossPools),
-      generateActMap(2, rng, bossPools),
-      generateActMap(3, rng, bossPools),
+      applyRank(generateActMap(1, rng, bossPools), seed, rank),
+      applyRank(generateActMap(2, rng, bossPools), seed, rank),
+      applyRank(generateActMap(3, rng, bossPools), seed, rank),
     ],
   };
 }

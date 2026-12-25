@@ -9,6 +9,7 @@ import {
   rebuildEnemySpatialGrid,
   type EnemyUnit,
 } from '../engineState';
+import { tickFinalVerse } from './finalVerse';
 import { getBossPace, getFrontSpeed, holdsOwnFire } from './flightSky';
 import type { EngineRuntime } from './runtime';
 
@@ -124,6 +125,7 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
     const handler = getEnemyHandler(e.kind);
     const outcome = handler.update(e, rt.enemyBehaviorCtx, behaviorDt, angleToPlayer, canFire);
     w.activeEnemyUpdateKind = null;
+    if (isBoss) tickFinalVerse(w, e, dt, canFire);
     if (outcome === 'remove') {
       e.pendingRemoval = true;
       continue;

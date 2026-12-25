@@ -284,6 +284,7 @@ export function App() {
           castPlan: plan,
           defenseProfile: def,
           relicIds: nextRun.relicIds,
+          safeReturn: nextRun.safeReturnLeft,
         });
       }
     },
@@ -382,6 +383,8 @@ export function App() {
                 onRestorePage={runCtrl.restoreChartPage}
                 onSceneDone={runCtrl.finishScene}
                 onToggleStrength={runCtrl.toggleStrength}
+                onChooseRoute={runCtrl.chooseRoute}
+                onSeePages={runCtrl.seePages}
                 onFlyLog={(id) => {
                   soundEngine.unlock();
                   flightLog.open(id, false, runCtrl.meta.flightLogs[id]?.attempts ?? 0);

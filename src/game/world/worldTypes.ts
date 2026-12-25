@@ -298,6 +298,9 @@ export interface EngineWorldState {
   firingFromBounce: boolean;
   lastHitBounced: boolean;
   bossFinishedByBounce: boolean;
+  /** The run's Safe Return has not been spent yet. */
+  safeReturnReady: boolean;
+  safeReturnUsed: boolean;
   /** The rules of a flight log, null in a normal fight. */
   flightSky: FlightSky | null;
   firstVolleyFired: boolean;

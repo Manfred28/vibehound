@@ -56,8 +56,8 @@ export function queueWaveForCurrentEncounter(rt: EngineRuntime): void {
     : `WAVE ${w.wave} / ${w.totalStageWaves}`;
   w.waveBannerTimer = 2.0;
 
-  // Activate Sky Event wave modifier on Wave 1 of Sky Event nodes
-  if (enc.nodeType === 'sky_event' && enc.skyEventModifier && w.wave === 1) {
+  // Sky Events have one, and so does the bad-weather skirmish of Ascension 3
+  if (enc.skyEventModifier && w.wave === 1) {
     const spec = WAVE_MODIFIERS[enc.skyEventModifier];
     w.activeWaveModifier = spec;
     w.stageModifierTriggered = true;

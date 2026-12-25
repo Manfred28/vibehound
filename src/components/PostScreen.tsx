@@ -1,5 +1,5 @@
 import { BookOpen, Check, Lock, Plane } from 'lucide-react';
-import { useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import deskUrl from '../assets/images/post_desk_backdrop_1798250000000.jpg';
 import chartUrl from '../assets/images/ui_bg_warroom_chart_1798115715862.jpg';
 import { FLIGHT_LOGS, getFlightLog, type FlightLogId } from '../game/challenges/flightLogs';
@@ -12,10 +12,16 @@ import {
   type ChartPageId,
   type ChartPageStatus,
   type ChartSheetId,
+  type ChartTab,
   getBossAct,
   getBossName,
   getChartPage,
   getNewcomer,
+  getNewPages,
+  getOpeningTab,
+  getPageTab,
+  getNyxTalk,
+  getRouteChoices,
   getPageStatus,
   getSuggestion,
   isPilotUnlocked,
@@ -27,7 +33,7 @@ import { getBossSpeakerId, type RadioSpeakerId } from '../game/radioChatter';
 import { getRelicDef } from '../game/relics/relicCatalog';
 import { ODILE_SOLD_STRENGTH, ODILE_WAKES_BOSS } from '../game/story/odileLines';
 import { getDueScene, getLogbook, getPageScene, type PostScene as Scene } from '../game/story/postStory';
-import type { AscensionLevel, MetaSaveState, StarterPlaneId } from '../game/types';
+import type { AscensionLevel, BossKindId, MetaSaveState, StarterPlaneId } from '../game/types';
 import { LEVEL_NAME } from './FlightLogScreen';
 import { ModuleIcon, RelicCharm } from './ModuleIcon';
 import { PostScene } from './PostScene';
@@ -39,6 +45,8 @@ interface PostScreenProps {
   onRestorePage: (id: ChartPageId) => void;
   onSceneDone: (scene: Scene) => void;
   onToggleStrength: (id: StrengthUpgradeId) => void;
+  onChooseRoute: (boss: BossKindId | null) => void;
+  onSeePages: (ids: ChartPageId[]) => void;
   onFlyLog: (id: FlightLogId) => void;
   onFly: (planeId: StarterPlaneId, ascension: AscensionLevel) => void;
   onChangePlane: () => void;
@@ -46,13 +54,9 @@ interface PostScreenProps {
 }
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'] as const;
+const LEDGER_SHEET: ChartSheetId = 6;
 
-/** The sheet worth looking at first: Odile's pick, else the newest one open. */
-function pickOpeningSheet(meta: MetaSaveState): ChartSheetId {
-  const suggested = getSuggestion(meta).pageId;
-  if (suggested) return getChartPage(suggested)?.sheet ?? 1;
-  return CHART_SHEETS.filter((s) => s.isOpen(meta)).at(-1)?.id ?? 1;
-}
+const LEVELS = ['easy', 'medium', 'hard'] as const;
 
 const isVisible = (page: ChartPage, meta: MetaSaveState): boolean =>
   getPageStatus(page, meta).state !== 'torn';
@@ -62,15 +66,17 @@ export function PostScreen({
   onRestorePage,
   onSceneDone,
   onToggleStrength,
+  onChooseRoute,
+  onSeePages,
   onFlyLog,
   onFly,
   onChangePlane,
   onReturnTitle,
 }: PostScreenProps) {
-  const [sheetId, setSheetId] = useState<ChartSheetId>(() => pickOpeningSheet(meta));
-  const [selectedId, setSelectedId] = useState<ChartPageId | null>(
-    () => getSuggestion(meta).pageId
-  );
+  const [tab, setTab] = useState<ChartTab>(() => getOpeningTab(meta));
+  const [selectedId, setSelectedId] = useState<ChartPageId | null>(() => getSuggestion(meta).pageId);
+  // Cards keep their "New" mark for this whole visit; tabs lose theirs once turned to.
+  const [seenBefore] = useState(meta.seenPages);
   const [odileSays, setOdileSays] = useState<string | null>(null);
   const [pageScene, setPageScene] = useState<Scene | null>(null);
   const [logbookOpen, setLogbookOpen] = useState(false);
@@ -78,19 +84,40 @@ export function PostScreen({
   const scene = getDueScene(meta) ?? pageScene;
   const landing = meta.lastLanding;
   const suggestion = getSuggestion(meta);
-  const sheet = CHART_SHEETS[sheetId - 1];
-  const pages = CHART_PAGES.filter((p) => p.sheet === sheetId);
+  const sheet = tab === 'logs' ? null : CHART_SHEETS[tab - 1];
+  const pages = CHART_PAGES.filter((p) => getPageTab(p) === tab);
+  const newPages = getNewPages(meta);
   const selected = pages.find((p) => p.id === selectedId && isVisible(p, meta)) ?? null;
+
+  const tabs: ChartTab[] = [1, 2, 3, 4, 5, 'logs', ...(meta.maxUnlockedAscension > 0 ? [LEDGER_SHEET] : [])];
 
   const planeId = isPilotUnlocked(meta, meta.lastPlaneId) ? meta.lastPlaneId : 'terrier';
   // Climbing slows the story, so a waiting newcomer is always met at Ascension 0.
   const rank = getNewcomer(meta) ? 0 : (meta.ascensionByPlane[planeId] ?? 0);
 
-  const showSheet = (id: ChartSheetId) => {
-    setSheetId(id);
+  const showTab = (next: ChartTab) => {
+    setTab(next);
     const pick = CHART_PAGES.find((p) => p.id === suggestion.pageId);
-    setSelectedId(pick?.sheet === id ? pick.id : null);
+    setSelectedId(pick && getPageTab(pick) === next ? pick.id : null);
   };
+
+  const covered = scene !== null;
+  const justSeen = covered ? '' : newPages.filter((p) => getPageTab(p) === tab).map((p) => p.id).join();
+  useEffect(() => {
+    if (justSeen) onSeePages(justSeen.split(',') as ChartPageId[]);
+  }, [justSeen, onSeePages]);
+
+  const card = (p: ChartPage) => (
+    <PageCard
+      key={p.id}
+      page={p}
+      status={getPageStatus(p, meta)}
+      gold={meta.flightLogs[p.id]?.gold ?? false}
+      isNew={!seenBefore.includes(p.id) && getPageStatus(p, meta).state === 'open'}
+      selected={p.id === selected?.id}
+      onSelect={() => setSelectedId(p.id)}
+    />
+  );
 
   const restore = (page: ChartPage) => {
     onRestorePage(page.id);
@@ -102,7 +129,6 @@ export function PostScreen({
   const finishScene = (done: Scene) => {
     onSceneDone(done);
     setPageScene(null);
-    if (done.unrollsChart) showSheet(2);
   };
 
   return (
@@ -191,35 +217,51 @@ export function PostScreen({
               <img src={chartUrl} alt="" className="absolute inset-0 w-full h-full object-fill" />
               <div className="relative px-5 sm:px-14 py-5 sm:py-10 short:px-10 short:py-3">
                 <div role="tablist" aria-label="Chart sheets" className="flex flex-wrap gap-1.5 sm:gap-2">
-                  {CHART_SHEETS.map((s) => {
-                    const open = s.isOpen(meta);
-                    const canBuy = CHART_PAGES.some(
-                      (p) => p.sheet === s.id && getPageStatus(p, meta).affordable
-                    );
+                  {tabs.map((t) => {
+                    const count = newPages.filter((p) => getPageTab(p) === t).length;
+                    const isOpen = t === 'logs' || CHART_SHEETS[t - 1].isOpen(meta) || count > 0;
                     return (
                       <button
-                        key={s.id}
+                        key={t}
                         type="button"
                         role="tab"
-                        aria-selected={s.id === sheetId}
-                        onClick={() => showSheet(s.id)}
-                        className={`min-h-[40px] px-3 rounded-md border-2 font-display text-sm font-bold cursor-pointer ${
-                          s.id === sheetId
+                        aria-selected={t === tab}
+                        aria-label={`${t === 'logs' ? 'Flight Logs' : CHART_SHEETS[t - 1].title}${count > 0 ? ', new pages' : ''}`}
+                        onClick={() => showTab(t)}
+                        className={`relative min-h-[44px] min-w-[44px] px-3 rounded-md border-2 font-display text-sm font-bold cursor-pointer ${
+                          t === tab
                             ? 'bg-[#6B3A12] border-[#3A1D07] text-[#FFF1CE]'
                             : 'bg-[#F4E3BC]/80 border-[#8A5E22]/60 hover:bg-[#FBF0D3]'
-                        } ${open || canBuy ? '' : 'opacity-60'}`}
+                        } ${isOpen ? '' : 'opacity-60'} ${t === 'logs' ? 'sm:ml-auto' : ''}`}
                       >
-                        {ROMAN[s.id - 1]}
-                        <span className="hidden xl:inline">. {s.title}</span>
-                        {canBuy && <span className="ml-1.5 inline-block w-2 h-2 rounded-full bg-[#B3202F]" aria-label="has a page you can afford" />}
+                        {t === 'logs' ? (
+                          'Flight Logs'
+                        ) : t === LEDGER_SHEET ? (
+                          CHART_SHEETS[t - 1].title
+                        ) : (
+                          <>
+                            {ROMAN[t - 1]}
+                            {t === tab && <span className="hidden xl:inline">. {CHART_SHEETS[t - 1].title}</span>}
+                          </>
+                        )}
+                        {count > 0 && t !== tab && <NewMark />}
                       </button>
                     );
                   })}
                 </div>
 
-                <div key={sheetId} className="page-turn mt-3 sm:mt-4 short:mt-1.5">
-                  <h2 className="font-display text-xl sm:text-3xl short:text-lg font-bold">{sheet.title}</h2>
-                  {!sheet.isOpen(meta) && (
+                <div key={tab} className="page-turn mt-3 sm:mt-4 short:mt-1.5">
+                  <h2 className="font-display text-xl sm:text-3xl short:text-lg font-bold">
+                    {sheet?.title ?? 'Flight Logs'}
+                  </h2>
+                  {tab === 'logs' && (
+                    <p className="text-sm sm:text-base">
+                      {pages.some((p) => isVisible(p, meta))
+                        ? 'Old flights, flown again in the plane that flew them. Clear one and its page is yours for good.'
+                        : 'No logs yet. They turn up as you fly.'}
+                    </p>
+                  )}
+                  {sheet && !sheet.isOpen(meta) && (
                     <p className="text-sm sm:text-base">
                       <em className="font-display">“{sheet.tornLine}”</em>{' '}
                       <span className="font-semibold">Torn. Opens when {sheet.opensWhen}.</span>
@@ -227,22 +269,28 @@ export function PostScreen({
                   )}
                   <div className="mt-3 short:mt-1.5 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,290px)]">
                     <div className="grid grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-3 content-start">
-                      {pages.map((p) => (
-                        <PageCard
-                          key={p.id}
-                          page={p}
-                          status={getPageStatus(p, meta)}
-                          gold={meta.flightLogs[p.id]?.gold ?? false}
-                          selected={p.id === selected?.id}
-                          onSelect={() => setSelectedId(p.id)}
-                        />
-                      ))}
+                      {tab === 'logs'
+                        ? LEVELS.map((level) => {
+                            const logs = pages.filter((p) => getFlightLog(p.id)?.level === level && isVisible(p, meta));
+                            return (
+                              logs.length > 0 && (
+                                <Fragment key={level}>
+                                  <h3 className="col-span-full font-display text-base font-bold leading-none">
+                                    {LEVEL_NAME[level]}
+                                  </h3>
+                                  {logs.map(card)}
+                                </Fragment>
+                              )
+                            );
+                          })
+                        : pages.map(card)}
                     </div>
                     <PageDetail
                       page={selected}
                       meta={meta}
                       onRestore={restore}
                       onToggleStrength={onToggleStrength}
+                      onChooseRoute={onChooseRoute}
                       onFlyLog={onFlyLog}
                     />
                   </div>
@@ -288,10 +336,19 @@ function PostmarkIcon({ className = 'w-5 h-5' }: { className?: string }) {
   );
 }
 
+function NewMark() {
+  return (
+    <span className="absolute -top-2 -right-1.5 rounded-full bg-[#B3202F] px-2 text-[11px] font-sans font-bold leading-5 text-white">
+      New
+    </span>
+  );
+}
+
 function PageCard({
   page,
   status,
   gold,
+  isNew,
   selected,
   onSelect,
 }: {
@@ -299,6 +356,7 @@ function PageCard({
   status: ChartPageStatus;
   /** Its flight log has the gold stamp. */
   gold: boolean;
+  isNew: boolean;
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -326,6 +384,7 @@ function PageCard({
       } ${selected ? 'ring-4 ring-[#8E1724]' : ''}`}
     >
       <span className="font-display font-bold leading-tight text-[15px] short:text-sm">{page.title}</span>
+      {isNew && <NewMark />}
       <span className="flex items-center justify-between gap-1 text-[13px] font-bold">
         {restored ? (
           <span className="inline-flex items-center gap-1 text-[#35501A]">
@@ -357,12 +416,14 @@ function PageDetail({
   meta,
   onRestore,
   onToggleStrength,
+  onChooseRoute,
   onFlyLog,
 }: {
   page: ChartPage | null;
   meta: MetaSaveState;
   onRestore: (page: ChartPage) => void;
   onToggleStrength: (id: StrengthUpgradeId) => void;
+  onChooseRoute: (boss: BossKindId | null) => void;
   onFlyLog: (id: FlightLogId) => void;
 }) {
   if (!page) {
@@ -374,6 +435,7 @@ function PageDetail({
   }
   const status = getPageStatus(page, meta);
   const log = page.flight ? getFlightLog(page.id) : undefined;
+  const hasUnlock = Boolean(page.modules || page.relics || page.pilot || page.strength);
   const strengthOn = page.strength && !meta.disabledUpgrades.includes(page.strength.id);
   return (
     <article key={page.id} className="self-start relative rounded-lg bg-[#FFF8E4] border-2 border-[#8A5E22] p-4 short:p-3 space-y-2.5 shadow-lg shadow-black/25">
@@ -384,19 +446,21 @@ function PageDetail({
           <strong>{LEVEL_NAME[log.level]} flight log.</strong> {log.twist}
         </p>
       )}
+      {hasUnlock && (
+        <p className="text-sm font-bold text-[#35501A]">
+          {status.state === 'restored'
+            ? 'Yours for good'
+            : log
+              ? 'Clear it once to unlock for good'
+              : 'Restore it to unlock for good'}
+        </p>
+      )}
       <ul className="space-y-2 text-[13px] leading-snug">
         {page.pilot && (
           <PersonRow
             speakerId={PILOT_SPEAKER[page.pilot]}
             title={`${STARTER_PLANES[page.pilot].pilotName} joins`}
             text={STARTER_PLANES[page.pilot].tagline}
-          />
-        )}
-        {page.wakes && (
-          <PersonRow
-            speakerId={getBossSpeakerId(page.wakes)}
-            title={`Wakes ${getBossName(page.wakes)}`}
-            text={`The boss of Act ${getBossAct(page.wakes)} until you win.`}
           />
         )}
         {page.modules?.map((id) => (
@@ -420,6 +484,20 @@ function PageDetail({
         {page.strength && <li>{page.strength.summary}</li>}
         {page.gives && <li>{page.gives}</li>}
       </ul>
+      {(page.modules || page.relics) && (
+        <p className="text-[13px] leading-snug">
+          {(page.modules?.length ?? 0) + (page.relics?.length ?? 0) > 1 ? 'They' : 'It'} can then turn up in any run.
+        </p>
+      )}
+      {page.wakes && (
+        <ul className="pt-2 border-t border-[#8A5E22]/40 text-[13px] leading-snug">
+          <PersonRow
+            speakerId={getBossSpeakerId(page.wakes)}
+            title={`Also wakes ${getBossName(page.wakes)}`}
+            text={`The boss of Act ${getBossAct(page.wakes)} until you win. After that, one of its bosses.`}
+          />
+        </ul>
+      )}
       {page.note && (
         <figure className="flex items-start gap-2.5 pt-1 border-t border-[#8A5E22]/40">
           <SpeakerPortrait speakerId="buster_hound" sizeClass="w-12 h-12 -rotate-3" />
@@ -453,7 +531,38 @@ function PageDetail({
           {strengthOn ? 'On. Switch off' : 'Off. Switch on'}
         </button>
       )}
+      {status.state === 'restored' && page.strength?.id === 'known_route' && strengthOn && (
+        <RouteChoice meta={meta} onChoose={onChooseRoute} />
+      )}
     </article>
+  );
+}
+
+function RouteChoice({ meta, onChoose }: { meta: MetaSaveState; onChoose: (boss: BossKindId | null) => void }) {
+  const choices = getRouteChoices(meta);
+  const chosen = meta.knownRoute && choices.includes(meta.knownRoute) ? meta.knownRoute : null;
+  return (
+    <div role="radiogroup" aria-label="Boss to meet" className="space-y-1.5">
+      {[null, ...choices].map((boss) => (
+        <button
+          key={boss ?? 'chance'}
+          type="button"
+          role="radio"
+          aria-checked={boss === chosen}
+          onClick={() => onChoose(boss)}
+          className={`w-full min-h-[44px] px-3 rounded-lg border-2 text-left text-sm font-bold cursor-pointer ${
+            boss === chosen
+              ? 'bg-[#6B3A12] border-[#3A1D07] text-[#FFF1CE]'
+              : 'bg-[#FFF8E4] border-[#8A5E22]/60 hover:bg-white'
+          }`}
+        >
+          {boss ? `Act ${getBossAct(boss)}: ${getBossName(boss)}` : 'Leave it to chance'}
+        </button>
+      ))}
+      {(getNewcomer(meta) || getNyxTalk(meta)) && (
+        <p className="text-[13px]">Somebody else is waiting for you first, and holds their act until you have met.</p>
+      )}
+    </div>
   );
 }
 
@@ -463,7 +572,7 @@ function FlightLogOffer({ id, meta, onFly }: { id: FlightLogId; meta: MetaSaveSt
     <div className="space-y-2 text-sm leading-snug">
       {!record.delivered && (
         <p>
-          Clear it for this page and <strong>{getClearReward(id)} Postmarks</strong>.
+          The first clear also pays <strong>{getClearReward(id)} Postmarks</strong>.
         </p>
       )}
       <p>

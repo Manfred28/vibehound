@@ -11,6 +11,7 @@ import type {
   ActMap,
   RunNodeType,
   RunState,
+  WaveModifierId,
 } from '../game/types';
 import { useChartFlight } from '../hooks/useChartFlight';
 import { useElementSize } from '../hooks/useElementSize';
@@ -45,6 +46,12 @@ const NODE_COPY: Record<RunNodeType, { name: string; reward: string }> = {
   bazaar: { name: 'Bazaar', reward: 'Spend Scrip' },
   hangar: { name: 'Hangar', reward: 'Repair or upgrade' },
   boss: { name: 'Act Boss', reward: '+2 Chambers' },
+};
+
+/** Ascension 3: a skirmish says what the weather is before you fly into it. */
+const BAD_WEATHER: Partial<Record<WaveModifierId, string>> = {
+  flak_barrage: 'Skirmish in flak',
+  high_altitude_crosswind: 'Skirmish in crosswind',
 };
 
 /** The chart is painted with the same sky the Act is fought in. */
@@ -213,7 +220,11 @@ export function RunMapScreen({
                     ? 'cleared'
                     : 'sketch';
                 const copy = NODE_COPY[node.type];
-                const name = isBoss ? actMap.bossName : copy.name;
+                const name = isBoss
+                  ? actMap.bossName
+                  : node.type === 'skirmish' && node.skyEventModifier
+                    ? BAD_WEATHER[node.skyEventModifier]
+                    : copy.name;
                 const hotkey = pickOrder.indexOf(node.id) + 1;
                 return (
                   <button
