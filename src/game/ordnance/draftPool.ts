@@ -10,6 +10,7 @@ import type {
   ModuleArchetypeId,
   ModuleItem,
   RelicId,
+  SkirmishIntelId,
   StarterPlaneId,
 } from '../types';
 import {
@@ -116,12 +117,24 @@ export function getEligibleDraftArchetypeIds(
   });
 }
 
+const ELEMENTAL_TAGS = new Set([
+  'fire_enabler',
+  'fire_payoff',
+  'frost_enabler',
+  'frost_payoff',
+  'acid_enabler',
+  'acid_payoff',
+  'lightning_enabler',
+]);
+
 export interface RollDraftOptions {
   barrel: BarrelState;
   relicIds: readonly RelicId[];
   /** What this run may draft. Defaults to every module. */
   pool?: readonly ModuleArchetypeId[];
   isFirstDraft?: boolean;
+  skirmishIntel?: SkirmishIntelId;
+  guaranteeUpgraded?: boolean;
   count?: number;
   rng?: () => number;
 }
@@ -156,12 +169,38 @@ export function rollModuleDraftChoices(opts: RollDraftOptions): ModuleItem[] {
     );
   }
 
+  // Skirmish Intel draft biases
+  if (opts.skirmishIntel === 'ordnance_patrol' && picked.length < count) {
+    pickFrom(
+      eligible.filter(
+        (id) =>
+          MODULE_BLUEPRINTS[id].kind === 'modifier' ||
+          MODULE_BLUEPRINTS[id].kind === 'multicast' ||
+          MODULE_BLUEPRINTS[id].kind === 'trigger'
+      )
+    );
+  } else if (opts.skirmishIntel === 'elemental_wing' && picked.length < count) {
+    pickFrom(
+      eligible.filter((id) =>
+        MODULE_BLUEPRINTS[id].tags.some((t) => ELEMENTAL_TAGS.has(t))
+      )
+    );
+  }
+
   while (picked.length < count) {
     const next = pickFrom(eligible);
     if (!next) break;
   }
 
-  return picked.map((id) => createModuleItem(id, false));
+  const upgradeOne = opts.guaranteeUpgraded || opts.skirmishIntel === 'armored_escort';
+  // Prefer upgrading a non-fusion pick so the '+' bonus is never wasted on an existing fusion.
+  let upgradedIdx = -1;
+  if (upgradeOne && picked.length > 0) {
+    upgradedIdx = picked.findIndex((id) => !findFusionTarget(opts.barrel, id));
+    if (upgradedIdx < 0) upgradedIdx = 0;
+  }
+
+  return picked.map((id, idx) => createModuleItem(id, idx === upgradedIdx));
 }
 
 function countDeadChambers(barrel: BarrelState): number {

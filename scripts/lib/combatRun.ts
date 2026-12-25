@@ -32,6 +32,10 @@ import {
   getReachableNodeIds,
 } from '../../src/game/runMap/mapGenerator';
 import { buildCombatEncounter } from '../../src/game/runMap/nodeEncounters';
+import {
+  AIRSPACE_FRONT_SPECS,
+  getNodeScripMultiplier,
+} from '../../src/game/runMap/routeFeatures';
 import type {
   AirframeTweakId,
   AscensionLevel,
@@ -222,19 +226,34 @@ function visitHangar(r: Loadout, rng: () => number): void {
   }
 }
 
-function collectCombatRewards(r: Loadout, stats: RunStats, act: 1 | 2 | 3, firstNode: boolean, rng: () => number): number {
+function collectCombatRewards(
+  r: Loadout,
+  node: RunMapNode,
+  stats: RunStats,
+  act: 1 | 2 | 3,
+  firstNode: boolean,
+  rng: () => number
+): number {
   const isElite = stats.nodeType === 'elite';
   const isBoss = stats.nodeType === 'boss';
   if (isElite) r.elitesSlain += 1;
+  const frontSpec = node.airspaceFront ? AIRSPACE_FRONT_SPECS[node.airspaceFront] : null;
   const base = isBoss ? 65 : isElite ? 45 : stats.nodeType === 'sky_event' ? 30 : 22;
-  const scrip = stats.scripCollected + base + getRelicNodeClearScripBonus(r.relicIds, isElite);
+  const scaledBase = Math.round(
+    base * getNodeScripMultiplier(node.skirmishIntel, node.airspaceFront)
+  );
+  const scrip = stats.scripCollected + scaledBase + getRelicNodeClearScripBonus(r.relicIds, isElite);
   r.scrip += scrip;
 
   const maxHull = defenseOf(r).maxHull;
+  const frontHeal =
+    !isBoss && frontSpec && frontSpec.clearHullHealFrac > 0
+      ? Math.round(maxHull * frontSpec.clearHullHealFrac)
+      : 0;
   const bossHeal = isBoss ? Math.round(maxHull * (r.ascension >= 2 ? 0.25 : 0.4)) : 0;
   r.hull = Math.min(
     maxHull,
-    Math.max(1, stats.remainingHull) + getRelicEncounterClearHullHeal(r.relicIds) + bossHeal
+    Math.max(1, stats.remainingHull) + getRelicEncounterClearHullHeal(r.relicIds) + frontHeal + bossHeal
   );
 
   if (isBoss) {
@@ -261,7 +280,8 @@ function collectCombatRewards(r: Loadout, stats: RunStats, act: 1 | 2 | 3, first
     relicIds: r.relicIds,
     pool: r.modulePool,
     isFirstDraft: firstNode,
-    count: 3,
+    skirmishIntel: node.skirmishIntel,
+    count: 3 + (frontSpec?.bonusDraftChoices ?? 0),
     rng,
   });
   const pick = pickBestDraftChoice(r.barrel, choices, r.relicIds, spread);
@@ -376,7 +396,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
           const stats = fly(buildCombatEncounter(actMap, node, ascension));
           if (!stats) return 'stall';
           if (stats.outcome === 'death') return 'death';
-          result.scripEarned += collectCombatRewards(r, stats, act, nodesCleared === 0, rng);
+          result.scripEarned += collectCombatRewards(r, node, stats, act, nodesCleared === 0, rng);
           nodesCleared += 1;
         }
       }
