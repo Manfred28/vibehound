@@ -7,8 +7,9 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type DragEvent } from 'react';
 import { soundEngine } from '../game/audio';
+import { twinBreechSplitAt } from '../game/chainCompiler';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import type { BarrelState, CastPlan, ModuleItem } from '../game/types';
@@ -44,6 +45,17 @@ const KIND_ACCENT: Record<ModuleItem['kind'], string> = {
   modifier: '#E2E8F0',
   multicast: '#6EE7B7',
   trigger: '#7DD3FC',
+};
+
+const BARREL_A = {
+  pipe: 'from-[#F5AE67] via-[#C66B2B] to-[#6B310F]',
+  frame: 'border-[#D98A3D] bg-[#D98A3D]/15',
+  plate: 'bg-[#D98A3D] text-[#241304]',
+};
+const BARREL_B = {
+  pipe: 'from-[#8FD3FA] via-[#2F86B8] to-[#0F3B57]',
+  frame: 'border-[#4AA5D8] bg-[#4AA5D8]/15',
+  plate: 'bg-[#4AA5D8] text-[#04141F]',
 };
 
 export function PinnedBarrelDock({
@@ -200,6 +212,19 @@ export function PinnedBarrelDock({
       : Boolean(barrel.slots[selected.index]) &&
         barrel.slots.filter(Boolean).length > 1);
 
+  // Twin Breech Split makes two barrels that fire together: show them as two.
+  const allSlots = Array.from({ length: barrel.slotCount }, (_, i) => i);
+  const splitAt = castPlan.hasTwinBreechSplit ? twinBreechSplitAt(barrel.slotCount) : null;
+  // The A and B plates need room, so the chambers give a little.
+  const chamberWidth = splitAt === null ? 'sm:w-[116px]' : 'sm:w-[103px]';
+  const barrels =
+    splitAt === null
+      ? [{ label: null, slots: allSlots, ...BARREL_A }]
+      : [
+          { label: 'A', slots: allSlots.slice(0, splitAt), ...BARREL_A },
+          { label: 'B', slots: allSlots.slice(splitAt), ...BARREL_B },
+        ];
+
   return (
     <section
       aria-label="Pinned Brass Ordnance Barrel Rack"
@@ -280,7 +305,7 @@ export function PinnedBarrelDock({
         >
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
             <span className="font-display font-bold text-[#F5CB72] tracking-wide whitespace-nowrap">
-              Barrel
+              {splitAt === null ? 'Barrel' : 'Twin barrels'}
             </span>
             <span className="text-[#BFA87E] font-mono-tabular text-[11px] whitespace-nowrap">
               {barrel.slots.filter(Boolean).length}/{barrel.slotCount}
@@ -368,17 +393,41 @@ export function PinnedBarrelDock({
         >
           <div className="flex items-stretch gap-2 sm:gap-3 mx-auto w-max">
           {/* Left-to-Right Brass Chamber Manifold */}
-          <div className="relative flex items-stretch gap-1.5 sm:gap-2 pt-1.5 sm:pt-2 short:pt-1 shrink-0">
+          <div className="flex items-stretch gap-1.5 sm:gap-2 shrink-0">
+            {barrels.map((group) => (
+              <Fragment key={group.label ?? 'single'}>
+                {group.label === 'B' && (
+                  <span
+                    aria-hidden="true"
+                    className="self-center font-display text-2xl font-bold text-[#F8EED8]"
+                  >
+                    +
+                  </span>
+                )}
+                <div
+                  role={group.label ? 'group' : undefined}
+                  aria-label={group.label ? `Barrel ${group.label}` : undefined}
+                  className={`flex items-stretch ${group.label ? `rounded-xl border-2 pr-1.5 pb-1 ${group.frame}` : ''}`}
+                >
+                  {group.label && (
+                    <span
+                      aria-hidden="true"
+                      className={`w-7 mr-1.5 -mb-1 rounded-l-[9px] flex items-center justify-center font-display text-lg font-bold ${group.plate}`}
+                    >
+                      {group.label}
+                    </span>
+                  )}
+                  <div className="relative flex items-stretch gap-1.5 sm:gap-2 pt-1.5 sm:pt-2 short:pt-1 shrink-0">
             {/* Copper Trigger Conduit Pipe running across top of all chambers */}
             <div
               aria-hidden="true"
-              className="pointer-events-none hidden sm:block short:hidden absolute left-5 right-5 top-1.5 h-1.5 rounded-full bg-gradient-to-b from-[#F5AE67] via-[#C66B2B] to-[#6B310F] shadow-[0_2px_4px_rgba(0,0,0,0.75)] z-0 overflow-hidden"
+              className={`pointer-events-none hidden sm:block short:hidden absolute left-5 right-5 top-1.5 h-1.5 rounded-full bg-gradient-to-b ${group.pipe} shadow-[0_2px_4px_rgba(0,0,0,0.75)] z-0 overflow-hidden`}
             >
               {unwiredSet.size === 0 && castPlan.blocks.length > 0 && (
                 <span className="conduit-pulse absolute inset-y-0 w-16" />
               )}
             </div>
-            {Array.from({ length: barrel.slotCount }).map((_, idx) => {
+                    {group.slots.map((idx) => {
               const item = barrel.slots[idx] ?? null;
               const enchant = barrel.enchantments[idx] ?? null;
               const isSelected =
@@ -419,7 +468,7 @@ export function PinnedBarrelDock({
                       item && setHoveredModule({ item, slotIdx: idx })
                     }
                     onBlur={() => setHoveredModule(null)}
-                    className={`wh-chamber-shell relative w-[100px] sm:w-[116px] h-[72px] sm:h-[84px] short:h-[54px] short:w-[104px] rounded-xl px-1.5 sm:px-2 py-1 sm:py-1.5 flex flex-col justify-between text-left transition-transform cursor-pointer ${
+                    className={`wh-chamber-shell relative w-[100px] ${chamberWidth} h-[72px] sm:h-[84px] short:h-[54px] short:w-[104px] rounded-xl px-1.5 sm:px-2 py-1 sm:py-1.5 flex flex-col justify-between text-left transition-transform cursor-pointer ${
                       isSelected
                         ? 'ring-2 ring-[#FDE047] -translate-y-1 brightness-115'
                         : isEnchantTarget
@@ -476,6 +525,10 @@ export function PinnedBarrelDock({
                 </div>
               );
             })}
+                  </div>
+                </div>
+              </Fragment>
+            ))}
           </div>
 
           {/* Brass Vertical Divider */}
@@ -502,7 +555,7 @@ export function PinnedBarrelDock({
                     onMouseLeave={() => setHoveredModule(null)}
                     onFocus={() => item && setHoveredModule({ item })}
                     onBlur={() => setHoveredModule(null)}
-                    className={`wh-leather-pouch relative w-[100px] sm:w-[116px] h-[72px] sm:h-[84px] short:h-[54px] short:w-[104px] rounded-xl p-1 sm:p-1.5 flex flex-col justify-between text-left transition-transform cursor-pointer ${
+                    className={`wh-leather-pouch relative w-[100px] ${chamberWidth} h-[72px] sm:h-[84px] short:h-[54px] short:w-[104px] rounded-xl p-1 sm:p-1.5 flex flex-col justify-between text-left transition-transform cursor-pointer ${
                       isSelected
                         ? 'ring-2 ring-[#FDE047] -translate-y-1'
                         : isUpgradeTarget

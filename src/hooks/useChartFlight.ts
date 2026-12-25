@@ -22,7 +22,9 @@ const STEER_KEYS: Record<string, readonly [number, number]> = {
   ArrowRight: [1, 0],
 };
 
-const AUTOPILOT_SEC = 0.95;
+const AUTOPILOT_SEC = 1.6;
+/** The plane sits over a clicked stop this long before the screen changes. */
+const AUTOPILOT_SETTLE_SEC = 0.5;
 const STICK_RADIUS = 46;
 /** A finger that moved less than this was a tap, not a steer. */
 const TAP_SLOP = 10;
@@ -220,12 +222,13 @@ export function useChartFlight(params: ChartFlightParams) {
           endAuto();
           return;
         }
-        run.t = Math.min(1, run.t + elapsed / AUTOPILOT_SEC);
-        const eased = run.t < 0.5 ? 2 * run.t * run.t : 1 - (-2 * run.t + 2) ** 2 / 2;
+        run.t += elapsed / AUTOPILOT_SEC;
+        const t = Math.min(1, run.t);
+        const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
         plane = { ...pointOnRoute(run.from, to, eased), vx: 0, vy: 0 };
         flight.current = plane;
-        lift = Math.sin(Math.PI * run.t);
-        if (run.t >= 1) {
+        lift = Math.sin(Math.PI * t);
+        if (run.t >= 1 + AUTOPILOT_SETTLE_SEC / AUTOPILOT_SEC) {
           arrive(run.to);
           return;
         }
@@ -262,7 +265,7 @@ export function useChartFlight(params: ChartFlightParams) {
           }
         }
         flight.current = plane;
-        lift = Math.min(1, Math.hypot(plane.vx, plane.vy) / 400) * 0.6;
+        lift = Math.min(1, Math.hypot(plane.vx, plane.vy) / 220) * 0.6;
       }
 
       const bob = calm || lift > 0.1 ? 0 : Math.sin(now / 540) * 2.5;

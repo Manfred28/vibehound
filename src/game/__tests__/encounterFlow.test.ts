@@ -6,6 +6,7 @@ import {
 import { compileBarrelPlan } from '../chainCompiler';
 import { WinghoundEngine } from '../engine';
 import { PLAYER_ENTRY_SEC, PLAYER_START_Y } from '../engine/dialogueHold';
+import { FLY_OUT_SEC, VICTORY_BEAT_SEC } from '../engine/victoryExit';
 import { CROSSWIND_MAX_STRENGTH, WORLD_H } from '../engineState';
 import { compileFlatDefenseProfile } from '../flight/defense';
 import { MODULE_ROLES } from '../moduleRoles';
@@ -14,21 +15,22 @@ import { createStarterBarrel } from '../ordnance/draftPool';
 import { generateRunMap, getActMap } from '../runMap/mapGenerator';
 import { buildCombatEncounter } from '../runMap/nodeEncounters';
 import { createSpriteAtlas } from '../sprites';
-import type { ModuleArchetypeId } from '../types';
+import type { ModuleArchetypeId, RunStats } from '../types';
 
 const DT = 1 / 60;
 
 function launch(
   nodeType: 'boss' | 'sky_event',
   moduleId: ModuleArchetypeId = 'rivet_bolt',
-  onBossSpawned: (engine: WinghoundEngine) => void = () => {}
+  onBossSpawned: (engine: WinghoundEngine) => void = () => {},
+  onVictory: (stats: RunStats) => void = () => {}
 ) {
   installHeadlessBrowserGlobals();
   const actMap = getActMap(generateRunMap(1), 2);
   const node = { ...actMap.nodes[0], type: nodeType, skyEventModifier: 'high_altitude_crosswind' as const };
   const engine: WinghoundEngine = new WinghoundEngine(createHeadlessCanvas(), {
     onHudUpdate: () => {},
-    onVictoryReady: () => {},
+    onVictoryReady: onVictory,
     onGameOver: () => {},
     onBossSpawned: () => onBossSpawned(engine),
   });
@@ -130,6 +132,38 @@ describe('Blocking boss conversation', () => {
     for (let t = 0; t < PLAYER_ENTRY_SEC + 0.1; t += DT) engine.step(DT);
     expect(engine.world.stageElapsedSec).toBeGreaterThan(elapsed);
     expect(engine.world.player.y).toBeCloseTo(PLAYER_START_Y);
+  });
+});
+
+describe('Leaving a won fight', () => {
+  it('sweeps up the last coins, flies out over the top, then ends the fight once', () => {
+    const wins: RunStats[] = [];
+    let yAtWin = Infinity;
+    const engine = launch('sky_event', 'rivet_bolt', undefined, (stats) => {
+      wins.push(stats);
+      yAtWin = engine.world.player.y;
+    });
+    const w = engine.world;
+    engine.step(DT);
+    w.wave = w.totalStageWaves;
+    w.waveSpawnQueue = [];
+    w.spawnWarnings = [];
+    w.enemies = [];
+    w.lootDrops = [
+      { id: 1, kind: 'scrip_coin', x: 80, y: 80, vx: 0, vy: 0, amount: 3, age: 0, maxAge: 10 } as (typeof w.lootDrops)[number],
+    ];
+    engine.step(DT);
+    expect(w.victoryExitSec).toBeGreaterThan(0);
+
+    const hull = w.player.hp;
+    for (let t = 0; t < VICTORY_BEAT_SEC + FLY_OUT_SEC - 0.1; t += DT) engine.step(DT);
+    expect(wins).toHaveLength(0);
+    expect(w.player.hp).toBe(hull);
+
+    for (let t = 0; t < 0.3; t += DT) engine.step(DT);
+    expect(wins).toHaveLength(1);
+    expect(wins[0].scripCollected).toBe(3);
+    expect(yAtWin).toBeLessThan(0);
   });
 });
 

@@ -8,11 +8,14 @@ export function BarrelCylinder({
   slots,
   loadedSlots,
   volleyCount,
+  splitAt = null,
 }: {
   slots: (ModuleItem | null)[];
   /** Chambers that fire on the next volley. */
   loadedSlots: number[];
   volleyCount: number;
+  /** First chamber of Barrel B with Twin Breech Split, or `null` for one barrel. */
+  splitAt?: number | null;
 }) {
   const angleRef = useRef(0);
   angleRef.current = nextCylinderAngle(angleRef.current, loadedSlots[0] ?? 0, slots.length);
@@ -32,13 +35,18 @@ export function BarrelCylinder({
           {slots.map((item, i) => {
             const deg = (i / slots.length) * 360;
             const loaded = loadedSlots.includes(i);
+            const inB = splitAt !== null && i >= splitAt;
             return (
               <span
                 key={i}
                 className={`absolute left-1/2 top-1/2 flex items-center justify-center rounded-full border-[1.5px] ${
-                  loaded
-                    ? 'bg-[#5B3A0C] border-[#FFE27A] shadow-[0_0_8px_#FFD34D]'
-                    : 'bg-[#191008] border-[#966B27]'
+                  inB
+                    ? loaded
+                      ? 'bg-[#0C3B5B] border-[#9BDCFF] shadow-[0_0_8px_#4DB8FF]'
+                      : 'bg-[#081019] border-[#2F6E96]'
+                    : loaded
+                      ? 'bg-[#5B3A0C] border-[#FFE27A] shadow-[0_0_8px_#FFD34D]'
+                      : 'bg-[#191008] border-[#966B27]'
                 }`}
                 style={{
                   width: bore,

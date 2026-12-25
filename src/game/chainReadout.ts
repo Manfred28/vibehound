@@ -2,7 +2,7 @@
  * Plain-Language Chain Readout for the Pinned Barrel Dock (docs/ORDNANCE_RULES.md).
  */
 
-import { compileBarrelPlan } from './chainCompiler';
+import { compileBarrelPlan, twinBreechSplitAt } from './chainCompiler';
 import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
 import type {
   BarrelState,
@@ -89,12 +89,19 @@ export function buildPlainLanguageChainReadout(
     };
   }
 
+  const splitAt = plan.hasTwinBreechSplit && barrel ? twinBreechSplitAt(barrel.slotCount) : null;
   const steps: ChainReadoutStep[] = plan.blocks.map((block, i) => {
-    const desc = block.rootNodes.map((n) => describeNode(n)).join(' + ');
+    const describeRoots = (nodes: readonly CastNode[]) =>
+      nodes.map((n) => describeNode(n)).join(' + ') || 'nothing';
     const rate = `${(1 / Math.max(0.05, block.fireIntervalSec)).toFixed(1)}/s`;
     return {
       blockNumber: i + 1,
-      summary: `Fires ${desc}`,
+      summary:
+        splitAt === null
+          ? `Fires ${describeRoots(block.rootNodes)}`
+          : `A fires ${describeRoots(block.rootNodes.filter((n) => n.sourceSlotIndex < splitAt))}, B fires ${describeRoots(
+              block.rootNodes.filter((n) => n.sourceSlotIndex >= splitAt)
+            )}`,
       fireRateText: rate,
     };
   });

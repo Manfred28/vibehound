@@ -73,6 +73,17 @@ describe('plain-language chain readout', () => {
     expect(headline).toContain('Prism Beam');
   });
 
+  it('says which barrel fires what with Twin Breech Split', () => {
+    const barrel = {
+      ...createStarterBarrel('terrier'),
+      slotCount: 4,
+      slots: [createModuleItem('rivet_bolt', false), null, createModuleItem('prism_beam', false), null],
+      retrofits: ['twin_breech_split' as const],
+    };
+    const { headline } = buildPlainLanguageChainReadout(compileBarrelPlan(barrel), barrel);
+    expect(headline).toMatch(/A fires .*Rivet Bolt.*, B fires .*Prism Beam/);
+  });
+
   it('previews the trigger link that Twin Breech Split would cut', () => {
     const barrel = {
       ...createStarterBarrel('terrier'),

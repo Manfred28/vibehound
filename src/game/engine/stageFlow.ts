@@ -4,6 +4,7 @@
 import type { EngineWorldState } from '../engineState';
 import type { RunStats } from '../types';
 import type { EngineRuntime } from './runtime';
+import { beginVictoryExit } from './victoryExit';
 
 export function buildRunStats(
   world: EngineWorldState,
@@ -41,9 +42,7 @@ export function finishBossLootWindowEarly(rt: EngineRuntime): void {
   const w = rt.world;
   if (w.bossLootWindowSec > 0 && !w.victoryEmittedForBoss) {
     w.bossLootWindowSec = 0;
-    w.victoryEmittedForBoss = true;
-    rt.running = false;
-    rt.callbacks.onVictoryReady(buildRunStats(w, 'clear'));
+    beginVictoryExit(rt, 0);
   }
 }
 

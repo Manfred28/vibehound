@@ -226,6 +226,10 @@ export interface EngineWorldState {
   dialogueHold: boolean;
   /** Seconds left of the plane's glide in from below the arena. */
   playerEntryTimer: number;
+  /** Seconds left of the plane's exit after a won fight. 0 while fighting. */
+  victoryExitSec: number;
+  /** Where the climb out of the arena began, once it has. */
+  victoryExitFromY: number | null;
   enableBossIntroHold: boolean;
   bossIntroSeenIds: Set<string>;
 

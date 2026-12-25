@@ -2,6 +2,7 @@ import { AlertTriangle } from 'lucide-react';
 import { useEffect } from 'react';
 import workbenchBg from '../assets/images/ui_bg_workbench_spoils_1798115711013.jpg';
 import { soundEngine } from '../game/audio';
+import { twinBreechSplitAt } from '../game/chainCompiler';
 import { previewRetrofitOnBarrel, type ChainReadoutSummary } from '../game/chainReadout';
 import { getActMap } from '../game/runMap/mapGenerator';
 import type {
@@ -32,6 +33,34 @@ interface BossRewardModalProps {
   onSwapSlotWithReserve: (slotIdx: number, reserveIdx: number) => void;
   onDiscardReserve: (reserveIdx: number) => void;
   onDiscardSlot: (slotIdx: number) => void;
+}
+
+/** Which slots end up in which barrel. */
+function TwinBarrelSketch({ slotCount }: { slotCount: number }) {
+  const splitAt = twinBreechSplitAt(slotCount);
+  const slots = Array.from({ length: slotCount }, (_, i) => i);
+  const halves = [
+    { label: 'A', slots: slots.slice(0, splitAt), tone: 'border-[#F5AE67] text-[#FFD9AE]' },
+    { label: 'B', slots: slots.slice(splitAt), tone: 'border-[#8FD3FA] text-[#D3EEFF]' },
+  ];
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-bold">
+      {halves.map((half) => (
+        <span
+          key={half.label}
+          aria-label={`Barrel ${half.label}: slots ${half.slots[0] + 1} to ${half.slots[half.slots.length - 1] + 1}`}
+          className={`inline-flex items-center gap-1 rounded-md border-2 px-1.5 py-1 ${half.tone}`}
+        >
+          <span className="font-display text-sm mr-0.5">{half.label}</span>
+          {half.slots.map((i) => (
+            <span key={i} className="w-5 h-5 rounded bg-black/40 flex items-center justify-center font-mono-tabular">
+              {i + 1}
+            </span>
+          ))}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 export function BossRewardModal({
@@ -147,6 +176,7 @@ export function BossRewardModal({
                     <span className="text-sm short:text-xs text-sky-50 leading-snug">
                       {ret.description}
                     </span>
+                    {ret.id === 'twin_breech_split' && <TwinBarrelSketch slotCount={run.barrel.slotCount} />}
                     {preview?.changesChain && (
                       <span className="text-[13px] short:text-xs text-[#FFF9EC] leading-snug">
                         <span className="font-bold text-[#FCE09B]">Your barrel: </span>

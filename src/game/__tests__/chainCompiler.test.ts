@@ -150,7 +150,7 @@ describe('roguelike forward chain compiler (ORD-R1..R12)', () => {
     expect(upPlan.estimatedDps).toBeGreaterThan(basePlan.estimatedDps);
   });
 
-  it('keeps stacked multicasts from compounding out of control (ADR-008)', () => {
+  it('keeps stacked multicasts from compounding out of control (ADR-009)', () => {
     const multicasts = ['twin_barrel', 'tri_fan', 'ring_volley', 'burst_clock'] as const;
     const volley = (ids: readonly (typeof multicasts)[number][], upgraded: boolean) => {
       const mods = ids.map((id) => createModuleItem(id, upgraded));

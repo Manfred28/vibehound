@@ -20,7 +20,7 @@ describe('Radio portraits & reactive expressions', () => {
     for (const id of speakerIds) {
       const profile = RADIO_SPEAKERS[id];
       if (!profile.portraitUrl) {
-        // Faction issuers and Rook ship with crests until painted art exists (workshop D3.1).
+        // Faction issuers ship with crests until painted art exists (workshop D3.1).
         expect(profile.crestId, `Speaker ${id} needs a portrait or a crest`).toBeTruthy();
         continue;
       }
@@ -51,7 +51,7 @@ describe('Radio portraits & reactive expressions', () => {
     expect(RADIO_SPEAKERS.aldous_thrimble.crestId).toBe('underwriters');
     expect(RADIO_SPEAKERS.vellum_pike.crestId).toBe('treasury');
     expect(RADIO_SPEAKERS.rook_calloway.crestId).toBe('rook');
-    expect(resolveSpeakerPortraitUrl('rook_calloway', 'smug')).toBeUndefined();
+    expect(resolveSpeakerPortraitUrl('rook_calloway', 'smug')).toContain('portrait_rook_calloway');
   });
 
   it('resolves Barnaby expression variants and falls back cleanly for single-portrait speakers', () => {

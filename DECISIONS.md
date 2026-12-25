@@ -27,7 +27,12 @@
 ## ADR-007: Player Banking Frames Are Computed From One Painting
 - **Context**: Only Barnaby had drawn turning frames, on a bronze plane that did not match his red one in the menus. The other three borrowed the enemy `wing_dive` poses, which folded their wings back even in level flight.
 - **Decision**: All four planes use `bank_roll` (`src/game/bankFrames.ts`): five frames rolled from the plane's single painting at load, picked by sideways speed relative to the nose. A new plane needs one level top-down painting and no sheet. This is drawing only; `PlayerState.bank` and the hitbox are unchanged.
+- **Pilot scale**: Every plane shows a small pilot in the cockpit. Barnaby uses his old bronze level frame repainted crimson; the painting with his head filling the fuselage is retired.
 
-## ADR-008: Multicasts Pay for Every Extra Shot
+## ADR-008: A Won Fight Ends With The Plane Flying Out
+- **Context**: The last kill cut straight to the next screen, and coins still in the air were lost.
+- **Decision**: `src/game/engine/victoryExit.ts` holds the encounter open after the last kill: 0.8s to read "Skies clear" while loot flies in, then a 1.1s climb over the top edge. Bosses keep their own loot window and go straight to the climb. The player cannot be hurt or steer, and `onVictoryReady` fires once the plane is gone. Coins and repair rivets from the last kill now count. `run-sim` (60 full runs) measured about 16% more Scrip per run (533 to 617) with the same win rate (54 to 53 wins).
+
+## ADR-009: Multicasts Pay for Every Extra Shot
 - **Context**: Rank 0 was too easy. A recorded Broadhead run cleared all 3 Acts losing 2 Hull, with the Act 2 boss dead in 9s. Multicast damage multipliers sat near or above 1.0 while shot counts multiplied, so stacked upgraded multicasts reached ~36x the damage of a bare weapon. Enemy HP alone could not fix that without walling builds that never found a multicast.
 - **Decision**: Every multicast, Base or `+`, costs per-shot damage (`0.60x`–`0.92x`), and `+` versions add shots instead of removing the cost. All four stacked at `+` now give ~10x. Act 2–3 enemy and boss HP rises to match. Iron Broadhead's Heavy Roll recharges in `1.50s` and Riveted Cowling gives `+12` Shield, about one early hit per fight, because the old values absorbed nearly all chip damage in Act 1.

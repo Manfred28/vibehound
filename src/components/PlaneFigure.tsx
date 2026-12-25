@@ -4,6 +4,7 @@ import { PLANE_SPRITE_BY_PLANE } from './TactileChrome';
 
 /** Planes whose painting leaves the propeller off, and where on the nose it belongs. */
 const PROPELLER_SPOT: Partial<Record<StarterPlaneId, { top: string; width: string }>> = {
+  terrier: { top: '4%', width: '34%' },
   broadhead: { top: '7%', width: '46%' },
   swift: { top: '6%', width: '40%' },
 };
@@ -44,10 +45,7 @@ export function PlaneFigure({
         src={url}
         alt={alt}
         draggable={false}
-        className={`relative block max-w-none ${fit === 'height' ? 'h-full w-auto' : 'w-full h-auto'} ${
-          // Barnaby's scarf runs off the bottom of the painting
-          planeId === 'terrier' ? '[mask-image:linear-gradient(#000_86%,transparent)]' : ''
-        }`}
+        className={`relative block max-w-none ${fit === 'height' ? 'h-full w-auto' : 'w-full h-auto'}`}
       />
     </span>
   );

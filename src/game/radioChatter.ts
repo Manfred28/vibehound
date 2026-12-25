@@ -40,7 +40,7 @@ export interface RadioSpeakerProfile {
   name: string;
   role: string;
   /**
-   * Painted gouache portrait. Optional: faction issuers and Rook ship with an SVG
+   * Painted gouache portrait. Optional: faction issuers ship with an SVG
    * insignia crest (`crestId`) until painted art exists (workshop D3.1).
    */
   portraitUrl?: string;
@@ -273,6 +273,7 @@ export const RADIO_SPEAKERS: Record<RadioSpeakerId, RadioSpeakerProfile> = {
     id: 'rook_calloway',
     name: 'Rook Calloway',
     role: 'The Sable Lurcher',
+    portraitUrl: './src/assets/images/portrait_rook_calloway_1798204000000.jpg',
     crestId: 'rook',
     initials: 'RC',
     borderHex: '#A3E635',

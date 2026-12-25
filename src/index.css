@@ -1022,7 +1022,7 @@
 
 @keyframes planePropeller {
   from { transform: scaleX(1); }
-  to { transform: scaleX(0.18); }
+  to { transform: scaleX(0.55); }
 }
 
 .map-node-target {
