@@ -2,6 +2,7 @@
  * Tier 3 Upgrades: Boss-Only Structural Airframe Retrofits (docs/UPGRADE_RULES.md).
  */
 
+import { sampleWithoutRepeats } from '../random';
 import type { AirframeRetrofitDef, RetrofitId } from '../types';
 
 export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
@@ -61,6 +62,5 @@ export function rollAirframeRetrofitChoices(
   const available = ALL_RETROFIT_IDS.filter(
     (id) => !ownedRetrofits.includes(id)
   ).map((id) => AIRFRAME_RETROFITS[id]);
-  const shuffled = [...available].sort(() => rng() - 0.5);
-  return shuffled.slice(0, Math.min(count, shuffled.length));
+  return sampleWithoutRepeats(available, count, rng);
 }

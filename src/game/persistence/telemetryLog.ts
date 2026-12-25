@@ -2,13 +2,20 @@
  * Local Playtest Telemetry Recorder (stored in localStorage ring buffer).
  * Accessible for inspection and JSON/summary export inside Cockpit Switchboard (Settings).
  */
+import { compileBarrelPlan } from '../chainCompiler';
 import { compileRunDefense } from '../flight/defense';
+import { getActMap } from '../runMap/mapGenerator';
 import type {
+  AirframeTweakId,
   AscensionLevel,
+  BossKindId,
+  ModuleItem,
   ProjectileArchetype,
   RelicId,
+  RetrofitId,
   RunState,
   RunStats,
+  SlotEnchantmentId,
   StarterPlaneId,
 } from '../types';
 import { VERSION_COMPACT } from '../version';
@@ -43,7 +50,24 @@ export interface EncounterTelemetryRecord {
   relicIds: RelicId[];
   damageByProjectile: Partial<Record<ProjectileArchetype, number>>;
   damageTakenBySource: Record<string, number>;
+  // The rest is missing from logs recorded before v1.19.1.
+  /** Slot tune-ups by 0-based chamber, matching `barrelSlots`. */
+  slotTuneUps?: Record<number, SlotEnchantmentId>;
+  airframeTweaks?: AirframeTweakId[];
+  retrofits?: RetrofitId[];
+  reserve?: string[];
+  /** The barrel's estimated DPS as shown to the player. */
+  estimatedDps?: number;
+  hullBefore?: number;
+  /** Unspent Brass Scrip going into the fight. */
+  scripBank?: number;
+  /** Permanent hull bought at the Post. */
+  bonusHull?: number;
+  bossKind?: BossKindId;
 }
+
+const formatModule = (m: ModuleItem | null): string =>
+  m ? `${m.archetypeId}${m.upgraded ? '+' : ''}` : 'empty';
 
 export interface TelemetryAggregateSummary {
   totalEncounters: number;
@@ -88,10 +112,7 @@ export function recordEncounterTelemetry(
   stats: RunStats
 ): EncounterTelemetryRecord | null {
   if (!run) return null;
-  const barrelSlots = run.barrel.slots.map((slot) =>
-    slot ? `${slot.archetypeId}${slot.upgraded ? '+' : ''}` : 'empty'
-  );
-  const maxHull = compileRunDefense(run).maxHull;
+  const defense = compileRunDefense(run);
   const record: EncounterTelemetryRecord = {
     id: `${run.runId}_${stats.nodeId}_${Date.now()}`,
     recordedAt: new Date().toISOString(),
@@ -110,15 +131,28 @@ export function recordEncounterTelemetry(
     hitsTaken: stats.hitsTaken,
     dashesUsed: stats.dashesUsed,
     remainingHull: stats.remainingHull,
-    maxHull,
+    maxHull: defense.maxHull,
     scripCollected: stats.scripCollected,
     repairRivetsDropped: stats.repairRivetsDropped ?? 0,
     overchargeEvents: stats.overchargeEvents ?? 0,
     peakBullets: stats.peakBullets ?? 0,
-    barrelSlots,
+    barrelSlots: run.barrel.slots.map(formatModule),
     relicIds: [...run.relicIds],
     damageByProjectile: stats.damageByProjectile ? { ...stats.damageByProjectile } : {},
     damageTakenBySource: stats.damageTakenBySource ? { ...stats.damageTakenBySource } : {},
+    slotTuneUps: Object.fromEntries(
+      Object.entries(run.barrel.enchantments).map(([slot, e]) => [slot, e.id])
+    ),
+    airframeTweaks: [...run.airframeTweaks],
+    retrofits: [...run.barrel.retrofits],
+    reserve: run.barrel.reserve.map(formatModule),
+    estimatedDps: Math.round(
+      compileBarrelPlan(run.barrel, run.relicIds, defense.spreadReductionMult).estimatedDps
+    ),
+    hullBefore: run.hull,
+    scripBank: run.brassScrip,
+    bonusHull: run.bonusHull,
+    ...(stats.nodeType === 'boss' ? { bossKind: getActMap(run.map, run.act).bossKind } : {}),
   };
 
   if (typeof window !== 'undefined') {

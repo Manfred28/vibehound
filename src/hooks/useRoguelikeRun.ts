@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import { compileBarrelPlan } from '../game/chainCompiler';
 import type { FlightState } from '../game/challenges/flight';
@@ -27,6 +27,7 @@ import {
   rollModuleDraftChoices,
 } from '../game/ordnance/draftPool';
 import { upgradeModuleItem } from '../game/ordnance/moduleCatalog';
+import { recordRunStep } from '../game/persistence/choiceLog';
 import {
   loadActiveRun,
   loadMetaSave,
@@ -151,6 +152,12 @@ export function useRoguelikeRun(): RoguelikeRunController {
 
   useEffect(() => {
     saveActiveRun(run && run.status === 'active' ? run : null);
+  }, [run]);
+
+  const loggedRun = useRef(run);
+  useEffect(() => {
+    recordRunStep(loggedRun.current, run);
+    loggedRun.current = run;
   }, [run]);
 
   const defenseProfile = useMemo<FlatDefenseProfile | null>(() => {
