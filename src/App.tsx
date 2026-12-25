@@ -7,7 +7,6 @@ import { HudOverlay } from './components/HudOverlay';
 import { NodeRewardModal } from './components/NodeRewardModal';
 import { PlaneSelectScreen } from './components/PlaneSelectScreen';
 import { RelicCabinetModal } from './components/RelicCabinetModal';
-import { RotateToLandscapeOverlay } from './components/RotateToLandscapeOverlay';
 import { RunBazaarModal } from './components/RunBazaarModal';
 import { RunMapScreen } from './components/RunMapScreen';
 import { SceneWipe } from './components/SceneShell';
@@ -27,7 +26,6 @@ import {
   getBossSpecialAttackChatter,
 } from './game/radioChatter';
 import type { AscensionLevel, RunStats, StarterPlaneId } from './game/types';
-import { useLandscapeGate } from './hooks/useLandscapeGate';
 import { useMenuNavigation } from './hooks/useMenuNavigation';
 import {
   clearSeenChatter,
@@ -149,15 +147,6 @@ export function App() {
   useEffect(() => {
     setDialogueHold(talkBlocksFight);
   }, [setDialogueHold, talkBlocksFight]);
-
-  const needsLandscape = useLandscapeGate(
-    screen === 'combat',
-    isTouchDevice,
-    (shouldPause) => {
-      setPaused(shouldPause);
-      engine.setPaused(shouldPause);
-    }
-  );
 
   // Sync adaptive WebAudio biome soundtrack with screen & Act
   useEffect(() => {
@@ -289,7 +278,7 @@ export function App() {
           {/* Always-mounted Winghound 2D Canvas */}
           <canvas
             ref={engine.canvasRef}
-            className={`block w-full h-full ${
+            className={`block w-full h-full touch-none ${
               screen === 'combat' ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
           />
@@ -519,9 +508,6 @@ export function App() {
           {showRelicCabinet && (
             <RelicCabinetModal onClose={() => setShowRelicCabinet(false)} />
           )}
-
-          {/* Mobile Portrait Landscape Gate */}
-          {needsLandscape && <RotateToLandscapeOverlay />}
         </div>
       </SettingsProvider>
     </ErrorBoundary>

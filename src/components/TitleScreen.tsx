@@ -186,8 +186,8 @@ export function TitleScreen({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] short:text-xs font-medium text-[#E6E1D3]">
           {isTouchDevice ? (
             <>
-              <span>Left thumb flies</span>
-              <span>Right thumb aims</span>
+              <span>Drag anywhere to fly</span>
+              <span>Second thumb aims</span>
               <span className="text-[#FFD873]">Roll button dodges</span>
             </>
           ) : (

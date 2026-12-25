@@ -13,6 +13,7 @@ import {
   renderBlackoutTrenchOverlay,
   renderCrosswind,
   renderCrackedBaron,
+  renderOffscreenThreatIndicators,
   renderSkyArena,
   renderTouchSticks,
 } from './rendering/arenaRenderer';
@@ -202,6 +203,7 @@ export function renderGameWorld(
 
   ctx.restore();
 
-  // Render screen-space floating virtual joysticks cleanly outside world clip
+  // Render screen-space off-screen threat cues (portrait camera) & floating virtual joysticks
+  renderOffscreenThreatIndicators(ctx, world, viewport, flags);
   renderTouchSticks(ctx, viewport.dpr, input, flags);
 }

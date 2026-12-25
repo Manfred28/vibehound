@@ -842,6 +842,66 @@ export function renderTouchSticks(
 }
 
 /**
+ * Draws compact directional edge chevrons when the portrait camera is horizontally
+ * zoomed in so enemies or bosses flanking off-screen stay unmistakable.
+ */
+export function renderOffscreenThreatIndicators(
+  ctx: CanvasRenderingContext2D,
+  world: EngineWorldState,
+  viewport: { viewOffsetX: number; viewOffsetY: number; viewScale: number; dpr: number },
+  flags: RenderRuntimeFlags
+): void {
+  if (!flags.running || world.enemies.length === 0) return;
+
+  const dpr = Math.max(1, viewport.dpr);
+  const cssW = ctx.canvas.width / dpr;
+  const cssH = ctx.canvas.height / dpr;
+  if (viewport.viewScale <= 0) return;
+
+  const visMinX = -viewport.viewOffsetX / viewport.viewScale;
+  const visMaxX = (cssW - viewport.viewOffsetX) / viewport.viewScale;
+  const ab = world.arenaBounds;
+  const minArenaX = Math.min(0, ab.minX);
+  const maxArenaX = Math.max(WORLD_W, ab.maxX);
+  // Only render when the viewport actually crops horizontally (portrait camera).
+  if (visMinX <= minArenaX + 8 && visMaxX >= maxArenaX - 8) return;
+
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  for (let i = 0; i < world.enemies.length; i += 1) {
+    const e = world.enemies[i];
+    if (e.hp <= 0) continue;
+    const isLeft = e.x < visMinX - e.radius * 0.4;
+    const isRight = e.x > visMaxX + e.radius * 0.4;
+    if (!isLeft && !isRight) continue;
+
+    const isBoss = e.kind.startsWith('boss_') || Boolean(e.isMiniboss);
+    const screenY = Math.max(
+      72,
+      Math.min(cssH - 72, viewport.viewOffsetY + e.y * viewport.viewScale)
+    );
+    const edgeX = isLeft ? 12 : cssW - 12;
+    const dir = isLeft ? -1 : 1;
+    const size = isBoss ? 9 : 6;
+
+    ctx.fillStyle = isBoss ? '#FACC15' : '#F43F5E';
+    ctx.strokeStyle = '#1A0F06';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(edgeX + dir * size, screenY);
+    ctx.lineTo(edgeX - dir * size * 0.65, screenY - size * 0.85);
+    ctx.lineTo(edgeX - dir * size * 0.25, screenY);
+    ctx.lineTo(edgeX - dir * size * 0.65, screenY + size * 0.85);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
  * Helper to draw a scrolling painterly vertical cliff-wall bulkhead along either side
  * of the arena (`side = -1` for left cliff `[0..edgeX]`, `side = 1` for right cliff `[edgeX..WORLD_W]`).
  * Keeps the exact inner collision plane at `edgeX` razor-sharp while rendering layered rock strata,

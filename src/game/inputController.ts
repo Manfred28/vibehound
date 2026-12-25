@@ -99,6 +99,7 @@ export class InputController {
   private handlePointerDownBound: (e: PointerEvent) => void;
   private handlePointerMoveBound: (e: PointerEvent) => void;
   private handlePointerUpBound: (e: PointerEvent) => void;
+  private handleTouchGuardBound: (e: TouchEvent) => void;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -115,6 +116,11 @@ export class InputController {
     this.onCanvasWorldClick = onCanvasWorldClick;
     this.getArenaBounds = getArenaBounds ?? (() => DEFAULT_ARENA_BOUNDS);
 
+    // Prevent mobile Chrome/Safari from cancelling drags into page scroll or pull-to-refresh.
+    if (this.canvas.style) {
+      this.canvas.style.touchAction = 'none';
+    }
+
     this.handleKeyDownBound = this.onKeyDown.bind(this);
     this.handleKeyUpBound = this.onKeyUp.bind(this);
     this.handleBlurBound = this.onWindowBlur.bind(this);
@@ -122,12 +128,19 @@ export class InputController {
     this.handlePointerDownBound = this.onPointerDown.bind(this);
     this.handlePointerMoveBound = this.onPointerMove.bind(this);
     this.handlePointerUpBound = this.onPointerUp.bind(this);
+    this.handleTouchGuardBound = this.onTouchGuard.bind(this);
 
     window.addEventListener('keydown', this.handleKeyDownBound);
     window.addEventListener('keyup', this.handleKeyUpBound);
     window.addEventListener('blur', this.handleBlurBound);
     window.addEventListener('mousemove', this.handleMouseMoveBound);
     this.canvas.addEventListener('pointerdown', this.handlePointerDownBound, {
+      passive: false,
+    });
+    this.canvas.addEventListener('touchstart', this.handleTouchGuardBound, {
+      passive: false,
+    });
+    this.canvas.addEventListener('touchmove', this.handleTouchGuardBound, {
       passive: false,
     });
     window.addEventListener('pointermove', this.handlePointerMoveBound, {
@@ -143,6 +156,8 @@ export class InputController {
     window.removeEventListener('blur', this.handleBlurBound);
     window.removeEventListener('mousemove', this.handleMouseMoveBound);
     this.canvas.removeEventListener('pointerdown', this.handlePointerDownBound);
+    this.canvas.removeEventListener('touchstart', this.handleTouchGuardBound);
+    this.canvas.removeEventListener('touchmove', this.handleTouchGuardBound);
     window.removeEventListener('pointermove', this.handlePointerMoveBound);
     window.removeEventListener('pointerup', this.handlePointerUpBound);
     window.removeEventListener('pointercancel', this.handlePointerUpBound);
@@ -399,6 +414,13 @@ export class InputController {
     this.hasMouseMoved = true;
   }
 
+  private onTouchGuard(e: TouchEvent): void {
+    if (!this.isActiveGameplay()) return;
+    if (e.cancelable) {
+      e.preventDefault();
+    }
+  }
+
   private onPointerDown(e: PointerEvent): void {
     if (!this.isActiveGameplay()) return;
 
@@ -425,14 +447,19 @@ export class InputController {
     if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
 
     e.preventDefault();
+    try {
+      this.canvas.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Ignore synthetic PointerEvents without active pointer capture.
+    }
     this.usedTouchInput = true;
     this.lastTouchTs = performance.now();
     this.hasMouseMoved = false;
     this.mouseHoverTargetId = -1;
 
-    const isLeftHalf = localX < rect.width * 0.5;
-
-    if (isLeftHalf && !this.moveTouch) {
+    // First active finger anywhere on the arena ALWAYS drives movement so one-handed
+    // left- or right-thumb play works immediately; a second simultaneous finger aims manually.
+    if (!this.moveTouch) {
       this.moveTouch = {
         id: e.pointerId,
         originX: localX,
@@ -442,7 +469,7 @@ export class InputController {
         dx: 0,
         dy: 0,
       };
-    } else if (!isLeftHalf && !this.aimTouch) {
+    } else if (!this.aimTouch) {
       this.aimTouch = {
         id: e.pointerId,
         originX: localX,
@@ -451,16 +478,6 @@ export class InputController {
         currY: localY,
         angle: this.getPlayerAimAngle(),
         engaged: false,
-      };
-    } else if (!this.moveTouch) {
-      this.moveTouch = {
-        id: e.pointerId,
-        originX: localX,
-        originY: localY,
-        currX: localX,
-        currY: localY,
-        dx: 0,
-        dy: 0,
       };
     }
   }
@@ -472,22 +489,34 @@ export class InputController {
     const rect = this.canvas.getBoundingClientRect();
     const localX = e.clientX - rect.left;
     const localY = e.clientY - rect.top;
-    const maxRadius = 58;
+    const maxRadius = 56;
+    const leashRadius = maxRadius * 1.3;
 
     if (this.moveTouch && e.pointerId === this.moveTouch.id) {
       e.preventDefault();
-      const rawDx = localX - this.moveTouch.originX;
-      const rawDy = localY - this.moveTouch.originY;
-      const dist = Math.hypot(rawDx, rawDy);
+      let rawDx = localX - this.moveTouch.originX;
+      let rawDy = localY - this.moveTouch.originY;
+      let dist = Math.hypot(rawDx, rawDy);
+
+      // Gently pull the floating stick center behind long drags so 180-degree dodges feel instant.
+      if (dist > leashRadius) {
+        const pull = (dist - leashRadius) / dist;
+        this.moveTouch.originX += rawDx * pull;
+        this.moveTouch.originY += rawDy * pull;
+        rawDx = localX - this.moveTouch.originX;
+        rawDy = localY - this.moveTouch.originY;
+        dist = Math.hypot(rawDx, rawDy);
+      }
+
       const clampedDist = Math.min(maxRadius, dist);
       const scale = dist > 0.001 ? clampedDist / dist : 0;
 
       this.moveTouch.currX = this.moveTouch.originX + rawDx * scale;
       this.moveTouch.currY = this.moveTouch.originY + rawDy * scale;
 
-      // Apply subtle 6px deadzone for crisp micro-dodging
-      if (dist > 6) {
-        const mag = Math.min(1, (dist - 6) / (maxRadius - 6));
+      // Subtle 4px deadzone for crisp micro-dodging on phones
+      if (dist > 4) {
+        const mag = Math.min(1, (dist - 4) / (maxRadius - 4));
         this.moveTouch.dx = (rawDx / dist) * mag;
         this.moveTouch.dy = (rawDy / dist) * mag;
       } else {
@@ -516,6 +545,13 @@ export class InputController {
   }
 
   private onPointerUp(e: PointerEvent): void {
+    try {
+      if (this.canvas.hasPointerCapture?.(e.pointerId)) {
+        this.canvas.releasePointerCapture?.(e.pointerId);
+      }
+    } catch {
+      // Ignore synthetic events.
+    }
     if (this.moveTouch && e.pointerId === this.moveTouch.id) {
       this.moveTouch = null;
     }

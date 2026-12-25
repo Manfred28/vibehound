@@ -267,7 +267,7 @@ export function RunMapScreen({
                         {name}
                       </span>
                       {reachable && (
-                        <span className="block text-[10.5px] font-sans font-semibold text-[#6B3A12]">
+                        <span className="block short:hidden text-[10.5px] font-sans font-semibold text-[#6B3A12]">
                           {copy.reward}
                         </span>
                       )}
@@ -315,6 +315,7 @@ export function RunMapScreen({
         barrel={run.barrel}
         castPlan={castPlan}
         chainReadout={chainReadout}
+        defaultCollapsedOnCompact
         onSwapSlots={onSwapSlots}
         onMoveSlotToReserve={onMoveSlotToReserve}
         onSwapSlotWithReserve={onSwapSlotWithReserve}
