@@ -11,7 +11,7 @@ import {
   renderAimReticle,
   renderArenaBoundsOverlay,
   renderBlackoutTrenchOverlay,
-  renderBountyCrosswind,
+  renderCrosswind,
   renderCrackedBaron,
   renderSkyArena,
   renderTouchSticks,
@@ -163,7 +163,7 @@ export function renderGameWorld(
   ctx.clip();
 
   renderSkyArena(ctx, world, biome, atlas);
-  renderBountyCrosswind(ctx, world);
+  renderCrosswind(ctx, world);
   activeModifierHandler?.renderUnderLayer?.(world, ctx);
   renderSpawnWarnings(ctx, world);
   renderWorldHazards(ctx, world, 'ground');

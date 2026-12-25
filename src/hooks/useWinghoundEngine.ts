@@ -130,6 +130,10 @@ export function useWinghoundEngine(params: UseWinghoundEngineParams) {
     engineRef.current?.setPaused(paused);
   }, []);
 
+  const setDialogueHold = useCallback((held: boolean) => {
+    engineRef.current?.setDialogueHold(held);
+  }, []);
+
   const stop = useCallback(() => {
     engineRef.current?.stop();
   }, []);
@@ -148,6 +152,7 @@ export function useWinghoundEngine(params: UseWinghoundEngineParams) {
     startEncounter,
     updateLoadout,
     setPaused,
+    setDialogueHold,
     stop,
     triggerDash,
     getRunStats,

@@ -70,6 +70,8 @@ export interface RadioTransmission {
   lines: RadioLine[];
   /** When true, plays immediately even while a HUD briefing banner is holding ambient chatter. */
   bypassHold?: boolean;
+  /** When true, the fight is frozen behind this conversation and each line waits for the player. */
+  blocking?: boolean;
 }
 
 export type BazaarSpeechEvent =

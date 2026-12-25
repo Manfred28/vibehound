@@ -30,6 +30,12 @@ export const MAX_SIREN_DROPS = 18;
 
 export const MAX_WEB_SLOW_ZONES = 6;
 
+/** Full-gust Crosswind push on the player, in world units per second. */
+export const CROSSWIND_MAX_STRENGTH = 110;
+
+/** The Crosswind dies down over this long before it turns, then builds up again. */
+export const CROSSWIND_TURN_SEC = 0.8;
+
 export const NAPALM_TICK_INTERVAL = 0.25;
 
 export const VORTEX_TICK_INTERVAL = 0.3;

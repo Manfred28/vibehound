@@ -2,6 +2,8 @@ import { soundEngine } from './audio';
 import { getEnemyLevel, getScaledEnemyAttack } from './enemies/scaling';
 import { TREASURE_CAT_SPEED } from './enemyRegistry';
 import {
+  CROSSWIND_MAX_STRENGTH,
+  CROSSWIND_TURN_SEC,
   distToPlayerHitbox,
   EnemyKind,
   EngineWorldState,
@@ -1158,32 +1160,29 @@ const flakBarrageModifierHandler: WaveModifierHandler = {
   },
 };
 
+const CROSSWIND_PERIOD_SEC = 5;
+
 const crosswindModifierHandler: WaveModifierHandler = {
   spec: WAVE_MODIFIERS.high_altitude_crosswind,
   alertTone: 'event',
 
   setupWave({ world }) {
-    world.crosswindTimer = 4.5;
+    world.crosswindTimer = CROSSWIND_PERIOD_SEC;
     world.crosswindDir = Math.random() < 0.5 ? 1 : -1;
-    world.crosswindStrength = 72;
+    world.crosswindStrength = 0;
     return false;
   },
 
+  // Player flight reads the wind as part of its target velocity (engine/playerUpdate.ts).
   update({ world }, dt) {
     world.crosswindTimer -= dt;
     if (world.crosswindTimer <= 0) {
-      world.crosswindTimer = 5.0;
+      world.crosswindTimer = CROSSWIND_PERIOD_SEC;
       world.crosswindDir = world.crosswindDir >= 0 ? -1 : 1;
     }
-    if (world.player.dashTimer <= 0) {
-      world.player.x = Math.max(
-        world.arenaBounds.minX + 24,
-        Math.min(
-          world.arenaBounds.maxX - 24,
-          world.player.x + world.crosswindDir * world.crosswindStrength * dt
-        )
-      );
-    }
+    const sinceTurn = CROSSWIND_PERIOD_SEC - world.crosswindTimer;
+    const gust = Math.min(1, sinceTurn / CROSSWIND_TURN_SEC, world.crosswindTimer / CROSSWIND_TURN_SEC);
+    world.crosswindStrength = CROSSWIND_MAX_STRENGTH * gust;
   },
 
   isBlockingWaveClear() {

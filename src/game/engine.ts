@@ -18,6 +18,7 @@ import {
   finishBossLootWindowEarly,
   handleCanvasWorldClick,
 } from './engine/stageFlow';
+import { setDialogueHold, tickDialogueHold } from './engine/dialogueHold';
 import { type StartEncounterOptions, startEncounter } from './engine/stageStart';
 import { updateWaveSpawner } from './engine/waveSpawner';
 import {
@@ -55,6 +56,7 @@ export class WinghoundEngine {
 
   private rafId: number | null = null;
   private lastFrameTs = 0;
+  private readonly reportedFrameErrors = new Set<string>();
 
   private viewport: ViewportMetrics = {
     viewScale: 1,
@@ -208,6 +210,11 @@ export class WinghoundEngine {
     }
   }
 
+  /** Freezes the fight while a blocking conversation is on screen. */
+  public setDialogueHold(held: boolean): void {
+    setDialogueHold(this.rt, held);
+  }
+
   public stop(): void {
     this.rt.running = false;
     this.rt.paused = false;
@@ -251,25 +258,46 @@ export class WinghoundEngine {
   private startLoop(): void {
     this.lastFrameTs = performance.now();
     const tick = (now: number) => {
+      // Schedule first: an exception below must cost one frame, not freeze the game for good.
+      this.rafId = requestAnimationFrame(tick);
       const rawDt = (now - this.lastFrameTs) / 1000;
       this.lastFrameTs = now;
       const dt = Math.min(0.05, Math.max(0.001, rawDt));
 
-      if (this.rt.running && !this.rt.paused) {
-        this.update(dt);
-      } else {
-        updateWorldClouds(this.world, dt * 0.45);
+      try {
+        if (this.rt.running && !this.rt.paused) {
+          this.update(dt);
+        } else {
+          updateWorldClouds(this.world, dt * 0.45);
+        }
+      } catch (err) {
+        this.reportFrameError('update', err);
       }
 
-      this.render();
-      this.rafId = requestAnimationFrame(tick);
+      try {
+        this.render();
+      } catch (err) {
+        this.reportFrameError('render', err);
+        // Drop the save/clip stack the aborted frame left behind.
+        this.ctx.reset?.();
+      }
     };
     this.rafId = requestAnimationFrame(tick);
+  }
+
+  /** Logs each distinct frame error once, so a repeating one does not flood the console. */
+  private reportFrameError(stage: 'update' | 'render', err: unknown): void {
+    const key = `${stage}: ${err instanceof Error ? err.message : String(err)}`;
+    if (this.reportedFrameErrors.has(key)) return;
+    this.reportedFrameErrors.add(key);
+    console.error(`[Winghound] frame ${key}`, err);
   }
 
   private update(dt: number): void {
     const w = this.world;
     w.spawnsThisFrame = 0;
+
+    if (tickDialogueHold(this.rt, dt)) return;
 
     if (w.hitstopTimer > 0) {
       w.hitstopTimer = Math.max(0, w.hitstopTimer - dt);

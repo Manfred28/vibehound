@@ -27,6 +27,11 @@ import {
 import type { AscensionLevel, RunStats, StarterPlaneId } from './game/types';
 import { useLandscapeGate } from './hooks/useLandscapeGate';
 import { useMenuNavigation } from './hooks/useMenuNavigation';
+import {
+  clearSeenChatter,
+  loadSeenChatterIds,
+  markChatterSeen,
+} from './game/persistence/seenChatter';
 import { useRadioChatter } from './hooks/useRadioChatter';
 import { useRoguelikeRun } from './hooks/useRoguelikeRun';
 import { useSavedProgress } from './hooks/useSavedProgress';
@@ -88,8 +93,16 @@ export function App() {
     onEncounterDefeat: handleEncounterDefeat,
     onBossSpawned: (bossKind) => {
       musicEngine.setScene('boss', runCtrl.run?.act ?? 1);
-      const tx = getBossIntroChatter(bossKind, []);
-      if (tx) radio.enqueueChatter(tx.transmission);
+      if (!settings.saved.radioChatterEnabled) return;
+      const { transmission, markSeenId } = getBossIntroChatter(bossKind, loadSeenChatterIds());
+      if (markSeenId) {
+        // First meeting: stop the fight until the conversation is over.
+        markChatterSeen(markSeenId);
+        engine.setDialogueHold(true);
+        radio.interruptChatter({ ...transmission, blocking: true });
+      } else {
+        radio.enqueueChatter(transmission);
+      }
     },
     onBossPhaseShift: (bossKind, phase) => {
       const tx = getBossPhaseChatter(bossKind, phase);
@@ -100,10 +113,18 @@ export function App() {
       if (tx) radio.enqueueChatter(tx, { skipIfBusy: true });
     },
     onBossDefeated: (bossKind) => {
-      const tx = getBossDefeatChatter(bossKind, []);
-      if (tx) radio.enqueueChatter(tx.transmission);
+      if (!settings.saved.radioChatterEnabled) return;
+      const { transmission, markSeenId } = getBossDefeatChatter(bossKind, loadSeenChatterIds());
+      if (markSeenId) markChatterSeen(markSeenId);
+      radio.enqueueChatter(transmission);
     },
   });
+
+  const talkBlocksFight = Boolean(radio.activeChatter?.blocking);
+  const { setDialogueHold } = engine;
+  useEffect(() => {
+    setDialogueHold(talkBlocksFight);
+  }, [setDialogueHold, talkBlocksFight]);
 
   const needsLandscape = useLandscapeGate(
     screen === 'combat',
@@ -141,6 +162,12 @@ export function App() {
       }
       if (screen !== 'combat') return;
 
+      if (talkBlocksFight && !paused && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault();
+        if (!e.repeat) radio.dismissChatter();
+        return;
+      }
+
       if (e.code === 'Escape') {
         if (showSettings) return;
         e.preventDefault();
@@ -157,7 +184,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screen, showSettings, engine, settings, radio]);
+  }, [screen, showSettings, engine, settings, radio, talkBlocksFight, paused]);
 
   const handleLaunchNewRun = useCallback(
     (planeId: StarterPlaneId, ascension: AscensionLevel) => {
@@ -456,6 +483,7 @@ export function App() {
               onResetMeta={() => {
                 engine.stop();
                 runCtrl.resetMetaProgress();
+                clearSeenChatter();
                 setScreen('title');
               }}
             />

@@ -15,6 +15,8 @@ export interface SavedUserSettings {
   playerProjectileOpacity: number;
   screenShake: boolean;
   reducedFlash: boolean;
+  /** Ask before a tune-up replaces the one already on that chamber. */
+  confirmTuneUpOverwrite: boolean;
 }
 
 const DEFAULT_SETTINGS: SavedUserSettings = {
@@ -28,6 +30,7 @@ const DEFAULT_SETTINGS: SavedUserSettings = {
   playerProjectileOpacity: 0.9,
   screenShake: true,
   reducedFlash: false,
+  confirmTuneUpOverwrite: true,
 };
 
 function loadSettings(): SavedUserSettings {
@@ -55,6 +58,8 @@ function loadSettings(): SavedUserSettings {
       ),
       screenShake: parsed.screenShake ?? DEFAULT_SETTINGS.screenShake,
       reducedFlash: Boolean(parsed.reducedFlash ?? DEFAULT_SETTINGS.reducedFlash),
+      confirmTuneUpOverwrite:
+        parsed.confirmTuneUpOverwrite ?? DEFAULT_SETTINGS.confirmTuneUpOverwrite,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -74,6 +79,7 @@ export interface SavedProgressState {
   changePlayerOpacity: (opacity: number) => void;
   toggleScreenShake: () => void;
   toggleReducedFlash: () => void;
+  toggleConfirmTuneUpOverwrite: () => void;
 }
 
 export function useSavedProgress(): SavedProgressState {
@@ -160,6 +166,15 @@ export function useSavedProgress(): SavedProgressState {
     []
   );
 
+  const toggleConfirmTuneUpOverwrite = useCallback(
+    () =>
+      setSaved((prev) => ({
+        ...prev,
+        confirmTuneUpOverwrite: !prev.confirmTuneUpOverwrite,
+      })),
+    []
+  );
+
   return {
     saved,
     visualSettings,
@@ -173,5 +188,6 @@ export function useSavedProgress(): SavedProgressState {
     changePlayerOpacity,
     toggleScreenShake,
     toggleReducedFlash,
+    toggleConfirmTuneUpOverwrite,
   };
 }

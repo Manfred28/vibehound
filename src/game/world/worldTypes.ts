@@ -222,6 +222,10 @@ export interface EngineWorldState {
   bossLootWindowSec: number;
   victoryEmittedForBoss: boolean;
   bossIntroHoldTimer: number;
+  /** True while a blocking conversation freezes the fight. */
+  dialogueHold: boolean;
+  /** Seconds left of the plane's glide in from below the arena. */
+  playerEntryTimer: number;
   enableBossIntroHold: boolean;
   bossIntroSeenIds: Set<string>;
 

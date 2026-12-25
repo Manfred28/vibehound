@@ -3,7 +3,7 @@ import type { CastPlan, HudSnapshot, ModuleItem } from '../game/types';
 import type { ActiveRadioDisplay } from '../hooks/useRadioChatter';
 import { BarrelCylinder } from './BarrelCylinder';
 import { BrassScripIcon } from './BrassScripIcon';
-import { RadioChatterOverlay } from './RadioChatterOverlay';
+import { BossConversation, RadioChatterOverlay } from './RadioChatterOverlay';
 import { PilotPortraitMedallion } from './TactileChrome';
 
 interface HudOverlayProps {
@@ -50,6 +50,14 @@ export function HudOverlay({
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between wh-safe-hud select-none">
       {hpPct > 0 && hpPct <= 30 && (
         <div aria-hidden="true" className="low-hull-vignette absolute inset-0 -z-10" />
+      )}
+
+      {activeChatter?.blocking && (
+        <BossConversation
+          chatter={activeChatter}
+          isTouchDevice={isTouchDevice}
+          onAdvance={onDismissChatter}
+        />
       )}
 
       {/* TOP DIEGETIC COCKPIT ROW */}
@@ -292,7 +300,7 @@ export function HudOverlay({
 
         {/* Bottom-Right: Radio Chatter + Thumb-Sized Tactile Touch Roll Push-Button */}
         <div className="flex items-end gap-2.5 sm:gap-3 ml-auto max-w-full">
-          {activeChatter && (
+          {activeChatter && !activeChatter.blocking && (
             <div className="max-w-[min(60vw,360px)] sm:max-w-[412px]">
               <RadioChatterOverlay
                 chatter={activeChatter}

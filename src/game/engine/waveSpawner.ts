@@ -37,7 +37,8 @@ export function queueWaveForCurrentEncounter(rt: EngineRuntime): void {
     }
   }
 
-  w.waveSpawnTimer = 0.25;
+  // Bosses arrive on the first tick, so a blocking intro starts before anything has moved.
+  w.waveSpawnTimer = enc.isBossNode ? 0 : 0.25;
   w.waveBannerText = enc.isBossNode
     ? `BOSS · ${enc.bossName ?? enc.title}`
     : `WAVE ${w.wave} / ${w.totalStageWaves}`;
