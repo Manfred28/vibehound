@@ -33,7 +33,8 @@ export function getRegularKindsForAct(
 export function buildCombatEncounter(
   actMap: ActMap,
   node: RunMapNode,
-  ascension: AscensionLevel
+  ascension: AscensionLevel,
+  bossHullMult = 1
 ): CombatEncounterConfig {
   const nodeType =
     node.type === 'boss' || node.type === 'elite' || node.type === 'sky_event'
@@ -55,6 +56,7 @@ export function buildCombatEncounter(
       isEliteNode: false,
       bossKind: actMap.bossKind,
       bossName: actMap.bossName,
+      bossHullMult,
       ascension,
     };
   }

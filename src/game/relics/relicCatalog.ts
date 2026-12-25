@@ -303,13 +303,3 @@ export const NORMAL_RELIC_IDS: readonly RelicId[] = (
 export function getRelicDef(id: RelicId): RelicDef {
   return RELIC_CATALOG[id];
 }
-
-export function rollRelicOffer(
-  ownedRelicIds: readonly RelicId[],
-  rng: () => number = Math.random
-): RelicDef | null {
-  const pool = NORMAL_RELIC_IDS.filter((id) => !ownedRelicIds.includes(id));
-  if (pool.length === 0) return null;
-  const idx = Math.floor(rng() * pool.length);
-  return RELIC_CATALOG[pool[idx]];
-}

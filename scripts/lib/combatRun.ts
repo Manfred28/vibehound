@@ -9,6 +9,8 @@ import { getStarterPlane } from '../../src/game/airframes/starterPlanes';
 import { compileBarrelPlan } from '../../src/game/chainCompiler';
 import { WinghoundEngine } from '../../src/game/engine';
 import { compileFlatDefenseProfile } from '../../src/game/flight/defense';
+import { getBossPools, getModulePool, getRelicPool } from '../../src/game/meta/chartPages';
+import { createDefaultMetaSave } from '../../src/game/meta/metaProgression';
 import {
   addOrFuseModuleInBarrel,
   createStarterBarrel,
@@ -16,7 +18,7 @@ import {
   rollModuleDraftChoices,
 } from '../../src/game/ordnance/draftPool';
 import { upgradeModuleItem } from '../../src/game/ordnance/moduleCatalog';
-import { rollRelicOffer } from '../../src/game/relics/relicCatalog';
+import { rollRelicOffer } from '../../src/game/relics/relicOffers';
 import {
   getRelicEncounterClearHullHeal,
   getRelicHangarRepairFraction,
@@ -37,6 +39,7 @@ import type {
   BossKindId,
   CombatEncounterConfig,
   FieldTuneUp,
+  ModuleArchetypeId,
   ModuleItem,
   RelicId,
   RunMapNode,
@@ -90,6 +93,8 @@ interface Loadout {
   relicIds: RelicId[];
   tweaks: AirframeTweakId[];
   elitesSlain: number;
+  modulePool?: readonly ModuleArchetypeId[];
+  relicPool?: readonly RelicId[];
 }
 
 function defenseOf(r: Loadout) {
@@ -175,7 +180,8 @@ function visitBazaar(r: Loadout, node: RunMapNode, rng: () => number): void {
     barrel: r.barrel,
     relicIds: r.relicIds,
     maxHull: def.maxHull,
-    includePack1: true,
+    modulePool: r.modulePool,
+    relicPool: r.relicPool,
     ascension: r.ascension,
     rng,
   });
@@ -262,7 +268,7 @@ function collectCombatRewards(r: Loadout, stats: RunStats, act: 1 | 2 | 3, first
   const choices = rollModuleDraftChoices({
     barrel: r.barrel,
     relicIds: r.relicIds,
-    includePack1: true,
+    pool: r.modulePool,
     isFirstDraft: firstNode,
     count: 3,
     rng,
@@ -270,7 +276,12 @@ function collectCombatRewards(r: Loadout, stats: RunStats, act: 1 | 2 | 3, first
   const pick = pickBestDraftChoice(r.barrel, choices, r.relicIds, spread);
   if (pick) addModule(r, pick);
   if (isElite) {
-    const relic = rollRelicOffer(r.relicIds, rng);
+    const relic = rollRelicOffer({
+      ownedRelicIds: r.relicIds,
+      barrel: r.barrel,
+      pool: r.relicPool,
+      rng,
+    });
     if (relic) addRelic(r, relic.id);
   }
   if (stats.nodeType === 'sky_event') applyBestTuneUp(r, rollFieldTuneUpChoices(3, r.tweaks, rng));
@@ -289,7 +300,7 @@ function holdKeys(held: Set<string>, moveX: number, moveY: number): void {
   });
 }
 
-export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel, seed: number): CombatRunResult {
+export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel, seed: number, freshChart = false): CombatRunResult {
   installHeadlessBrowserGlobals();
   const origRandom = Math.random;
   // Engine rolls and run choices use separate streams, so a combat change does not reshuffle drafts.
@@ -310,7 +321,13 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
   engine.setAutoFireEnabled(true);
 
   const plane = getStarterPlane(planeId);
+  // A fresh chart is what a new player flies; otherwise everything is unlocked.
+  const newSave = createDefaultMetaSave();
   const r: Loadout = {
+    ...(freshChart && {
+      modulePool: getModulePool(newSave, planeId),
+      relicPool: getRelicPool(newSave),
+    }),
     planeId,
     ascension,
     hull: 0,
@@ -386,7 +403,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
   };
 
   const flyRun = (): CombatRunResult['outcome'] => {
-    const map = generateRunMap(seed);
+    const map = generateRunMap(seed, freshChart ? getBossPools(newSave) : {});
     let nodesCleared = 0;
     for (const act of [1, 2, 3] as const) {
       const actMap = getActMap(map, act);

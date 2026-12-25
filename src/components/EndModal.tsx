@@ -3,7 +3,7 @@ import sunlitSkyUrl from '../assets/images/arena_eternal_light_cathedral_v2_1797
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { getRelicDef } from '../game/relics/relicCatalog';
-import type { RunState } from '../game/types';
+import type { PostLanding, RunState } from '../game/types';
 import { GameMenu } from './GameMenu';
 import { ModuleIcon, RelicCharm } from './ModuleIcon';
 import { PlaneFigure } from './PlaneFigure';
@@ -14,6 +14,7 @@ interface EndModalProps {
   run: RunState;
   chainReadout: ChainReadoutSummary | null;
   newlyUnlocked?: string[];
+  landing?: PostLanding | null;
   onResume?: () => void;
   onOpenSettings?: () => void;
   onNewSortie: () => void;
@@ -73,6 +74,7 @@ function Debrief({
   run,
   chainReadout,
   newlyUnlocked = [],
+  landing,
   onNewSortie,
   onReturnTitle,
 }: EndModalProps) {
@@ -141,6 +143,7 @@ function Debrief({
             <LedgerLine label="Cats downed" value={String(run.totalKills)} />
             <LedgerLine label="Bosses beaten" value={String(run.bossesSlain)} />
             <LedgerLine label="Score" value={run.score.toLocaleString()} />
+            {landing && <LedgerLine label="Postmarks earned" value={`+${landing.total}`} />}
           </dl>
 
           <div className="space-y-1.5">
@@ -186,7 +189,7 @@ function Debrief({
               onClick={onNewSortie}
               className="wh-ignition-btn flex-1 min-h-[52px] short:min-h-[44px] px-6 rounded-xl font-display font-bold text-lg cursor-pointer"
             >
-              Fly again
+              To the Post
             </button>
             <button
               type="button"

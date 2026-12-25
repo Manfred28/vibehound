@@ -23,8 +23,8 @@ import {
   hasFrostEnabler,
   rollModuleDraftChoices,
 } from '../src/game/ordnance/draftPool';
-import { rollRelicOffer } from '../src/game/relics/relicCatalog';
-import { flyCombatRuns, printCombatReport } from './lib/combatReport';
+import { rollRelicOffer } from '../src/game/relics/relicOffers';
+import { flyCombatRuns, flyFreshChartRuns, printCombatReport } from './lib/combatReport';
 import { optimizeBarrelOrder, pickBestDraftChoice } from './lib/barrelPolicy';
 import {
   createSeededRng,
@@ -79,7 +79,6 @@ for (let i = 0; i < TOTAL_RUNS; i += 1) {
         const choices = rollModuleDraftChoices({
           barrel,
           relicIds,
-          includePack1: true,
           isFirstDraft: draftsCompleted === 0,
           count: 3,
           rng,
@@ -109,7 +108,7 @@ for (let i = 0; i < TOTAL_RUNS; i += 1) {
         draftsCompleted += 1;
 
         if (node.type === 'elite') {
-          const relic = rollRelicOffer(relicIds, rng);
+          const relic = rollRelicOffer({ ownedRelicIds: relicIds, barrel, rng });
           if (relic) relicIds.push(relic.id);
         }
 
@@ -161,7 +160,14 @@ console.log('PASS: All roguelike run invariants satisfied.');
 
 const combatRuns = await flyCombatRuns(combatRunsPerSetup);
 printCombatReport(combatRuns);
-if (combatRuns.some((r) => r.hadNaN)) {
+const freshRuns = await flyFreshChartRuns(combatRunsPerSetup * 3);
+const freshWins = freshRuns.filter((r) => r.outcome === 'victory').length;
+console.log(`\nFresh chart (new save, Barnaby, Ascension 0): ${freshWins}/${freshRuns.length} runs won`);
+if (freshWins === 0) {
+  console.error('FAIL: A new player could not win a run.');
+  process.exit(1);
+}
+if ([...combatRuns, ...freshRuns].some((r) => r.hadNaN)) {
   console.error('FAIL: A combat run produced NaN positions or hull.');
   process.exit(1);
 }

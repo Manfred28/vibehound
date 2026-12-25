@@ -94,8 +94,7 @@ export type ModuleTag =
   | 'acid_payoff'
   | 'crit_synergy'
   | 'bounce_synergy'
-  | 'zone_control'
-  | 'pack1';
+  | 'zone_control';
 
 export type TriggerType =
   | 'on_hit'
@@ -121,7 +120,6 @@ export interface ModuleBlueprint {
   shortLabel: string;
   accentColor: string;
   tags: readonly ModuleTag[];
-  pack1Only?: boolean;
   /** Bazaar base price in Brass Scrip */
   price: number;
   baseSummary: string;
@@ -672,6 +670,8 @@ export interface CombatEncounterConfig {
   skyEventModifier?: WaveModifierId;
   ascension: AscensionLevel;
   actNumber: 1 | 2 | 3;
+  /** Newcomer help (docs/META_RULES.md): below 1 the boss starts with less hull. */
+  bossHullMult?: number;
 }
 
 export interface BazaarModuleOffer {
@@ -738,6 +738,27 @@ export interface RunState {
   activeHangarNodeId: string | null;
   hangarTuneUpChoices: FieldTuneUp[];
   status: 'active' | 'victory' | 'defeat';
+  /** What this run may draft and be offered, fixed when it starts. */
+  modulePool: ModuleArchetypeId[];
+  relicPool: RelicId[];
+  /** Permanent max hull bought at the Post. */
+  bonusHull: number;
+  rerollsLeft: number;
+  bossesBeaten: BossKindId[];
+}
+
+export type RunEndOutcome = 'won' | 'lost' | 'quit';
+
+/** The last run as the Winghound Post remembers it. */
+export interface PostLanding {
+  outcome: RunEndOutcome;
+  planeId: StarterPlaneId;
+  act: 1 | 2 | 3;
+  payout: { label: string; amount: number }[];
+  total: number;
+  odileLine: string;
+  /** Only one story scene plays per landing. */
+  scenePlayed: boolean;
 }
 
 export interface MetaSaveState {
@@ -745,11 +766,24 @@ export interface MetaSaveState {
   totalRuns: number;
   totalWins: number;
   totalBossesDefeated: number;
-  pack1Unlocked: boolean;
-  mothUnlocked: boolean;
   maxUnlockedAscension: AscensionLevel;
   highestAscensionCleared: number;
   bestScore: number;
+  postmarks: number;
+  /** Chart page ids (`meta/chartPages.ts`). Every unlock is derived from this list. */
+  restoredPages: string[];
+  bossKills: Partial<Record<BossKindId, number>>;
+  bossLosses: Partial<Record<BossKindId, number>>;
+  /** Story scenes already seen, in order (`story/postStory.ts`). */
+  playedBeats: string[];
+  /** The logbook keeps the merged opening scene for players who won their first run. */
+  firstRunWon: boolean;
+  disabledUpgrades: string[];
+  lastPlaneId: StarterPlaneId;
+  ascensionByPlane: Partial<Record<StarterPlaneId, AscensionLevel>>;
+  lossStreak: number;
+  lastLandingAt: number;
+  lastLanding: PostLanding | null;
 }
 
 export type InCombatPickupKind = 'scrip_coin' | 'repair_rivet' | 'overcharge_cell';

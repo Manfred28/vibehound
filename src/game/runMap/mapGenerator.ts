@@ -26,13 +26,13 @@ export function createSeededRng(seed: number): () => number {
   };
 }
 
-interface BossEntry {
+export interface BossEntry {
   kind: BossKindId;
   name: string;
   subtitle: string;
 }
 
-const ACT_BOSS_POOLS: Record<1 | 2 | 3, readonly BossEntry[]> = {
+export const ACT_BOSS_POOLS: Record<1 | 2 | 3, readonly BossEntry[]> = {
   1: [
     { kind: 'boss_zeppelin', name: 'Baron von Whiskers', subtitle: 'Brass Dreadnought' },
     { kind: 'boss_rook', name: 'The Iron Rook', subtitle: 'Ace Interceptor' },
@@ -44,9 +44,9 @@ const ACT_BOSS_POOLS: Record<1 | 2 | 3, readonly BossEntry[]> = {
     { kind: 'boss_vault_king', name: 'The Vault King', subtitle: 'Gilded Bullion Cruiser' },
   ],
   3: [
-    { kind: 'boss_nyx_void', name: 'Nyx of the Veil', subtitle: 'Abyssal Eclipse Weaver' },
-    { kind: 'boss_maw_leviathan', name: 'The Sunken Maw', subtitle: 'Trench Leviathan' },
-    { kind: 'boss_solarius_light', name: 'Solarius Rex', subtitle: 'Solar Crown Sovereign' },
+    { kind: 'boss_nyx_void', name: 'Arch-Baroness Nyx', subtitle: 'Abyssal Eclipse Weaver' },
+    { kind: 'boss_maw_leviathan', name: 'Charybdis, the Maw', subtitle: 'Trench Leviathan' },
+    { kind: 'boss_solarius_light', name: 'Arch-Seraph Solarius', subtitle: 'Solar Crown Sovereign' },
   ],
 };
 
@@ -120,9 +120,15 @@ function pickMiddleNodeType(row: number, rows: number, rng: () => number): RunNo
   return 'hangar';
 }
 
-function generateActMap(act: 1 | 2 | 3, rng: () => number): ActMap {
+/** Which bosses each act may roll. Acts left out use the full pool. */
+export type BossPools = Partial<Record<1 | 2 | 3, readonly BossKindId[]>>;
+
+function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools): ActMap {
   const meta = ACT_META[act];
-  const bossPool = ACT_BOSS_POOLS[act];
+  const allowed = bossPools[act];
+  const bossPool = allowed
+    ? ACT_BOSS_POOLS[act].filter((b) => allowed.includes(b.kind))
+    : ACT_BOSS_POOLS[act];
   const boss = bossPool[Math.floor(rng() * bossPool.length)];
   const rows = meta.rows;
   const nodesByRow: RunMapNode[][] = [];
@@ -247,11 +253,15 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number): ActMap {
   };
 }
 
-export function generateRunMap(seed: number): RunMapGraph {
+export function generateRunMap(seed: number, bossPools: BossPools = {}): RunMapGraph {
   const rng = createSeededRng(seed);
   return {
     seed,
-    acts: [generateActMap(1, rng), generateActMap(2, rng), generateActMap(3, rng)],
+    acts: [
+      generateActMap(1, rng, bossPools),
+      generateActMap(2, rng, bossPools),
+      generateActMap(3, rng, bossPools),
+    ],
   };
 }
 

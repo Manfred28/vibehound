@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { compileBarrelPlan } from '../chainCompiler';
-import { createDefaultMetaSave, recordRunCompletionInMeta } from '../meta/metaProgression';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { createModuleItem } from '../ordnance/moduleCatalog';
 import { RELIC_CATALOG } from '../relics/relicCatalog';
@@ -135,23 +134,5 @@ describe('Three-Tier Upgrades, 34 Relics & Horizontal Meta Progression', () => {
     };
     const wrappedPlan = compileBarrelPlan(wrappedBarrel, [], 1.0);
     expect(wrappedPlan.blocks[0].rootNodes[0].damage).toBeGreaterThan(baseDmg * 1.4);
-  });
-
-  it('tracks strictly horizontal meta unlocks (Pack 1, Moth, Solar Crown Ascension 0-5)', () => {
-    const initial = createDefaultMetaSave();
-    expect(initial.pack1Unlocked).toBe(false);
-    expect(initial.mothUnlocked).toBe(false);
-    expect(initial.maxUnlockedAscension).toBe(0);
-
-    const afterFirstWin = recordRunCompletionInMeta(initial, {
-      won: true,
-      ascension: 0,
-      bossesDefeatedInRun: 3,
-      score: 4200,
-    });
-    expect(afterFirstWin.nextMeta.pack1Unlocked).toBe(true);
-    expect(afterFirstWin.nextMeta.mothUnlocked).toBe(true);
-    expect(afterFirstWin.nextMeta.maxUnlockedAscension).toBe(1);
-    expect(afterFirstWin.newlyUnlocked.length).toBeGreaterThanOrEqual(3);
   });
 });

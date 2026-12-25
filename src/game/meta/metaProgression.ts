@@ -1,11 +1,20 @@
 /**
- * Strictly Horizontal Meta Progression & Solar Crown Ascension Ranks 0-5 (docs/META_RULES.md).
- * Zero vertical stat trees (+% HP / +% DMG grind).
+ * What a finished run is worth: Postmarks, boss records and Ascension ranks (docs/META_RULES.md).
+ * What Postmarks buy is in `chartPages.ts`.
  */
 
-import type { AscensionLevel, MetaSaveState } from '../types';
+import { pickOdileLine } from '../story/odileLines';
+import type {
+  AscensionLevel,
+  BossKindId,
+  MetaSaveState,
+  PostLanding,
+  RunEndOutcome,
+  RunState,
+} from '../types';
+import { getBossAct, getBossName, getNewcomer, hasBeaten } from './chartPages';
 
-export const META_SAVE_VERSION = 1;
+export const META_SAVE_VERSION = 2;
 
 export interface AscensionRuleDef {
   rank: AscensionLevel;
@@ -52,57 +61,123 @@ export function createDefaultMetaSave(): MetaSaveState {
     totalRuns: 0,
     totalWins: 0,
     totalBossesDefeated: 0,
-    pack1Unlocked: false,
-    mothUnlocked: false,
     maxUnlockedAscension: 0,
     highestAscensionCleared: -1,
     bestScore: 0,
+    postmarks: 0,
+    restoredPages: [],
+    bossKills: {},
+    bossLosses: {},
+    playedBeats: [],
+    firstRunWon: false,
+    disabledUpgrades: [],
+    lastPlaneId: 'terrier',
+    ascensionByPlane: {},
+    lossStreak: 0,
+    lastLandingAt: 0,
+    lastLanding: null,
   };
 }
 
-export function recordRunCompletionInMeta(
-  prev: MetaSaveState,
-  outcome: {
-    won: boolean;
-    ascension: AscensionLevel;
-    bossesDefeatedInRun: number;
-    score: number;
-  }
-): { nextMeta: MetaSaveState; newlyUnlocked: string[] } {
-  const newlyUnlocked: string[] = [];
-  const totalBossesDefeated = prev.totalBossesDefeated + outcome.bossesDefeatedInRun;
-  const pack1Unlocked = prev.pack1Unlocked || totalBossesDefeated >= 2;
-  if (pack1Unlocked && !prev.pack1Unlocked) {
-    newlyUnlocked.push('Pack 1 Ordnance (Cryo & Acid Specialists)');
-  }
+const POSTMARKS = {
+  flew: 2,
+  bossByAct: { 1: 3, 2: 4, 3: 5 },
+  firstKill: 5,
+  maxElites: 3,
+  perAscensionRank: 2,
+} as const;
 
-  const mothUnlocked = prev.mothUnlocked || outcome.won;
-  if (mothUnlocked && !prev.mothUnlocked) {
-    newlyUnlocked.push("Starter Plane: Alchemist's Moth");
-  }
-
-  let maxUnlockedAscension = prev.maxUnlockedAscension;
-  let highestAscensionCleared = prev.highestAscensionCleared;
-  if (outcome.won) {
-    highestAscensionCleared = Math.max(highestAscensionCleared, outcome.ascension);
-    if (outcome.ascension >= prev.maxUnlockedAscension && prev.maxUnlockedAscension < 5) {
-      maxUnlockedAscension = (prev.maxUnlockedAscension + 1) as AscensionLevel;
-      newlyUnlocked.push(`Solar Crown Ascension Rank ${maxUnlockedAscension}`);
+function getPayout(
+  meta: MetaSaveState,
+  run: RunState,
+  won: boolean
+): PostLanding['payout'] {
+  const payout: PostLanding['payout'] = [];
+  if (run.nodesCleared > 0) payout.push({ label: 'Mail delivered', amount: POSTMARKS.flew });
+  for (const boss of run.bossesBeaten) {
+    payout.push({ label: getBossName(boss), amount: POSTMARKS.bossByAct[getBossAct(boss)] });
+    if (!hasBeaten(meta, boss)) {
+      payout.push({ label: 'Beaten for the first time', amount: POSTMARKS.firstKill });
     }
   }
+  const elites = Math.min(POSTMARKS.maxElites, run.elitesSlain);
+  if (elites > 0) payout.push({ label: 'Ace squadrons', amount: elites });
+  if (won && run.ascension > 0) {
+    payout.push({
+      label: `Won at Ascension ${run.ascension}`,
+      amount: run.ascension * POSTMARKS.perAscensionRank,
+    });
+  }
+  return payout;
+}
 
-  return {
-    nextMeta: {
-      ...prev,
-      totalRuns: prev.totalRuns + 1,
-      totalWins: prev.totalWins + (outcome.won ? 1 : 0),
-      totalBossesDefeated,
-      pack1Unlocked,
-      mothUnlocked,
-      maxUnlockedAscension,
-      highestAscensionCleared,
-      bestScore: Math.max(prev.bestScore, outcome.score),
-    },
-    newlyUnlocked,
+function countBosses(
+  tally: MetaSaveState['bossKills'],
+  bosses: readonly BossKindId[]
+): MetaSaveState['bossKills'] {
+  const next = { ...tally };
+  for (const boss of bosses) next[boss] = (next[boss] ?? 0) + 1;
+  return next;
+}
+
+/**
+ * Lands a finished run at the Winghound Post. `run` must already include its last fight.
+ * Quitting before a single fight was won leaves the save untouched.
+ */
+export function landRun(
+  prev: MetaSaveState,
+  run: RunState,
+  end: { outcome: RunEndOutcome; hullShare?: number; lostTo?: BossKindId | null },
+  now = Date.now()
+): { nextMeta: MetaSaveState; newlyUnlocked: string[] } {
+  if (end.outcome === 'quit' && run.nodesCleared === 0) {
+    return { nextMeta: prev, newlyUnlocked: [] };
+  }
+  const won = end.outcome === 'won';
+  const lostTo = end.lostTo ?? null;
+  const newlyUnlocked: string[] = [];
+
+  let maxUnlockedAscension = prev.maxUnlockedAscension;
+  if (won && run.ascension >= prev.maxUnlockedAscension && prev.maxUnlockedAscension < 5) {
+    maxUnlockedAscension = (prev.maxUnlockedAscension + 1) as AscensionLevel;
+    newlyUnlocked.push(`Solar Crown Ascension Rank ${maxUnlockedAscension}`);
+  }
+
+  const payout = getPayout(prev, run, won);
+  const total = payout.reduce((sum, p) => sum + p.amount, 0);
+  const nextMeta: MetaSaveState = {
+    ...prev,
+    totalRuns: prev.totalRuns + 1,
+    totalWins: prev.totalWins + (won ? 1 : 0),
+    totalBossesDefeated: prev.totalBossesDefeated + run.bossesBeaten.length,
+    firstRunWon: prev.firstRunWon || (won && prev.totalRuns === 0),
+    maxUnlockedAscension,
+    highestAscensionCleared: won
+      ? Math.max(prev.highestAscensionCleared, run.ascension)
+      : prev.highestAscensionCleared,
+    bestScore: Math.max(prev.bestScore, run.score),
+    postmarks: prev.postmarks + total,
+    bossKills: countBosses(prev.bossKills, run.bossesBeaten),
+    bossLosses: countBosses(prev.bossLosses, lostTo ? [lostTo] : []),
+    lossStreak: won ? 0 : prev.lossStreak + (end.outcome === 'lost' ? 1 : 0),
+    lastLandingAt: now,
   };
+  nextMeta.lastLanding = {
+    outcome: end.outcome,
+    planeId: run.planeId,
+    act: run.act,
+    payout,
+    total,
+    scenePlayed: false,
+    odileLine: pickOdileLine(nextMeta, prev.lastLandingAt, {
+      outcome: end.outcome,
+      act: run.act,
+      hullShare: end.hullShare ?? 1,
+      lostTo,
+      lostToNewcomer: lostTo !== null && lostTo === getNewcomer(prev),
+      beatenThisRun: run.bossesBeaten,
+      now,
+    }),
+  };
+  return { nextMeta, newlyUnlocked };
 }

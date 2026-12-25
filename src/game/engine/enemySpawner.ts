@@ -34,7 +34,11 @@ export function spawnEnemy(
     anchorBearing: squadBearing,
   });
 
-  const maxHp = getCanonicalEnemyHp(kind, act, isElite, isMiniboss, asc);
+  const canonicalHp = getCanonicalEnemyHp(kind, act, isElite, isMiniboss, asc);
+  const maxHp =
+    kind === enc?.bossKind
+      ? Math.round(canonicalHp * (enc.bossHullMult ?? 1))
+      : canonicalHp;
   const maxArmor = getCanonicalEnemyArmor(kind, act, isElite);
   const radius = handler.getRadius(isElite, isMiniboss);
 

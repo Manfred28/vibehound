@@ -17,6 +17,7 @@ interface TitleScreenProps {
   activeRun: RunState | null;
   onContinueRun: () => void;
   onNewSortie: () => void;
+  onVisitPost: () => void;
   onOpenSettings: () => void;
   isTouchDevice: boolean;
 }
@@ -26,6 +27,7 @@ export function TitleScreen({
   activeRun,
   onContinueRun,
   onNewSortie,
+  onVisitPost,
   onOpenSettings,
   isTouchDevice,
 }: TitleScreenProps) {
@@ -167,6 +169,15 @@ export function TitleScreen({
                   ]
                 : []),
               { label: 'New Sortie', onSelect: onNewSortie },
+              ...(meta.totalRuns > 0
+                ? [
+                    {
+                      label: 'Winghound Post',
+                      detail: `${meta.postmarks} ${meta.postmarks === 1 ? 'Postmark' : 'Postmarks'} to spend`,
+                      onSelect: onVisitPost,
+                    },
+                  ]
+                : []),
               { label: 'Settings', onSelect: onOpenSettings },
             ]}
           />

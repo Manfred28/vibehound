@@ -6,8 +6,9 @@ export interface CombatJob {
   planeId: StarterPlaneId;
   ascension: AscensionLevel;
   seed: number;
+  freshChart?: boolean;
 }
 
 process.on('message', (job: CombatJob) => {
-  process.send!(runCombatRun(job.planeId, job.ascension, job.seed));
+  process.send!(runCombatRun(job.planeId, job.ascension, job.seed, job.freshChart));
 });

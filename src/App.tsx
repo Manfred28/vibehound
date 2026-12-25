@@ -6,6 +6,7 @@ import { FieldHangarModal } from './components/FieldHangarModal';
 import { HudOverlay } from './components/HudOverlay';
 import { NodeRewardModal } from './components/NodeRewardModal';
 import { PlaneSelectScreen } from './components/PlaneSelectScreen';
+import { PostScreen } from './components/PostScreen';
 import { RotateToLandscapeOverlay } from './components/RotateToLandscapeOverlay';
 import { RunBazaarModal } from './components/RunBazaarModal';
 import { RunMapScreen } from './components/RunMapScreen';
@@ -15,7 +16,7 @@ import { TitleScreen } from './components/TitleScreen';
 import { SettingsProvider } from './contexts/SettingsContext';
 import { soundEngine } from './game/audio';
 import { compileBarrelPlan } from './game/chainCompiler';
-import { compileFlatDefenseProfile } from './game/flight/defense';
+import { compileRunDefense } from './game/flight/defense';
 import { musicEngine } from './game/musicEngine';
 import { recordEncounterTelemetry } from './game/persistence/telemetryLog';
 import { seenByPilot, seenIdForPilot, voiceForPilot } from './game/pilotRadio';
@@ -26,6 +27,7 @@ import {
   getBossSpecialAttackChatter,
 } from './game/radioChatter';
 import type { AscensionLevel, RunStats, StarterPlaneId } from './game/types';
+import { holdsFirstMeeting, voiceForStory } from './game/story/bossStoryLines';
 import { useLandscapeGate } from './hooks/useLandscapeGate';
 import { useMenuNavigation } from './hooks/useMenuNavigation';
 import {
@@ -39,7 +41,7 @@ import { useSavedProgress } from './hooks/useSavedProgress';
 import { useUiSounds } from './hooks/useUiSounds';
 import { useWinghoundEngine } from './hooks/useWinghoundEngine';
 
-type AppScreen = 'title' | 'plane_select' | 'map' | 'combat' | 'victory' | 'defeat';
+type AppScreen = 'title' | 'plane_select' | 'map' | 'combat' | 'victory' | 'defeat' | 'post';
 
 export function App() {
   const settings = useSavedProgress();
@@ -87,6 +89,11 @@ export function App() {
   );
 
   const pilotPlane = runCtrl.run?.planeId ?? 'terrier';
+  const story = {
+    playedBeats: runCtrl.meta.playedBeats,
+    totalWins: runCtrl.meta.totalWins,
+    planeId: pilotPlane,
+  };
   const engine = useWinghoundEngine({
     visualSettings: settings.visualSettings,
     autoAimEnabled: settings.saved.autoAimEnabled,
@@ -97,12 +104,13 @@ export function App() {
       musicEngine.setScene('boss', runCtrl.run?.act ?? 1);
       if (!settings.saved.radioChatterEnabled) return;
       const intro = getBossIntroChatter(bossKind, seenByPilot(loadSeenChatterIds(), pilotPlane));
-      const { markSeenId } = intro;
-      const transmission = voiceForPilot(
-        intro.transmission,
+      const markSeenId = holdsFirstMeeting(bossKind, story) ? undefined : intro.markSeenId;
+      const moment = markSeenId ? 'intro' : 'intro_again';
+      const transmission = voiceForStory(
+        voiceForPilot(intro.transmission, bossKind, moment, pilotPlane),
         bossKind,
-        markSeenId ? 'intro' : 'intro_again',
-        pilotPlane
+        moment,
+        story
       );
       if (markSeenId) {
         // First meeting: stop the fight until the conversation is over.
@@ -127,13 +135,20 @@ export function App() {
     },
     onBossDefeated: (bossKind) => {
       if (!settings.saved.radioChatterEnabled) return;
-      const { transmission, markSeenId } = getBossDefeatChatter(
+      const defeat = getBossDefeatChatter(
         bossKind,
         seenByPilot(loadSeenChatterIds(), pilotPlane)
       );
+      const markSeenId = holdsFirstMeeting(bossKind, story) ? undefined : defeat.markSeenId;
+      const moment = markSeenId ? 'defeat' : 'defeat_again';
       if (markSeenId) markChatterSeen(seenIdForPilot(markSeenId, pilotPlane));
       radio.enqueueChatter(
-        voiceForPilot(transmission, bossKind, markSeenId ? 'defeat' : 'defeat_again', pilotPlane)
+        voiceForStory(
+          voiceForPilot(defeat.transmission, bossKind, moment, pilotPlane),
+          bossKind,
+          moment,
+          story
+        )
       );
     },
   });
@@ -222,13 +237,7 @@ export function App() {
 
       if (result.kind === 'combat') {
         const nextRun = result.nextRun;
-        const def = compileFlatDefenseProfile(
-          nextRun.planeId,
-          nextRun.relicIds,
-          nextRun.airframeTweaks,
-          nextRun.barrel.retrofits,
-          nextRun.elitesSlain
-        );
+        const def = compileRunDefense(nextRun);
         const plan = compileBarrelPlan(
           nextRun.barrel,
           nextRun.relicIds,
@@ -258,9 +267,9 @@ export function App() {
 
   const handleAbandonRun = useCallback(() => {
     engine.stop();
-    runCtrl.abandonRun();
+    const landed = runCtrl.abandonRun();
     setPaused(false);
-    setScreen('title');
+    setScreen(landed ? 'post' : 'title');
   }, [engine, runCtrl]);
 
   const activeRun = runCtrl.run;
@@ -304,6 +313,10 @@ export function App() {
                   soundEngine.unlock();
                   setScreen('plane_select');
                 }}
+                onVisitPost={() => {
+                  soundEngine.unlock();
+                  setScreen('post');
+                }}
                 onOpenSettings={() => setShowSettings(true)}
                 isTouchDevice={isTouchDevice}
               />
@@ -316,8 +329,23 @@ export function App() {
               <PlaneSelectScreen
                 meta={runCtrl.meta}
                 onLaunchRun={handleLaunchNewRun}
-                onBack={() => setScreen('title')}
+                onBack={() => setScreen(runCtrl.meta.totalRuns > 0 ? 'post' : 'title')}
                 onOpenSettings={() => setShowSettings(true)}
+              />
+            </div>
+          )}
+
+          {/* Winghound Post: Buster's Chart and the story, between runs */}
+          {screen === 'post' && (
+            <div className="absolute inset-0 z-20">
+              <PostScreen
+                meta={runCtrl.meta}
+                onRestorePage={runCtrl.restoreChartPage}
+                onSceneDone={runCtrl.finishScene}
+                onToggleStrength={runCtrl.toggleStrength}
+                onFly={handleLaunchNewRun}
+                onChangePlane={() => setScreen('plane_select')}
+                onReturnTitle={() => setScreen('title')}
               />
             </div>
           )}
@@ -358,6 +386,7 @@ export function App() {
                       chainReadout={runCtrl.chainReadout}
                       onDraftModule={runCtrl.draftRewardModule}
                       onSkipModule={runCtrl.skipRewardModule}
+                    onRerollModules={runCtrl.rerollRewardModules}
                       onClaimRelic={runCtrl.claimRewardRelic}
                       onPickTuneUp={runCtrl.pickRewardTuneUp}
                       onContinue={runCtrl.finishRewardAndContinue}
@@ -479,9 +508,10 @@ export function App() {
               run={activeRun}
               chainReadout={runCtrl.chainReadout}
               newlyUnlocked={runCtrl.lastRunUnlocks}
+              landing={runCtrl.meta.lastLanding}
               onNewSortie={() => {
                 runCtrl.abandonRun();
-                setScreen('plane_select');
+                setScreen('post');
               }}
               onReturnTitle={() => {
                 runCtrl.abandonRun();

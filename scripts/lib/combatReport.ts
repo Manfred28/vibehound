@@ -27,7 +27,22 @@ function buildJobs(runsPerSetup: number): CombatJob[] {
 }
 
 export function flyCombatRuns(runsPerSetup: number): Promise<CombatRunResult[]> {
-  const jobs = buildJobs(runsPerSetup);
+  return flyJobs(buildJobs(runsPerSetup));
+}
+
+/** Barnaby on a brand new save: 18 modules, 12 relics and the three starting bosses. */
+export function flyFreshChartRuns(runs: number): Promise<CombatRunResult[]> {
+  return flyJobs(
+    Array.from({ length: runs }, (_, i) => ({
+      planeId: 'terrier' as const,
+      ascension: 0 as const,
+      seed: 5000 + i * 37,
+      freshChart: true,
+    }))
+  );
+}
+
+function flyJobs(jobs: CombatJob[]): Promise<CombatRunResult[]> {
   const results: CombatRunResult[] = new Array(jobs.length);
   const workerPath = fileURLToPath(new URL('./combatWorker.ts', import.meta.url));
   const workers = Math.min(jobs.length, 8, availableParallelism());
