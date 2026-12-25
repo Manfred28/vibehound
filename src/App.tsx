@@ -18,6 +18,7 @@ import { compileBarrelPlan } from './game/chainCompiler';
 import { compileFlatDefenseProfile } from './game/flight/defense';
 import { musicEngine } from './game/musicEngine';
 import { recordEncounterTelemetry } from './game/persistence/telemetryLog';
+import { seenByPilot, seenIdForPilot, voiceForPilot } from './game/pilotRadio';
 import {
   getBossDefeatChatter,
   getBossIntroChatter,
@@ -85,6 +86,7 @@ export function App() {
     [runCtrl]
   );
 
+  const pilotPlane = runCtrl.run?.planeId ?? 'terrier';
   const engine = useWinghoundEngine({
     visualSettings: settings.visualSettings,
     autoAimEnabled: settings.saved.autoAimEnabled,
@@ -94,10 +96,17 @@ export function App() {
     onBossSpawned: (bossKind) => {
       musicEngine.setScene('boss', runCtrl.run?.act ?? 1);
       if (!settings.saved.radioChatterEnabled) return;
-      const { transmission, markSeenId } = getBossIntroChatter(bossKind, loadSeenChatterIds());
+      const intro = getBossIntroChatter(bossKind, seenByPilot(loadSeenChatterIds(), pilotPlane));
+      const { markSeenId } = intro;
+      const transmission = voiceForPilot(
+        intro.transmission,
+        bossKind,
+        markSeenId ? 'intro' : 'intro_again',
+        pilotPlane
+      );
       if (markSeenId) {
         // First meeting: stop the fight until the conversation is over.
-        markChatterSeen(markSeenId);
+        markChatterSeen(seenIdForPilot(markSeenId, pilotPlane));
         engine.setDialogueHold(true);
         radio.interruptChatter({ ...transmission, blocking: true });
       } else {
@@ -106,17 +115,26 @@ export function App() {
     },
     onBossPhaseShift: (bossKind, phase) => {
       const tx = getBossPhaseChatter(bossKind, phase);
-      if (tx) radio.enqueueChatter(tx);
+      if (tx) radio.enqueueChatter(voiceForPilot(tx, bossKind, 'phase', pilotPlane));
     },
     onBossSpecialChatter: (bossKind, attackId, castIndex) => {
       const tx = getBossSpecialAttackChatter(bossKind, attackId, castIndex);
-      if (tx) radio.enqueueChatter(tx, { skipIfBusy: true });
+      if (tx) {
+        radio.enqueueChatter(voiceForPilot(tx, bossKind, 'special', pilotPlane), {
+          skipIfBusy: true,
+        });
+      }
     },
     onBossDefeated: (bossKind) => {
       if (!settings.saved.radioChatterEnabled) return;
-      const { transmission, markSeenId } = getBossDefeatChatter(bossKind, loadSeenChatterIds());
-      if (markSeenId) markChatterSeen(markSeenId);
-      radio.enqueueChatter(transmission);
+      const { transmission, markSeenId } = getBossDefeatChatter(
+        bossKind,
+        seenByPilot(loadSeenChatterIds(), pilotPlane)
+      );
+      if (markSeenId) markChatterSeen(seenIdForPilot(markSeenId, pilotPlane));
+      radio.enqueueChatter(
+        voiceForPilot(transmission, bossKind, markSeenId ? 'defeat' : 'defeat_again', pilotPlane)
+      );
     },
   });
 
@@ -318,6 +336,7 @@ export function App() {
                   defenseProfile={runCtrl.defenseProfile}
                   chainReadout={runCtrl.chainReadout}
                   reachableNodeIds={runCtrl.reachableNodeIds}
+                  active={activeStop === null && !showSettings}
                   onSelectNode={handleSelectMapNode}
                   onOpenSettings={() => setShowSettings(true)}
                   onAbandonRun={handleAbandonRun}

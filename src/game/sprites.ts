@@ -1,3 +1,4 @@
+import { BANK_FRAME_ROLLS_DEG, rollSprite } from './bankFrames';
 import type { BiomeActConfig } from './biomes';
 import { ProjectileArchetype } from './types';
 
@@ -89,6 +90,8 @@ export interface UnitSpriteFrame {
 export type ArticulatedKeyframeKind =
   | 'wing_flap'
   | 'wing_dive'
+  /** Player planes: a true roll, from full left bank to full right bank. */
+  | 'bank_roll'
   | 'sniper_tuck'
   | 'skitter_pounce'
   | 'mage_cast'
@@ -180,6 +183,8 @@ interface UnitSpriteManifestSpec {
   sheetReplaceFrame0WithSrc?: boolean;
   /** Optional load-time 3-frame articulated sprite generator (also animates bespoke t2Src when paired with sheetSrc) */
   articulatedKind?: ArticulatedKeyframeKind;
+  /** Fades out the last share of the sprite, for paintings that run off the bottom edge. */
+  fadeBottomFrac?: number;
   maxDim: number;
   pivotX: number;
   pivotY: number;
@@ -188,31 +193,29 @@ interface UnitSpriteManifestSpec {
 const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   player_barnaby: {
     src: './src/assets/images/dog_barnaby_player_1795831769523.jpg',
-    sheetSrc: './src/assets/images/player_barnaby_sheet_1797043597962.jpg',
-    sheetFrameCount: 3,
-    sheetRefFrame: 1,
-    sheetPreRotateDeg: [38, 0, -38],
+    articulatedKind: 'bank_roll',
+    fadeBottomFrac: 0.14,
     maxDim: 272,
     pivotX: 0.5,
     pivotY: 0.44,
   },
   player_broadhead: {
     src: './src/assets/images/plane_iron_broadhead_1798125436656.jpg',
-    articulatedKind: 'wing_dive',
+    articulatedKind: 'bank_roll',
     maxDim: 272,
     pivotX: 0.5,
     pivotY: 0.48,
   },
   player_swift: {
     src: './src/assets/images/plane_tesla_swift_1798125436507.jpg',
-    articulatedKind: 'wing_dive',
+    articulatedKind: 'bank_roll',
     maxDim: 272,
     pivotX: 0.5,
     pivotY: 0.48,
   },
   player_moth: {
     src: './src/assets/images/plane_alchemist_moth_1798125435508.jpg',
-    articulatedKind: 'wing_dive',
+    articulatedKind: 'bank_roll',
     maxDim: 272,
     pivotX: 0.5,
     pivotY: 0.48,
@@ -943,6 +946,18 @@ function bakeArticulatedCanvases(
   const h = trimmed.height;
   if (w < 16 || h < 16) return [trimmed];
 
+  if (kind === 'bank_roll') {
+    const level = trimmed.getContext('2d')!.getImageData(0, 0, w, h);
+    return BANK_FRAME_ROLLS_DEG.map((deg) => {
+      if (deg === 0) return trimmed;
+      const [pose, poseCtx] = makeRectCanvas(w, h);
+      const target = poseCtx.createImageData(w, h);
+      target.data.set(rollSprite(level, deg).data);
+      poseCtx.putImageData(target, 0, 0);
+      return pose;
+    });
+  }
+
   const renderWingPose = (
     leftAngleDeg: number,
     rightAngleDeg: number,
@@ -1200,6 +1215,18 @@ function processChromaKeySprite(
   const result = chromaKeyToTrimmedCanvas(img, spec.maxDim);
   if (!result) return;
   const { trimmed, width: cropW, height: cropH } = result;
+  if (spec.fadeBottomFrac) {
+    const ctx = trimmed.getContext('2d')!;
+    const top = cropH * (1 - spec.fadeBottomFrac);
+    const fade = ctx.createLinearGradient(0, top, 0, cropH);
+    fade.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    fade.addColorStop(1, 'rgba(0, 0, 0, 1)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, top, cropW, cropH - top);
+    ctx.restore();
+  }
 
   const flashCanvas = bakeHitFlashCanvas(trimmed);
   if (!target.voidTouched) {

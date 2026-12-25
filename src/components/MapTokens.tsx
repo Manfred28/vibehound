@@ -1,6 +1,6 @@
 /**
  * Living Sky Chart tokens. One rule for the player: if it moves, you can go there.
- * `sketch` is a still ink drawing, `live` is in colour and flying, `cleared` is a stamp.
+ * `sketch` is a still grey silhouette, `live` is in colour and flying, `cleared` is a stamp.
  */
 import type { CSSProperties } from 'react';
 import baronBargeUrl from '../assets/images/baron_cracked_barge_1796303223276.jpg';
@@ -194,9 +194,9 @@ function StormFront({ live }: { live: boolean }) {
 function ClearedStamp() {
   return (
     <svg viewBox="0 0 100 100" className="absolute inset-[8%] w-[84%] h-[84%] -rotate-12 opacity-80">
-      <circle cx="50" cy="50" r="42" fill="none" stroke="#7C1822" strokeWidth="5" />
-      <circle cx="50" cy="50" r="34" fill="none" stroke="#7C1822" strokeWidth="2" strokeDasharray="5 3" />
-      <path d="M30 52L45 66L72 34" fill="none" stroke="#7C1822" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="50" cy="50" r="42" fill="none" stroke="#F1D9A4" strokeWidth="5" />
+      <circle cx="50" cy="50" r="34" fill="none" stroke="#F1D9A4" strokeWidth="2" strokeDasharray="5 3" />
+      <path d="M30 52L45 66L72 34" fill="none" stroke="#F1D9A4" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -248,7 +248,7 @@ export function MapToken({
         );
     }
   })();
-  // The boss always looms in colour; everything else stays ink until it can be reached.
+  // The boss always looms in colour; everything else stays a grey silhouette until it can be reached.
   const inked = !live && type !== 'boss';
   return <div className={`absolute inset-0 ${inked ? 'map-ink' : ''}`}>{body}</div>;
 }

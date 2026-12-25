@@ -19,3 +19,11 @@
 ## ADR-005: Living Sky Chart Instead of a Free-Roam Overworld
 - **Context**: The Sky Chart read as a node diagram. A free-roam overworld was considered, but flying around between fights adds travel time without adding decisions, and hides the route planning that makes branching Acts work.
 - **Decision**: Keep the branching graph. Stops you can reach are live animated sprites, the rest are still ink drawings, and picking one flies your plane along the route for about a second (skippable, off with reduced motion). There is no reflex test on the map.
+
+## ADR-006: The Player Flies the Sky Chart
+- **Context**: ADR-005 flew the plane along the route after a click. In play the map still felt like a menu, because the player only picked and watched.
+- **Decision**: The player steers the plane over a single-screen chart and lands by holding over an open stop. The graph still decides where they may land, so route planning is unchanged. Click and number keys keep the autopilot. No enemies, hazards or pickups on the map: crossing it must never cost more than a couple of seconds or carry risk. This replaces the last two sentences of ADR-005.
+
+## ADR-007: Player Banking Frames Are Computed From One Painting
+- **Context**: Only Barnaby had drawn turning frames, on a bronze plane that did not match his red one in the menus. The other three borrowed the enemy `wing_dive` poses, which folded their wings back even in level flight.
+- **Decision**: All four planes use `bank_roll` (`src/game/bankFrames.ts`): five frames rolled from the plane's single painting at load, picked by sideways speed relative to the nose. A new plane needs one level top-down painting and no sheet. This is drawing only; `PlayerState.bank` and the hitbox are unchanged.

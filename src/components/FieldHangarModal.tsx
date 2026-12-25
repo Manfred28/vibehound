@@ -9,10 +9,9 @@ import type {
   FlatDefenseProfile,
   RunState,
 } from '../game/types';
-import { useChromaCutoutUrl } from '../hooks/useChromaCutout';
 import { PinnedBarrelDock } from './PinnedBarrelDock';
 import { SceneShell } from './SceneShell';
-import { PLANE_SPRITE_BY_PLANE } from './TactileChrome';
+import { PlaneFigure } from './PlaneFigure';
 import { useTuneUpFitting } from './TuneUpOverwriteDialog';
 import { TuneUpSheets } from './TuneUpSheets';
 
@@ -144,7 +143,6 @@ export function FieldHangarModal({
     run.barrel.reserve.some((m) => !m.upgraded);
   const hasAceMechanic = run.relicIds.includes('ace_mechanic');
 
-  const planeUrl = useChromaCutoutUrl(PLANE_SPRITE_BY_PLANE[run.planeId]);
   const hullFull = run.hull >= defenseProfile.maxHull;
 
   const applyTuneUp = (tuneUp: FieldTuneUp, slotIdx?: number) => {
@@ -240,13 +238,11 @@ export function FieldHangarModal({
                 onRepairHull();
               }}
             >
-              {planeUrl && (
-                <img
-                  src={planeUrl}
-                  alt=""
-                  className="max-w-[92%] max-h-full object-contain drop-shadow-[0_16px_12px_rgba(0,0,0,0.65)]"
-                />
-              )}
+              <PlaneFigure
+                planeId={run.planeId}
+                fit="height"
+                className="h-full drop-shadow-[0_16px_12px_rgba(0,0,0,0.65)]"
+              />
             </HangarProp>
             <HangarProp
               hotkey={3}

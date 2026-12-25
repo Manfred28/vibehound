@@ -8,6 +8,7 @@ import {
 } from '../engineState';
 import type { SpriteAtlas, UnitSpriteKey } from '../sprites';
 import { RARITY_META } from '../types';
+import { bankFrameIndex, bankFromMotion } from '../bankFrames';
 import { drawMuzzleFlash, drawSpinningPropBlur } from '../unitAnimations';
 
 export function renderLootDrops(
@@ -172,7 +173,6 @@ export function renderPlayer(
     moth: atlas.units.player_moth,
   } as const;
   const scarfColorByPlane = {
-    terrier: '#F4EFE6',
     broadhead: '#F43F5E',
     swift: '#38BDF8',
     moth: '#34D399',
@@ -215,39 +215,35 @@ export function renderPlayer(
       ctx.stroke();
     }
 
-    // Animated billowing 1930s silk aviator scarf matched to the active pilot
-    const scarfLen = 22 + Math.min(14, speed * 0.04);
-    const wave1 = Math.sin(p.scarfPhase) * 6.5 - p.bank * 6;
-    const wave2 = Math.cos(p.scarfPhase * 1.18) * 9.5 - p.bank * 9;
-    const scarfStartY = oy + drawH * 0.56;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = '#1A1412';
-    ctx.lineWidth = 5.4;
-    ctx.beginPath();
-    ctx.moveTo(3, scarfStartY);
-    ctx.quadraticCurveTo(3 + wave1 * 0.65, scarfStartY + scarfLen * 0.52, 3 + wave2, scarfStartY + scarfLen);
-    ctx.stroke();
-    ctx.strokeStyle = scarfColorByPlane[world.activePlaneId] ?? '#F4EFE6';
-    ctx.lineWidth = 3.1;
-    ctx.beginPath();
-    ctx.moveTo(3, scarfStartY);
-    ctx.quadraticCurveTo(3 + wave1 * 0.65, scarfStartY + scarfLen * 0.52, 3 + wave2, scarfStartY + scarfLen);
-    ctx.stroke();
+    // Billowing silk scarf in the pilot's colour. Barnaby's is already in his painting.
+    if (world.activePlaneId !== 'terrier') {
+      const scarfLen = 22 + Math.min(14, speed * 0.04);
+      const wave1 = Math.sin(p.scarfPhase) * 6.5 - p.bank * 6;
+      const wave2 = Math.cos(p.scarfPhase * 1.18) * 9.5 - p.bank * 9;
+      const scarfStartY = oy + drawH * 0.56;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#1A1412';
+      ctx.lineWidth = 5.4;
+      ctx.beginPath();
+      ctx.moveTo(3, scarfStartY);
+      ctx.quadraticCurveTo(3 + wave1 * 0.65, scarfStartY + scarfLen * 0.52, 3 + wave2, scarfStartY + scarfLen);
+      ctx.stroke();
+      ctx.strokeStyle = scarfColorByPlane[world.activePlaneId];
+      ctx.lineWidth = 3.1;
+      ctx.beginPath();
+      ctx.moveTo(3, scarfStartY);
+      ctx.quadraticCurveTo(3 + wave1 * 0.65, scarfStartY + scarfLen * 0.52, 3 + wave2, scarfStartY + scarfLen);
+      ctx.stroke();
+    }
 
     // Spinning antique-brass propeller blur disk ahead of Barnaby's nose
     drawSpinningPropBlur(ctx, 0, oy + 5, 13, world.totalTime, 0, 56);
 
-    // Select Barnaby's banking pose frame (0 = left bank, 1 = level, 2 = right bank)
+    // Lean into the turn as seen from the cockpit, whichever way the nose points
     const frames = barnabySprite.frames;
-    const frameIdx =
-      frames && frames.length >= 3
-        ? p.bank < -0.22
-          ? 0
-          : p.bank > 0.22
-            ? 2
-            : 1
-        : -1;
-    const activeFrame = frameIdx >= 0 && frames ? frames[frameIdx] : null;
+    const activeFrame = frames
+      ? frames[bankFrameIndex(bankFromMotion(p.vx, p.vy, p.aimAngle), frames.length)]
+      : null;
     const pxScale = drawH / Math.max(1, barnabySprite.height);
     const fW = activeFrame ? Math.min(drawW * 1.28, activeFrame.width * pxScale) : drawW;
     const fH = activeFrame ? activeFrame.height * pxScale : drawH;

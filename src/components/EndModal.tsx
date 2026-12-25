@@ -4,10 +4,10 @@ import { getStarterPlane } from '../game/airframes/starterPlanes';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { getRelicDef } from '../game/relics/relicCatalog';
 import type { RunState } from '../game/types';
-import { useChromaCutoutUrl } from '../hooks/useChromaCutout';
 import { GameMenu } from './GameMenu';
 import { ModuleIcon, RelicCharm } from './ModuleIcon';
-import { BrassCornerRivets, PLANE_SPRITE_BY_PLANE } from './TactileChrome';
+import { PlaneFigure } from './PlaneFigure';
+import { BrassCornerRivets } from './TactileChrome';
 
 interface EndModalProps {
   mode: 'paused' | 'victory' | 'defeat';
@@ -78,7 +78,6 @@ function Debrief({
 }: EndModalProps) {
   const isVictory = mode === 'victory';
   const plane = getStarterPlane(run.planeId);
-  const planeUrl = useChromaCutoutUrl(PLANE_SPRITE_BY_PLANE[run.planeId]);
   const fitted = run.barrel.slots.filter((m) => m !== null);
 
   return (
@@ -107,13 +106,11 @@ function Debrief({
                 style={{ animationDelay: `${i * 0.4}s` }}
               />
             ))}
-          {planeUrl && (
-            <img
-              src={planeUrl}
-              alt=""
-              className="absolute left-1/2 top-1/2 h-[min(46vh,420px)] -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-[0_18px_16px_rgba(0,0,0,0.6)]"
-            />
-          )}
+          <PlaneFigure
+            planeId={run.planeId}
+            fit="height"
+            className="!absolute left-1/2 top-1/2 h-[min(46vh,420px)] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_18px_16px_rgba(0,0,0,0.6)]"
+          />
         </div>
       </div>
 

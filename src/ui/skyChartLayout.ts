@@ -70,17 +70,39 @@ export function layoutSkyChart(
     launchPoint:
       heading === 'east'
         ? { x: tokenSize * 0.32, y: height * 0.5 }
-        : { x: width * 0.5, y: height - 10 },
+        : { x: width * 0.335, y: height - 10 },
     positions,
   };
 }
 
-/** Gently bowed route between two stops, shared by the inked line and the flying plane. */
+/** Middle control point of the gently bowed route between two stops. */
+function routeBow(from: ChartPoint, to: ChartPoint): ChartPoint {
+  return {
+    x: (from.x + to.x) / 2 - (to.y - from.y) * 0.1,
+    y: (from.y + to.y) / 2 + (to.x - from.x) * 0.1,
+  };
+}
+
+/** The drawn route between two stops. */
 export function routePath(from: ChartPoint, to: ChartPoint): string {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const cx = (from.x + to.x) / 2 - dy * 0.1;
-  const cy = (from.y + to.y) / 2 + dx * 0.1;
+  const c = routeBow(from, to);
   const r = (n: number) => Math.round(n * 10) / 10;
-  return `M ${r(from.x)} ${r(from.y)} Q ${r(cx)} ${r(cy)} ${r(to.x)} ${r(to.y)}`;
+  return `M ${r(from.x)} ${r(from.y)} Q ${r(c.x)} ${r(c.y)} ${r(to.x)} ${r(to.y)}`;
+}
+
+/** Position and nose direction (0 is up, clockwise) at `t` in 0..1 along `routePath`. */
+export function pointOnRoute(
+  from: ChartPoint,
+  to: ChartPoint,
+  t: number
+): ChartPoint & { heading: number } {
+  const c = routeBow(from, to);
+  const u = 1 - t;
+  const dx = u * (c.x - from.x) + t * (to.x - c.x);
+  const dy = u * (c.y - from.y) + t * (to.y - c.y);
+  return {
+    x: u * u * from.x + 2 * u * t * c.x + t * t * to.x,
+    y: u * u * from.y + 2 * u * t * c.y + t * t * to.y,
+    heading: Math.atan2(dx, -dy),
+  };
 }

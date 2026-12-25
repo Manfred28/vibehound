@@ -15,7 +15,7 @@ import {
 describe('Radio portraits & reactive expressions', () => {
   it('assigns every radio speaker a painted portrait file on disk or an SVG insignia crest', () => {
     const speakerIds = Object.keys(RADIO_SPEAKERS) as RadioSpeakerId[];
-    expect(speakerIds.length).toBe(14);
+    expect(speakerIds.length).toBe(17);
 
     for (const id of speakerIds) {
       const profile = RADIO_SPEAKERS[id];
@@ -142,19 +142,18 @@ describe('Horizontal sprite sheet segment finder', () => {
 });
 
 describe('Combat sprite animation coverage (100% roster)', () => {
-  it('animates 100% of all 43 combat units with 15 hand-painted 3-frame sheets on disk and 28 articulated 3-frame units', () => {
+  it('animates 100% of all 43 combat units with 14 hand-painted 3-frame sheets on disk and 29 articulated units', () => {
     const summary = getCombatSpriteAnimationManifestSummary();
     // 43 units: original 40 + 3 bespoke starter airframes (player_broadhead, player_swift, player_moth).
     expect(summary.totalCombatUnits).toBe(43);
     expect(summary.animatedUnits).toBe(43);
     expect(summary.staticUnits).toEqual([]);
-    expect(summary.handPaintedSheetUnits.length).toBe(15);
-    expect(summary.articulatedOnlyUnits.length).toBe(28);
+    expect(summary.handPaintedSheetUnits.length).toBe(14);
+    expect(summary.articulatedOnlyUnits.length).toBe(29);
 
     const sheetKeys = summary.handPaintedSheetUnits.map((u) => u.key);
     expect(sheetKeys).toEqual(
       expect.arrayContaining([
-        'player_barnaby',
         'tabby_scout',
         'treasure_cat',
         'boss_zeppelin',
