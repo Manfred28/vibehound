@@ -44,7 +44,10 @@ export function PlaneFigure({
         src={url}
         alt={alt}
         draggable={false}
-        className={`relative block max-w-none ${fit === 'height' ? 'h-full w-auto' : 'w-full h-auto'}`}
+        className={`relative block max-w-none ${fit === 'height' ? 'h-full w-auto' : 'w-full h-auto'} ${
+          // Barnaby's scarf runs off the bottom of the painting
+          planeId === 'terrier' ? '[mask-image:linear-gradient(#000_86%,transparent)]' : ''
+        }`}
       />
     </span>
   );
