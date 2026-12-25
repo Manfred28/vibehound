@@ -5,6 +5,7 @@ import {
   getFight,
   getLog,
   chooseOffer,
+  choosePilot,
   getTakeOffProblem,
   placeBet,
   SECOND_CLASS_HULL,
@@ -17,18 +18,18 @@ import {
   getFlightRecord,
   offersSecondClass,
 } from '../game/challenges/flightRecords';
-import { getChartPage } from '../game/meta/chartPages';
+import { getChartPage, isPilotUnlocked } from '../game/meta/chartPages';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import { getRelicDef } from '../game/relics/relicCatalog';
-import { getFlightScene } from '../game/story/postStory';
-import type { MetaSaveState } from '../game/types';
+import { getFlightScene, getMetaBefore } from '../game/story/postStory';
+import type { MetaSaveState, StarterPlaneId } from '../game/types';
 import { BettingTable } from './BettingTable';
 import { ModuleIcon, RelicCharm } from './ModuleIcon';
 import { PostScene } from './PostScene';
 import { SpeakerPortrait } from './RadioChatterOverlay';
 import { OfferTable } from './OfferTable';
 import { PILOT_SPEAKER } from '../game/pilotRadio';
-import { getStarterPlane } from '../game/airframes/starterPlanes';
+import { ALL_STARTER_PLANE_IDS, getStarterPlane } from '../game/airframes/starterPlanes';
 import { SortingTray } from './SortingTray';
 import { BrassCornerRivets } from './TactileChrome';
 
@@ -71,7 +72,7 @@ export function FlightLogScreen(props: FlightLogScreenProps) {
         </article>
       </main>
       {showsScene && (
-        <PostScene scene={getFlightScene(flight.logId)} onDone={() => setSceneDone(true)} />
+        <PostScene scene={getFlightScene(flight.logId, getMetaBefore(props.meta, `log_${flight.logId}`))} onDone={() => setSceneDone(true)} />
       )}
     </div>
   );
@@ -123,6 +124,7 @@ function HullLine({ flight }: { flight: FlightState }) {
       Hull {flight.hull}
       {flight.hullGained > 0 && <span className="text-[#35501A]"> (+{flight.hullGained})</span>}
       {log.clockSec && <span className="ml-3">Clock {Math.floor(flight.clockLeft / 60)}:{String(Math.floor(flight.clockLeft % 60)).padStart(2, '0')}</span>}
+      {log.spring && <span className="ml-3">Spring {Math.ceil(flight.clockLeft)} s</span>}
       {log.bargeHull && <span className="ml-3">Barge {Math.ceil(flight.bargeHull)}</span>}
     </p>
   );
@@ -165,7 +167,20 @@ function Preparation({ flight, meta, onChange, onSecondClass, onTakeOff, onLeave
       {log.prep === 'offers' && (
         <OfferTable flight={flight} onChoose={(id) => onChange(chooseOffer(flight, id))} />
       )}
-      {log.prep === 'none' && (
+      {!isFirst &&
+        fight.radio?.map(
+          (line) =>
+            line.speaker && (
+              <div key={line.text} className="flex items-center gap-3 font-display italic text-base sm:text-xl short:text-sm leading-snug">
+                <SpeakerPortrait speakerId={line.speaker} sizeClass="w-14 h-14 sm:w-20 sm:h-20 short:w-11 short:h-11 shrink-0" />
+                “{line.text}”
+              </div>
+            )
+        )}
+      {log.crews && isFirst && (
+        <CrewRow flight={flight} meta={meta} onChoose={(id) => onChange(choosePilot(flight, id))} />
+      )}
+      {(log.prep === 'none' || log.prep === 'crew') && (
         <ul aria-label="Your barrel" className="flex flex-wrap gap-2">
           {flight.barrel.slots.map(
             (m) =>
@@ -221,6 +236,37 @@ function Preparation({ flight, meta, onChange, onSecondClass, onTakeOff, onLeave
   );
 }
 
+function CrewRow({
+  flight,
+  meta,
+  onChoose,
+}: {
+  flight: FlightState;
+  meta: MetaSaveState;
+  onChoose: (id: StarterPlaneId) => void;
+}) {
+  return (
+    <div role="group" aria-label="Whose shift" className="flex flex-wrap gap-2">
+      {ALL_STARTER_PLANE_IDS.filter((id) => isPilotUnlocked(meta, id)).map((id) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={flight.plane === id}
+          onClick={() => onChoose(id)}
+          className={`min-h-[44px] pl-1.5 pr-3 py-1 rounded-lg border-2 flex items-center gap-2 text-sm font-bold cursor-pointer ${
+            flight.plane === id
+              ? 'bg-[#6B3A12] border-[#3A1D07] text-[#FFF1CE]'
+              : 'bg-[#FFF8E4] border-[#8A5E22] hover:bg-white'
+          }`}
+        >
+          <SpeakerPortrait speakerId={PILOT_SPEAKER[id]} sizeClass="w-10 h-10" />
+          {getStarterPlane(id).pilotName}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Stamp({ text, gold = false }: { text: string; gold?: boolean }) {
   return (
     <span
@@ -256,6 +302,7 @@ function Outcome({ flight, reward, meta, onRestart, onLeave }: FlightLogScreenPr
             <div className="rounded-lg bg-[#F9DE8C] border-2 border-[#B8811F] px-4 py-3 space-y-2">
               <h3 className="font-display text-lg font-bold">A page of the chart is back</h3>
               <ul className="space-y-1.5 text-sm">
+                {page?.gives && <li>{page.gives}</li>}
                 {page?.pilot && (
                   <li className="flex items-center gap-2">
                     <SpeakerPortrait speakerId={PILOT_SPEAKER[page.pilot]} sizeClass="w-12 h-12" />

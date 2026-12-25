@@ -19,7 +19,7 @@ export type ChartPageId =
   | 'P07' | 'P20' | 'P09' | 'C1' | 'C2' | 'C7'
   | 'P13' | 'P21' | 'P17' | 'C9' | 'C11' | 'C4' | 'C3'
   | 'P22' | 'P24' | 'C6'
-  | 'P27';
+  | 'P27' | 'C8' | 'C12';
 
 export type ChartSheetId = 1 | 2 | 3 | 4 | 5;
 
@@ -46,6 +46,8 @@ export interface ChartPage {
   pilot?: StarterPlaneId;
   wakes?: BossKindId;
   strength?: { id: StrengthUpgradeId; summary: string };
+  /** What the page is for when it holds nothing to unlock. */
+  gives?: string;
   gate?: Gate;
   /** Buster's pencil on the back of the page. */
   note?: string;
@@ -110,7 +112,7 @@ const RUNS_UNTIL_EARLY_PAGES = 7;
 
 export const hasBeaten = (meta: MetaSaveState, boss: BossKindId): boolean =>
   (meta.bossKills[boss] ?? 0) > 0;
-const isRestored = (meta: MetaSaveState, id: ChartPageId): boolean =>
+export const isRestored = (meta: MetaSaveState, id: ChartPageId): boolean =>
   meta.restoredPages.includes(id);
 
 const FIRST_WIN_OR_SEVEN_RUNS: Gate = {
@@ -383,7 +385,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     title: 'The Throat',
     cost: 26,
     wakes: 'boss_maw_leviathan',
-    gate: { text: 'The Hum is restored', isMet: (m) => isRestored(m, 'P22') },
+    gate: { text: 'The Hum has been heard', isMet: (m) => m.playedBeats.includes('S7') },
   },
   {
     id: 'C6',
@@ -405,6 +407,24 @@ export const CHART_PAGES: readonly ChartPage[] = [
     title: 'The Highest Bell',
     cost: 28,
     wakes: 'boss_solarius_light',
+  },
+  {
+    id: 'C8',
+    sheet: 5,
+    title: "Buster's Last Flight",
+    cost: 0,
+    flight: true,
+    gives: 'The last page of the chart, and the way down.',
+    gate: { text: 'you know what the compass is', isMet: (m) => m.playedBeats.includes('S9') },
+  },
+  {
+    id: 'C12',
+    sheet: 5,
+    title: 'The Long Watch',
+    cost: 0,
+    flight: true,
+    gives: 'Your name on the watch, over the desk.',
+    gate: { text: 'Buster is home', isMet: (m) => m.playedBeats.includes('S11') },
   },
 ];
 
@@ -432,6 +452,17 @@ export function getNewcomer(meta: MetaSaveState): BossKindId | null {
   return (
     restoredPages(meta).find((p) => p.wakes && !hasBeaten(meta, p.wakes))?.wakes ?? null
   );
+}
+
+/**
+ * Two talks with Nyx matter too much to miss: after S7 and again after S8 she holds Act 3
+ * until she has been met, even when a newcomer is waiting there.
+ */
+export function getNyxTalk(meta: MetaSaveState): 'nyx_S7' | 'nyx_S8' | null {
+  const has = (beat: string) => meta.playedBeats.includes(beat);
+  if (has('S11')) return null;
+  if (has('S8')) return has('nyx_S8') ? null : 'nyx_S8';
+  return has('S7') && !has('nyx_S7') ? 'nyx_S7' : null;
 }
 
 export function getPageStatus(page: ChartPage, meta: MetaSaveState): ChartPageStatus {
@@ -494,6 +525,7 @@ export function getBossPools(meta: MetaSaveState): Required<BossPools> {
   const newcomer = getNewcomer(meta);
   const poolFor = (act: 1 | 2 | 3): BossKindId[] => {
     const inAct = ACT_BOSS_POOLS[act].map((b) => b.kind);
+    if (act === 3 && getNyxTalk(meta)) return ['boss_nyx_void'];
     if (newcomer && inAct.includes(newcomer)) return [newcomer];
     return inAct.filter((k) => STARTING_BOSSES.includes(k) || woken.includes(k));
   };
@@ -534,6 +566,9 @@ export function getBossAct(kind: BossKindId): 1 | 2 | 3 {
 export function getSuggestion(meta: MetaSaveState): { text: string; pageId: ChartPageId | null } {
   const newcomer = getNewcomer(meta);
   if (newcomer) {
+    if (getBossAct(newcomer) === 3 && getNyxTalk(meta)) {
+      return { text: 'Nyx is waiting at the end of Act 3. Hear her out first.', pageId: null };
+    }
     const rank = (meta.ascensionByPlane[meta.lastPlaneId] ?? 0) > 0 ? ' Fly at Ascension 0.' : '';
     return {
       text: `${getBossName(newcomer)} is waiting at the end of Act ${getBossAct(newcomer)}.${rank}`,

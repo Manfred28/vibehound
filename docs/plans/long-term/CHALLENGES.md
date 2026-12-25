@@ -2,7 +2,7 @@
 
 Design draft. Codes match [PROGRESSION.md](PROGRESSION.md); story beats are in [STORY.md](STORY.md).
 
-**Built:** all but C8 and C12. Tuning changed several numbers below (clocks, gold goals, boss hull and speed). The final numbers and rules are in `docs/CHALLENGE_RULES.md` and win over this plan.
+**Built:** all twelve. Tuning changed several numbers below (clocks, gold goals, boss hull and speed). The final numbers and rules are in `docs/CHALLENGE_RULES.md` and win over this plan.
 
 ## 1. What a challenge is
 

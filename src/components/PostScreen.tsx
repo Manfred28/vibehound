@@ -114,6 +114,11 @@ export function PostScreen({
         <header className="shrink-0 px-3 sm:px-8 wh-safe-top pb-1 flex items-center justify-between gap-3">
           <h1 className="font-display text-xl sm:text-4xl short:text-xl font-bold text-[#FFF1CE] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
             Winghound Post
+            {meta.flightLogs.C12?.delivered && (
+              <span className="block text-sm sm:text-base font-semibold text-[#FFD873]">
+                On the Lullaby watch
+              </span>
+            )}
           </h1>
           <div className="flex items-center gap-2 shrink-0">
             <span className="wh-walnut-panel rounded-lg px-3 min-h-[44px] short:min-h-[40px] inline-flex items-center gap-2 font-bold">
@@ -413,6 +418,7 @@ function PageDetail({
           </li>
         ))}
         {page.strength && <li>{page.strength.summary}</li>}
+        {page.gives && <li>{page.gives}</li>}
       </ul>
       {page.note && (
         <figure className="flex items-start gap-2.5 pt-1 border-t border-[#8A5E22]/40">

@@ -3,6 +3,7 @@ import chartRollUrl from '../assets/images/post_chart_unrolling_1798250000000.jp
 import { soundEngine } from '../game/audio';
 import { RADIO_SPEAKERS } from '../game/radioChatter';
 import type { PostScene as Scene } from '../game/story/postStory';
+import { ScenePicture } from './ScenePicture';
 import { SpeakerPortrait } from './RadioChatterOverlay';
 
 /** A story scene at the desk. One line at a time, always skippable, kept in the logbook. */
@@ -12,6 +13,7 @@ export function PostScene({ scene, onDone }: { scene: Scene; onDone: () => void 
   const line = scene.lines[index];
   const speaker = line.speaker ? RADIO_SPEAKERS[line.speaker] : null;
   const isLast = index + 1 >= scene.lines.length;
+  const picture = scene.lines.slice(0, index + 1).filter((l) => l.picture).at(-1)?.picture;
   const showsChart = Boolean(scene.unrollsChart) && line.speaker === null;
 
   useEffect(() => {
@@ -33,6 +35,7 @@ export function PostScene({ scene, onDone }: { scene: Scene; onDone: () => void 
           className="chart-unroll absolute left-1/2 top-[6%] h-[62%] max-w-[94vw] -translate-x-1/2 object-cover rounded-lg border-2 border-[#B88735] shadow-2xl shadow-black/80"
         />
       )}
+      {picture && <ScenePicture id={picture} />}
       <section
         key={index}
         className="radio-chatter-enter relative wh-walnut-panel w-full max-w-[860px] rounded-2xl p-4 sm:p-6 short:p-3"

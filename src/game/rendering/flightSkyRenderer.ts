@@ -1,5 +1,5 @@
 import type { EngineWorldState } from '../engineState';
-import { BARGE_RADIUS, BARGE_RING, FRONT_CHILL, hasClosedPlate } from '../engine/flightSky';
+import { BARGE_RADIUS, BARGE_RING, FRONT_CHILL, getCloudEdge, hasClosedPlate } from '../engine/flightSky';
 
 function ring(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, from = 0, to = Math.PI * 2) {
   ctx.beginPath();
@@ -70,6 +70,62 @@ export function renderFlightGround(ctx: CanvasRenderingContext2D, world: EngineW
   ctx.fillRect(barge.x - 41, barge.y + 39, 82 * Math.max(0, barge.hull / full), 5);
 }
 
+const CLOUD_PUFF = 58;
+
+/** The Old Weather, coming down from the top with a pale edge that marks where it starts to hurt. */
+function renderCloud(ctx: CanvasRenderingContext2D, world: EngineWorldState): void {
+  const edge = getCloudEdge(world);
+  if (edge === null) return;
+  const { minX, maxX, minY } = world.arenaBounds;
+  const top = minY - 400;
+  const drift = (world.flightSky?.cloudSec ?? 0) * 6;
+  const shade = ctx.createLinearGradient(0, edge - 260, 0, edge);
+  shade.addColorStop(0, 'rgba(18, 24, 38, 0.96)');
+  shade.addColorStop(1, 'rgba(71, 85, 105, 0.72)');
+  ctx.fillStyle = shade;
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(minX - 400, top);
+  ctx.lineTo(minX - 400, edge);
+  for (let x = minX - 400 + (drift % CLOUD_PUFF) - CLOUD_PUFF; x < maxX + 400; x += CLOUD_PUFF) {
+    ctx.quadraticCurveTo(x + CLOUD_PUFF / 2, edge + 22, x + CLOUD_PUFF, edge - 6);
+  }
+  ctx.lineTo(maxX + 400, top);
+  ctx.fill();
+  ctx.stroke();
+}
+
+/** Brass wheels off the machine. */
+function renderFallingParts(ctx: CanvasRenderingContext2D, world: EngineWorldState): void {
+  for (const part of world.flightSky?.parts ?? []) {
+    if (part.state !== 'falling') continue;
+    ctx.save();
+    ctx.translate(part.x, part.y);
+    ctx.strokeStyle = 'rgba(253, 230, 138, 0.55)';
+    ctx.lineWidth = 2;
+    ring(ctx, 0, 0, 30);
+    ctx.rotate(part.spin);
+    ctx.fillStyle = '#D4A048';
+    ctx.strokeStyle = '#2B180A';
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < 8; i += 1) {
+      ctx.rotate(Math.PI / 4);
+      ctx.fillRect(-3.5, -20, 7, 8);
+      ctx.strokeRect(-3.5, -20, 7, 8);
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#2B180A';
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 /** Marks on enemies and the plane that explain the log's rule. */
 export function renderFlightMarks(ctx: CanvasRenderingContext2D, world: EngineWorldState): void {
   const sky = world.flightSky;
@@ -78,6 +134,8 @@ export function renderFlightMarks(ctx: CanvasRenderingContext2D, world: EngineWo
   const p = world.player;
   ctx.save();
   ctx.lineCap = 'round';
+  renderCloud(ctx, world);
+  renderFallingParts(ctx, world);
 
   if (rules.plate) {
     for (const e of world.enemies) {

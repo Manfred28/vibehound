@@ -5,6 +5,7 @@ import { createSeededRng } from '../runMap/mapGenerator';
 import { buildWaveRosterForEncounter } from '../runMap/nodeEncounters';
 import { WAVE_MODIFIER_HANDLERS, WAVE_MODIFIERS } from '../waveModifiers';
 import { spawnEnemy } from './enemySpawner';
+import { isWindBlowing } from './flightSky';
 import type { EngineRuntime } from './runtime';
 import { nextSquadSpawn, SPAWN_WARNING_SEC } from './spawnDirector';
 import { beginVictoryExit, VICTORY_BEAT_SEC } from './victoryExit';
@@ -137,6 +138,8 @@ export function updateWaveSpawner(rt: EngineRuntime, dt: number): void {
     }
     return;
   }
+
+  if (isWindBlowing(w)) return;
 
   // Final wave cleared
   beginVictoryExit(rt, VICTORY_BEAT_SEC);

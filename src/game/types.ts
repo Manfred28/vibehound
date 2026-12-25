@@ -704,8 +704,14 @@ export interface FlightRules {
   rosterAct?: 1 | 2 | 3;
   /** The only sides enemies come from. */
   edges?: readonly ('top' | 'right' | 'bottom' | 'left')[];
-  /** How much faster the boss moves and attacks. */
-  bossSpeed?: number;
+  /** How much faster enemies move and attack. */
+  enemyPace?: number;
+  /** Cloud comes down from the top. Inside it the hull drains; a cleared wave pushes it back. */
+  closingSky?: { fromSec: number; toSec: number; share: number; drain: number };
+  /** No enemies: hold out in the wind and catch what falls. */
+  wind?: { sec: number; parts: number };
+  /** The Lullaby's spring runs down. Once it is empty the boss gets faster and faster. */
+  spring?: { sec: number; fullSec: number };
   /** Counts down. Bullets rolled through give a second back; at zero the hull drains. */
   clock?: { sec: number; fullSec: number; gainCap: number };
   /** Guns only fire for a moment after a roll. */
@@ -733,6 +739,9 @@ export interface FlightReport {
   /** Bullets rolled through while the sky keeps time. */
   beatsDodged: number;
   attacksCancelled: number;
+  partsCaught: number;
+  /** The spring ran out at some point. */
+  springEmpty: boolean;
   /** Every enemy of the fight died to acid. */
   acidOnly: boolean;
 }
@@ -839,13 +848,18 @@ export interface MetaSaveState {
   restoredPages: string[];
   bossKills: Partial<Record<BossKindId, number>>;
   bossLosses: Partial<Record<BossKindId, number>>;
-  /** Story scenes already seen, in order (`story/postStory.ts`). */
+  /**
+   * Story scenes already seen, in order (`story/postStory.ts`), and `nyx_S7` or `nyx_S8`
+   * once Nyx has been met after that scene.
+   */
   playedBeats: string[];
   /** The logbook keeps the merged opening scene for players who won their first run. */
   firstRunWon: boolean;
   disabledUpgrades: string[];
   lastPlaneId: StarterPlaneId;
   ascensionByPlane: Partial<Record<StarterPlaneId, AscensionLevel>>;
+  /** Landings per pilot. Their own stories wait for a few. */
+  landingsByPlane: Partial<Record<StarterPlaneId, number>>;
   lossStreak: number;
   lastLandingAt: number;
   lastLanding: PostLanding | null;

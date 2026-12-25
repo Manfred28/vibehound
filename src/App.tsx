@@ -18,7 +18,7 @@ import { SettingsProvider } from './contexts/SettingsContext';
 import { soundEngine } from './game/audio';
 import { getStarterPlane } from './game/airframes/starterPlanes';
 import { compileBarrelPlan } from './game/chainCompiler';
-import { getFight, getLog } from './game/challenges/flight';
+import { compileFlightPlan, getFight, getLog } from './game/challenges/flight';
 import { getFiringBarrel } from './game/challenges/sorting';
 import type { StartEncounterOptions } from './game/engine';
 import { compileRunDefense } from './game/flight/defense';
@@ -318,7 +318,7 @@ export function App() {
 
   const flightBarrel = flight && getFiringBarrel(flight.barrel, getFight(flight).sorting ?? 'free');
   const hudLoadout = flightBarrel
-    ? { runBrassScrip: null, barrelSlots: flightBarrel.slots, castPlan: compileBarrelPlan(flightBarrel) }
+    ? { runBrassScrip: null, barrelSlots: flightBarrel.slots, castPlan: compileFlightPlan(flight) }
     : activeRun
       ? { runBrassScrip: activeRun.brassScrip, barrelSlots: activeRun.barrel.slots, castPlan: runCtrl.castPlan }
       : null;
@@ -624,7 +624,9 @@ export function App() {
 
           {/* Relic Cabinet Compendium Modal */}
           {showRelicCabinet && (
-            <RelicCabinetModal onClose={() => setShowRelicCabinet(false)} />
+            <RelicCabinetModal
+              showsLore={runCtrl.meta.playedBeats.includes('S7')}
+              onClose={() => setShowRelicCabinet(false)} />
           )}
         </div>
       </SettingsProvider>

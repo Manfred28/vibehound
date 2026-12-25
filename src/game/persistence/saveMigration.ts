@@ -42,6 +42,7 @@ export function migrateMetaSave(raw: unknown): MetaSaveState {
     bossLosses: obj.bossLosses ?? {},
     flightLogs: obj.flightLogs ?? {},
     ascensionByPlane: obj.ascensionByPlane ?? {},
+    landingsByPlane: obj.landingsByPlane ?? {},
     lastPlaneId: isPilotUnlocked({ ...defaults, ...obj }, obj.lastPlaneId ?? 'terrier')
       ? (obj.lastPlaneId ?? 'terrier')
       : 'terrier',

@@ -42,6 +42,24 @@ export interface FlightSky {
   killsByAcid: number;
   killsByOther: number;
   lastHitAcid: boolean;
+  /** Seconds the cloud has been coming down, set back by each cleared wave. */
+  cloudSec: number;
+  cloudWave: number;
+  windLeft: number;
+  parts: FallingPart[];
+  partsCaught: number;
+  /** Seconds since the spring ran out. */
+  slackSec: number;
+  springEmpty: boolean;
+}
+
+export interface FallingPart {
+  /** Seconds of wind left when it drops. */
+  dropsAt: number;
+  x: number;
+  y: number;
+  spin: number;
+  state: 'waiting' | 'falling' | 'done';
 }
 
 export const BARGE_RING = 135;
@@ -54,6 +72,22 @@ const PLATE_LETS_THROUGH = 0.2;
 export const FRONT_CHILL = 4;
 const CHILL_AFTER_THAW = 3;
 
+const CLOUD_RELIEF_SEC = 8;
+const PART_FALL_SPEED = 85;
+const PART_CATCH_RADIUS = 52;
+const SLACK_STEP_SEC = 5;
+const SLACK_SPEED_PER_STEP = 0.05;
+
+/** Spread out so that two parts in a row are never on the same side. */
+const layOutParts = (sec: number, count: number): FallingPart[] =>
+  Array.from({ length: count }, (_, i) => ({
+    dropsAt: sec - 2 - (i * (sec - 9)) / count,
+    x: 140 + ((i * 0.618 + 0.35) % 1) * (WORLD_W - 280),
+    y: 0,
+    spin: i,
+    state: 'waiting',
+  }));
+
 const ACID: ReadonlySet<ProjectileArchetype> = new Set<ProjectileArchetype>(['vitriol']);
 
 const rulesOf = (w: EngineWorldState): FlightRules | undefined => w.activeEncounter?.flight;
@@ -62,7 +96,7 @@ const isBoss = (e: EnemyUnit) => e.kind.startsWith('boss_');
 export function createFlightSky(rules: FlightRules | undefined): FlightSky | null {
   if (!rules) return null;
   return {
-    clockLeft: rules.clock?.sec ?? 0,
+    clockLeft: rules.clock?.sec ?? rules.spring?.sec ?? 0,
     clockGained: 0,
     engineSec: 0,
     rollsSeen: 0,
@@ -77,6 +111,13 @@ export function createFlightSky(rules: FlightRules | undefined): FlightSky | nul
     killsByAcid: 0,
     killsByOther: 0,
     lastHitAcid: false,
+    cloudSec: 0,
+    cloudWave: 1,
+    windLeft: rules.wind?.sec ?? 0,
+    parts: rules.wind ? layOutParts(rules.wind.sec, rules.wind.parts) : [],
+    partsCaught: 0,
+    slackSec: 0,
+    springEmpty: false,
   };
 }
 
@@ -85,6 +126,26 @@ export function getGunRate(w: EngineWorldState): number {
   const engine = rulesOf(w)?.engine;
   if (!engine) return 1;
   return (w.flightSky?.engineSec ?? 0) > 0 ? engine.rate : 0;
+}
+
+/** How fast the boss moves and attacks: the log's own pace, and faster once the spring is slack. */
+export function getBossPace(w: EngineWorldState): number {
+  const pace = rulesOf(w)?.enemyPace ?? 1;
+  const slack = w.flightSky?.slackSec ?? 0;
+  return slack > 0 ? pace * (1 + SLACK_SPEED_PER_STEP * Math.ceil(slack / SLACK_STEP_SEC)) : pace;
+}
+
+/** The wind has to blow itself out before the fight can end. */
+export const isWindBlowing = (w: EngineWorldState): boolean => (w.flightSky?.windLeft ?? 0) > 0;
+
+/** Lower edge of the cloud, or null when the sky is open. */
+export function getCloudEdge(w: EngineWorldState): number | null {
+  const sky = w.flightSky;
+  const cloud = rulesOf(w)?.closingSky;
+  if (!sky || !cloud) return null;
+  const t = Math.max(0, Math.min(1, (sky.cloudSec - cloud.fromSec) / (cloud.toSec - cloud.fromSec)));
+  const { minY, maxY } = w.arenaBounds;
+  return t > 0 ? minY + (maxY - minY) * cloud.share * t : null;
 }
 
 /** A plate is closed until it carries enough acid. A boss's plate stays open once melted. */
@@ -144,6 +205,66 @@ function targetsBarge(w: EngineWorldState, e: EnemyUnit): boolean {
   return toBarge < Math.hypot(w.player.x - e.x, w.player.y - e.y);
 }
 
+function drainHull(rt: EngineRuntime, amount: number): void {
+  const w = rt.world;
+  const p = w.player;
+  p.hp = Math.max(0, p.hp - amount);
+  w.stageDamageTakenHull += amount;
+  if (p.hp <= 0) downPlayer(rt);
+}
+
+function tickCloud(rt: EngineRuntime, sky: FlightSky, dt: number): void {
+  const w = rt.world;
+  const cloud = rulesOf(w)?.closingSky;
+  if (!cloud) return;
+  sky.cloudSec = Math.min(cloud.toSec, sky.cloudSec + dt);
+  if (w.wave !== sky.cloudWave) {
+    sky.cloudWave = w.wave;
+    sky.cloudSec = Math.max(0, sky.cloudSec - CLOUD_RELIEF_SEC);
+  }
+  const edge = getCloudEdge(w);
+  if (edge !== null && w.player.y < edge) drainHull(rt, cloud.drain * dt);
+}
+
+function tickWind(w: EngineWorldState, sky: FlightSky, dt: number): void {
+  if (sky.windLeft <= 0) return;
+  sky.windLeft = Math.max(0, sky.windLeft - dt);
+  const p = w.player;
+  const { minX, maxX, minY, maxY } = w.arenaBounds;
+  // Gusts swing from side to side and always lift a little, toward the cloud.
+  const gust = Math.sin(sky.windLeft * 0.9) * 85;
+  w.crosswindDir = gust < 0 ? -1 : 1;
+  w.crosswindStrength = sky.windLeft > 0 ? Math.abs(gust) : 0;
+  p.y = Math.max(minY + 20, p.y - 30 * dt);
+  for (const part of sky.parts) {
+    if (part.state === 'done') continue;
+    if (part.state === 'waiting') {
+      if (sky.windLeft > part.dropsAt) continue;
+      part.state = 'falling';
+      part.y = minY - 20;
+    }
+    part.y += PART_FALL_SPEED * dt;
+    part.x = Math.max(minX + 40, Math.min(maxX - 40, part.x + gust * 0.35 * dt));
+    part.spin += dt * 2;
+    if (Math.hypot(part.x - p.x, part.y - p.y) < PART_CATCH_RADIUS) {
+      part.state = 'done';
+      sky.partsCaught += 1;
+      soundEngine.playBeatBell();
+      spawnFloatingText(w, p.x, p.y - 34, `${sky.partsCaught}`, '#FDE68A', 0.9);
+    } else if (part.y > maxY + 30) {
+      part.state = 'done';
+    }
+  }
+}
+
+function tickSpring(w: EngineWorldState, sky: FlightSky, dt: number): void {
+  if (!rulesOf(w)?.spring || w.enemies.length === 0) return;
+  sky.clockLeft = Math.max(0, sky.clockLeft - dt);
+  if (sky.clockLeft > 0) return;
+  sky.springEmpty = true;
+  sky.slackSec += dt;
+}
+
 const PLAIN_SHOT = { damage: 9, accuracy: 100, isHeavy: false, isBoss: false };
 
 function tickClock(rt: EngineRuntime, sky: FlightSky, dt: number): void {
@@ -165,9 +286,7 @@ function tickClock(rt: EngineRuntime, sky: FlightSky, dt: number): void {
     sky.clockLeft = Math.max(0, sky.clockLeft - dt);
     return;
   }
-  p.hp = Math.max(0, p.hp - EMPTY_CLOCK_DRAIN_PER_SEC * dt);
-  w.stageDamageTakenHull += EMPTY_CLOCK_DRAIN_PER_SEC * dt;
-  if (p.hp <= 0) downPlayer(rt);
+  drainHull(rt, EMPTY_CLOCK_DRAIN_PER_SEC * dt);
 }
 
 function tickEngine(w: EngineWorldState, sky: FlightSky, dt: number): void {
@@ -300,7 +419,10 @@ export function tickFlightSky(rt: EngineRuntime, dt: number): void {
   tickEngine(w, sky, dt);
   tickPlates(w, dt);
   tickBeat(w, sky, dt);
+  tickWind(w, sky, dt);
+  tickSpring(w, sky, dt);
   tickBarge(rt, sky, dt);
+  if (rt.running) tickCloud(rt, sky, dt);
   if (rt.running) tickClock(rt, sky, dt);
 }
 
@@ -314,6 +436,8 @@ export function getFlightReport(w: EngineWorldState): FlightReport | undefined {
     aliveSec: sky.aliveSec,
     beatsDodged: sky.beatsDodged,
     attacksCancelled: sky.attacksCancelled,
+    partsCaught: sky.partsCaught,
+    springEmpty: sky.springEmpty,
     acidOnly: sky.killsByAcid > 0 && sky.killsByOther === 0,
   };
 }
@@ -332,7 +456,7 @@ export function getFlightPlaque(w: EngineWorldState): WaveModifierHudInfo | null
     id: 'flight_log',
     name: rules.twist.name,
     shortRule: rules.twist.rule,
-    staysWithBoss: Boolean(rules.plate || rules.front),
+    staysWithBoss: Boolean(rules.plate || rules.front || rules.spring),
   };
   if (!sky) return plaque;
   if (rules.clock) {
@@ -340,6 +464,20 @@ export function getFlightPlaque(w: EngineWorldState): WaveModifierHudInfo | null
       ...plaque,
       statusLabel: sky.clockLeft > 0 ? formatClock(sky.clockLeft) : 'Out of time',
       progress: Math.min(1, sky.clockLeft / rules.clock.fullSec),
+    };
+  }
+  if (rules.spring) {
+    return {
+      ...plaque,
+      statusLabel: sky.clockLeft > 0 ? `${Math.ceil(sky.clockLeft)} s` : 'Run down',
+      progress: Math.min(1, sky.clockLeft / rules.spring.fullSec),
+    };
+  }
+  if (rules.wind) {
+    return {
+      ...plaque,
+      statusLabel: `${sky.partsCaught} of ${rules.wind.parts}`,
+      progress: sky.windLeft / rules.wind.sec,
     };
   }
   if (rules.engine) return { ...plaque, progress: sky.engineSec / rules.engine.sec };

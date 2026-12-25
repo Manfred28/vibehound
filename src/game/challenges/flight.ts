@@ -3,7 +3,14 @@ import { compileBarrelPlan } from '../chainCompiler';
 import type { StartEncounterOptions } from '../engine/stageStart';
 import { compileFlatDefenseProfile } from '../flight/defense';
 import { createModuleItem } from '../ordnance/moduleCatalog';
-import type { BarrelState, CastPlan, ModuleArchetypeId, ModuleItem, RunStats } from '../types';
+import type {
+  BarrelState,
+  CastPlan,
+  ModuleArchetypeId,
+  ModuleItem,
+  RunStats,
+  StarterPlaneId,
+} from '../types';
 import { FLIGHT_LOGS, type FlightLog, type FlightLogId, type PlannedFight } from './flightLogs';
 import { applyRule, checkSorting, getFiringBarrel, moveOnTray, type TrayPlace } from './sorting';
 
@@ -18,6 +25,7 @@ export const SECOND_CLASS_HULL = 40;
 
 export interface FlightState {
   logId: FlightLogId;
+  plane: StarterPlaneId;
   status: 'ready' | 'flying' | 'cleared' | 'lost';
   fight: number;
   hull: number;
@@ -35,6 +43,9 @@ export interface FlightState {
   hullGained: number;
   clockLeft: number;
   bargeHull: number;
+  partsCaught: number;
+  /** The Long Watch: the spring ran out in some fight. */
+  springEmpty: boolean;
   silentSec: number;
   aliveSec: number;
   beatsDodged: number;
@@ -65,14 +76,16 @@ function shuffledHands(rng: () => number): RookHand[] {
 
 export function startFlight(
   logId: FlightLogId,
-  opts: { secondClass?: boolean; rng?: () => number; attempt?: number } = {}
+  opts: { secondClass?: boolean; rng?: () => number; attempt?: number; plane?: StarterPlaneId } = {}
 ): FlightState {
   const log = FLIGHT_LOGS[logId];
   const secondClass = Boolean(opts.secondClass) && log.level !== 'hard';
-  const items = log.modules.map((id) => createModuleItem(id));
+  const plane = (log.crews && opts.plane) || log.plane;
+  const items = (log.crews?.[plane].modules ?? log.modules).map((id) => createModuleItem(id));
   const hull = log.hull + (secondClass ? SECOND_CLASS_HULL : 0);
   return {
     logId,
+    plane,
     status: 'ready',
     fight: 0,
     hull,
@@ -90,7 +103,9 @@ export function startFlight(
     hands: log.prep === 'betting' ? shuffledHands(opts.rng ?? Math.random) : [],
     bet: 0,
     hullGained: 0,
-    clockLeft: log.clockSec ?? 0,
+    clockLeft: log.clockSec ?? log.spring?.sec ?? 0,
+    partsCaught: 0,
+    springEmpty: false,
     bargeHull: log.bargeHull ?? 0,
     silentSec: 0,
     aliveSec: 0,
@@ -114,6 +129,12 @@ export function placeBet(state: FlightState, bet: Bet): FlightState {
     return state;
   }
   return { ...state, bet };
+}
+
+/** The Long Watch: whose shift it is. Decided before the first fight. */
+export function choosePilot(state: FlightState, plane: StarterPlaneId): FlightState {
+  if (state.status !== 'ready' || state.fight > 0 || !getLog(state).crews) return state;
+  return startFlight(state.logId, { plane, secondClass: state.secondClass });
 }
 
 export function chooseOffer(state: FlightState, offer: ModuleArchetypeId | null): FlightState {
@@ -170,6 +191,8 @@ export function takeOff(
     state.goldInReach &&
     (log.prep !== 'sorting' || checkSorting(state.barrel, getRule(state)).tidy);
   const isBoss = fight.kind === 'boss';
+  const crew = log.crews?.[state.plane];
+  const relics = crew?.relics ?? log.relics ?? [];
 
   return {
     state: {
@@ -182,21 +205,21 @@ export function takeOff(
       offer: null,
     },
     encounter: {
-      planeId: log.plane,
+      planeId: state.plane,
       currentHull: hull,
       castPlan: compileFlightPlan(state),
       defenseProfile: {
-        ...compileFlatDefenseProfile(log.plane, log.relics ?? [], [], []),
+        ...compileFlatDefenseProfile(state.plane, relics, [], []),
         ...log.handling,
         maxHull: Math.max(state.fullHull, hull),
       },
-      relicIds: log.relics ?? [],
+      relicIds: relics,
       encounter: {
         id: `log_${log.id}_${state.fight + 1}`,
         nodeId: `log_${log.id}_${state.fight + 1}`,
         act: 1,
         actNumber: 1,
-        biomeAct: 1,
+        biomeAct: fight.biome ?? 1,
         nodeType: fight.kind,
         title: fight.name,
         subtitle: log.title,
@@ -205,13 +228,16 @@ export function takeOff(
         isEliteNode: fight.kind === 'elite',
         bossKind: fight.boss?.kind,
         bossName: fight.boss?.name,
-        bossHullMult: fight.boss?.hullMult,
+        bossHullMult: fight.boss && fight.boss.hullMult * (crew?.bossHull ?? 1),
         ascension: 0,
         flight: {
           seed: [...log.id].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) * 10 + state.fight,
           ...fight.rules,
           ...(fight.rules?.clock && {
             clock: { ...fight.rules.clock, sec: state.clockLeft },
+          }),
+          ...(fight.rules?.spring && {
+            spring: { ...fight.rules.spring, sec: state.clockLeft },
           }),
           ...(fight.rules?.barge && {
             barge: { ...fight.rules.barge, hull: state.bargeHull },
@@ -245,12 +271,17 @@ export function finishFight(state: FlightState, stats: RunStats): FlightState {
     log.prep === 'betting'
       ? Math.min(MAX_WINNINGS_HULL, landed + state.bet * 2)
       : Math.min(state.fullHull, landed + (fight.repairAfter ?? 0));
+  const wound = log.spring
+    ? Math.min(log.spring.sec, (report?.clockLeft ?? 0) + log.spring.windSec)
+    : (report?.clockLeft ?? 0);
   const next: FlightState = {
     ...state,
     hull,
     bet: 0,
     hullGained: hull - landed,
-    clockLeft: report?.clockLeft ?? 0,
+    clockLeft: wound,
+    partsCaught: state.partsCaught + (report?.partsCaught ?? 0),
+    springEmpty: state.springEmpty || Boolean(report?.springEmpty),
     bargeHull: report?.bargeHull ?? 0,
     silentSec: state.silentSec + (report?.silentSec ?? 0),
     aliveSec: state.aliveSec + (report?.aliveSec ?? 0),
@@ -281,4 +312,6 @@ const GOLD_GOALS: Record<FlightLogId, (end: FlightState, last: RunStats) => bool
   C4: (_, last) => (last.flight?.attacksCancelled ?? 0) >= 6,
   C3: (end) => end.acidFight,
   C6: (end) => end.hull >= 50,
+  C8: (end) => end.partsCaught >= 9,
+  C12: (end) => !end.springEmpty,
 };

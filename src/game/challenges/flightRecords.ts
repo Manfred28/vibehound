@@ -1,5 +1,6 @@
 /** What the save keeps about flight logs, and what clearing one pays. */
 import { getChartPage, getPageStatus } from '../meta/chartPages';
+import { getFlightScene } from '../story/postStory';
 import type { FlightRecord, MetaSaveState } from '../types';
 import type { FlightState } from './flight';
 import { FLIGHT_LOGS, type FlightLevel, type FlightLogId } from './flightLogs';
@@ -64,7 +65,9 @@ export function recordFlight(
       ...meta,
       postmarks: meta.postmarks + reward.postmarks,
       restoredPages: reward.opensPage ? [...meta.restoredPages, id] : meta.restoredPages,
-      playedBeats: reward.firstClear ? [...meta.playedBeats, `log_${id}`] : meta.playedBeats,
+      playedBeats: reward.firstClear
+        ? [...new Set([...meta.playedBeats, ...getFlightScene(id, meta).beats])]
+        : meta.playedBeats,
       flightLogs: {
         ...meta.flightLogs,
         [id]: {

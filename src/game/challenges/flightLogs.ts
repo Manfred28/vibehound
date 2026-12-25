@@ -2,7 +2,8 @@
  * The flight logs: fixed flights with one twist each (docs/CHALLENGE_RULES.md).
  * Numbers are tuned with `npx tsx scripts/flightLogSim.ts`.
  */
-import type { SceneLine } from '../story/postStory';
+import { letterLine } from '../story/letters';
+import { say, type SceneLine } from '../story/sceneTypes';
 import type {
   BossKindId,
   FlatDefenseProfile,
@@ -12,7 +13,7 @@ import type {
   StarterPlaneId,
 } from '../types';
 
-export type FlightLogId = 'C10' | 'C1' | 'C7' | 'C5' | 'C2' | 'C9' | 'C11' | 'C4' | 'C3' | 'C6';
+export type FlightLogId = 'C10' | 'C1' | 'C7' | 'C5' | 'C2' | 'C9' | 'C11' | 'C4' | 'C3' | 'C6' | 'C8' | 'C12';
 export type FlightLevel = 'easy' | 'medium' | 'hard';
 
 /** What the sorting room does to the barrel before a fight. */
@@ -26,6 +27,10 @@ export interface PlannedFight {
   sorting?: SortingRule;
   /** Hull given back once the fight is won. */
   repairAfter?: number;
+  /** Heard on the radio before the fight. */
+  radio?: readonly SceneLine[];
+  /** Whose sky is behind the fight. */
+  biome?: 1 | 2 | 3 | 4;
   /** Empty Chamber: take one of these, or none, before the fight. */
   offers?: {
     squad: string;
@@ -34,6 +39,13 @@ export interface PlannedFight {
     /** Taking one means going without the last repair. */
     costsRepair?: boolean;
   };
+}
+
+export interface FlightCrew {
+  relics: readonly RelicId[];
+  modules: readonly ModuleArchetypeId[];
+  /** Boss hull, so that every pilot has the same chance. */
+  bossHull: number;
 }
 
 export interface FlightLog {
@@ -52,6 +64,10 @@ export interface FlightLog {
   emptySlotRate?: number;
   /** Seconds on the clock for the whole flight. */
   clockSec?: number;
+  /** Seconds the spring holds, and what each boss winds back. */
+  spring?: { sec: number; windSec: number };
+  /** The Long Watch: any pilot, each with a set barrel. */
+  crews?: Record<StarterPlaneId, FlightCrew>;
   /** Hull of the mail barge for the whole flight. */
   bargeHull?: number;
   hull: number;
@@ -59,7 +75,7 @@ export interface FlightLog {
   /** In barrel order. What does not fit in `slots` starts on the tray. */
   modules: readonly ModuleArchetypeId[];
   /** What the player decides before each fight. */
-  prep: 'none' | 'sorting' | 'betting' | 'offers';
+  prep: 'none' | 'sorting' | 'betting' | 'offers' | 'crew';
   fights: readonly PlannedFight[];
   opening: SceneLine;
   cleared: readonly SceneLine[];
@@ -125,6 +141,33 @@ const EMPTY_CHAMBER: Partial<FlightRules> = {
   damageMult: 1.3,
   twist: { name: 'Empty Chamber', rule: 'Every empty slot makes the gun faster.' },
 };
+
+const LAST_FLIGHT: Partial<FlightRules> = {
+  closingSky: { fromSec: 10, toSec: 35, share: 0.4, drain: 4 },
+  waves: [
+    [4, 1, 2],
+    [4, 2, 2],
+    [5, 2, 3],
+  ],
+  damageMult: 2,
+  enemyHullMult: 2.8,
+  enemyPace: 1.7,
+  twist: { name: "Buster's Last Flight", rule: 'Stay below the cloud.' },
+};
+
+const LONG_WATCH: Partial<FlightRules> = {
+  spring: { sec: 60, fullSec: 60 },
+  damageMult: 1.9,
+  twist: { name: 'The Long Watch', rule: 'When the spring runs down, everything speeds up.' },
+};
+
+const watchFight = (kind: BossKindId, name: string, hullMult: number): PlannedFight => ({
+  name,
+  kind: 'boss',
+  boss: { kind, name, hullMult },
+  rules: LONG_WATCH,
+  repairAfter: 20,
+});
 
 export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
   C10: {
@@ -270,7 +313,11 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       speaker: 'sgt_bruiser',
       text: 'Stay on the barge. Whatever you see out there, stay on the barge.',
     },
-    cleared: [{ speaker: 'sgt_bruiser', text: "That's the whole job. I only got it wrong the once." }],
+    cleared: [
+      say('sgt_bruiser', "That's the whole job. I only got it wrong the once."),
+      say('sgt_bruiser', 'Brought them all in this time. Every one.'),
+      { speaker: null, text: 'He paints the number on his cowling.' },
+    ],
   },
   C2: {
     id: 'C2',
@@ -381,7 +428,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
         rules: {
           ...COLD_FRONT,
           damageMult: 1.8,
-          bossSpeed: 1.6,
+          enemyPace: 1.6,
           twist: { name: 'Cold Front', rule: 'Freeze him over and his next attack is off.' },
         },
       },
@@ -419,7 +466,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
         rules: {
           ...PLATED,
           damageMult: 1.8,
-          bossSpeed: 1.5,
+          enemyPace: 1.5,
           twist: { name: 'Bad Chemistry', rule: 'Three plates. A new one is sealed for ten seconds.' },
         },
       },
@@ -443,7 +490,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     twist: 'Empty slots make the gun faster. What you bolt in stays in.',
     goldGoal: 'Finish with 50 hull or more.',
     plane: 'broadhead',
-    emptySlotRate: 0.6,
+    emptySlotRate: 0.25,
     hull: 120,
     slots: 8,
     modules: ['heavy_brass', 'rail_slug'],
@@ -485,8 +532,8 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       {
         name: 'The Vault King',
         kind: 'boss',
-        boss: { kind: 'boss_vault_king', name: 'The Vault King', hullMult: 1.35 },
-        rules: { ...EMPTY_CHAMBER, damageMult: 1.7, bossSpeed: 1.15 },
+        boss: { kind: 'boss_vault_king', name: 'The Vault King', hullMult: 1.25 },
+        rules: { ...EMPTY_CHAMBER, damageMult: 1.45, enemyPace: 1.1 },
         offers: {
           squad: 'The Vault King, in plate',
           modules: ['armor_shredder', 'homing_vane', 'clockwork_mine'],
@@ -500,6 +547,119 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       text: "If it wasn't holding the wings on, it went over the side.",
     },
     cleared: [{ speaker: 'sgt_bruiser', text: "Funny. Flies better light. Didn't feel better." }],
+  },
+  C8: {
+    id: 'C8',
+    title: "Buster's Last Flight",
+    level: 'medium',
+    from: 'The last page of the chart, spring 1920',
+    twist: 'The cloud comes down behind you. Clearing a wave pushes it back.',
+    goldGoal: 'Catch all nine falling parts.',
+    plane: 'terrier',
+    hull: 100,
+    slots: 4,
+    modules: ['heavy_brass', 'rivet_bolt', 'on_expire_trigger', 'brass_nova'],
+    prep: 'none',
+    fights: [
+      {
+        name: 'Over the clouds',
+        kind: 'skirmish',
+        biome: 1,
+        rules: LAST_FLIGHT,
+        radio: [say('nyx_void', 'Loser buys breakfast.')],
+      },
+      {
+        name: 'Down the shafts',
+        kind: 'skirmish',
+        biome: 2,
+        rules: { ...LAST_FLIGHT, edges: ['left', 'right'] },
+        repairAfter: 25,
+        radio: [say('buster_hound', "There's somebody down there. He's waving.")],
+      },
+      {
+        name: 'Through the furnace',
+        kind: 'skirmish',
+        biome: 3,
+        rules: { ...LAST_FLIGHT, rosterAct: 2 },
+        radio: [say('nyx_void', 'Buster, how long does he say it takes?')],
+      },
+      {
+        name: 'Past the choir',
+        kind: 'skirmish',
+        biome: 4,
+        rules: { ...LAST_FLIGHT, rosterAct: 3 },
+        repairAfter: 25,
+        radio: [say('buster_hound', "He says it isn't that sort of job.")],
+      },
+      {
+        name: 'Back down, alone',
+        kind: 'skirmish',
+        biome: 4,
+        rules: {
+          waves: [[0, 0, 0]],
+          wind: { sec: 45, parts: 9 },
+          closingSky: { fromSec: 4, toSec: 40, share: 0.5, drain: 4 },
+          twist: { name: 'The wind', rule: 'Stay below the cloud. Catch what falls.' },
+        },
+        radio: [
+          say('nyx_void', "Then no. And that's you saying no too. Home, Buster. Loser buys."),
+          say('buster_hound', "You go on. I've dropped my scarf."),
+        ],
+      },
+    ],
+    opening: say('nyx_void', 'Loser buys breakfast.'),
+    cleared: [letterLine('letter_5')],
+  },
+  C12: {
+    id: 'C12',
+    title: 'The Long Watch',
+    level: 'hard',
+    from: "Today's log. It is your shift",
+    twist: 'Five bosses, one spring. Beating a boss winds it back up.',
+    goldGoal: 'Never let the spring run down.',
+    plane: 'terrier',
+    crews: {
+      terrier: {
+        relics: ['lucky_aviator_scarf'],
+        modules: ['twin_barrel', 'rivet_bolt', 'on_hit_trigger', 'heavy_brass', 'flak_canister'],
+        bossHull: 1.12,
+      },
+      broadhead: {
+        relics: ['riveted_cowling'],
+        modules: ['heavy_brass', 'flak_canister', 'on_hit_trigger', 'armor_shredder', 'brass_nova'],
+        bossHull: 1.32,
+      },
+      swift: {
+        relics: ['slipstream_coil'],
+        modules: ['deadeye_lens', 'arc_spark', 'on_crit_trigger', 'voltaic_choke', 'rail_slug'],
+        bossHull: 0.47,
+      },
+      moth: {
+        relics: ['alchemical_condenser'],
+        modules: ['rapid_breech', 'alkahest_catalyst', 'vitriol_ampoule', 'on_hit_trigger', 'blight_wasp'],
+        bossHull: 0.68,
+      },
+    },
+    spring: { sec: 60, windSec: 42 },
+    hull: 100,
+    slots: 5,
+    modules: ['twin_barrel', 'rivet_bolt', 'on_hit_trigger', 'heavy_brass', 'flak_canister'],
+    prep: 'crew',
+    fights: [
+      watchFight('boss_zeppelin', 'Baron von Whiskers', 4.4),
+      watchFight('boss_arachne', 'Lady Arachne', 2),
+      watchFight('boss_ignis', 'Ignis', 4.3),
+      watchFight('boss_purrdition', 'Lord Purrdition', 4.4),
+      {
+        ...watchFight('boss_nyx_void', 'Arch-Baroness Nyx', 3),
+        repairAfter: undefined,
+        radio: [say('nyx_void', 'Shift change. Show me.')],
+      },
+    ],
+    opening: say('odile_fairweather', 'Lullaby route, daily service. Your name is on the board.'),
+    cleared: [
+      say('buster_hound', 'Heard you from the kitchen. In tune and everything.', 'From Elm Street'),
+    ],
   },
 };
 

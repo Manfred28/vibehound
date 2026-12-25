@@ -26,6 +26,7 @@ import {
 import { checkSorting } from '../challenges/sorting';
 import { compileBarrelPlan } from '../chainCompiler';
 import { WinghoundEngine } from '../engine';
+import { getBossPace, getCloudEdge } from '../engine/flightSky';
 import { dealEnemyDamage } from '../ordnance/enemyDamage';
 import { updateEnemyBullets } from '../engine/hazardsSystem';
 import { spawnEnemyBullet } from '../engineState';
@@ -67,9 +68,9 @@ describe('Flight log records', () => {
       totalRuns: 9,
       totalWins: 2,
       postmarks: 500,
-      playedBeats: ['S5'],
+      playedBeats: ['S5', 'S9', 'S11'],
       restoredPages: ['P08', 'C2'],
-      bossKills: { boss_arachne: 1, boss_purrdition: 1, boss_vault_king: 1 },
+      bossKills: { boss_arachne: 1, boss_purrdition: 1, boss_vault_king: 1, boss_maw_leviathan: 1 },
     });
     for (const p of pages) {
       expect(isFlightOpen(rich, p.id as FlightLogId)).toBe(true);
@@ -370,6 +371,50 @@ describe('Flight rules in the engine', () => {
     cat.corrodedStacks = 5;
     cat.corrodedTimer = 4;
     expect(hit()).toBeGreaterThanOrEqual(20);
+    engine.destroy();
+  });
+
+  it('closes the sky from the top and drains hull inside the cloud', () => {
+    const engine = startEngine(startFlight('C8'));
+    const w = engine.world;
+    fly(engine, 25, () => {
+      w.player.invulnTimer = 1;
+      w.enemies.forEach((e) => (e.hp = e.maxHp));
+    });
+    const edge = getCloudEdge(w)!;
+    expect(edge).toBeGreaterThan(w.arenaBounds.minY);
+    const before = w.player.hp;
+    fly(engine, 1, () => {
+      w.player.invulnTimer = 1;
+      w.player.y = edge - 30;
+    });
+    expect(before - w.player.hp).toBeCloseTo(4, 0);
+    engine.destroy();
+  });
+
+  it('ends the wind after 45 seconds, and counts the parts that were caught', () => {
+    const engine = startEngine({ ...startFlight('C8'), fight: 4 });
+    const w = engine.world;
+    fly(engine, 44, () => {
+      const part = w.flightSky!.parts.find((f) => f.state === 'falling');
+      if (part) Object.assign(w.player, { x: part.x, y: Math.max(part.y, 420) });
+    });
+    expect(w.flightSky!.partsCaught).toBe(9);
+    expect(w.victoryExitSec).toBe(0);
+    fly(engine, 2);
+    expect(w.victoryExitSec).toBeGreaterThan(0);
+    engine.destroy();
+  });
+
+  it('runs the spring down, speeds the boss up once it is empty, and winds it back after a win', () => {
+    const engine = startEngine({ ...startFlight('C12'), clockLeft: 1 });
+    const w = engine.world;
+    expect(getBossPace(w)).toBe(1);
+    fly(engine, 9, () => (w.player.invulnTimer = 1));
+    expect(getBossPace(w)).toBeGreaterThan(1);
+    const report = { ...engine.getRunStats(), outcome: 'clear' as const, remainingHull: 50 };
+    const next = finishFight({ ...startFlight('C12'), status: 'flying' }, report);
+    expect(next).toMatchObject({ clockLeft: 42, springEmpty: true, hull: 70 });
     engine.destroy();
   });
 

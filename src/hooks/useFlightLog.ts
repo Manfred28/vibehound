@@ -61,6 +61,7 @@ export function useFlightLog({ onLand, onLaunch }: UseFlightLogParams) {
     setReward(null);
     const fresh = startFlight(flight.logId, {
       secondClass: flight.secondClass,
+      plane: flight.plane,
       attempt: flight.swapped ? 0 : 1,
     });
     if (getLog(fresh).prep !== 'none') {

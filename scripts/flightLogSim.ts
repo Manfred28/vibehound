@@ -47,6 +47,11 @@ const ROWS: { label: string; logId: FlightLogId; job?: Partial<FlightJob> }[] = 
   { label: 'C6 takes only the first marked', logId: 'C6', job: { take: 'first' } },
   { label: 'C6 takes every bad one', logId: 'C6', job: { take: 'all' } },
   { label: 'C6 picks at random', logId: 'C6', job: { take: 'random' } },
+  { label: 'C8', logId: 'C8' },
+  { label: 'C12 Barnaby', logId: 'C12', job: { plane: 'terrier' } },
+  { label: 'C12 Bruiser', logId: 'C12', job: { plane: 'broadhead' } },
+  { label: 'C12 Pippa', logId: 'C12', job: { plane: 'swift' } },
+  { label: 'C12 Mottle', logId: 'C12', job: { plane: 'moth' } },
 ];
 const rows = ROWS.filter((r) => !only || only.split(',').includes(r.logId));
 

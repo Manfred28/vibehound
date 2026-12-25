@@ -12,7 +12,7 @@ import type {
   RunEndOutcome,
   RunState,
 } from '../types';
-import { getBossAct, getBossName, getNewcomer, hasBeaten } from './chartPages';
+import { getBossAct, getBossName, getNewcomer, getNyxTalk, hasBeaten } from './chartPages';
 
 export const META_SAVE_VERSION = 2;
 
@@ -69,6 +69,7 @@ export function createDefaultMetaSave(): MetaSaveState {
     bossKills: {},
     bossLosses: {},
     playedBeats: [],
+    landingsByPlane: {},
     firstRunWon: false,
     disabledUpgrades: [],
     lastPlaneId: 'terrier',
@@ -137,6 +138,7 @@ export function landRun(
   const won = end.outcome === 'won';
   const lostTo = end.lostTo ?? null;
   const newlyUnlocked: string[] = [];
+  const nyxTalk = getNyxTalk(prev);
 
   let maxUnlockedAscension = prev.maxUnlockedAscension;
   if (won && run.ascension >= prev.maxUnlockedAscension && prev.maxUnlockedAscension < 5) {
@@ -160,6 +162,14 @@ export function landRun(
     postmarks: prev.postmarks + total,
     bossKills: countBosses(prev.bossKills, run.bossesBeaten),
     bossLosses: countBosses(prev.bossLosses, lostTo ? [lostTo] : []),
+    playedBeats:
+      nyxTalk && (run.bossesBeaten.includes('boss_nyx_void') || lostTo === 'boss_nyx_void')
+        ? [...prev.playedBeats, nyxTalk]
+        : prev.playedBeats,
+    landingsByPlane: {
+      ...prev.landingsByPlane,
+      [run.planeId]: (prev.landingsByPlane[run.planeId] ?? 0) + 1,
+    },
     lossStreak: won ? 0 : prev.lossStreak + (end.outcome === 'lost' ? 1 : 0),
     lastLandingAt: now,
   };

@@ -16,4 +16,5 @@
    - Never damage. Every upgrade can be switched off.
 4. **Newcomer help**: an unbeaten boss loses 15% Hull after 2 losses to it and 30% after 4 (Act 3: after 1 and 2). It ends with the first win against it.
 5. **Balance is tuned with the full chart unlocked.** A fresh chart only needs to be winnable.
-6. **Save Migrations**: All `localStorage` keys live in `src/game/persistence/storageKeys.ts` with versioned forward migration. Version 2 deliberately resets version 1 saves.
+6. **Story**: scenes are plain data in `src/game/story/`. `getDueScene` picks at most one per landing, and beats wait for each other (`BEAT_WAITS_FOR`). Before S9 nobody says keeper, key or winding (tested).
+7. **Save Migrations**: All `localStorage` keys live in `src/game/persistence/storageKeys.ts` with versioned forward migration. Version 2 deliberately resets version 1 saves.
