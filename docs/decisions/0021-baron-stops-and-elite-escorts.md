@@ -4,7 +4,7 @@
 - **Date**: `2026-12-26`
 - **Game/Balance Version**: `1.18.14`
 - **Status**: `Accepted`
-- **Affected Files**: `src/game/runMap/mapGenerator.ts`, `src/game/runMap/nodeEncounters.ts`, `src/game/runMap/routeFeatures.ts`, `src/game/upgrades/fieldTuneUps.ts`, `src/hooks/useRoguelikeRun.ts`, `src/components/RunMapScreen.tsx`, `scripts/lib/combatRun.ts`
+- **Affected Files**: `src/game/runMap/mapGenerator.ts`, `src/game/runMap/nodeEncounters.ts`, `src/game/runMap/routeFeatures.ts`, `src/game/upgrades/fieldTuneUps.ts`, `src/game/flight/defense.ts`, `src/hooks/useRoguelikeRun.ts`, `src/components/RunMapScreen.tsx`, `scripts/lib/combatRun.ts`
 
 ## Context & Observed Data
 - Playtest feedback: Tightened Choke feels too strong, events were better as a surprise, the skirmish with an upgraded module is far too good, and free Bazaars are too much next to the Baron who has to be caught.
@@ -15,7 +15,7 @@
 - **Baron**: every Bazaar on the chart is now a visible fight with the Gilded Baron. Clearing it gives a module draft; shooting him down also opens his Bazaar. It gives no tune-up. He no longer hides among Sky Events.
 - **Sky Events**: the chart says "Sky Event" and the usual reward, never which event it is.
 - **Armored Escort**: all 7 cats are Elites, and the 15% Scrip bonus is gone.
-- **Tightened Choke**: still 20%, but only once per run.
+- **Tightened Choke**: 10% instead of 20%, and only once per run.
 
 ## Reasoning & Trade-offs
 - The map node keeps its type `bazaar`, so saved runs work without a migration. A saved Sky Event that already rolled the Baron still plays as before.
@@ -25,7 +25,7 @@
 ## Rejected Alternatives
 - An escort of 6 Elites: hardly harder than before in Acts 1 and 3 (20 / 35 / 48).
 - A tune-up for the Baron as well: module, tune-up and shop at one visible stop would beat every other stop.
-- A smaller Choke bonus: nothing measured supports it yet.
+- Keeping Choke at 20%: the pilot did not benefit from it, but players feel it is too strong, and that weighs more than a pilot that does not test long range.
 
 ## Verification & Revisit Triggers
 - **Before / After Metrics**: `run-sim --runs 20`: Ascension 0 37/60 before, 42/60 after; Ascension 3 30/60 before, 25/60 after; fresh chart 52/60 before, 53/60 after. The maps and the pilot's route choices changed too, so these differences are within noise.

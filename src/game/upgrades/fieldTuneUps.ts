@@ -80,8 +80,8 @@ export const AIRFRAME_TWEAKS: Record<
     kind: 'airframe_tweak',
     id: 'tightened_choke',
     name: 'Tightened Choke',
-    shortTag: '-20% SPREAD',
-    description: 'Tighten weapon spread across your entire barrel by 20%.',
+    shortTag: '-10% SPREAD',
+    description: 'Tighten weapon spread across your entire barrel by 10%.',
     accentColor: '#FBBF24',
   },
   extra_wing_clamp: {
