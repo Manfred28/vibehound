@@ -113,7 +113,7 @@ export function emitBeams(world: EngineWorldState, cast: ResolvedCast): void {
     world.stageShotsByProjectile.beam = (world.stageShotsByProjectile.beam ?? 0) + 1;
 
     const path = traceBeamPath(world, cast, startX, startY, angle, maxLen, maxBounces);
-    spawnPlayerBeam(world, path.ptsX, path.ptsY, node.beamWidth || 14, compressionMult > 1.01);
+    spawnPlayerBeam(world, path.ptsX, path.ptsY, node.beamWidth || 14, compressionMult > 1.01, cast.relayPower);
     strikeBeamTargets(world, cast, path, {
       baseDamage: beamBaseDmg,
       halfWidth,

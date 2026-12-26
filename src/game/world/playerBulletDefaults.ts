@@ -79,6 +79,7 @@ export function resetPlayerBulletExperimentalFields(slot: PlayerBullet): void {
   slot.piercesCompleted = 0;
   slot.resonantStatusBonusMult = 0;
   slot.isMythicGhost = false;
+  slot.visualPower = 1;
   slot.bounceTriggerIcd = 0;
   slot.rehitCooldownIds.length = 0;
   slot.rehitCooldownUntil.length = 0;
@@ -231,6 +232,7 @@ export function createDefaultPlayerBullet(): PlayerBullet {
     piercesCompleted: 0,
     resonantStatusBonusMult: 0,
     isMythicGhost: false,
+    visualPower: 1,
     depth: 0,
     overchargeLevel: 0,
     triggers: [],

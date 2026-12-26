@@ -189,6 +189,7 @@ export function spawnSoulWisps(
     slot.armorShredMult = 0;
     slot.bounceTriggersUsed = 0;
     slot.depth = b.depth;
+    slot.visualPower = b.visualPower;
     slot.overchargeLevel = b.overchargeLevel;
     slot.triggers = [];
     slot.timerFired = true;
@@ -353,6 +354,7 @@ export function spawnForkChildren(
     slot.corrosiveTickSpeedMult = b.corrosiveTickSpeedMult;
     slot.corrosiveBoilMult = b.corrosiveBoilMult;
     slot.depth = b.depth;
+    slot.visualPower = b.visualPower;
     slot.overchargeLevel = b.overchargeLevel;
     slot.triggers = [];
     slot.timerFired = true;

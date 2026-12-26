@@ -1,3 +1,4 @@
+import { payloadDrawStrength } from './payloadStrength';
 import { ENEMY_BULLET_CAP, PLAYER_BULLET_CAP } from '../engineState';
 import type { EngineWorldState } from '../engineState';
 import { PLAYER_STAMP_SCALE } from '../sprites';
@@ -179,9 +180,24 @@ export function renderPlayerBullets(
   ctx.save();
   ctx.globalAlpha = world.playerProjectileOpacity;
 
+  let weakPayloadDrawn = false;
   for (let i = 0; i < PLAYER_BULLET_CAP; i += 1) {
+    if (weakPayloadDrawn) {
+      ctx.restore();
+      weakPayloadDrawn = false;
+    }
     const b = world.playerBullets[i];
     if (!b.active) continue;
+
+    const strength = payloadDrawStrength(b.visualPower);
+    if (strength < 1) {
+      ctx.save();
+      ctx.globalAlpha *= strength;
+      ctx.translate(b.x, b.y);
+      ctx.scale(strength, strength);
+      ctx.translate(-b.x, -b.y);
+      weakPayloadDrawn = true;
+    }
 
     if (b.isShrapnel) {
       // Bespoke dark-inked shrapnel & splinter visuals per archetype
@@ -1501,6 +1517,7 @@ export function renderPlayerBullets(
       ctx.globalAlpha = prevAlpha;
     }
   }
+  if (weakPayloadDrawn) ctx.restore();
 
   ctx.restore();
 }

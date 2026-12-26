@@ -164,7 +164,8 @@ export function spawnPlayerBeam(
   ptsX: readonly number[],
   ptsY: readonly number[],
   width: number,
-  overcharged: boolean
+  overcharged: boolean,
+  visualPower = 1
 ): void {
   let slot: PlayerBeam | null = null;
   let oldestIdx = 0;
@@ -192,6 +193,7 @@ export function spawnPlayerBeam(
   slot.age = 0;
   slot.maxAge = 0.17;
   slot.overcharged = overcharged;
+  slot.visualPower = visualPower;
 }
 
 export function acquireSirenDrop(world: EngineWorldState): SirenDrop | null {

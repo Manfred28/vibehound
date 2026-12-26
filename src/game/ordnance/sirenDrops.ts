@@ -156,7 +156,7 @@ export function updateSirenDrops(
     }
     sd.triggers = [];
 
-    spawnBlastRing(world, sd.targetX, sd.targetY, sd.radius, '#FB923C', true, 'siren');
+    spawnBlastRing(world, sd.targetX, sd.targetY, sd.radius, '#FB923C', true, 'siren', undefined, sd.visualPower);
     spawnExplosionParticles(world, sd.targetX, sd.targetY, '#F5B041', 14);
     soundEngine.playAirburstPop();
   }

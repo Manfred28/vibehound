@@ -10,7 +10,7 @@
    - **Map & Economy**: `barons_signet`, `scavengers_habit`, `ace_mechanic`, `warrant_hunter`, `golden_compass`, `marked_card`.
    - **Boss (9)**: see rule 4.
 3. **No Duplicates**: Owned relics are excluded from Elite drops and Bazaar offers. With `marked_card`, an Elite offers two different relics and the player keeps one.
-4. **Boss relics** (`src/game/relics/bossRelics.ts`, decision `0022`): each boss has one relic that never appears in caches or Bazaars. The Sky Chart names it from the start of the act.
+4. **Boss relics** (`src/game/relics/bossRelics.ts`, decision `0023`): each boss has one relic that never appears in caches or Bazaars. The Sky Chart names it from the start of the act.
    - The Act 1 and 2 bosses always leave theirs. It is given, not chosen.
    - Beating the Act 3 boss ends the run, so the first ace of Act 3 drops that relic instead, once the boss has been beaten in an earlier run.
    - Their damage is measured in seconds of the barrel's estimated fire, so they keep up through the acts. It is secondary damage (`ORD-R12`).

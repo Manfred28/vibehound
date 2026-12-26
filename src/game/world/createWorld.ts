@@ -115,6 +115,7 @@ export function createInitialWorldState(): EngineWorldState {
       age: 0,
       maxAge: 0.16,
       overcharged: false,
+      visualPower: 1,
     });
   }
 
@@ -122,6 +123,7 @@ export function createInitialWorldState(): EngineWorldState {
   for (let i = 0; i < MAX_SIREN_DROPS; i += 1) {
     sirenDrops.push({
       active: false,
+      visualPower: 1,
       targetX: 0,
       targetY: 0,
       age: 0,
@@ -183,6 +185,7 @@ export function createInitialWorldState(): EngineWorldState {
       color: '#F59E0B',
       isFriendly: true,
       shape: 'circle',
+      strength: 1,
     });
   }
 
@@ -464,6 +467,7 @@ export function createInitialWorldState(): EngineWorldState {
     hudEmitAccum: 0,
     totalTime: 0,
     nextRootShotId: 1,
+    onHitRelayFiredAt: new Map<number, number>(),
     metrics: {
       rootShotsFired: 0,
       childVolleysByRootShot: new Map<number, number>(),
@@ -510,6 +514,7 @@ export function clearWorldPools(world: EngineWorldState): void {
   world.delayedMythicCasts.length = 0;
   world.squadFireTokens.length = 0;
   world.nextRootShotId = 1;
+  world.onHitRelayFiredAt.clear();
   world.metrics.rootShotsFired = 0;
   world.metrics.childVolleysByRootShot.clear();
   world.metrics.statusAppsTotal = 0;

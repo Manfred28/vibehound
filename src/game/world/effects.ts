@@ -132,7 +132,8 @@ export function spawnBlastRing(
   color: string,
   isFriendly: boolean,
   shape: BlastRingShape = 'circle',
-  maxAge = 0.24
+  maxAge = 0.24,
+  strength = 1
 ): void {
   for (let i = 0; i < MAX_BLAST_RINGS; i += 1) {
     const ring = world.blastRings[i];
@@ -146,6 +147,7 @@ export function spawnBlastRing(
       ring.color = color;
       ring.isFriendly = isFriendly;
       ring.shape = shape;
+      ring.strength = strength;
       return;
     }
   }

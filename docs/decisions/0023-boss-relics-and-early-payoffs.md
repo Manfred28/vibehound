@@ -1,8 +1,8 @@
-# 0022 — Boss Relics, Early Payoffs and More Retrofits
+# 0023 — Boss Relics, Early Payoffs and More Retrofits
 
 ## Metadata
 - **Date**: `2026-12-26`
-- **Game/Balance Version**: `1.18.15`
+- **Game/Balance Version**: `1.18.16`
 - **Status**: `Accepted`
 - **Affected Files**: `src/game/ordnance/draftPool.ts`, `src/game/relics/bossRelics.ts`, `src/game/relics/relicOffers.ts`, `src/game/upgrades/airframeRetrofits.ts`, `src/game/chainCompiler.ts`, `src/game/runMap/routeFeatures.ts`, `src/hooks/useRoguelikeRun.ts`
 

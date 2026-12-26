@@ -24,7 +24,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     id: 'welded_free_relay',
     name: 'Welded Free Relay',
     shortTag: 'S2 → S3 LINK',
-    description: 'Slot 2 automatically triggers Slot 3 on hit without needing a Trigger module.',
+    description: 'Slot 2 automatically triggers Slot 3 on hit without needing a Trigger module. Rapid hits fire it weaker until it recharges.',
     accentColor: '#34D399',
   },
   overclocked_barrel: {
