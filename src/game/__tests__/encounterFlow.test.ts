@@ -6,6 +6,8 @@ import {
 import { compileBarrelPlan } from '../chainCompiler';
 import { WinghoundEngine } from '../engine';
 import { PLAYER_ENTRY_SEC, PLAYER_START_Y } from '../engine/dialogueHold';
+import { handleEnemyDeath } from '../engine/enemyDeath';
+import type { EngineRuntime } from '../engine/runtime';
 import { FLY_OUT_SEC, VICTORY_BEAT_SEC } from '../engine/victoryExit';
 import { CROSSWIND_MAX_STRENGTH, WORLD_H } from '../engineState';
 import { compileFlatDefenseProfile } from '../flight/defense';
@@ -23,11 +25,12 @@ function launch(
   nodeType: 'boss' | 'sky_event',
   moduleId: ModuleArchetypeId = 'rivet_bolt',
   onBossSpawned: (engine: WinghoundEngine) => void = () => {},
-  onVictory: (stats: RunStats) => void = () => {}
+  onVictory: (stats: RunStats) => void = () => {},
+  skyEventModifier: 'high_altitude_crosswind' | 'treasure_cat' = 'high_altitude_crosswind'
 ) {
   installHeadlessBrowserGlobals();
   const actMap = getActMap(generateRunMap(1), 2);
-  const node = { ...actMap.nodes[0], type: nodeType, skyEventModifier: 'high_altitude_crosswind' as const };
+  const node = { ...actMap.nodes[0], type: nodeType, skyEventModifier };
   const engine: WinghoundEngine = new WinghoundEngine(createHeadlessCanvas(), {
     onHudUpdate: () => {},
     onVictoryReady: onVictory,
@@ -164,6 +167,34 @@ describe('Leaving a won fight', () => {
     expect(wins).toHaveLength(1);
     expect(wins[0].scripCollected).toBe(3);
     expect(yAtWin).toBeLessThan(0);
+  });
+});
+
+describe('Gilded Baron', () => {
+  it.each([true, false])('shot down: %s. Only then he pays his purse and opens his Bazaar', (caught) => {
+    const wins: RunStats[] = [];
+    const engine = launch('sky_event', 'rivet_bolt', undefined, (s) => wins.push(s), 'treasure_cat');
+    const w = engine.world;
+    const baron = () => w.enemies.find((e) => e.kind === 'treasure_cat');
+    for (let t = 0; t < 10 && !baron(); t += DT) engine.step(DT);
+    expect(baron()).toBeDefined();
+    w.lootDrops = [];
+    const { rt } = engine as unknown as { rt: EngineRuntime };
+    if (caught) handleEnemyDeath(rt, baron()!);
+    else baron()!.x = baron()!.treasureDir === 1 ? 1e5 : -1e5;
+    engine.step(DT);
+    expect(w.treasureTracker?.status).toBe(caught ? 'defeated' : 'escaped');
+    w.wave = w.totalStageWaves;
+    w.waveSpawnQueue = [];
+    w.spawnWarnings = [];
+    w.enemies = [];
+    for (let t = 0; t < VICTORY_BEAT_SEC + FLY_OUT_SEC + 0.5; t += DT) {
+      w.player.hp = w.player.maxHp;
+      engine.step(DT);
+    }
+    expect(wins).toHaveLength(1);
+    expect(wins[0].baronDefeated).toBe(caught);
+    expect(wins[0].scripCollected).toBe(caught ? 25 : 0);
   });
 });
 

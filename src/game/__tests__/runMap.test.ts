@@ -92,6 +92,56 @@ describe('3-Act Branching Sky Chart Generator', () => {
     }
   });
 
+  it('never lets the opening pick lock the whole route', () => {
+    for (let seed = 1; seed <= 3000; seed += 1) {
+      for (const actMap of generateRunMap(seed * 7919).acts) {
+        const byId = new Map(actMap.nodes.map((n) => [n.id, n]));
+        for (const start of actMap.nodes.filter((n) => n.row === 0)) {
+          let stop = start;
+          while (stop.nextIds.length === 1) stop = byId.get(stop.nextIds[0])!;
+          expect(stop.type, `seed ${seed} act ${actMap.act} ${start.id}`).not.toBe('boss');
+        }
+      }
+    }
+  });
+
+  it('keeps an Elite and a Bazaar in every Act, and sometimes an Elite right before the Act 1 boss', () => {
+    let preBossElites = 0;
+    for (let seed = 1; seed <= 500; seed += 1) {
+      for (const actMap of generateRunMap(seed * 7919).acts) {
+        const types = actMap.nodes.map((n) => n.type);
+        expect(types).toContain('elite');
+        expect(types).toContain('bazaar');
+        if (
+          actMap.act === 1 &&
+          actMap.nodes.some((n) => n.row === actMap.rows - 2 && n.type === 'elite')
+        ) {
+          preBossElites += 1;
+        }
+      }
+    }
+    expect(preBossElites).toBeGreaterThan(150);
+    expect(preBossElites).toBeLessThan(350);
+  });
+
+  it.each(['skirmish', 'elite', 'sky_event'] as const)(
+    'Storm Front adds exactly one Elite to a %s fight',
+    (type) => {
+      const actMap = getActMap(generateRunMap(2026), 1);
+      const node = { ...actMap.nodes[0], type, skirmishIntel: undefined };
+      const count = (airspaceFront?: 'storm_front') => {
+        const enc = buildCombatEncounter(actMap, { ...node, airspaceFront }, 0);
+        const all = [1, 2, 3]
+          .slice(0, enc.totalWaves)
+          .flatMap((wave) => buildWaveRosterForEncounter(enc, wave));
+        const sum = (list: typeof all) => list.reduce((n, e) => n + e.count, 0);
+        return { all: sum(all), elites: sum(all.filter((e) => e.isElite)) };
+      };
+      const calm = count();
+      expect(count('storm_front')).toEqual({ all: calm.all + 1, elites: calm.elites + 1 });
+    }
+  );
+
   it('applies Armored Escort & Storm Front wave rules and draft biases', () => {
     const actMap = getActMap(generateRunMap(2026), 1);
     const baseNode = actMap.nodes.find((n) => n.row === 0)!;

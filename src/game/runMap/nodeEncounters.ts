@@ -4,6 +4,7 @@
  */
 
 import { STRAYS } from '../ascension';
+import { AIRSPACE_FRONT_SPECS } from './routeFeatures';
 import type { EnemyKind } from '../engineState';
 import type {
   ActMap,
@@ -124,6 +125,14 @@ export function buildWaveRosterForEncounter(
   waveNum: number
 ): WaveRosterEntry[] {
   const roster = getActRoster(enc, waveNum);
+  // One extra Elite per fight. An Elite stop gets it in its lightest wave.
+  if (
+    enc.airspaceFront &&
+    AIRSPACE_FRONT_SPECS[enc.airspaceFront].addsEliteEscort &&
+    waveNum === (enc.isEliteNode ? 1 : 2)
+  ) {
+    roster.push({ kind: getRegularKindsForAct(enc.act)[0], count: 1, isElite: true });
+  }
   if (enc.ascension < 1 || enc.isBossNode || enc.flight) return roster;
   return [...roster, { kind: STRAYS[enc.act], count: waveNum === 1 ? 1 : 2 }];
 }
@@ -147,12 +156,10 @@ function getActRoster(
     return [{ kind: enc.bossKind as EnemyKind, count: 1 }];
   }
 
-  const isStormFront = enc.airspaceFront === 'storm_front';
-
   if (enc.isEliteNode) {
     if (waveNum === 1) {
       return [
-        { kind: light, count: isStormFront ? 4 : 3 },
+        { kind: light, count: 3 },
         { kind: heavy, count: 1, isElite: true },
       ];
     }
@@ -179,7 +186,7 @@ function getActRoster(
     }
     return [
       { kind: light, count: 3 },
-      { kind: heavy, count: 1, isElite: isStormFront },
+      { kind: heavy, count: 1 },
       { kind: sniper, count: 2 },
     ];
   }
@@ -192,16 +199,10 @@ function getActRoster(
     ];
   }
   if (waveNum === 2) {
-    return isStormFront
-      ? [
-          { kind: light, count: 3 },
-          { kind: sniper, count: 1 },
-          { kind: sniper, count: 1, isElite: true },
-        ]
-      : [
-          { kind: light, count: 3 },
-          { kind: sniper, count: 2 },
-        ];
+    return [
+      { kind: light, count: 3 },
+      { kind: sniper, count: 2 },
+    ];
   }
   const armoredEscort = enc.skirmishIntel === 'armored_escort';
   return armoredEscort

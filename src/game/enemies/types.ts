@@ -61,7 +61,6 @@ export interface EnemyBehaviorContext {
     minRarity?: Rarity,
     luckBoost?: number
   ) => void;
-  onBaronDefeated?: (x: number, y: number, level: number) => void;
   onBossSpecialChatter?: (
     bossKind:
       | 'boss_zeppelin'

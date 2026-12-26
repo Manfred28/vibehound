@@ -38,6 +38,7 @@ export function buildRunStats(
     peakBullets: world.peakBullets,
     bossFinishedByBounce: world.bossFinishedByBounce,
     safeReturnUsed: world.safeReturnUsed,
+    baronDefeated: world.treasureTracker?.status === 'defeated',
     flight: getFlightReport(world),
   };
 }
