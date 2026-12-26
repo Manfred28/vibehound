@@ -578,6 +578,12 @@ export function getNewPages(meta: MetaSaveState): ChartPage[] {
   );
 }
 
+/** True when every page belonging to this tab has been restored. */
+export function isTabComplete(tab: ChartTab, meta: MetaSaveState): boolean {
+  const pages = CHART_PAGES.filter((p) => getPageTab(p) === tab);
+  return pages.length > 0 && pages.every((p) => getPageStatus(p, meta).state === 'restored');
+}
+
 /**
  * Where the chart opens: on Odile's pick, but never on a tab the player has not turned to
  * themselves. New tabs are marked instead.

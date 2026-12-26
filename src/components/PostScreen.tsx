@@ -26,6 +26,7 @@ import {
   getPageStatus,
   getSuggestion,
   isPilotUnlocked,
+  isTabComplete,
   type StrengthUpgradeId,
 } from '../game/meta/chartPages';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
@@ -220,6 +221,7 @@ export function PostScreen({
                 <div role="tablist" aria-label="Chart sheets" className="flex flex-wrap gap-1.5 sm:gap-2">
                   {tabs.map((t) => {
                     const count = newPages.filter((p) => getPageTab(p) === t).length;
+                    const complete = isTabComplete(t, meta);
                     const isOpen = t === 'logs' || CHART_SHEETS[t - 1].isOpen(meta) || count > 0;
                     return (
                       <button
@@ -227,23 +229,33 @@ export function PostScreen({
                         type="button"
                         role="tab"
                         aria-selected={t === tab}
-                        aria-label={`${t === 'logs' ? 'Flight Logs' : CHART_SHEETS[t - 1].title}${count > 0 ? ', new pages' : ''}`}
+                        aria-label={`${t === 'logs' ? 'Flight Logs' : CHART_SHEETS[t - 1].title}${complete ? ', all restored' : ''}${count > 0 ? ', new pages' : ''}`}
                         onClick={() => showTab(t)}
-                        className={`relative min-h-[44px] min-w-[44px] px-3 rounded-md border-2 font-display text-sm font-bold cursor-pointer ${
+                        className={`relative min-h-[44px] min-w-[44px] px-3 rounded-md border-2 font-display text-sm font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
                           t === tab
                             ? 'bg-[#6B3A12] border-[#3A1D07] text-[#FFF1CE]'
-                            : 'bg-[#F4E3BC]/80 border-[#8A5E22]/60 hover:bg-[#FBF0D3]'
+                            : complete
+                              ? 'bg-[#DDE5C4]/90 border-[#4F6B2C]/80 text-[#2B3F14] hover:bg-[#E7EED2]'
+                              : 'bg-[#F4E3BC]/80 border-[#8A5E22]/60 hover:bg-[#FBF0D3]'
                         } ${isOpen ? '' : 'opacity-60'} ${t === 'logs' ? 'sm:ml-auto' : ''}`}
                       >
+                        {complete && (
+                          <Check
+                            aria-hidden="true"
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              t === tab ? 'text-[#C5E08F]' : 'text-[#35501A]'
+                            }`}
+                          />
+                        )}
                         {t === 'logs' ? (
                           'Flight Logs'
                         ) : t === LEDGER_SHEET ? (
                           CHART_SHEETS[t - 1].title
                         ) : (
-                          <>
+                          <span>
                             {ROMAN[t - 1]}
                             {t === tab && <span className="hidden xl:inline">. {CHART_SHEETS[t - 1].title}</span>}
-                          </>
+                          </span>
                         )}
                         {count > 0 && t !== tab && <NewMark />}
                       </button>
@@ -252,9 +264,17 @@ export function PostScreen({
                 </div>
 
                 <div key={tab} className="page-turn mt-3 sm:mt-4 short:mt-1.5">
-                  <h2 className="font-display text-xl sm:text-3xl short:text-lg font-bold">
-                    {sheet?.title ?? 'Flight Logs'}
-                  </h2>
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <h2 className="font-display text-xl sm:text-3xl short:text-lg font-bold">
+                      {sheet?.title ?? 'Flight Logs'}
+                    </h2>
+                    {isTabComplete(tab, meta) && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#4F6B2C]/70 bg-[#DDE5C4] px-2.5 py-0.5 text-xs sm:text-sm font-bold text-[#35501A]">
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        All restored
+                      </span>
+                    )}
+                  </div>
                   {tab === 'logs' && (
                     <p className="text-sm sm:text-base">
                       {pages.some((p) => isVisible(p, meta))
