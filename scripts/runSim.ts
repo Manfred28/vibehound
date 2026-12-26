@@ -76,7 +76,7 @@ for (let i = 0; i < TOTAL_RUNS; i += 1) {
 
       const def = compileFlatDefenseProfile(planeId, relicIds, [], barrel.retrofits, 0);
 
-      if (node.type === 'skirmish' || node.type === 'elite' || node.type === 'sky_event') {
+      if (node.type !== 'hangar' && node.type !== 'boss') {
         const choices = rollModuleDraftChoices({
           barrel,
           relicIds,

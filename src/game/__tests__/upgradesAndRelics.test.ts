@@ -9,7 +9,8 @@ import {
   getRelicSkipDraftScripBonus,
 } from '../relics/relicHooks';
 import { AIRFRAME_RETROFITS } from '../upgrades/airframeRetrofits';
-import { SLOT_ENCHANTMENTS } from '../upgrades/fieldTuneUps';
+import type { AirframeTweakId } from '../types';
+import { rollFieldTuneUpChoices, SLOT_ENCHANTMENTS } from '../upgrades/fieldTuneUps';
 
 import { createInitialWorldState } from '../engineState';
 import { applyRimeAndShatter } from '../ordnance/cryoStatus';
@@ -134,5 +135,16 @@ describe('Three-Tier Upgrades, 35 Relics & Horizontal Meta Progression', () => {
     };
     const wrappedPlan = compileBarrelPlan(wrappedBarrel, [], 1.0);
     expect(wrappedPlan.blocks[0].rootNodes[0].damage).toBeGreaterThan(baseDmg * 1.4);
+  });
+});
+
+describe('Field Tune-Up offers', () => {
+  it('never offers Tightened Choke or the Extra Wing Clamp twice', () => {
+    const ids = (owned: AirframeTweakId[]) => rollFieldTuneUpChoices(99, owned).map((t) => t.id);
+    expect(ids([])).toEqual(expect.arrayContaining(['tightened_choke', 'extra_wing_clamp']));
+    const later = ids(['tightened_choke', 'extra_wing_clamp', 'reinforced_bulkhead']);
+    expect(later).not.toContain('tightened_choke');
+    expect(later).not.toContain('extra_wing_clamp');
+    expect(later).toContain('reinforced_bulkhead');
   });
 });

@@ -101,16 +101,16 @@ export const ALL_FIELD_TUNE_UPS: readonly FieldTuneUp[] = [
   ...Object.values(AIRFRAME_TWEAKS),
 ];
 
+/** Tweaks a run can only take once. */
+const SINGLE_TWEAKS: readonly AirframeTweakId[] = ['extra_wing_clamp', 'tightened_choke'];
+
 export function rollFieldTuneUpChoices(
   count: number,
   ownedTweaks: readonly AirframeTweakId[],
   rng: () => number = Math.random
 ): FieldTuneUp[] {
-  const pool = ALL_FIELD_TUNE_UPS.filter((t) => {
-    if (t.kind === 'airframe_tweak' && t.id === 'extra_wing_clamp') {
-      return !ownedTweaks.includes('extra_wing_clamp');
-    }
-    return true;
-  });
+  const pool = ALL_FIELD_TUNE_UPS.filter(
+    (t) => t.kind !== 'airframe_tweak' || !SINGLE_TWEAKS.includes(t.id) || !ownedTweaks.includes(t.id)
+  );
   return sampleWithoutRepeats(pool, count, rng);
 }

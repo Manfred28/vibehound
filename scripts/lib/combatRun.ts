@@ -169,7 +169,8 @@ function chooseNode(r: Loadout, options: RunMapNode[], rng: () => number): RunMa
   const health = r.hull / defenseOf(r).maxHull;
   const appeal: Record<RunMapNode['type'], number> = {
     hangar: health < 0.6 ? 5 : 2,
-    bazaar: r.scrip >= 40 && health < 0.7 ? 4 : r.scrip >= 80 ? 2.5 : 0,
+    // The Baron has to be shot down first, so he is no place to limp to for a repair.
+    bazaar: health < 0.5 ? 0 : r.scrip >= 80 ? 2.5 : 1,
     elite: health > 0.7 ? 3 : -1,
     sky_event: 1.5,
     skirmish: 1.5,
@@ -178,7 +179,8 @@ function chooseNode(r: Loadout, options: RunMapNode[], rng: () => number): RunMa
   let best = options[0];
   let bestScore = -Infinity;
   for (const node of options) {
-    const score = appeal[node.type] + rng();
+    const allElite = node.type === 'skirmish' && node.skirmishIntel === 'armored_escort';
+    const score = (allElite ? Math.min(1.5, appeal.elite) : appeal[node.type]) + rng();
     if (score > bestScore) {
       best = node;
       bestScore = score;
@@ -336,7 +338,7 @@ function collectCombatRewards(
     });
     if (relic) addRelic(r, relic.id);
   }
-  if (stats.nodeType === 'sky_event') applyBestTuneUp(r, rollFieldTuneUpChoices(3, r.tweaks, rng));
+  if (node.type === 'sky_event') applyBestTuneUp(r, rollFieldTuneUpChoices(3, r.tweaks, rng));
   return scrip;
 }
 
@@ -440,9 +442,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
         const reachable = getReachableNodeIds(actMap, current);
         const node = chooseNode(r, actMap.nodes.filter((n) => reachable.has(n.id)), rng);
         current = node.id;
-        if (node.type === 'bazaar') {
-          visitBazaar(r, node, rng);
-        } else if (node.type === 'hangar') {
+        if (node.type === 'hangar') {
           visitHangar(r, rng);
         } else {
           const stats = fly(buildCombatEncounter(actMap, node, ascension));

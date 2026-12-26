@@ -73,7 +73,9 @@ export function buildCombatEncounter(
   const nodeType =
     node.type === 'boss' || node.type === 'elite' || node.type === 'sky_event'
       ? node.type
-      : 'skirmish';
+      : node.type === 'bazaar'
+        ? 'sky_event'
+        : 'skirmish';
 
   if (nodeType === 'boss') {
     return {
@@ -116,6 +118,7 @@ export function buildCombatEncounter(
   }
 
   if (nodeType === 'sky_event') {
+    const isBaron = node.type === 'bazaar';
     return {
       id: `enc_${node.id}`,
       nodeId: node.id,
@@ -124,12 +127,14 @@ export function buildCombatEncounter(
       biomeAct: actMap.biomeAct,
       actBossKind: actMap.bossKind,
       nodeType: 'sky_event',
-      title: 'Sky Event Sortie',
-      subtitle: 'Complete the aerial challenge to earn a Field Tune-Up.',
+      title: isBaron ? 'Gilded Baron' : 'Sky Event Sortie',
+      subtitle: isBaron
+        ? 'Shoot the Baron down before he gets away to open his Bazaar.'
+        : 'Complete the aerial challenge to earn a Field Tune-Up.',
       totalWaves: 2,
       isBossNode: false,
       isEliteNode: false,
-      skyEventModifier: node.skyEventModifier ?? 'hold_the_line',
+      skyEventModifier: isBaron ? 'treasure_cat' : (node.skyEventModifier ?? 'hold_the_line'),
       airspaceFront: node.airspaceFront,
       ascension,
     };
@@ -229,6 +234,15 @@ function getActRoster(
     ];
   }
 
+  // An upgraded module is worth a hard fight: every cat in the escort is an Elite.
+  if (enc.skirmishIntel === 'armored_escort') {
+    const elites = (...kinds: EnemyKind[]) =>
+      kinds.map((kind): WaveRosterEntry => ({ kind, count: 1, isElite: true }));
+    if (waveNum === 1) return elites(light, heavy);
+    if (waveNum === 2) return elites(light, sniper);
+    return elites(heavy, light, sniper);
+  }
+
   // Standard Skirmish (3 snappy waves targeting 30-45s total clear)
   if (waveNum === 1) {
     return [
@@ -242,17 +256,9 @@ function getActRoster(
       { kind: sniper, count: 2 },
     ];
   }
-  const armoredEscort = enc.skirmishIntel === 'armored_escort';
-  return armoredEscort
-    ? [
-        { kind: heavy, count: 1, isElite: true },
-        { kind: heavy, count: 1 },
-        { kind: sniper, count: 1 },
-        { kind: light, count: 2 },
-      ]
-    : [
-        { kind: heavy, count: 2 },
-        { kind: sniper, count: 1 },
-        { kind: light, count: 2 },
-      ];
+  return [
+    { kind: heavy, count: 2 },
+    { kind: sniper, count: 1 },
+    { kind: light, count: 2 },
+  ];
 }
