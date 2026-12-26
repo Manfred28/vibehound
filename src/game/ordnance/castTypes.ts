@@ -6,6 +6,8 @@ import type { CastNode, TriggerBinding } from '../types';
 
 export interface EmitCastOptions {
   damageScale?: number;
+  /** Power of an On-Hit payload that has not fully recharged; scales its damage and its looks. */
+  relayPower?: number;
   suppressTriggers?: boolean;
   isGhost?: boolean;
   singleShotOnly?: boolean;
@@ -33,4 +35,5 @@ export interface ResolvedCast {
   resolvedArmorShred: number;
   resolvedRootShotId: number;
   isGhost: boolean;
+  relayPower: number;
 }

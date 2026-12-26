@@ -1,3 +1,4 @@
+import { payloadDrawStrength } from './payloadStrength';
 import {
   FLOATING_TEXT_CAP,
   MAX_ARC_BOLTS,
@@ -275,7 +276,7 @@ export function renderMineProximityRings(
     const armedPulse = b.mineArmed
       ? 0.28 + Math.sin(world.totalTime * 7 + i) * 0.09
       : 0.15;
-    const effOpacity = Math.max(0.45, opacity);
+    const effOpacity = Math.max(0.45, opacity) * payloadDrawStrength(b.visualPower);
     const tr = b.mineTriggerRadius;
 
     ctx.save();
@@ -755,7 +756,7 @@ export function renderBlastRings(ctx: CanvasRenderingContext2D, world: EngineWor
     const t = ring.age / ring.maxAge;
     const r = ring.maxRadius * (0.32 + 0.68 * (1 - Math.pow(1 - t, 2)));
     const baseAlpha =
-      Math.max(0, 1 - t) * (ring.isFriendly ? world.playerProjectileOpacity : 1);
+      Math.max(0, 1 - t) * (ring.isFriendly ? world.playerProjectileOpacity : 1) * payloadDrawStrength(ring.strength);
 
     ctx.save();
     ctx.translate(ring.x, ring.y);
@@ -1189,8 +1190,9 @@ export function renderPlayerBeams(
     if (!beam.active || beam.ptCount < 2) continue;
 
     const lifeFrac = Math.max(0, 1 - beam.age / Math.max(0.01, beam.maxAge));
-    const alpha = lifeFrac * beamOpacity;
-    const width = beam.width * (0.45 + 0.55 * lifeFrac);
+    const strength = payloadDrawStrength(beam.visualPower);
+    const alpha = lifeFrac * beamOpacity * strength;
+    const width = beam.width * (0.45 + 0.55 * lifeFrac) * strength;
 
     ctx.save();
     ctx.lineCap = 'round';
@@ -1289,14 +1291,15 @@ export function renderSirenDrops(
   ctx: CanvasRenderingContext2D,
   world: EngineWorldState
 ): void {
-  const opacity = world.playerProjectileOpacity;
   for (let i = 0; i < MAX_SIREN_DROPS; i += 1) {
     const s = world.sirenDrops[i];
     if (!s.active) continue;
+    const strength = payloadDrawStrength(s.visualPower);
+    const opacity = world.playerProjectileOpacity * strength;
 
     const progress = Math.max(0, Math.min(1, s.age / Math.max(0.05, s.delay)));
     const r = s.radius;
-    const baseAlpha = Math.max(0.28, opacity * 0.68);
+    const baseAlpha = Math.max(0.28 * strength, opacity * 0.68);
 
     ctx.save();
     ctx.translate(s.targetX, s.targetY);
@@ -1378,7 +1381,7 @@ export function renderSirenDrops(
     const bombY = -fallHeight;
     const streakLen = 32 + progress * 28;
     const perspScale = 0.8 + progress * 0.28;
-    ctx.globalAlpha = Math.max(0.46, opacity);
+    ctx.globalAlpha = Math.max(0.46 * strength, opacity);
 
     // Dual slipstream contrail + faint outer shock cone
     ctx.strokeStyle = s.overcharged ? 'rgba(110, 231, 183, 0.42)' : 'rgba(253, 224, 71, 0.44)';

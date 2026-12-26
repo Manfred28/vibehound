@@ -363,6 +363,7 @@ function initBullet(
     resolvedArmorShred,
     resolvedRootShotId,
     isGhost,
+    relayPower,
   } = cast;
   const { index: i, angle, spawnX, spawnY, pincerSide } = shot;
   const {
@@ -552,6 +553,7 @@ function initBullet(
   slot.piercesCompleted = 0;
   slot.resonantStatusBonusMult = node.resonantStatusBonusMult;
   slot.isMythicGhost = isGhost;
+  slot.visualPower = relayPower;
 
   slot.depth = node.depth;
   slot.overchargeLevel = compressed ? 1 : 0;

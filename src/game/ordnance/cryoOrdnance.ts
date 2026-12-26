@@ -78,7 +78,7 @@ export function detonateCryoSpireExpiry(
       centerEnemyId
     );
   }
-  spawnBlastRing(world, b.x, b.y, rad, '#67E8F9', true, 'hex');
+  spawnBlastRing(world, b.x, b.y, rad, '#67E8F9', true, 'hex', undefined, b.visualPower);
   spawnCryoShatterParticles(world, b.x, b.y, 16);
   soundEngine.playCryoShatter();
 }
@@ -205,7 +205,7 @@ export function triggerCryoSpirePulse(
     }
   }
 
-  spawnBlastRing(world, b.x, b.y, rad, '#38BDF8', true, 'hex');
+  spawnBlastRing(world, b.x, b.y, rad, '#38BDF8', true, 'hex', undefined, b.visualPower);
   spawnCryoShatterParticles(world, b.x, b.y, 7);
 }
 
@@ -319,7 +319,7 @@ export function detonateGlacialPincerClap(
   }
 
   fireExpireTriggers(world, b, b.pincerPairAngle, -1, onEnemyDeath);
-  spawnBlastRing(world, b.x, b.y, rad, '#A5F3FC', true, 'clap');
+  spawnBlastRing(world, b.x, b.y, rad, '#A5F3FC', true, 'clap', undefined, b.visualPower);
   spawnCryoShatterParticles(world, b.x, b.y, 16);
   soundEngine.playCryoShatter();
 }

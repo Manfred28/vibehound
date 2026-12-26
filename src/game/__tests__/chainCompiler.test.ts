@@ -34,6 +34,16 @@ describe('roguelike forward chain compiler (ORD-R1..R12)', () => {
     expect(plan.unwiredTriggerIndices).toEqual([]);
   });
 
+  it('adds up the damage bonuses of different modifiers and multiplies multicast penalties', () => {
+    const damageWith = (...ids: Parameters<typeof createModuleItem>[0][]) =>
+      compileBarrelPlan(makeBarrel([...ids, 'rail_slug' as const].map((id) => createModuleItem(id, true))))
+        .blocks[0].rootNodes[0].damage;
+    const plain = damageWith();
+    expect(damageWith('heavy_brass') / plain).toBeCloseTo(1.6);
+    expect(damageWith('heavy_brass', 'armor_shredder') / plain).toBeCloseTo(1.92);
+    expect(damageWith('heavy_brass', 'armor_shredder', 'twin_barrel') / plain).toBeCloseTo(1.92 * 0.82);
+  });
+
   it('wires triggers forward onto the preceding projectile and respects MAX_CHAIN_DEPTH', () => {
     const barrel = makeBarrel([
       createModuleItem('rivet_bolt', false),

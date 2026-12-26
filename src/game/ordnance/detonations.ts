@@ -125,7 +125,7 @@ export function detonateFlakAirburst(
       }
     }
 
-  spawnBlastRing(world, b.x, b.y, rad, '#F5B041', true, 'flak');
+  spawnBlastRing(world, b.x, b.y, rad, '#F5B041', true, 'flak', undefined, b.visualPower);
   spawnExplosionParticles(world, b.x, b.y, '#FBBF24', 11);
   soundEngine.playAirburstPop();
 
@@ -352,7 +352,7 @@ export function detonateNapalmCanister(
       onEnemyDeath
     );
   }
-  spawnBlastRing(world, b.x, b.y, b.zoneRadius * 0.92, '#EA580C', true, 'napalm');
+  spawnBlastRing(world, b.x, b.y, b.zoneRadius * 0.92, '#EA580C', true, 'napalm', undefined, b.visualPower);
   spawnExplosionParticles(world, b.x, b.y, '#FB923C', 10);
   soundEngine.playNapalmIgnite();
 }
@@ -414,7 +414,7 @@ export function detonateSkyMine(
     }
   }
 
-  spawnBlastRing(world, b.x, b.y, rad, '#F59E0B', true, 'mine');
+  spawnBlastRing(world, b.x, b.y, rad, '#F59E0B', true, 'mine', undefined, b.visualPower);
   spawnExplosionParticles(world, b.x, b.y, '#FBBF24', 13);
   soundEngine.playAirburstPop();
 }
@@ -495,7 +495,7 @@ export function deployMagnetoVortex(
       onEnemyDeath
     );
   }
-  spawnBlastRing(world, b.x, b.y, b.vortexRadius * 0.88, '#38BDF8', true, 'vortex');
+  spawnBlastRing(world, b.x, b.y, b.vortexRadius * 0.88, '#38BDF8', true, 'vortex', undefined, b.visualPower);
   spawnExplosionParticles(world, b.x, b.y, '#7DD3FC', 10);
   soundEngine.playTriggerCascade(Math.min(3, b.depth + 1));
 }
@@ -576,7 +576,7 @@ export function detonateMagmaMortar(
     }
   }
 
-  spawnBlastRing(world, b.x, b.y, rad, '#F97316', true, 'magma');
+  spawnBlastRing(world, b.x, b.y, rad, '#F97316', true, 'magma', undefined, b.visualPower);
   spawnExplosionParticles(world, b.x, b.y, '#FB923C', 13);
   soundEngine.playLavaBurst();
 

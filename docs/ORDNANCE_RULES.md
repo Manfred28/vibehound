@@ -4,6 +4,8 @@
 2. **Two Module States Only**: Base and `+` (Upgraded). No item levels (iLvl) or 4-tier rarity stat multipliers. Duplicate Fusion automatically upgrades an owned Base module to `+` when drafted or bought.
 3. **2-Slot Wing Reserve**: Replaces ARPG cargo stash. Holds up to 2 spare modules (3 with `extra_wing_clamp`) so players can bank combo pieces until they unlock slots or partners.
 4. **Forward Chain Compiler**: Deterministic left-to-right compilation. Modifiers/Multicasts attach to the next Projectile; Triggers link the preceding carrier Projectile to the following payload Projectile (max depth `3`). A drafted or bought Modifier, Multicast or Trigger that would be dead in the first open chamber is seated before the nearest Projectile that makes it live; enchanted chambers are never shifted.
+   - **Damage mods add up** (decision `0022`): damage bonuses of modifiers on the same weapon are summed, multicast penalties multiply.
+   - **On-Hit partial charge** (decision `0022`): On-Hit links, Welded Free Relay included, fire on every hit at the power recharged since the last one: full after half the payload's own reload, never below `10%`. Weak payloads are drawn smaller and dimmer. Other triggers always fire at full power. Code: `ordnance/relayCharge.ts`.
 5. **60fps Overcharge Compression**: Preserved as the frame-budget safety guardrail when huge trigger chains exceed active projectile budgets — folds excess spawns into boosted Overcharged shots rather than imposing harsh ARPG DPS ceilings.
 6. **Draft Safety & Tag-Gated Payoffs**:
    - Room 1 draft guarantees at least 1 Projectile and 1 Modifier/Multicast.

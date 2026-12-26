@@ -12,6 +12,7 @@ import type { EmitCastOptions, ResolvedCast } from './castTypes';
 import { emitBeams } from './emitBeam';
 import { emitBullets } from './emitBullets';
 import { emitSirenDrops } from './emitSiren';
+import { spendRelayCharge } from './relayCharge';
 
 export function emitCastNode(
   world: EngineWorldState,
@@ -43,7 +44,8 @@ export function emitCastNode(
     node.anchorDamageBonus > 0
       ? node.anchorDamageBonus * Math.max(0, Math.min(1, world.player.stillnessRatio))
       : 0;
-  const damageScale = options?.damageScale ?? 1;
+  const relayPower = options?.relayPower ?? 1;
+  const damageScale = (options?.damageScale ?? 1) * relayPower;
   const conditionalDmgMult = (1 + anchorDmgAdd) * damageScale;
   const resolvedCritChance = Math.min(0.92, node.critChance);
   const apexCritMultBonus =
@@ -110,6 +112,7 @@ export function emitCastNode(
     resolvedArmorShred,
     resolvedRootShotId,
     isGhost: Boolean(options?.isGhost),
+    relayPower,
   };
   if (node.projectileType === 'beam') {
     emitBeams(world, cast);
@@ -139,7 +142,7 @@ export function fireTriggerPayload(
     1.0,
     ignoreEnemyId,
     onEnemyDeath,
-    rootShotId > 0 ? { rootShotId } : undefined
+    { rootShotId, relayPower: spendRelayCharge(world, trig) }
   );
   soundEngine.playTriggerCascade(trig.payload.depth);
 }

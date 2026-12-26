@@ -37,6 +37,8 @@ export interface BlastRing {
   color: string;
   isFriendly: boolean;
   shape: BlastRingShape;
+  /** 0 to 1; weak On-Hit payloads leave fainter rings. */
+  strength: number;
 }
 
 export type ParticleShape =

@@ -154,6 +154,8 @@ export interface PlayerBullet {
   piercesCompleted: number;
   resonantStatusBonusMult: number;
   isMythicGhost: boolean;
+  /** Below 1 for an On-Hit payload fired before it recharged; drawn smaller and dimmer. */
+  visualPower: number;
   depth: number;
   overchargeLevel: number;
   triggers: TriggerBinding[];
@@ -270,10 +272,14 @@ export interface PlayerBeam {
   age: number;
   maxAge: number;
   overcharged: boolean;
+  /** Below 1 for an On-Hit payload fired before it recharged; drawn smaller and dimmer. */
+  visualPower: number;
 }
 
 export interface SirenDrop {
   active: boolean;
+  /** Below 1 for an On-Hit payload fired before it recharged; drawn smaller and dimmer. */
+  visualPower: number;
   targetX: number;
   targetY: number;
   age: number;
