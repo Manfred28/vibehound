@@ -1,7 +1,7 @@
 /**
  * Encounter Bootstrapper for Roguelike Combat Nodes (docs/FLIGHT_RULES.md).
  */
-import { getBiomeActConfig } from '../biomes';
+import { getFightPlace } from '../biomes';
 import {
   clearWorldPools,
   DEFAULT_ARENA_BOUNDS,
@@ -54,7 +54,7 @@ export function startEncounter(
   w.crosswindDir = 0;
   w.crosswindStrength = 0;
 
-  rt.biome = getBiomeActConfig(opts.encounter.biomeAct);
+  rt.biome = getFightPlace(opts.encounter);
   w.activePlaneId = opts.planeId;
   w.activeEncounter = opts.encounter;
   w.activeStage = {

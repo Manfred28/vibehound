@@ -71,7 +71,7 @@ export function renderSkyArena(
         : biome.style === 'volcanic'
           ? 'rgba(13, 7, 6, 0.44)'
           : biome.style === 'sanctum'
-            ? 'rgba(11, 5, 7, 0.42)'
+            ? 'rgba(11, 5, 7, 0.58)' // its painted braziers look like Purrdition's shots
             : biome.style === 'celestial'
               ? 'rgba(8, 12, 28, 0.42)'
               : 'rgba(9, 14, 26, 0.42)';

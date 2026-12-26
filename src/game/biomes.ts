@@ -1,4 +1,5 @@
 import type { EnemyKind } from './engineState';
+import type { BossKindId, CombatEncounterConfig } from './types';
 
 export interface SkyGradientStop {
   offset: number;
@@ -307,7 +308,7 @@ export const BIOME_ACT_REGISTRY: Record<BiomeActConfig['id'], BiomeActConfig> = 
   eternal_light: ETERNAL_LIGHT_BIOME,
 };
 
-export function getBiomeActConfig(biomeAct: 1 | 2 | 3 | 4): BiomeActConfig {
+function getBiomeActConfig(biomeAct: 1 | 2 | 3 | 4): BiomeActConfig {
   switch (biomeAct) {
     case 1:
       return DEFAULT_BIOME_ACT;
@@ -318,4 +319,32 @@ export function getBiomeActConfig(biomeAct: 1 | 2 | 3 | 4): BiomeActConfig {
     case 4:
       return ETERNAL_LIGHT_BIOME;
   }
+}
+
+/**
+ * Where each boss lives. The whole act it leads is flown there.
+ * The Rook and the Vault King have no painting of their own yet, so they keep the sky of their act.
+ */
+const BOSS_PLACES: Record<BossKindId, BiomeActConfig> = {
+  boss_zeppelin: DEFAULT_BIOME_ACT,
+  boss_rook: DEFAULT_BIOME_ACT,
+  boss_arachne: CINDER_CAVERNS_BIOME,
+  boss_ignis: MOLTEN_CORE_BIOME,
+  boss_purrdition: ASHEN_SANCTUM_BIOME,
+  boss_vault_king: MOLTEN_CORE_BIOME,
+  boss_nyx_void: ENDLESS_DARK_BIOME,
+  boss_maw_leviathan: FINAL_MAW_BIOME,
+  boss_solarius_light: ETERNAL_LIGHT_BIOME,
+};
+
+export function getBossPlace(boss: BossKindId): BiomeActConfig {
+  return BOSS_PLACES[boss];
+}
+
+/** The place a fight is flown in. Only flight log fights without a boss pick their own sky. */
+export function getFightPlace(
+  enc: Pick<CombatEncounterConfig, 'biomeAct' | 'bossKind' | 'actBossKind'>
+): BiomeActConfig {
+  const boss = enc.bossKind ?? enc.actBossKind;
+  return boss ? getBossPlace(boss) : getBiomeActConfig(enc.biomeAct);
 }
