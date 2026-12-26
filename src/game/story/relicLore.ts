@@ -37,4 +37,13 @@ export const RELIC_LORE: Record<RelicId, string> = {
   warrant_hunter: 'It has a nose for whoever took the last piece.',
   golden_compass: 'A copy. This one only points north.',
   marked_card: 'The queen of spades. Rook says he was keeping it for somebody.',
+  yarn_ball_cannon: 'The Baron had it fitted for parades. It was a winding drum before that.',
+  ante_up: 'Rook never loses this one. He puts it down when he wants to.',
+  silk_spinneret: 'She has been tying things together down there. Mostly the same thing.',
+  crucible_heart: 'Still warm. It was lit from something larger.',
+  cracked_bell: 'It cracked the day it was rung alone.',
+  vault_key: 'It opens nothing in his vault. He kept looking for the door.',
+  phase_echo: 'It repeats what it heard last. It seems to miss it.',
+  angler_lantern: 'A watch lamp. Somebody hung it out so others could find the way.',
+  noon_prism: 'Hold it up and every colour lands on the same spot.',
 };

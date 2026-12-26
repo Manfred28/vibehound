@@ -144,7 +144,7 @@ export function buildCombatEncounter(
     actBossKind: actMap.bossKind,
     nodeType: 'skirmish',
     title: `${actMap.title} · ${node.label}`,
-    subtitle: 'Clear incoming cat squadrons for a 1-of-3 Module Draft.',
+    subtitle: 'Clear incoming cat squadrons for a Module Draft.',
     totalWaves: 3,
     isBossNode: false,
     isEliteNode: false,

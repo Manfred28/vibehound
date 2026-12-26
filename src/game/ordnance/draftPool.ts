@@ -53,7 +53,7 @@ export function hasFireEnabler(
   barrel: BarrelState,
   relicIds: readonly RelicId[]
 ): boolean {
-  if (relicIds.includes('afterburn_trail')) return true;
+  if (relicIds.includes('afterburn_trail') || relicIds.includes('crucible_heart')) return true;
   if (Object.values(barrel.enchantments).some((e) => e.id === 'phosphor_sleeve')) {
     return true;
   }
@@ -66,6 +66,36 @@ export function hasFrostEnabler(barrel: BarrelState): boolean {
 
 export function hasAcidEnabler(barrel: BarrelState): boolean {
   return getAllOwnedModules(barrel).some((m) => m.tags.includes('acid_enabler'));
+}
+
+type Element = 'fire' | 'frost' | 'acid';
+const ELEMENTS: readonly Element[] = ['fire', 'frost', 'acid'];
+
+/** The element a payoff module waits for: nothing in the barrel or relics applies it yet. */
+export function getMissingElement(
+  id: ModuleArchetypeId,
+  barrel: BarrelState,
+  relicIds: readonly RelicId[]
+): Element | null {
+  const { tags } = MODULE_BLUEPRINTS[id];
+  const isReady: Record<Element, () => boolean> = {
+    fire: () => hasFireEnabler(barrel, relicIds),
+    frost: () => hasFrostEnabler(barrel),
+    acid: () => hasAcidEnabler(barrel),
+  };
+  return (
+    ELEMENTS.find(
+      (el) => tags.includes(`${el}_payoff`) && !tags.includes(`${el}_enabler`) && !isReady[el]()
+    ) ?? null
+  );
+}
+
+/** Whether some module this run may still find carries the tag. */
+export function poolHasTag(
+  pool: readonly ModuleArchetypeId[],
+  tag: ModuleItem['tags'][number]
+): boolean {
+  return pool.some((id) => MODULE_BLUEPRINTS[id]?.tags.includes(tag));
 }
 
 export function findFusionTarget(
@@ -92,10 +122,6 @@ export function getEligibleDraftArchetypeIds(
   relicIds: readonly RelicId[],
   pool: readonly ModuleArchetypeId[] = ALL_MODULE_ARCHETYPE_IDS
 ): ModuleArchetypeId[] {
-  const fireReady = hasFireEnabler(barrel, relicIds);
-  const frostReady = hasFrostEnabler(barrel);
-  const acidReady = hasAcidEnabler(barrel);
-
   const ownedModules = getAllOwnedModules(barrel);
   const projectileCount = ownedModules.filter((m) => m.kind === 'projectile').length;
   const upgradedOwnedIds = new Set(
@@ -105,9 +131,9 @@ export function getEligibleDraftArchetypeIds(
   return pool.filter((id) => {
     const bp = MODULE_BLUEPRINTS[id];
     if (!bp) return false;
-    if (bp.tags.includes('fire_payoff') && !fireReady) return false;
-    if (bp.tags.includes('frost_payoff') && !frostReady) return false;
-    if (bp.tags.includes('acid_payoff') && !acidReady) return false;
+    // A payoff may come before its element, as long as this run can still find that element.
+    const missing = getMissingElement(id, barrel, relicIds);
+    if (missing && !poolHasTag(pool, `${missing}_enabler`)) return false;
     // Draft safety: gate non-fusion triggers until barrel owns >= 2 projectiles
     if (bp.kind === 'trigger' && projectileCount < 2 && !findFusionTarget(barrel, id)) {
       return false;
@@ -127,6 +153,10 @@ const ELEMENTAL_TAGS = new Set([
   'lightning_enabler',
 ]);
 
+export const DRAFT_CHOICES = 2;
+/** The first crate promises a projectile and a modifier, and still needs room for its intel. */
+export const FIRST_DRAFT_CHOICES = 3;
+
 export interface RollDraftOptions {
   barrel: BarrelState;
   relicIds: readonly RelicId[];
@@ -140,7 +170,7 @@ export interface RollDraftOptions {
 }
 
 export function rollModuleDraftChoices(opts: RollDraftOptions): ModuleItem[] {
-  const count = opts.count ?? 3;
+  const count = opts.count ?? (opts.isFirstDraft ? FIRST_DRAFT_CHOICES : DRAFT_CHOICES);
   const rng = opts.rng ?? Math.random;
   const eligible = getEligibleDraftArchetypeIds(
     opts.barrel,

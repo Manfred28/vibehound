@@ -31,6 +31,7 @@ import type {
   SirenDrop,
   VortexZone,
 } from './ordnanceTypes';
+import { createBossRelicState } from '../relics/bossRelics';
 import { createDefaultPlayerBullet } from './playerBulletDefaults';
 import type { EngineWorldState } from './worldTypes';
 
@@ -314,6 +315,7 @@ export function createInitialWorldState(): EngineWorldState {
     castPlan: null,
     defenseProfile,
     ownedRelicIds: new Set<RelicId>(),
+    bossRelics: createBossRelicState(),
     playerBullets,
     enemyBullets,
     particles,

@@ -1,14 +1,14 @@
 # Three-Tier Upgrade Hierarchy Rules (`UPGRADE_RULES`)
 
 1. **Tier 1 — Modules (Common Run Building Blocks)**:
-   - Drafted 1-of-3 after Skirmishes and Ace Elites (with a Skip-for-Brass-Scrip button) or purchased at the Sky Bazaar.
+   - Drafted 1-of-2 after Skirmishes, Sky Events and Ace Elites (1-of-3 in the opening draft and in a Storm Front) (with a Skip-for-Brass-Scrip button) or purchased at the Sky Bazaar.
    - Upgraded to `+` via Duplicate Fusion or a Field Hangar's forge.
 2. **Tier 2 — Field Tune-Ups (Sky Events & Field Hangars)**:
    - **Slot Enchantments** (bound to a specific barrel slot): Overbored Rifling (`+25%` dmg), Frictionless Relay (removes trigger power drag), Hair-Trigger Pin (`+18%` fire rate), Phosphor Sleeve (adds Ignite), Twin-Pin Clamp (`+1` proj), Stabilizer Fins (tighter spread + velocity).
    - **Airframe Tweaks**: Reinforced Bulkhead (`+15` Max Hull), Trimmed Ailerons (`-0.15s` Dash Cooldown), Tightened Choke (`-20%` spread), Extra Wing Clamp (`+1` Wing Reserve slot).
    - A Sky Event always offers 3. A Field Hangar can offer 3 only while no chamber has a slot enchantment; after that it can move a fitted one to another chamber instead (two trade places).
 3. **Tier 3 — Airframe Retrofits (Boss-Only Structural Upgrades)**:
-   - Offered 1-of-3 after defeating Act 1 and Act 2 Bosses alongside `+2` Barrel Slots. Each card previews the player's current barrel with that retrofit and warns about modules it would disconnect:
+   - Offered 1-of-2 after defeating Act 1 and Act 2 Bosses alongside `+2` Barrel Slots. Each card previews the player's current barrel with that retrofit and warns about modules it would disconnect:
      - `looping_feed`: Trailing modifiers wrap onto Slot 1.
      - `twin_breech_split`: Slots 1–3 and 4–6 fire simultaneously as twin branches.
      - `welded_free_relay`: Slot 2 automatically fires Slot 3 on hit without spending a Trigger slot.

@@ -5,7 +5,7 @@ Fly a scrappy 1930s dogfight across a 3-Act branching sky chart, drafting and re
 
 ## How It Must Feel
 - **Snappy**: Combat nodes last 30–50 seconds; Barrel-Roll i-frames turn big telegraphs into crisp split-second weaves.
-- **Improvised**: Every 1-of-3 draft makes you re-puzzle your barrel order; you play the hand the sky dealt you.
+- **Improvised**: Every 1-of-2 draft makes you re-puzzle your barrel order; you play the hand the sky dealt you.
 - **Readable**: Enemy danger always wins contrast over friendly fireworks; you get hit because you misread a pattern, never because of invisible stat-check bullet soup.
 - **Expressive**: Critters first, craft second; 1930s hand-painted gouache dogs and cats, zero spreadsheets.
 

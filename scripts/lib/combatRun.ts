@@ -16,9 +16,12 @@ import {
   addOrFuseModuleInBarrel,
   createStarterBarrel,
   expandBarrelSlots,
+  DRAFT_CHOICES,
+  FIRST_DRAFT_CHOICES,
   rollModuleDraftChoices,
 } from '../../src/game/ordnance/draftPool';
 import { upgradeModuleItem } from '../../src/game/ordnance/moduleCatalog';
+import { getBossRelic } from '../../src/game/relics/relicCatalog';
 import { rollEliteRelics } from '../../src/game/relics/relicOffers';
 import {
   getRelicEncounterClearHullHeal,
@@ -95,6 +98,7 @@ interface Loadout {
   strength: ReturnType<typeof getRunStrength>;
   modulePool?: readonly ModuleArchetypeId[];
   relicPool?: readonly RelicId[];
+  finalBossRelicOut: boolean;
 }
 
 function defenseOf(r: Loadout) {
@@ -271,9 +275,11 @@ function collectCombatRewards(
   node: RunMapNode,
   stats: RunStats,
   act: 1 | 2 | 3,
+  bossKind: BossKindId,
   firstNode: boolean,
   rng: () => number
 ): number {
+  const bossRelic = getBossRelic(bossKind).id;
   const isElite = stats.nodeType === 'elite';
   const isBoss = stats.nodeType === 'boss';
   if (isElite) r.elitesSlain += 1;
@@ -298,10 +304,11 @@ function collectCombatRewards(
 
   if (isBoss) {
     if (act === 3) return scrip;
+    addRelic(r, bossRelic);
     r.barrel = expandBarrelSlots(r.barrel, 2);
     let best = r.barrel;
     let bestDps = -1;
-    for (const c of rollAirframeRetrofitChoices(r.barrel.retrofits, 3, rng)) {
+    for (const c of rollAirframeRetrofitChoices(r.barrel.retrofits, undefined, rng)) {
       const barrel = { ...r.barrel, retrofits: [...r.barrel.retrofits, c.id] };
       const dps = dpsOf(r, barrel);
       if (dps > bestDps) {
@@ -321,7 +328,7 @@ function collectCombatRewards(
     pool: r.modulePool,
     isFirstDraft: firstNode,
     skirmishIntel: node.skirmishIntel,
-    count: 3 + (frontSpec?.bonusDraftChoices ?? 0),
+    count: (firstNode ? FIRST_DRAFT_CHOICES : DRAFT_CHOICES) + (frontSpec?.bonusDraftChoices ?? 0),
     rng,
   });
   const pick = pickBestDraftChoice(r.barrel, choices, r.relicIds, spread);
@@ -332,6 +339,8 @@ function collectCombatRewards(
       ownedRelicIds: r.relicIds,
       barrel: r.barrel,
       pool: r.relicPool,
+      modulePool: r.modulePool,
+      bossRelic: act === 3 && r.finalBossRelicOut && !r.relicIds.includes(bossRelic) ? getBossRelic(bossKind) : null,
       rng,
     });
     if (relic) addRelic(r, relic.id);
@@ -378,6 +387,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
       modulePool: getModulePool(newSave, planeId),
       relicPool: getRelicPool(newSave),
     }),
+    finalBossRelicOut: !freshChart,
     planeId,
     ascension,
     hull: 0,
@@ -411,6 +421,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
       defenseProfile: def,
       relicIds: r.relicIds,
       safeReturn: r.strength.safeReturnLeft,
+      scrip: r.scrip,
     });
     const { killFrame, frame, hadNaN } = flyUntilOver(engine, () => ended !== null);
     const w = engine.world;
@@ -448,7 +459,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
           const stats = fly(buildCombatEncounter(actMap, node, ascension));
           if (!stats) return 'stall';
           if (stats.outcome === 'death') return 'death';
-          result.scripEarned += collectCombatRewards(r, node, stats, act, nodesCleared === 0, rng);
+          result.scripEarned += collectCombatRewards(r, node, stats, act, actMap.bossKind, nodesCleared === 0, rng);
           if (stats.baronDefeated) visitBazaar(r, node, rng);
           nodesCleared += 1;
         }

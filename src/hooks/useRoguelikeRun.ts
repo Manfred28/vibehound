@@ -16,6 +16,7 @@ import {
   getModulePool,
   getRelicPool,
   getRunStrength,
+  hasBeaten,
   restorePage,
   type StrengthUpgradeId,
 } from '../game/meta/chartPages';
@@ -24,6 +25,8 @@ import {
   addOrFuseModuleInBarrel,
   createStarterBarrel,
   expandBarrelSlots,
+  DRAFT_CHOICES,
+  FIRST_DRAFT_CHOICES,
   rollModuleDraftChoices,
 } from '../game/ordnance/draftPool';
 import { upgradeModuleItem } from '../game/ordnance/moduleCatalog';
@@ -34,7 +37,7 @@ import {
   saveActiveRun,
   saveMetaSave,
 } from '../game/persistence/saveMigration';
-import { rollEliteRelics } from '../game/relics/relicOffers';
+import { getActBossRelic, rollEliteRelics } from '../game/relics/relicOffers';
 import {
   getRelicEncounterClearHullHeal,
   getRelicHangarRepairFraction,
@@ -229,13 +232,15 @@ export function useRoguelikeRun(): RoguelikeRunController {
       const { bonusScrip, bonusReserve, ...strength } = getRunStrength(landed);
       const barrel = createStarterBarrel(planeId);
       const seed = Math.floor(Date.now() % 2147483647) || 1337;
+      const map = generateRunMap(seed, getBossPools(landed), ascension);
       const draft: RunState = {
         runId: `run_${seed}_${Math.floor(Math.random() * 9999)}`,
         seed,
         planeId,
         ascension,
         act: 1,
-        map: generateRunMap(seed, getBossPools(landed), ascension),
+        map,
+        finalBossRelicOut: hasBeaten(landed, getActMap(map, 3).bossKind),
         currentNodeId: null,
         hull: 0,
         brassScrip: 30 + bonusScrip,
@@ -491,14 +496,16 @@ export function useRoguelikeRun(): RoguelikeRunController {
         nextBarrel = expanded;
       }
 
-      const draftCount = 3 + (frontSpec?.bonusDraftChoices ?? 0);
+      const isFirstDraft = run.nodesCleared === 0;
+      const draftCount =
+        (isFirstDraft ? FIRST_DRAFT_CHOICES : DRAFT_CHOICES) + (frontSpec?.bonusDraftChoices ?? 0);
       const moduleChoices = isBoss
         ? []
         : rollModuleDraftChoices({
             barrel: nextBarrel,
             relicIds: run.relicIds,
             pool: run.modulePool,
-            isFirstDraft: run.nodesCleared === 0,
+            isFirstDraft,
             skirmishIntel: clearedNode?.skirmishIntel,
             count: draftCount,
           });
@@ -508,13 +515,16 @@ export function useRoguelikeRun(): RoguelikeRunController {
             ownedRelicIds: run.relicIds,
             barrel: nextBarrel,
             pool: run.relicPool,
+            modulePool: run.modulePool,
+            bossRelic: run.act === 3 ? getActBossRelic(run) : null,
           })
         : [];
+      const bossRelic = isBoss ? getActBossRelic(run) : null;
       const tuneUpChoices = isSkyEvent
         ? rollFieldTuneUpChoices(3, run.airframeTweaks)
         : [];
       const retrofitChoices = isBoss
-        ? rollAirframeRetrofitChoices(nextBarrel.retrofits, 3)
+        ? rollAirframeRetrofitChoices(nextBarrel.retrofits)
         : [];
 
       const reward: NodeRewardState = {
@@ -527,6 +537,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         relicChoice,
         otherRelicChoice,
         relicClaimed: relicChoice === null,
+        bossRelic,
         tuneUpChoices,
         tuneUpPicked: tuneUpChoices.length === 0,
         retrofitChoices,
@@ -542,6 +553,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         hull: nextHull,
         brassScrip: run.brassScrip + scripEarned,
         barrel: nextBarrel,
+        relicIds: bossRelic ? [...run.relicIds, bossRelic.id] : run.relicIds,
         elitesSlain: nextElitesSlain,
         bossesSlain: nextBossesSlain,
         bossesBeaten: nextBossesBeaten,
