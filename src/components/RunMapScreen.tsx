@@ -60,7 +60,7 @@ const BAD_WEATHER: Partial<Record<WaveModifierId, string>> = {
   high_altitude_crosswind: 'in crosswind',
 };
 
-function getNodeCopy(node: RunMapNode, bossName: string): { name: string; reward: string } {
+function getNodeCopy(node: RunMapNode, bossName: string): { name: string; reward: string; weather?: string } {
   if (node.type === 'boss') {
     return { name: bossName, reward: NODE_COPY.boss.reward };
   }
@@ -71,7 +71,7 @@ function getNodeCopy(node: RunMapNode, bossName: string): { name: string; reward
   if (node.type === 'skirmish' && node.skirmishIntel) {
     const intel = SKIRMISH_INTEL_SPECS[node.skirmishIntel];
     const weather = node.skyEventModifier && BAD_WEATHER[node.skyEventModifier];
-    return { name: weather ? `${intel.name} ${weather}` : intel.name, reward: intel.rewardLine };
+    return { name: intel.name, reward: intel.rewardLine, weather };
   }
   return NODE_COPY[node.type];
 }
@@ -326,7 +326,7 @@ export function RunMapScreen({
                     data-sfx="none"
                     data-hotkey={reachable ? hotkey : undefined}
                     onClick={() => flight.flyTo(node.id)}
-                    aria-label={`${copy.name}${front ? ` (${front.name})` : ''}. ${
+                    aria-label={`${copy.name}${copy.weather ? ` ${copy.weather}` : ''}${front ? ` (${front.name})` : ''}. ${
                       reachable ? copy.reward : node.visited ? 'Cleared' : 'Not reachable yet'
                     }`}
                     className={`map-node group absolute -translate-x-1/2 -translate-y-1/2 ${
@@ -375,6 +375,7 @@ export function RunMapScreen({
                           />
                         )}
                         {copy.name}
+                        {copy.weather && <span className="block text-[10.5px]">{copy.weather}</span>}
                       </span>
                       {reachable && (
                         <span className="block short:hidden text-[10.5px] font-sans font-semibold text-[#6B3A12]">
