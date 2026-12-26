@@ -3,7 +3,8 @@
  */
 
 import { TOP_ASCENSION } from '../ascension';
-import { isPilotUnlocked } from '../meta/chartPages';
+import { isCheckpointValid } from '../challenges/flight';
+import { type ChartPageId, isPilotUnlocked } from '../meta/chartPages';
 import { createDefaultMetaSave, META_SAVE_VERSION } from '../meta/metaProgression';
 import type { AscensionLevel, MetaSaveState, RunState } from '../types';
 import { STORAGE_KEYS } from './storageKeys';
@@ -16,6 +17,27 @@ const asStrings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 
 /**
+ * Version 3 sells the sets and pilots that flight logs used to hold. Whoever cleared such a log
+ * keeps all of it: the new page comes with it.
+ */
+const SOLD_SINCE_V3: Partial<Record<string, ChartPageId>> = { C1: 'P30', C2: 'P31', C4: 'P32', C3: 'P33' };
+
+const withSoldPages = (pages: string[]): string[] => [
+  ...new Set(pages.flatMap((id) => [...(SOLD_SINCE_V3[id] ? [SOLD_SINCE_V3[id]] : []), id])),
+];
+
+/** A flight log left half flown can only go on if it still has that stage. */
+function withValidCheckpoints(records: MetaSaveState['flightLogs']): MetaSaveState['flightLogs'] {
+  return Object.fromEntries(
+    Object.entries(records).map(([id, record]) => {
+      const { checkpoint, ...rest } = record;
+      const valid = checkpoint && isCheckpointValid(id, checkpoint);
+      return [id, valid ? record : rest];
+    })
+  );
+}
+
+/**
  * Version 2 (Buster's Chart) starts everyone on a fresh chart: older saves are dropped on purpose.
  * Later versions must add a forward step here instead.
  */
@@ -23,7 +45,10 @@ export function migrateMetaSave(raw: unknown): MetaSaveState {
   const defaults = createDefaultMetaSave();
   if (!raw || typeof raw !== 'object') return defaults;
   const obj = raw as Partial<MetaSaveState>;
-  if (asCount(obj.version) < 2) return defaults;
+  const version = asCount(obj.version);
+  if (version < 2) return defaults;
+  const savedPages = asStrings(obj.restoredPages);
+  const restoredPages = version < 3 ? withSoldPages(savedPages) : savedPages;
 
   return {
     ...defaults,
@@ -40,7 +65,7 @@ export function migrateMetaSave(raw: unknown): MetaSaveState {
     highestAscensionCleared: Number(obj.highestAscensionCleared ?? -1),
     bestScore: asCount(obj.bestScore),
     postmarks: asCount(obj.postmarks),
-    restoredPages: asStrings(obj.restoredPages),
+    restoredPages,
     playedBeats: asStrings(obj.playedBeats),
     seenPages: asStrings(obj.seenPages),
     disabledUpgrades: asStrings(obj.disabledUpgrades),
@@ -49,10 +74,10 @@ export function migrateMetaSave(raw: unknown): MetaSaveState {
     triggerLinked: obj.triggerLinked ?? asCount(obj.totalWins) > 0,
     bossKills: obj.bossKills ?? {},
     bossLosses: obj.bossLosses ?? {},
-    flightLogs: obj.flightLogs ?? {},
+    flightLogs: withValidCheckpoints(obj.flightLogs ?? {}),
     ascensionByPlane: obj.ascensionByPlane ?? {},
     landingsByPlane: obj.landingsByPlane ?? {},
-    lastPlaneId: isPilotUnlocked({ ...defaults, ...obj }, obj.lastPlaneId ?? 'terrier')
+    lastPlaneId: isPilotUnlocked({ ...defaults, ...obj, restoredPages }, obj.lastPlaneId ?? 'terrier')
       ? (obj.lastPlaneId ?? 'terrier')
       : 'terrier',
   };

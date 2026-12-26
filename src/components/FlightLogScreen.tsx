@@ -7,8 +7,11 @@ import {
   chooseOffer,
   choosePilot,
   getTakeOffProblem,
+  offersSecondClass,
   placeBet,
+  retryStage,
   SECOND_CLASS_HULL,
+  setSecondClass,
   sortModule,
   type FlightState,
 } from '../game/challenges/flight';
@@ -16,7 +19,6 @@ import type { FlightLevel } from '../game/challenges/flightLogs';
 import {
   type FlightReward,
   getFlightRecord,
-  offersSecondClass,
 } from '../game/challenges/flightRecords';
 import { getChartPage, isPilotUnlocked } from '../game/meta/chartPages';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
@@ -44,13 +46,13 @@ interface FlightLogScreenProps {
   reward: FlightReward | null;
   meta: MetaSaveState;
   onChange: (next: FlightState) => void;
-  onSecondClass: (on: boolean) => void;
   onTakeOff: () => void;
-  onRestart: () => void;
+  onRetry: () => void;
+  onStartOver: () => void;
   onLeave: () => void;
 }
 
-/** A page of somebody's flight log: the briefing, the break between fights, and the stamp. */
+/** A page of somebody's flight log: the briefing, the break between stages, and the stamp. */
 export function FlightLogScreen(props: FlightLogScreenProps) {
   const { flight, reward } = props;
   const [sceneDone, setSceneDone] = useState(false);
@@ -88,7 +90,7 @@ function LogHeader({ flight }: { flight: FlightState }) {
           {log.from}. {LEVEL_NAME[log.level]}.
         </p>
       </div>
-      <ol aria-label="Fights" className="flex gap-1.5 pt-1">
+      <ol aria-label="Stages" className="flex gap-1.5 pt-1">
         {log.fights.map((f, i) => {
           const done = i < flight.fight || flight.status === 'cleared';
           const lostHere = flight.status === 'lost' && i === flight.fight;
@@ -130,7 +132,7 @@ function HullLine({ flight }: { flight: FlightState }) {
   );
 }
 
-function Preparation({ flight, meta, onChange, onSecondClass, onTakeOff, onLeave }: FlightLogScreenProps) {
+function Preparation({ flight, meta, onChange, onTakeOff, onStartOver, onLeave }: FlightLogScreenProps) {
   const log = getLog(flight);
   const fight = getFight(flight);
   const problem = getTakeOffProblem(flight);
@@ -167,6 +169,14 @@ function Preparation({ flight, meta, onChange, onSecondClass, onTakeOff, onLeave
       {log.prep === 'offers' && (
         <OfferTable flight={flight} onChoose={(id) => onChange(chooseOffer(flight, id))} />
       )}
+      {!isFirst && (
+        <div>
+          <h3 className="font-display text-xl sm:text-2xl short:text-lg font-bold">
+            Stage {flight.fight + 1}: {fight.name}
+          </h3>
+          {fight.rules?.twist && <p className="text-sm sm:text-base short:text-sm">{fight.rules.twist.rule}</p>}
+        </div>
+      )}
       {!isFirst &&
         fight.radio?.map(
           (line) =>
@@ -196,12 +206,12 @@ function Preparation({ flight, meta, onChange, onSecondClass, onTakeOff, onLeave
         </ul>
       )}
 
-      {isFirst && offersSecondClass(meta, log.id) && (
+      {offersSecondClass(flight) && (
         <label className="flex items-center gap-3 min-h-[44px] cursor-pointer text-sm sm:text-base">
           <input
             type="checkbox"
             checked={flight.secondClass}
-            onChange={(e) => onSecondClass(e.target.checked)}
+            onChange={(e) => onChange(setSecondClass(flight, e.target.checked))}
             className="w-5 h-5 accent-[#8E1724]"
           />
           <span>
@@ -220,8 +230,13 @@ function Preparation({ flight, meta, onChange, onSecondClass, onTakeOff, onLeave
           )}
         </div>
         <button type="button" onClick={onLeave} className="wh-btn-steel min-h-[48px] short:min-h-[44px] px-5 rounded-xl text-sm font-bold cursor-pointer">
-          {isFirst ? 'Back to the Post' : 'Give up'}
+          Back to the Post
         </button>
+        {(!isFirst || flight.stageLosses > 0) && (
+          <button type="button" onClick={onStartOver} className="wh-btn-steel min-h-[48px] short:min-h-[44px] px-5 rounded-xl text-sm font-bold cursor-pointer">
+            Start over
+          </button>
+        )}
         <button
           type="button"
           autoFocus
@@ -229,7 +244,7 @@ function Preparation({ flight, meta, onChange, onSecondClass, onTakeOff, onLeave
           onClick={onTakeOff}
           className="wh-ignition-btn grow sm:grow-0 short:grow-0 min-h-[52px] short:min-h-[44px] px-4 sm:px-7 rounded-xl font-display font-bold text-lg cursor-pointer disabled:opacity-50 disabled:cursor-default"
         >
-          {isFirst ? 'Take off' : `Next: ${fight.name}`}
+          Take off
         </button>
       </footer>
     </>
@@ -279,11 +294,13 @@ function Stamp({ text, gold = false }: { text: string; gold?: boolean }) {
   );
 }
 
-function Outcome({ flight, reward, meta, onRestart, onLeave }: FlightLogScreenProps) {
+function Outcome({ flight, reward, meta, onChange, onRetry, onStartOver, onLeave }: FlightLogScreenProps) {
   const log = getLog(flight);
   const cleared = flight.status === 'cleared';
   const page = getChartPage(log.id);
   const hasGold = getFlightRecord(meta, log.id).gold;
+  const again = cleared ? null : retryStage(flight);
+  const canGoSecondClass = again !== null && !again.secondClass && offersSecondClass(again);
 
   return (
     <>
@@ -336,7 +353,7 @@ function Outcome({ flight, reward, meta, onRestart, onLeave }: FlightLogScreenPr
         </div>
       ) : (
         <p className="font-display text-xl sm:text-2xl font-bold text-[#8E1724]">
-          {log.bargeHull && flight.bargeHull <= 0 ? 'The barge went down' : 'Shot down'} in fight {flight.fight + 1} of {log.fights.length}: {getFight(flight).name}
+          {log.bargeHull && flight.bargeHull <= 0 ? 'The barge went down' : 'Shot down'} in stage {flight.fight + 1} of {log.fights.length}: {getFight(flight).name}
         </p>
       )}
 
@@ -345,9 +362,14 @@ function Outcome({ flight, reward, meta, onRestart, onLeave }: FlightLogScreenPr
           <strong className="text-[#8A5A00]">Gold stamp:</strong> {log.goldGoal}
         </p>
       )}
-      {!cleared && !flight.secondClass && offersSecondClass(meta, log.id) && (
+      {!cleared && (
         <p className="text-sm sm:text-base">
-          You can now fly this one second class, with {SECOND_CLASS_HULL} more hull. Open the log again from the Post.
+          You start again at this stage. Gold needs all {log.fights.length} in one go, from the first.
+        </p>
+      )}
+      {canGoSecondClass && (
+        <p className="text-sm sm:text-base">
+          You can now fly second class, with {SECOND_CLASS_HULL} more hull and no gold stamp.
         </p>
       )}
 
@@ -355,14 +377,14 @@ function Outcome({ flight, reward, meta, onRestart, onLeave }: FlightLogScreenPr
         <button
           type="button"
           autoFocus
-          onClick={cleared ? onLeave : onRestart}
+          onClick={cleared ? onLeave : canGoSecondClass ? () => onChange(again) : onRetry}
           className="wh-ignition-btn flex-1 min-h-[52px] short:min-h-[44px] px-6 rounded-xl font-display font-bold text-lg cursor-pointer"
         >
-          {cleared ? 'To the Post' : 'Start again'}
+          {cleared ? 'To the Post' : canGoSecondClass ? 'Prepare again' : 'Fly the stage again'}
         </button>
         <button
           type="button"
-          onClick={cleared ? onRestart : onLeave}
+          onClick={cleared ? onStartOver : onLeave}
           className="wh-btn-steel min-h-[52px] short:min-h-[44px] px-6 rounded-xl text-sm font-bold cursor-pointer"
         >
           {cleared ? 'Fly it again' : 'Back to the Post'}

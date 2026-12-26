@@ -49,7 +49,7 @@ export function PauseMenu({ subtitle, onResume, onOpenSettings, onRestart, quit 
           items={[
             { label: 'Resume', onSelect: onResume },
             ...(onRestart
-              ? [{ label: 'Start again', detail: 'From the first fight', onSelect: onRestart }]
+              ? [{ label: 'Fly this stage again', detail: 'Counts as a loss', onSelect: onRestart }]
               : []),
             { label: 'Settings', onSelect: onOpenSettings },
             quit,

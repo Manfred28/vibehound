@@ -1,4 +1,7 @@
-/** One attempt at a flight log, from the first page to the stamp. Pure state, no React. */
+/**
+ * One flight through a log, from the first page to the stamp. Pure state, no React.
+ * A lost stage is flown again from its own start; the stages before it stay won.
+ */
 import { compileBarrelPlan } from '../chainCompiler';
 import type { StartEncounterOptions } from '../engine/stageStart';
 import { compileFlatDefenseProfile } from '../flight/defense';
@@ -22,6 +25,13 @@ export const ROOK_HAND_DAMAGE: Record<RookHand, number> = { weak: 0.6, even: 1, 
 const MAX_WINNINGS_HULL = 160;
 
 export const SECOND_CLASS_HULL = 40;
+const LOSSES_UNTIL_SECOND_CLASS = 3;
+
+/** The least a stage is flown again with, so that a bad arrival never leaves it hopeless. */
+const RETRY_BETTING_HULL = 60;
+const RETRY_BARGE_SHARE = 0.6;
+const RETRY_CLOCK_SEC_PER_STAGE = 22;
+const RETRY_SPRING_SEC = 45;
 
 export interface FlightState {
   logId: FlightLogId;
@@ -33,13 +43,17 @@ export interface FlightState {
   fullHull: number;
   /** The tray is the barrel's reserve. */
   barrel: BarrelState;
-  /** +40 hull after enough failed attempts. Cannot earn gold. */
+  /** The flight as it stood before the stage in the air. Null on the ground. */
+  before: FlightState | null;
+  /** Losses of the stage the flight is at. */
+  stageLosses: number;
+  /** +40 hull after enough losses of one stage. Cannot earn gold. */
   secondClass: boolean;
   goldInReach: boolean;
   /** Rook's three hands, in the order they come up. */
   hands: readonly RookHand[];
   bet: Bet;
-  /** Hull repaired or won just before the fight that is ready now. */
+  /** Hull won just before the stage that is ready now. */
   hullGained: number;
   clockLeft: number;
   bargeHull: number;
@@ -51,7 +65,7 @@ export interface FlightState {
   beatsDodged: number;
   /** Bad Chemistry: one fight was finished by acid alone. */
   acidFight: boolean;
-  /** Empty Chamber: the second and third squads change places every other attempt. */
+  /** Empty Chamber: the first two squads change places every other flight. */
   swapped: boolean;
   offer: ModuleArchetypeId | null;
 }
@@ -60,8 +74,7 @@ export const getLog = (state: FlightState): FlightLog => FLIGHT_LOGS[state.logId
 export function getFight(state: FlightState): PlannedFight {
   const { fights } = FLIGHT_LOGS[state.logId];
   const fight = fights[state.fight];
-  if (!state.swapped || state.fight < 1 || state.fight > 2) return fight;
-  return { ...fights[3 - state.fight], repairAfter: fight.repairAfter };
+  return state.swapped && state.fight < 2 ? fights[1 - state.fight] : fight;
 }
 const getRule = (state: FlightState) => getFight(state).sorting ?? 'free';
 
@@ -83,9 +96,11 @@ export function startFlight(
   const plane = (log.crews && opts.plane) || log.plane;
   const items = (log.crews?.[plane].modules ?? log.modules).map((id) => createModuleItem(id));
   const hull = log.hull + (secondClass ? SECOND_CLASS_HULL : 0);
-  return {
+  const start: FlightState = {
     logId,
     plane,
+    before: null,
+    stageLosses: 0,
     status: 'ready',
     fight: 0,
     hull,
@@ -114,6 +129,51 @@ export function startFlight(
     swapped: log.prep === 'offers' && (opts.attempt ?? 0) % 2 === 1,
     offer: null,
   };
+  return { ...start, barrel: applyRule(start.barrel, getRule(start)) };
+}
+
+/** Back to the start of the stage that was just lost, or that is being given up in the air. */
+export function retryStage(state: FlightState): FlightState {
+  const from = state.before;
+  if (!from) return state;
+  const log = getLog(from);
+  const stagesLeft = log.fights.length - from.fight;
+  const atLeast = log.clockSec
+    ? stagesLeft * RETRY_CLOCK_SEC_PER_STAGE
+    : log.spring
+      ? RETRY_SPRING_SEC
+      : 0;
+  return {
+    ...from,
+    hull: log.prep === 'betting' ? Math.max(from.hull, RETRY_BETTING_HULL) : from.fullHull,
+    hullGained: 0,
+    bet: 0,
+    clockLeft: Math.max(from.clockLeft, atLeast),
+    bargeHull: Math.max(from.bargeHull, Math.round((log.bargeHull ?? 0) * RETRY_BARGE_SHARE)),
+    goldInReach: false,
+    stageLosses: from.stageLosses + 1,
+  };
+}
+
+export const offersSecondClass = (state: FlightState): boolean =>
+  getLog(state).level !== 'hard' && state.stageLosses >= LOSSES_UNTIL_SECOND_CLASS;
+
+export function setSecondClass(state: FlightState, on: boolean): FlightState {
+  if (state.status !== 'ready' || !offersSecondClass(state)) return state;
+  const fullHull = getLog(state).hull + (on ? SECOND_CLASS_HULL : 0);
+  return { ...state, secondClass: on, fullHull, hull: fullHull };
+}
+
+/** Whether a saved flight can still go on. Logs may change between versions of the game. */
+export function isCheckpointValid(logId: string, state: FlightState): boolean {
+  const log = (FLIGHT_LOGS as Partial<Record<string, FlightLog>>)[logId];
+  return Boolean(
+    log &&
+      state.logId === logId &&
+      state.status === 'ready' &&
+      state.fight < log.fights.length &&
+      state.barrel?.slots?.length === log.slots
+  );
 }
 
 export function sortModule(state: FlightState, from: TrayPlace, to: TrayPlace): FlightState {
@@ -185,8 +245,7 @@ export function takeOff(
   const log = getLog(state);
   const fight = getFight(state);
   const hand = state.hands[state.fight];
-  const givesUpRepair = state.offer !== null && fight.offers?.costsRepair;
-  const hull = state.hull - state.bet - (givesUpRepair ? state.hullGained : 0);
+  const hull = state.hull - state.bet;
   const goldInReach =
     state.goldInReach &&
     (log.prep !== 'sorting' || checkSorting(state.barrel, getRule(state)).tidy);
@@ -198,6 +257,7 @@ export function takeOff(
     state: {
       ...state,
       status: 'flying',
+      before: state,
       hull,
       goldInReach,
       hullGained: 0,
@@ -265,20 +325,24 @@ export function finishFight(state: FlightState, stats: RunStats): FlightState {
       clockLeft: report?.clockLeft ?? state.clockLeft,
     };
   }
-  const fight = getFight(state);
+  const isLast = state.fight + 1 >= log.fights.length;
   const landed = Math.max(1, stats.remainingHull);
   const hull =
     log.prep === 'betting'
       ? Math.min(MAX_WINNINGS_HULL, landed + state.bet * 2)
-      : Math.min(state.fullHull, landed + (fight.repairAfter ?? 0));
+      : isLast
+        ? landed
+        : state.fullHull;
   const wound = log.spring
     ? Math.min(log.spring.sec, (report?.clockLeft ?? 0) + log.spring.windSec)
     : (report?.clockLeft ?? 0);
   const next: FlightState = {
     ...state,
+    before: null,
+    stageLosses: 0,
     hull,
     bet: 0,
-    hullGained: hull - landed,
+    hullGained: log.prep === 'betting' ? hull - landed : 0,
     clockLeft: wound,
     partsCaught: state.partsCaught + (report?.partsCaught ?? 0),
     springEmpty: state.springEmpty || Boolean(report?.springEmpty),
@@ -289,7 +353,7 @@ export function finishFight(state: FlightState, stats: RunStats): FlightState {
     acidFight: state.acidFight || Boolean(report?.acidOnly),
   };
 
-  if (state.fight + 1 < log.fights.length) {
+  if (!isLast) {
     const ahead: FlightState = { ...next, status: 'ready', fight: state.fight + 1 };
     return { ...ahead, barrel: applyRule(ahead.barrel, getRule(ahead)) };
   }
@@ -305,13 +369,13 @@ const GOLD_GOALS: Record<FlightLogId, (end: FlightState, last: RunStats) => bool
   C10: () => true,
   C1: (_, last) => Boolean(last.bossFinishedByBounce),
   C7: (end) => end.hull >= 60,
-  C5: (end) => end.bargeHull > 200,
-  C2: (end) => end.clockLeft >= 30,
-  C9: (end) => end.silentSec < end.aliveSec * 0.3,
-  C11: (end) => end.beatsDodged >= 25,
+  C5: (end) => end.bargeHull > 150,
+  C2: (end) => end.clockLeft >= 15,
+  C9: (end) => end.silentSec < end.aliveSec * 0.45,
+  C11: (end) => end.beatsDodged >= 15,
   C4: (_, last) => (last.flight?.attacksCancelled ?? 0) >= 6,
   C3: (end) => end.acidFight,
-  C6: (end) => end.hull >= 50,
+  C6: (end) => end.hull >= 40,
   C8: (end) => end.partsCaught >= 9,
   C12: (end) => !end.springEmpty,
 };

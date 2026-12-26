@@ -1,5 +1,7 @@
 # Challenges: The Flight Logs
 
+**Changed 2026-12-26** (`docs/decisions/0028`): three stages instead of five fights, a lost stage is flown again by itself, and sets and pilots are bought instead of won. Where this plan says otherwise, `docs/CHALLENGE_RULES.md` wins. This also replaces the decision to keep C10 at five fights.
+
 Design draft. Codes match [PROGRESSION.md](PROGRESSION.md); story beats are in [STORY.md](STORY.md).
 
 **Built:** all twelve. Tuning changed several numbers below (clocks, gold goals, boss hull and speed). The final numbers and rules are in `docs/CHALLENGE_RULES.md` and win over this plan.

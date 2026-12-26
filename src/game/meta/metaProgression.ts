@@ -15,7 +15,7 @@ import type {
 } from '../types';
 import { getBossAct, getBossName, getNewcomer, getNyxTalk, hasBeaten } from './chartPages';
 
-export const META_SAVE_VERSION = 2;
+export const META_SAVE_VERSION = 3;
 
 export function createDefaultMetaSave(): MetaSaveState {
   return {

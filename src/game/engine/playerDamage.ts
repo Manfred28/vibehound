@@ -19,6 +19,7 @@ import {
 import { getAscensionDamageBonus } from '../ascension';
 import { isPlayerDashInvulnerable } from '../flight/barrelRoll';
 import { POST_HIT_INVULN_SEC } from '../flight/defense';
+import { noteFlightHullHit } from './flightSky';
 import type { EngineRuntime } from './runtime';
 import { buildRunStats } from './stageFlow';
 
@@ -49,6 +50,7 @@ export function damagePlayer(
   );
 
   w.stageHitsTaken += 1;
+  noteFlightHullHit(w);
   w.stageDamageTakenRaw += reduced;
   w.stageLastDamageSource = sourceTag;
   w.stageDamageTakenBySource[sourceTag] =

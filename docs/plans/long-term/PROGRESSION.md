@@ -2,6 +2,8 @@
 
 **Built:** the chart, every tier in section 6 and all five ranks. `docs/META_RULES.md` has the final rules and wins over this plan. Dropped: the squad pages P10, P15 and P23; restoring a boss's page now brings that boss's cats, who fill the whole act they lead. Not built: Rehearsals, the dossier, liveries, and the pages Packed Lunch, Standing Order, Deep Salvage, Wider Bench and Long Way Round. The Crew Ledger is a tab, not a side drawer.
 
+**Changed 2026-12-26** (`docs/decisions/0028`): four new bought pages (P30 to P33) hold the Bounce, Lightning, Frost and Acid sets and the pilots Pippa and Mottle, and pages cost about a tenth less. `src/game/meta/chartPages.ts` has the prices. The pacing model below was not run again.
+
 Design draft. Read with [STORY.md](STORY.md) and [CHALLENGES.md](CHALLENGES.md). Codes: **P** = chart page, **C** = challenge, **T** = strength upgrade, **S** = story beat.
 
 ## 1. The loop

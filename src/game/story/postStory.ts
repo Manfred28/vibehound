@@ -147,7 +147,7 @@ function pickMainScene(meta: MetaSaveState): PostScene | null {
   }
   if (!played(meta, 'S2')) {
     if (meta.totalWins === 0) return null;
-    const hadEarlyPages = ['P09', 'C1'].some((id) => meta.restoredPages.includes(id));
+    const hadEarlyPages = ['P09', 'P30', 'C1'].some((id) => meta.restoredPages.includes(id));
     return hadEarlyPages ? S2_AFTER_EARLY_PAGES : S2;
   }
   const beat = BEAT_WAITS_FOR.find(([id, isReady]) => !played(meta, id) && isReady(meta))?.[0];
@@ -212,11 +212,7 @@ function getClearedLines(id: FlightLogId, meta: MetaSaveState): readonly SceneLi
 
 /** Plays the first time a flight log is cleared. The last one runs straight into the ending. */
 export function getFlightScene(id: FlightLogId, meta: MetaSaveState): PostScene {
-  const pilot = getChartPage(id)?.pilot;
-  const more = [
-    ...(pilot ? [getJoinScene(pilot, meta)] : []),
-    ...(id === 'C8' ? [MAIN_SCENES.S10(meta), MAIN_SCENES.S11(meta)] : []),
-  ].filter((scene): scene is PostScene => scene !== null);
+  const more = id === 'C8' ? [MAIN_SCENES.S10(meta), MAIN_SCENES.S11(meta)] : [];
   return {
     id: `log_${id}`,
     title: FLIGHT_LOGS[id].title,

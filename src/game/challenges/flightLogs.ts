@@ -25,8 +25,6 @@ export interface PlannedFight {
   boss?: { kind: BossKindId; name: string; hullMult: number };
   rules?: Partial<FlightRules>;
   sorting?: SortingRule;
-  /** Hull given back once the fight is won. */
-  repairAfter?: number;
   /** Heard on the radio before the fight. */
   radio?: readonly SceneLine[];
   /** Whose sky is behind the fight. */
@@ -36,8 +34,6 @@ export interface PlannedFight {
     squad: string;
     modules: readonly ModuleArchetypeId[];
     suits: ModuleArchetypeId;
-    /** Taking one means going without the last repair. */
-    costsRepair?: boolean;
   };
 }
 
@@ -86,6 +82,18 @@ const SHORT = [
   [3, 0, 2],
 ] as const;
 
+/** The stages after the first: a full squad, quicker and harder than the first act's cats. */
+const PRESSED: Partial<FlightRules> = {
+  waves: [
+    [4, 1, 1],
+    [4, 1, 2],
+    [4, 2, 2],
+  ],
+  enemyPace: 1.6,
+  damageMult: 2,
+};
+
+/** The first stage shows the bounce; after that only a bounced shot really hurts. */
 const PALE_SKY: Partial<FlightRules> = {
   bulletsReturn: true,
   maxEnemyBullets: 60,
@@ -93,36 +101,45 @@ const PALE_SKY: Partial<FlightRules> = {
   twist: { name: 'Return to Sender', rule: 'Every bullet bounces once. Pale ones are on their way back.' },
 };
 
+const EDGES_ONLY: Partial<FlightRules> = {
+  ...PALE_SKY,
+  directShotMult: 0.5,
+  twist: { name: 'Return to Sender', rule: 'Only shots that have bounced do full damage.' },
+};
+
 /** A six-slot barrel is far stronger than usual for Act 1, so the cats are tougher. */
-const SORTING_FIGHT: Partial<FlightRules> = { enemyHullMult: 1.4 };
+const SORTING_FIGHT: Partial<FlightRules> = { enemyHullMult: 1.5, damageMult: 1.3, enemyPace: 1.3 };
 
 const TABLE_TWIST = { name: "Calloway's Ante", rule: 'Win the duel and the table pays double.' };
 
-const ESCORT: Partial<FlightRules> = {
-  barge: { hull: 400, fullHull: 400, heal: 25 },
-  enemyHullMult: 0.88,
-  twist: { name: 'Escort Duty', rule: 'Lose the barge and the flight is over.' },
-};
+const escortOf = (rule: string, hunters?: 'heavy' | 'elite'): Partial<FlightRules> => ({
+  barge: { hull: 520, fullHull: 520, heal: 25, hunters },
+  enemyHullMult: 1.1,
+  damageMult: 1.3,
+  twist: { name: 'Escort Duty', rule },
+});
 
-const EXPRESS: Partial<FlightRules> = {
-  enemyHullMult: 0.9,
-  clock: { sec: 130, fullSec: 130, gainCap: 15 },
-  twist: { name: 'Express Delivery', rule: 'Roll through bullets to win back time.' },
-};
+const expressOf = (rule: string, hitCost?: number): Partial<FlightRules> => ({
+  enemyHullMult: 1,
+  damageMult: 1.3,
+  clock: { sec: 85, fullSec: 85, gainCap: 15, hitCost },
+  twist: { name: 'Express Delivery', rule },
+});
 
-const DEAD_STICK: Partial<FlightRules> = {
+const deadStickOf = (rule: string, throughSec?: number): Partial<FlightRules> => ({
   enemyHullMult: 0.9,
-  engine: { sec: 1.6, rate: 1.6 },
+  damageMult: 1.3,
+  engine: { sec: throughSec ? 1.1 : 1.6, rate: 1.6, throughSec },
   critRollSec: 0.3,
-  twist: { name: 'Dead Stick', rule: 'Roll to wake the guns.' },
-};
+  twist: { name: 'Dead Stick', rule },
+});
 
-const beatOf = (everySec: number): Partial<FlightRules> => ({
+const beatOf = (rule: string, pattern: readonly number[], shots: number): Partial<FlightRules> => ({
   rosterAct: 3,
   enemyHullMult: 1.35,
-  damageMult: 1.5,
-  beat: { everySec, bellSec: 0.4 },
-  twist: { name: 'Keeping Time', rule: 'They fire together. Roll when the ring closes.' },
+  damageMult: 3,
+  beat: { pattern, bellSec: 0.4, shots },
+  twist: { name: 'Keeping Time', rule },
 });
 
 const COLD_FRONT: Partial<FlightRules> = {
@@ -140,8 +157,9 @@ const PLATED: Partial<FlightRules> = {
 };
 
 const EMPTY_CHAMBER: Partial<FlightRules> = {
-  enemyHullMult: 0.85,
-  damageMult: 1.3,
+  enemyHullMult: 1,
+  enemyPace: 1.6,
+  damageMult: 2,
   twist: { name: 'Empty Chamber', rule: 'Every empty slot makes the gun faster.' },
 };
 
@@ -152,7 +170,7 @@ const LAST_FLIGHT: Partial<FlightRules> = {
     [4, 2, 2],
     [5, 2, 3],
   ],
-  damageMult: 2,
+  damageMult: 3.6,
   enemyHullMult: 2.25,
   enemyPace: 1.7,
   twist: { name: "Buster's Last Flight", rule: 'Stay below the cloud.' },
@@ -160,7 +178,7 @@ const LAST_FLIGHT: Partial<FlightRules> = {
 
 const LONG_WATCH: Partial<FlightRules> = {
   spring: { sec: 60, fullSec: 60 },
-  damageMult: 1.9,
+  damageMult: 2.6,
   twist: { name: 'The Long Watch', rule: 'When the spring runs down, everything speeds up.' },
 };
 
@@ -169,7 +187,6 @@ const watchFight = (kind: BossKindId, name: string, hullMult: number): PlannedFi
   kind: 'boss',
   boss: { kind, name, hullMult },
   rules: LONG_WATCH,
-  repairAfter: 20,
 });
 
 export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
@@ -178,8 +195,8 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     title: 'The Sorting Room',
     level: 'easy',
     from: "Odile's training book",
-    twist: 'Sort the barrel before every fight. The rule changes each time.',
-    goldGoal: 'Fill every usable slot, with every module working, in all five fights.',
+    twist: 'Sort the barrel before every stage. The rule changes each time.',
+    goldGoal: 'Fill every usable slot, with every module working, in all three stages.',
     plane: 'terrier',
     hull: 100,
     slots: 6,
@@ -195,23 +212,9 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     ],
     prep: 'sorting',
     fights: [
-      { name: 'First sack', kind: 'skirmish', sorting: 'free', rules: SORTING_FIGHT },
-      {
-        name: 'Jammed slot',
-        kind: 'skirmish',
-        sorting: 'jammed',
-        rules: SORTING_FIGHT,
-        repairAfter: 40,
-      },
+      { name: 'Jammed slot', kind: 'skirmish', sorting: 'jammed', rules: SORTING_FIGHT },
       { name: 'Right to left', kind: 'skirmish', sorting: 'reversed', rules: SORTING_FIGHT },
-      {
-        name: 'Welded pair',
-        kind: 'skirmish',
-        sorting: 'welded',
-        rules: SORTING_FIGHT,
-        repairAfter: 30,
-      },
-      { name: 'Ace squadron', kind: 'elite', sorting: 'free', rules: SORTING_FIGHT },
+      { name: 'Welded pair', kind: 'elite', sorting: 'welded', rules: { ...SORTING_FIGHT, enemyHullMult: 1 } },
     ],
     opening: {
       speaker: 'odile_fairweather',
@@ -233,14 +236,12 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     prep: 'none',
     fights: [
       { name: 'Headwind', kind: 'skirmish', rules: { ...PALE_SKY, waves: SHORT } },
-      { name: 'Second attempt', kind: 'skirmish', rules: PALE_SKY, repairAfter: 30 },
-      { name: 'Third attempt', kind: 'skirmish', rules: PALE_SKY, repairAfter: 30 },
-      { name: 'Ace squadron', kind: 'elite', rules: PALE_SKY },
+      { name: 'Off the walls', kind: 'skirmish', rules: { ...EDGES_ONLY, ...PRESSED, enemyPace: 1.2, damageMult: 1.5, enemyHullMult: 0.42 } },
       {
         name: 'Baron von Whiskers',
         kind: 'boss',
-        boss: { kind: 'boss_zeppelin', name: 'Baron von Whiskers', hullMult: 0.62 },
-        rules: { ...PALE_SKY, skipEveryBossShell: 4 },
+        boss: { kind: 'boss_zeppelin', name: 'Baron von Whiskers', hullMult: 0.36 },
+        rules: { ...EDGES_ONLY, damageMult: 1.5, skipEveryBossShell: 4 },
       },
     ],
     opening: {
@@ -298,19 +299,34 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     level: 'easy',
     from: "Bruiser's log, the night Buster vanished",
     twist: 'Keep the mail barge flying. Its ring repairs you, and cats that are closer to it shoot at it.',
-    goldGoal: 'Bring the barge in with more than 200 hull.',
+    goldGoal: 'Bring the barge in with more than 150 hull.',
     plane: 'broadhead',
-    bargeHull: 400,
+    bargeHull: 520,
     hull: 120,
     slots: 4,
     modules: ['heavy_brass', 'flak_canister', 'on_hit_trigger', 'brass_nova'],
     prep: 'none',
     fights: [
-      { name: 'From the front', kind: 'skirmish', rules: { ...ESCORT, edges: ['top'] } },
-      { name: 'Both flanks', kind: 'skirmish', rules: { ...ESCORT, edges: ['left', 'right'] } },
-      { name: 'Both flanks again', kind: 'skirmish', rules: { ...ESCORT, edges: ['left', 'right'] } },
-      { name: 'All around', kind: 'skirmish', rules: ESCORT },
-      { name: 'Ace squadron', kind: 'elite', rules: ESCORT },
+      {
+        name: 'From the front',
+        kind: 'skirmish',
+        rules: { ...escortOf('Lose the barge and the flight is over.'), waves: SHORT, edges: ['top'] },
+      },
+      {
+        name: 'Both flanks',
+        kind: 'skirmish',
+        rules: {
+          ...escortOf('The heavies only shoot at the barge. Drop them first.', 'heavy'),
+          waves: [[2, 2, 0], [2, 2, 1], [2, 3, 0]],
+          enemyPace: 1.4,
+          edges: ['left', 'right'],
+        },
+      },
+      {
+        name: 'Ace squadron',
+        kind: 'elite',
+        rules: escortOf('The aces only shoot at the barge. Get in the way.', 'elite'),
+      },
     ],
     opening: {
       speaker: 'sgt_bruiser',
@@ -328,23 +344,20 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     level: 'easy',
     from: "Pippa's first solo, 1929",
     twist: 'Beat the clock. Every bullet you roll through gives a second back.',
-    goldGoal: 'Finish with 30 seconds left.',
+    goldGoal: 'Finish with 15 seconds left.',
     plane: 'swift',
     relics: ['slipstream_coil'],
     handling: { dashCharges: 3, dashCooldownSec: 0.6 },
-    clockSec: 130,
+    clockSec: 85,
     hull: 60,
     slots: 4,
     modules: ['deadeye_lens', 'arc_spark', 'on_crit_trigger', 'ball_lightning'],
     prep: 'none',
-    fights: ['First street', 'Second street', 'Third street', 'Fourth street', 'Ace squadron'].map(
-      (name, i) => ({
-        name,
-        kind: i === 4 ? 'elite' : 'skirmish',
-        rules: EXPRESS,
-        repairAfter: 15,
-      })
-    ),
+    fights: [
+      { name: 'First street', kind: 'skirmish', rules: expressOf('Roll through bullets to win back time.') },
+      { name: 'Rush hour', kind: 'skirmish', rules: { ...expressOf('Every hit you take costs three seconds.', 3), ...PRESSED, enemyHullMult: 0.75 } },
+      { name: 'Ace squadron', kind: 'elite', rules: { ...expressOf('Every hit you take costs three seconds.', 3), enemyPace: 1.5 } },
+    ],
     opening: {
       speaker: 'odile_fairweather',
       text: "'Careful is not slow. Careful is knowing which corner you can cut.' Off you go, dear.",
@@ -362,7 +375,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     level: 'easy',
     from: "Barnaby's own log, the winter after Buster left",
     twist: 'The engine is dying. Your guns only fire for a moment after each roll.',
-    goldGoal: 'Keep the guns silent for less than 30% of the fighting.',
+    goldGoal: 'Keep the guns silent for less than 45% of the fighting.',
     plane: 'terrier',
     relics: ['spring_loaded_breech'],
     handling: { dashCooldownSec: 2.8 },
@@ -371,11 +384,25 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     modules: ['deadeye_lens', 'rivet_bolt', 'on_kill_trigger', 'brass_nova'],
     prep: 'none',
     fights: [
-      { name: 'Cough', kind: 'skirmish', rules: { ...DEAD_STICK, waves: SHORT } },
-      { name: 'Splutter', kind: 'skirmish', rules: DEAD_STICK, repairAfter: 25 },
-      { name: 'Choke', kind: 'skirmish', rules: DEAD_STICK },
-      { name: 'Rattle', kind: 'skirmish', rules: DEAD_STICK, repairAfter: 25 },
-      { name: 'Ace squadron', kind: 'elite', rules: DEAD_STICK },
+      { name: 'Cough', kind: 'skirmish', rules: { ...deadStickOf('Roll to wake the guns.'), waves: SHORT } },
+      {
+        name: 'Choke',
+        kind: 'skirmish',
+        rules: {
+          ...deadStickOf('Roll through a bullet and the guns stay up twice as long.', 2.4),
+          ...PRESSED,
+          enemyHullMult: 0.6,
+        },
+      },
+      {
+        name: 'Ace squadron',
+        kind: 'elite',
+        rules: {
+          ...deadStickOf('Roll through a bullet and the guns stay up twice as long.', 2.4),
+          enemyHullMult: 0.6,
+          enemyPace: 1.4,
+        },
+      },
     ],
     opening: {
       speaker: 'barnaby',
@@ -389,18 +416,28 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     level: 'easy',
     from: "A conductor's score, found inside Purrdition's crown",
     twist: 'The whole sky fires on one beat. Roll when the ring closes on you.',
-    goldGoal: 'Roll through 25 bullets.',
+    goldGoal: 'Roll through 15 bullets.',
     plane: 'terrier',
     hull: 100,
     slots: 4,
     modules: ['burst_clock', 'rivet_bolt', 'on_hit_trigger', 'flak_canister'],
     prep: 'none',
     fights: [
-      { name: 'First movement', kind: 'skirmish', rules: beatOf(1.6) },
-      { name: 'Second movement', kind: 'skirmish', rules: beatOf(1.6), repairAfter: 25 },
-      { name: 'Third movement', kind: 'skirmish', rules: beatOf(1.6) },
-      { name: 'Faster', kind: 'skirmish', rules: beatOf(1.3), repairAfter: 25 },
-      { name: 'Finale', kind: 'elite', rules: beatOf(1.3) },
+      {
+        name: 'First movement',
+        kind: 'skirmish',
+        rules: { ...beatOf('They fire together. Roll when the ring closes.', [1.6], 4), waves: SHORT },
+      },
+      {
+        name: 'Second movement',
+        kind: 'skirmish',
+        rules: beatOf('Four slow beats, then four fast ones.', [1.6, 1.6, 1.6, 1.6, 1.1, 1.1, 1.1, 1.1], 6),
+      },
+      {
+        name: 'Finale',
+        kind: 'elite',
+        rules: beatOf('A long beat, then a short one.', [1.5, 0.9], 8),
+      },
     ],
     opening: { speaker: 'purrdition', text: 'At last. An audience that can count.' },
     cleared: [
@@ -421,16 +458,23 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     prep: 'none',
     fights: [
       { name: 'First frost', kind: 'skirmish', rules: { ...COLD_FRONT, waves: SHORT } },
-      { name: 'Sleet', kind: 'skirmish', rules: COLD_FRONT, repairAfter: 30 },
-      { name: 'Hail', kind: 'skirmish', rules: COLD_FRONT },
-      { name: 'Whiteout', kind: 'skirmish', rules: COLD_FRONT, repairAfter: 30 },
+      {
+        name: 'Thaw',
+        kind: 'skirmish',
+        rules: {
+          ...COLD_FRONT,
+          ...PRESSED,
+          front: { speed: 2, gustSec: 7 },
+          twist: { name: 'Cold Front', rule: 'A warm gust empties every bar. Fill them again.' },
+        },
+      },
       {
         name: 'Lord Purrdition',
         kind: 'boss',
         boss: { kind: 'boss_purrdition', name: 'Lord Purrdition', hullMult: 2 },
         rules: {
           ...COLD_FRONT,
-          damageMult: 1.8,
+          damageMult: 1.9,
           enemyPace: 1.6,
           twist: { name: 'Cold Front', rule: 'Freeze him over and his next attack is off.' },
         },
@@ -459,16 +503,25 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     prep: 'none',
     fights: [
       { name: 'First sample', kind: 'skirmish', rules: { ...PLATED, waves: SHORT } },
-      { name: 'Second sample', kind: 'skirmish', rules: PLATED, repairAfter: 30 },
-      { name: 'Third sample', kind: 'skirmish', rules: PLATED },
-      { name: 'Last sample', kind: 'skirmish', rules: PLATED, repairAfter: 30 },
+      {
+        name: 'Second sample',
+        kind: 'skirmish',
+        rules: {
+          ...PLATED,
+          ...PRESSED,
+          plate: { stacks: 5, regrowSec: 3 },
+          enemyHullMult: 1.1,
+          damageMult: 3,
+          twist: { name: 'Bad Chemistry', rule: 'An open plate grows back in three seconds.' },
+        },
+      },
       {
         name: 'Ignis',
         kind: 'boss',
         boss: { kind: 'boss_ignis', name: 'Ignis', hullMult: 1.7 },
         rules: {
           ...PLATED,
-          damageMult: 1.8,
+          damageMult: 2,
           enemyPace: 1.5,
           twist: { name: 'Bad Chemistry', rule: 'Three plates. A new one is sealed for ten seconds.' },
         },
@@ -491,20 +544,18 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     level: 'medium',
     from: "Bruiser's log, the week after Buster vanished",
     twist: 'Empty slots make the gun faster. What you bolt in stays in.',
-    goldGoal: 'Finish with 50 hull or more.',
+    goldGoal: 'Finish the last stage with 40 hull or more.',
     plane: 'broadhead',
-    emptySlotRate: 0.25,
+    emptySlotRate: 0.18,
     hull: 120,
     slots: 8,
     modules: ['heavy_brass', 'rail_slug'],
     prep: 'offers',
     fights: [
-      { name: 'Bare plane', kind: 'skirmish', rules: EMPTY_CHAMBER },
       {
         name: 'Scouts',
         kind: 'skirmish',
         rules: { ...EMPTY_CHAMBER, waves: [[4, 0, 0], [5, 0, 0], [4, 1, 0]] },
-        repairAfter: 30,
         offers: {
           squad: 'Fast scouts, circling',
           modules: ['homing_vane', 'chaff_canister', 'ricochet_fins'],
@@ -522,17 +573,6 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
         },
       },
       {
-        name: 'Snipers',
-        kind: 'skirmish',
-        rules: { ...EMPTY_CHAMBER, waves: [[1, 0, 2], [2, 0, 3], [1, 1, 3]] },
-        repairAfter: 30,
-        offers: {
-          squad: 'Snipers, a long way off',
-          modules: ['deadeye_lens', 'cryo_choke', 'incendiary_flare'],
-          suits: 'deadeye_lens',
-        },
-      },
-      {
         name: 'The Vault King',
         kind: 'boss',
         boss: { kind: 'boss_vault_king', name: 'The Vault King', hullMult: 1.06 },
@@ -541,7 +581,6 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
           squad: 'The Vault King, in plate',
           modules: ['armor_shredder', 'homing_vane', 'clockwork_mine'],
           suits: 'armor_shredder',
-          costsRepair: true,
         },
       },
     ],
@@ -576,23 +615,17 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
         kind: 'skirmish',
         biome: 2,
         rules: { ...LAST_FLIGHT, edges: ['left', 'right'] },
-        repairAfter: 25,
         radio: [say('buster_hound', "There's somebody down there. He's waving.")],
-      },
-      {
-        name: 'Through the furnace',
-        kind: 'skirmish',
-        biome: 3,
-        rules: { ...LAST_FLIGHT, rosterAct: 2 },
-        radio: [say('nyx_void', 'Buster, how long does he say it takes?')],
       },
       {
         name: 'Past the choir',
         kind: 'skirmish',
         biome: 4,
         rules: { ...LAST_FLIGHT, rosterAct: 3 },
-        repairAfter: 25,
-        radio: [say('buster_hound', "He says it isn't that sort of job.")],
+        radio: [
+          say('nyx_void', 'Buster, how long does he say it takes?'),
+          say('buster_hound', "He says it isn't that sort of job."),
+        ],
       },
       {
         name: 'Back down, alone',
@@ -655,7 +688,6 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       watchFight('boss_purrdition', 'Lord Purrdition', 4.4),
       {
         ...watchFight('boss_nyx_void', 'Arch-Baroness Nyx', 3),
-        repairAfter: undefined,
         radio: [say('nyx_void', 'Shift change. Show me.')],
       },
     ],

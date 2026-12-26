@@ -37,6 +37,10 @@ export interface FlightSky {
   aliveSec: number;
   barge: MailBarge | null;
   beatTimer: number;
+  /** Beats so far: where the pattern stands. */
+  beatCount: number;
+  /** Seconds until the next warm gust. */
+  gustLeft: number;
   beatsDodged: number;
   attacksCancelled: number;
   killsByAcid: number;
@@ -105,7 +109,9 @@ export function createFlightSky(rules: FlightRules | undefined): FlightSky | nul
     barge: rules.barge
       ? { x: 260, y: 330, dir: 1, hull: rules.barge.hull, healLeft: rules.barge.heal, hitFlash: 0 }
       : null,
-    beatTimer: rules.beat?.everySec ?? 0,
+    beatTimer: rules.beat?.pattern[0] ?? 0,
+    beatCount: 0,
+    gustLeft: rules.front?.gustSec ?? 0,
     beatsDodged: 0,
     attacksCancelled: 0,
     killsByAcid: 0,
@@ -119,6 +125,27 @@ export function createFlightSky(rules: FlightRules | undefined): FlightSky | nul
     slackSec: 0,
     springEmpty: false,
   };
+}
+
+/** Seconds from the last beat to the next. */
+export function getBeatSec(w: EngineWorldState): number {
+  const pattern = rulesOf(w)?.beat?.pattern;
+  return pattern ? pattern[(w.flightSky?.beatCount ?? 0) % pattern.length] : 1;
+}
+
+/** Return to Sender: a shot that has not bounced yet does only part of its damage. */
+export function getShotDamage(w: EngineWorldState, damage: number, bounced: boolean): number {
+  const mult = rulesOf(w)?.directShotMult;
+  return bounced || !mult ? damage : Math.max(1, Math.round(damage * mult));
+}
+
+/** Every hit taken costs time once the clock says so. */
+export function noteFlightHullHit(w: EngineWorldState): void {
+  const cost = rulesOf(w)?.clock?.hitCost;
+  const sky = w.flightSky;
+  if (!cost || !sky || sky.clockLeft <= 0) return;
+  sky.clockLeft = Math.max(0, sky.clockLeft - cost);
+  spawnFloatingText(w, w.player.x, w.player.y - 44, `-${cost} s`, '#F87171', 1);
 }
 
 /** Whether the guns fire, and how fast. 0 is silence. */
@@ -201,6 +228,9 @@ export function holdsOwnFire(w: EngineWorldState, e: EnemyUnit): boolean {
 function targetsBarge(w: EngineWorldState, e: EnemyUnit): boolean {
   const barge = w.flightSky?.barge;
   if (!barge) return false;
+  const hunters = rulesOf(w)?.barge?.hunters;
+  if (hunters && (e.isElite || e.isMiniboss)) return true;
+  if (hunters === 'heavy' && e.kind === w.biomeRegularKinds[1]) return true;
   const toBarge = Math.hypot(barge.x - e.x, barge.y - e.y);
   return toBarge < Math.hypot(w.player.x - e.x, w.player.y - e.y);
 }
@@ -289,6 +319,35 @@ function tickClock(rt: EngineRuntime, sky: FlightSky, dt: number): void {
   drainHull(rt, EMPTY_CLOCK_DRAIN_PER_SEC * dt);
 }
 
+/** Marks the bullets the plane is rolling through right now, once each, and counts them. */
+function rollThroughBullets(w: EngineWorldState): number {
+  const p = w.player;
+  if (p.dashTimer <= 0) return 0;
+  let count = 0;
+  for (let i = 0; i < ENEMY_BULLET_CAP; i += 1) {
+    const b = w.enemyBullets[i];
+    if (!b.active || b.rolledThrough || distToPlayerHitbox(p, b.x, b.y) > b.radius + 10) continue;
+    b.rolledThrough = true;
+    count += 1;
+  }
+  return count;
+}
+
+/** A warm gust: nobody stays cold, so the frost bars have to be filled again. */
+function tickGust(w: EngineWorldState, sky: FlightSky, dt: number): void {
+  const gustSec = rulesOf(w)?.front?.gustSec;
+  if (!gustSec || w.enemies.length === 0) return;
+  sky.gustLeft -= dt;
+  if (sky.gustLeft > 0) return;
+  sky.gustLeft += gustSec;
+  spawnFloatingText(w, w.player.x, w.player.y - 44, 'Warm gust', '#FDBA74', 1.1);
+  for (const e of w.enemies) {
+    if (isBoss(e) || (e.frozenTimer ?? 0) > 0) continue;
+    e.rimeStacks = 0;
+    e.rimeTimer = 0;
+  }
+}
+
 function tickEngine(w: EngineWorldState, sky: FlightSky, dt: number): void {
   const engine = rulesOf(w)?.engine;
   if (!engine) return;
@@ -297,6 +356,7 @@ function tickEngine(w: EngineWorldState, sky: FlightSky, dt: number): void {
     sky.rollsSeen = w.dashesUsed;
     sky.engineSec = engine.sec;
   }
+  if (engine.throughSec && rollThroughBullets(w) > 0) sky.engineSec = engine.throughSec;
   if (w.enemies.length > 0) {
     sky.aliveSec += dt;
     if (sky.engineSec <= 0) sky.silentSec += dt;
@@ -346,11 +406,23 @@ function tickBarge(rt: EngineRuntime, sky: FlightSky, dt: number): void {
   }
 }
 
+function regrowPlate(w: EngineWorldState, e: EnemyUnit, regrowSec: number, dt: number): void {
+  e.plateOpenSec = hasClosedPlate(w, e) ? 0 : (e.plateOpenSec ?? 0) + dt;
+  if (e.plateOpenSec < regrowSec) return;
+  e.plateOpenSec = 0;
+  e.corrodedStacks = 0;
+  spawnFloatingText(w, e.x, e.y - e.radius - 18, 'New plate', '#CBD5E1', 0.9);
+}
+
 function tickPlates(w: EngineWorldState, dt: number): void {
   const plate = rulesOf(w)?.plate;
   if (!plate) return;
   for (const e of w.enemies) {
-    if (!isBoss(e) || e.hp <= 0) continue;
+    if (e.hp <= 0) continue;
+    if (!isBoss(e)) {
+      if (plate.regrowSec) regrowPlate(w, e, plate.regrowSec, dt);
+      continue;
+    }
     // One plate per third of the hull. Each new one is sealed for a while.
     const third = Math.min(2, Math.floor((1 - e.hp / e.maxHp) * 3));
     if (third > (e.plateIndex ?? 0)) {
@@ -372,24 +444,19 @@ function tickPlates(w: EngineWorldState, dt: number): void {
   }
 }
 
-/** Four plain shots, timed to land exactly one beat later: two at the plane, two ahead of it. */
+/** Plain shots, timed to land exactly one beat later: half at the plane, half ahead of it. */
 function tickBeat(w: EngineWorldState, sky: FlightSky, dt: number): void {
   const beat = rulesOf(w)?.beat;
   if (!beat) return;
   const p = w.player;
-  if (p.dashTimer > 0) {
-    for (let i = 0; i < ENEMY_BULLET_CAP; i += 1) {
-      const b = w.enemyBullets[i];
-      if (!b.active || b.rolledThrough || distToPlayerHitbox(p, b.x, b.y) > b.radius + 10) continue;
-      b.rolledThrough = true;
-      sky.beatsDodged += 1;
-    }
-  }
+  sky.beatsDodged += rollThroughBullets(w);
   const before = sky.beatTimer;
   sky.beatTimer -= dt;
   if (before > beat.bellSec && sky.beatTimer <= beat.bellSec) soundEngine.playBeatBell();
   if (sky.beatTimer > 0) return;
-  sky.beatTimer += beat.everySec;
+  sky.beatCount += 1;
+  const beatSec = getBeatSec(w);
+  sky.beatTimer += beatSec;
 
   const ab = w.arenaBounds;
   const ready = w.enemies.filter(
@@ -398,18 +465,21 @@ function tickBeat(w: EngineWorldState, sky: FlightSky, dt: number): void {
       (e.frozenTimer ?? 0) <= 0 &&
       e.x > ab.minX && e.x < ab.maxX && e.y > ab.minY && e.y < ab.maxY
   );
-  ready.slice(0, 4).forEach((e, i) => {
-    const lead = i % 2 === 0 ? 0 : beat.everySec * 0.75;
-    const tx = p.x + p.vx * lead;
+  for (let i = 0; i < beat.shots && ready.length > 0; i += 1) {
+    const e = ready[i % ready.length];
+    const lead = i % 2 === 0 ? 0 : beatSec * 0.75;
+    // From the fifth on, shots land beside the plane, so stepping aside is no longer enough.
+    const side = i < 4 ? 0 : i % 4 < 2 ? 46 : -46;
+    const tx = p.x + p.vx * lead + side;
     const ty = p.y + p.vy * lead;
     const dist = Math.hypot(tx - e.x, ty - e.y);
-    const speed = Math.max(120, Math.min(400, dist / beat.everySec));
+    const speed = Math.max(120, Math.min(400, dist / beatSec));
     spawnEnemyBullet(
       w, e.x, e.y, Math.atan2(ty - e.y, tx - e.x), speed / ENEMY_BULLET_SPEED_MULT,
       7, 'solar_orb', PLAIN_SHOT, 6.5, undefined, undefined, false, e.kind
     );
     e.recoilTimer = 0.12;
-  });
+  }
 }
 
 export function tickFlightSky(rt: EngineRuntime, dt: number): void {
@@ -418,6 +488,7 @@ export function tickFlightSky(rt: EngineRuntime, dt: number): void {
   if (!sky || !rt.running || w.victoryExitSec > 0 || w.bossLootWindowSec > 0 || w.bossIntroHoldTimer > 0) return;
   tickEngine(w, sky, dt);
   tickPlates(w, dt);
+  tickGust(w, sky, dt);
   tickBeat(w, sky, dt);
   tickWind(w, sky, dt);
   tickSpring(w, sky, dt);
@@ -480,7 +551,10 @@ export function getFlightPlaque(w: EngineWorldState): WaveModifierHudInfo | null
       progress: sky.windLeft / rules.wind.sec,
     };
   }
-  if (rules.engine) return { ...plaque, progress: sky.engineSec / rules.engine.sec };
+  if (rules.engine) {
+    return { ...plaque, progress: Math.min(1, sky.engineSec / (rules.engine.throughSec ?? rules.engine.sec)) };
+  }
+  if (rules.front?.gustSec) return { ...plaque, progress: Math.max(0, sky.gustLeft) / rules.front.gustSec };
   if (sky.barge && rules.barge) {
     return {
       ...plaque,
@@ -488,6 +562,6 @@ export function getFlightPlaque(w: EngineWorldState): WaveModifierHudInfo | null
       progress: sky.barge.hull / rules.barge.fullHull,
     };
   }
-  if (rules.beat) return { ...plaque, progress: 1 - Math.max(0, sky.beatTimer) / rules.beat.everySec };
+  if (rules.beat) return { ...plaque, progress: 1 - Math.max(0, sky.beatTimer) / getBeatSec(w) };
   return plaque;
 }
