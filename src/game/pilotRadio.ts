@@ -5,8 +5,10 @@
  * his old rivalries. When someone else is flying, the boss opens with a line that fits any
  * pilot and the pilot answers in their own voice.
  */
+import type { TriggerLink } from './chainReadout';
+import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
 import type { ActBossKind, RadioLine, RadioSpeakerId, RadioTransmission } from './radioChatter';
-import type { StarterPlaneId } from './types';
+import type { StarterPlaneId, TriggerType } from './types';
 
 export type BossMoment =
   | 'intro'
@@ -249,5 +251,33 @@ export function voiceForPilot(
   return {
     ...tx,
     lines: tx.lines.map((line) => ({ ...line, text: OPEN_MID_FIGHT_LINES[line.text] ?? line.text })),
+  };
+}
+
+const TRIGGER_MOMENTS: Record<TriggerType, string> = {
+  on_hit: 'hit',
+  on_kill: 'kill',
+  on_crit: 'crit',
+  on_bounce: 'bounce',
+  on_expire: 'spent shot',
+  on_shatter: 'shatter',
+};
+
+/** Said on the first flight with a linked trigger, so the player notices what it does. */
+export function buildFirstLinkChatter(
+  { carrier, binding }: TriggerLink,
+  planeId: StarterPlaneId
+): RadioTransmission {
+  const gun = MODULE_BLUEPRINTS[carrier.archetypeId].name;
+  const payload = MODULE_BLUEPRINTS[binding.payload.archetypeId].name;
+  return {
+    id: 'first_trigger_link',
+    priority: 'event',
+    lines: [
+      {
+        speaker: PILOT_SPEAKER[planeId],
+        text: `Guns are linked! Now every ${gun} ${TRIGGER_MOMENTS[binding.type]} fires ${payload} too.`,
+      },
+    ],
   };
 }

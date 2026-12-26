@@ -911,6 +911,8 @@ export interface MetaSaveState {
   seenPages: string[];
   /** The logbook keeps the merged opening scene for players who won their first run. */
   firstRunWon: boolean;
+  /** Has flown a barrel where a trigger links two guns. Until then drafts teach it. */
+  triggerLinked: boolean;
   disabledUpgrades: string[];
   /** Crew Ledger, Known Route: the boss asked for. Null leaves every act to chance. */
   knownRoute: BossKindId | null;

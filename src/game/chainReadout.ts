@@ -10,6 +10,7 @@ import type {
   CastPlan,
   RelicId,
   RetrofitId,
+  TriggerBinding,
   TriggerType,
 } from './types';
 
@@ -23,7 +24,73 @@ export interface ChainReadoutStep {
 export interface ChainReadoutSummary {
   steps: ChainReadoutStep[];
   warnings: string[];
+  /** Two neighbouring guns that take turns and could be linked. Advice, not a mistake. */
+  hint: string | null;
   headline: string;
+}
+
+/** Guns that fire as one: a projectile, what modifies it, and everything its triggers set off. */
+export interface BarrelChain {
+  /** First and last chamber the chain covers. */
+  start: number;
+  end: number;
+  first: CastNode;
+  last: CastNode;
+}
+
+/** The barrel's chains from left to right. Neighbouring chains take turns. */
+export function getBarrelChains(plan: CastPlan): BarrelChain[] {
+  const roots = plan.blocks
+    .flatMap((block) => block.rootNodes.map((first) => ({ first, slots: block.slotIndices })))
+    .sort((a, b) => a.first.sourceSlotIndex - b.first.sourceSlotIndex);
+  let previousEnd = -1;
+  return roots.map(({ first, slots }) => {
+    let last = first;
+    while (last.triggers.length > 0) last = last.triggers[last.triggers.length - 1].payload;
+    // Looping Feed and Master Chamber lend a chain modifiers from elsewhere: those are not part of it.
+    const own = slots.filter((s) => s > previousEnd && s <= first.sourceSlotIndex);
+    const chain = {
+      start: Math.min(first.sourceSlotIndex, ...own),
+      end: last.sourceSlotIndex,
+      first,
+      last,
+    };
+    previousEnd = chain.end;
+    return chain;
+  });
+}
+
+function describeTurns(plan: CastPlan, splitAt: number | null): string | null {
+  const chains = getBarrelChains(plan);
+  for (let i = 1; i < chains.length; i += 1) {
+    const left = chains[i - 1];
+    const right = chains[i];
+    // Twin barrels fire together, so nothing takes turns across the cut.
+    if (splitAt !== null && left.end < splitAt && right.start >= splitAt) continue;
+    const a = MODULE_BLUEPRINTS[left.last.archetypeId].name;
+    const b = MODULE_BLUEPRINTS[right.first.archetypeId].name;
+    return `${a} and ${b} take turns. Put a trigger between them to fire both.`;
+  }
+  return null;
+}
+
+export interface TriggerLink {
+  carrier: CastNode;
+  binding: TriggerBinding;
+}
+
+/** The first link made by a trigger module. Welded Free Relay links guns without one. */
+export function findTriggerLink(plan: CastPlan, barrel: BarrelState): TriggerLink | null {
+  for (const { first } of getBarrelChains(plan)) {
+    const nodes = [first];
+    for (const carrier of nodes) {
+      for (const binding of carrier.triggers) {
+        if (barrel.slots[binding.sourceSlotIndex]?.kind === 'trigger') return { carrier, binding };
+        nodes.push(binding.payload);
+      }
+    }
+  }
+  return null;
 }
 
 const TRIGGER_LABELS: Record<TriggerType, string> = {
@@ -85,6 +152,7 @@ export function buildPlainLanguageChainReadout(
     return {
       steps: [],
       warnings: warnings.length > 0 ? warnings : ['Barrel has no Projectile module slotted.'],
+      hint: null,
       headline: 'No active weapon — slot a Projectile module.',
     };
   }
@@ -113,7 +181,7 @@ export function buildPlainLanguageChainReadout(
           .map((s) => `${s.blockNumber}) ${s.summary} (${s.fireRateText})`)
           .join(' · ')}`;
 
-  return { steps, warnings, headline };
+  return { steps, warnings, hint: describeTurns(plan, splitAt), headline };
 }
 
 export interface RetrofitPreview {

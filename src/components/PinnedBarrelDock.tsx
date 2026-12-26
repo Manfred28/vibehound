@@ -10,7 +10,7 @@ import {
 import { Fragment, useEffect, useRef, useState, type DragEvent } from 'react';
 import { soundEngine } from '../game/audio';
 import { twinBreechSplitAt } from '../game/chainCompiler';
-import type { ChainReadoutSummary } from '../game/chainReadout';
+import { type ChainReadoutSummary, getBarrelChains } from '../game/chainReadout';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import type { BarrelState, CastPlan, ModuleItem } from '../game/types';
 import { AIRFRAME_RETROFITS } from '../game/upgrades/airframeRetrofits';
@@ -142,6 +142,8 @@ export function PinnedBarrelDock({
   const unusedSet = new Set(castPlan.unusedSlotIndices);
   const unwiredSet = new Set(castPlan.unwiredTriggerIndices);
 
+  const chains = getBarrelChains(castPlan);
+
   const pickModule = (
     pick: ModulePick,
     item: ModuleItem,
@@ -237,6 +239,8 @@ export function PinnedBarrelDock({
   const splitAt = castPlan.hasTwinBreechSplit ? twinBreechSplitAt(barrel.slotCount) : null;
   // The A and B plates need room, so the chambers give a little.
   const chamberWidth = splitAt === null ? 'sm:w-[116px]' : 'sm:w-[103px]';
+  /** Chamber width plus the gap, for placing the pipes above the chambers. */
+  const chamberStep = (splitAt === null ? 116 : 103) + 8;
   const barrels =
     splitAt === null
       ? [{ label: null, slots: allSlots, ...BARREL_A }]
@@ -329,10 +333,18 @@ export function PinnedBarrelDock({
             <span aria-hidden="true" className="text-[#78592C]">·</span>
             <span
               title={chainReadout.headline}
-              className="text-[#F8EED8] truncate text-[11px] sm:text-xs font-medium"
+              className={`text-[#F8EED8] truncate text-[11px] sm:text-xs font-medium ${
+                chainReadout.hint ? 'hidden md:tall:inline' : ''
+              }`}
             >
               {chainReadout.headline}
             </span>
+            {/* Small screens have one line: the advice takes the readout's place */}
+            {chainReadout.hint && (
+              <span className="md:tall:hidden text-[#BDE6FB] truncate text-[11px] font-semibold">
+                {chainReadout.hint}
+              </span>
+            )}
             {chainReadout.warnings.length > 0 && (
               <span
                 title={chainReadout.warnings[0]}
@@ -401,6 +413,12 @@ export function PinnedBarrelDock({
           </div>
         </div>
 
+        {chainReadout.hint && (
+          <p className="hidden md:tall:block px-0.5 text-xs font-semibold text-[#BDE6FB]">
+            {chainReadout.hint}
+          </p>
+        )}
+
         {/* Single Horizontal Rail on Mobile & Desktop: Brass Chambers + Divider + Leather Wing Reserve */}
         <div
           className={`${
@@ -434,15 +452,22 @@ export function PinnedBarrelDock({
                     </span>
                   )}
                   <div className="relative flex items-stretch gap-1.5 sm:gap-2 pt-1.5 sm:pt-2 short:pt-1 shrink-0">
-            {/* Copper Trigger Conduit Pipe running across top of all chambers */}
-            <div
-              aria-hidden="true"
-              className={`pointer-events-none hidden sm:block short:hidden absolute left-5 right-5 top-1.5 h-1.5 rounded-full bg-gradient-to-b ${group.pipe} shadow-[0_2px_4px_rgba(0,0,0,0.75)] z-0 overflow-hidden`}
-            >
-              {unwiredSet.size === 0 && castPlan.blocks.length > 0 && (
-                <span className="conduit-pulse absolute inset-y-0 w-16" />
-              )}
-            </div>
+            {/* One copper pipe per chain: a gap in the pipe means the guns beside it take turns */}
+            {chains
+              .filter((c) => group.slots.includes(c.start))
+              .map((c) => (
+                <div
+                  key={c.start}
+                  aria-hidden="true"
+                  style={{
+                    left: (c.start - group.slots[0]) * chamberStep + 20,
+                    width: (c.end - c.start + 1) * chamberStep - 48,
+                  }}
+                  className={`pointer-events-none hidden sm:block short:hidden absolute top-1.5 h-1.5 rounded-full bg-gradient-to-b ${group.pipe} shadow-[0_2px_4px_rgba(0,0,0,0.75)] z-0 overflow-hidden`}
+                >
+                  <span className="conduit-pulse absolute inset-y-0 w-16" />
+                </div>
+              ))}
                     {group.slots.map((idx) => {
               const item = barrel.slots[idx] ?? null;
               const enchant = barrel.enchantments[idx] ?? null;
@@ -467,7 +492,9 @@ export function PinnedBarrelDock({
                   <div
                     aria-hidden="true"
                     className={`hidden sm:block short:hidden w-3 h-2 -mb-0.5 rounded-t-sm border-x border-t border-[#E69C53]/80 ${
-                      item && !isUnused && !isUnwired
+                      item?.kind === 'trigger' && !isUnwired
+                        ? 'bg-[#7DD3FC] shadow-[0_0_8px_#7DD3FC]'
+                        : item && !isUnused && !isUnwired
                         ? 'bg-gradient-to-b from-[#F9B86E] to-[#B05C22]'
                         : 'bg-[#4E341D]'
                     }`}
