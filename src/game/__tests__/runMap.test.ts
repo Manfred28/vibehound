@@ -126,6 +126,23 @@ describe('3-Act Branching Sky Chart Generator', () => {
     expect(preBossElites).toBeLessThan(350);
   });
 
+  it('never places Armored Escort in Act 1, while still rolling it in Acts 2 and 3', () => {
+    let act2Escorts = 0;
+    let act3Escorts = 0;
+    for (let seed = 1; seed <= 300; seed += 1) {
+      const rank = ((seed % 5) as 0 | 1 | 2 | 3 | 4);
+      const map = generateRunMap(seed * 7919, {}, rank);
+      expect(
+        getActMap(map, 1).nodes.some((n) => n.skirmishIntel === 'armored_escort'),
+        `seed ${seed} rank ${rank}`
+      ).toBe(false);
+      act2Escorts += getActMap(map, 2).nodes.filter((n) => n.skirmishIntel === 'armored_escort').length;
+      act3Escorts += getActMap(map, 3).nodes.filter((n) => n.skirmishIntel === 'armored_escort').length;
+    }
+    expect(act2Escorts).toBeGreaterThan(0);
+    expect(act3Escorts).toBeGreaterThan(0);
+  });
+
   it.each(['skirmish', 'elite', 'sky_event'] as const)(
     'Storm Front adds exactly one Elite to a %s fight',
     (type) => {

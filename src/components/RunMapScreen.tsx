@@ -363,7 +363,12 @@ export function RunMapScreen({
                     } ${flight.autoTo === node.id ? 'map-node-target' : ''}`}
                     style={{ left: pos.x, top: pos.y, width: px, height: px }}
                   >
-                    <MapToken type={node.type} state={state} bossKind={actMap.bossKind} />
+                    <MapToken
+                      type={node.type}
+                      skirmishIntel={node.skirmishIntel}
+                      state={state}
+                      bossKind={actMap.bossKind}
+                    />
                     {flight.landingOn === node.id && (
                       <svg
                         aria-hidden="true"

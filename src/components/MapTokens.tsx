@@ -25,7 +25,7 @@ import calicoUrl from '../assets/images/cat_calico_bomber_1795831763663.jpg';
 import siameseUrl from '../assets/images/cat_siamese_sniper_1795831764816.jpg';
 import tabbyUrl from '../assets/images/cat_tabby_scout_1795831762437.jpg';
 import { getBossPlace, type BiomeActConfig } from '../game/biomes';
-import type { BossKindId, RunNodeType } from '../game/types';
+import type { BossKindId, RunNodeType, SkirmishIntelId } from '../game/types';
 import { useChromaCutoutUrl } from '../hooks/useChromaCutout';
 
 export type MapTokenState = 'sketch' | 'live' | 'cleared';
@@ -100,6 +100,57 @@ function ScoutPatrol({ live }: { live: boolean }) {
         </div>
       ))}
     </>
+  );
+}
+
+/** Heavy bomber flanked by two interceptors over a riveted crimson shield: all-Elite escort. */
+function ArmoredEscort({ live }: { live: boolean }) {
+  return (
+    <div className={`absolute inset-[-4%] ${live ? 'map-bob' : ''}`}>
+      {live && (
+        <span className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle,rgba(225,29,72,0.62),transparent_70%)]" />
+      )}
+      <svg
+        viewBox="0 0 100 100"
+        className={`absolute inset-0 w-full h-full ${live ? 'map-lift' : ''}`}
+      >
+        <path
+          d="M50 7L87 19V47C87 72 70 87 50 94C30 87 13 72 13 47V19Z"
+          fill="#5B1624"
+          stroke="#E9C27A"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M50 13L81 23V47C81 68 67 81 50 87C33 81 19 68 19 47V23Z"
+          fill="none"
+          stroke="#2A0910"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <circle cx="23" cy="26" r="2.2" fill="#E9C27A" />
+        <circle cx="77" cy="26" r="2.2" fill="#E9C27A" />
+        <circle cx="50" cy="83" r="2.2" fill="#E9C27A" />
+        <path
+          d="M44 73H56M50 67V79"
+          stroke="#FFD75E"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+      </svg>
+      <Cutout
+        src={siameseUrl}
+        className={`absolute w-[40%] h-[40%] left-[4%] top-[14%] ${live ? 'map-lift' : ''}`}
+      />
+      <Cutout
+        src={siameseUrl}
+        className={`absolute w-[40%] h-[40%] right-[4%] top-[14%] ${live ? 'map-lift' : ''}`}
+      />
+      <Cutout
+        src={calicoUrl}
+        className={`absolute w-[56%] h-[56%] left-[22%] top-[22%] ${live ? 'map-lift' : ''}`}
+      />
+    </div>
   );
 }
 
@@ -240,10 +291,12 @@ export function BossTrophy({ bossKind, className }: { bossKind: BossKindId; clas
 
 export function MapToken({
   type,
+  skirmishIntel,
   state,
   bossKind,
 }: {
   type: RunNodeType;
+  skirmishIntel?: SkirmishIntelId;
   state: MapTokenState;
   bossKind: BossKindId;
 }) {
@@ -252,7 +305,11 @@ export function MapToken({
   const body = (() => {
     switch (type) {
       case 'skirmish':
-        return <ScoutPatrol live={live} />;
+        return skirmishIntel === 'armored_escort' ? (
+          <ArmoredEscort live={live} />
+        ) : (
+          <ScoutPatrol live={live} />
+        );
       case 'elite':
         return <AceLoop live={live} />;
       case 'bazaar':
