@@ -81,7 +81,9 @@ export function emitHudSnapshot(rt: EngineRuntime): void {
     waveBannerText: w.waveBannerTimer > 0 ? w.waveBannerText : null,
     boss,
     waveModifier: modHandler
-      ? modHandler.getHudInfo(w)
+      ? modHandler.shouldHideHud?.(w)
+        ? null
+        : modHandler.getHudInfo(w)
       : getFlightPlaque(w),
     encounterTitle: enc?.title ?? 'Sortie',
     act: enc?.act ?? 1,
