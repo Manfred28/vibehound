@@ -32,7 +32,7 @@ export const GLOSSARY: Record<GlossaryTermId, GlossaryEntry> = {
   },
   tune_up: {
     title: 'Field Tune-Up',
-    body: 'Lightweight per-slot enchantments or airframe tweaks earned at Sky Events and Field Hangars.',
+    body: 'Lightweight per-slot enchantments or airframe tweaks earned at Sky Events, and at some Field Hangars until you have one on a chamber.',
   },
   retrofit: {
     title: 'Airframe Retrofit',

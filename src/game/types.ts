@@ -805,6 +805,9 @@ export interface NodeRewardState {
   opensBazaar?: boolean;
 }
 
+/** What can stand in a Field Hangar besides the repair bay (`runMap/hangar.ts`). */
+export type HangarStationId = 'forge' | 'trade_in' | 'tune_up' | 'move_tune_up';
+
 export interface RunState {
   runId: string;
   seed: number;
@@ -826,7 +829,11 @@ export interface RunState {
   pendingReward: NodeRewardState | null;
   activeBazaar: BazaarStock | null;
   activeHangarNodeId: string | null;
+  hangarStations: HangarStationId[];
+  /** Empty unless this visit has the `tune_up` station. */
   hangarTuneUpChoices: FieldTuneUp[];
+  /** This visit's shuffled module pool: trade-in offers are the first matches in it. */
+  hangarTradeOrder: ModuleArchetypeId[];
   status: 'active' | 'victory' | 'defeat';
   /** What this run may draft and be offered, fixed when it starts. */
   modulePool: ModuleArchetypeId[];

@@ -3,6 +3,7 @@
  * earned from Sky Events and Field Hangars (docs/UPGRADE_RULES.md).
  */
 
+import { sampleWithoutRepeats } from '../random';
 import type {
   AirframeTweakId,
   FieldTuneUp,
@@ -111,6 +112,5 @@ export function rollFieldTuneUpChoices(
     }
     return true;
   });
-  const shuffled = [...pool].sort(() => rng() - 0.5);
-  return shuffled.slice(0, Math.min(count, shuffled.length));
+  return sampleWithoutRepeats(pool, count, rng);
 }

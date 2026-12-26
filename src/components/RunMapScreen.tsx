@@ -59,7 +59,7 @@ const NODE_COPY: Record<RunNodeType, NodeCopy> = {
   elite: { name: 'Ace Elite', reward: 'Relic + Module', shortReward: 'Relic' },
   sky_event: { name: 'Sky Event', reward: 'Module + Tune-Up', shortReward: 'Tune-Up' },
   bazaar: { name: 'Bazaar', reward: 'Spend Scrip', shortReward: 'Shop' },
-  hangar: { name: 'Hangar', reward: 'Repair or upgrade', shortReward: 'Repair' },
+  hangar: { name: 'Hangar', reward: 'Repair or refit', shortReward: 'Repair' },
   boss: { name: 'Act Boss', reward: '+2 Chambers', shortReward: '+2 Chambers' },
 };
 
