@@ -3,7 +3,14 @@
  * `sketch` is a still grey silhouette, `live` is in colour and flying, `cleared` is a stamp.
  */
 import type { CSSProperties } from 'react';
+import eternalLightUrl from '../assets/images/arena_eternal_light_cathedral_v2_1797244663388.jpg';
+import finalMawUrl from '../assets/images/arena_final_maw_trench_v2_1797246820839.jpg';
 import baronBargeUrl from '../assets/images/baron_cracked_barge_1796303223276.jpg';
+import twilightUrl from '../assets/images/bg_act1_twilight_1797346950941.jpg';
+import cavernsUrl from '../assets/images/bg_act2_caverns_1797346953255.jpg';
+import moltenUrl from '../assets/images/bg_act3_molten_1797346955668.jpg';
+import sanctumUrl from '../assets/images/bg_act4_sanctum_1797346956065.jpg';
+import endlessDarkUrl from '../assets/images/bg_dark_stratum1_outer_rim_1797348646070.jpg';
 import arachneUrl from '../assets/images/boss_arachne_matriarch_1795944672739.jpg';
 import ignisUrl from '../assets/images/boss_ignis_cat_v2_1796911944677.jpg';
 import mawUrl from '../assets/images/boss_maw_leviathan_1796812372672.jpg';
@@ -15,10 +22,21 @@ import zeppelinUrl from '../assets/images/cat_boss_baron_1795831768647.jpg';
 import calicoUrl from '../assets/images/cat_calico_bomber_1795831763663.jpg';
 import siameseUrl from '../assets/images/cat_siamese_sniper_1795831764816.jpg';
 import tabbyUrl from '../assets/images/cat_tabby_scout_1795831762437.jpg';
+import { getBossPlace, type BiomeActConfig } from '../game/biomes';
 import type { BossKindId, RunNodeType } from '../game/types';
 import { useChromaCutoutUrl } from '../hooks/useChromaCutout';
 
 export type MapTokenState = 'sketch' | 'live' | 'cleared';
+
+const ARENA_PREVIEW_BY_BIOME: Record<BiomeActConfig['id'], string> = {
+  twilight_airspace: twilightUrl,
+  cinder_caverns: cavernsUrl,
+  molten_core: moltenUrl,
+  ashen_sanctum: sanctumUrl,
+  endless_dark: endlessDarkUrl,
+  final_maw: finalMawUrl,
+  eternal_light: eternalLightUrl,
+};
 
 export const BOSS_TOKEN_ART: Partial<Record<BossKindId, string>> = {
   boss_zeppelin: zeppelinUrl,
@@ -239,13 +257,34 @@ export function MapToken({
         return <FieldStrip live={live} />;
       case 'sky_event':
         return <StormFront live={live} />;
-      case 'boss':
+      case 'boss': {
+        const arenaUrl = ARENA_PREVIEW_BY_BIOME[getBossPlace(bossKind).id];
         return (
-          <Cutout
-            src={BOSS_TOKEN_ART[bossKind] ?? zeppelinUrl}
-            className={`absolute inset-0 w-full h-full map-lift ${live ? 'map-boss-awake' : 'map-boss-loom'}`}
-          />
+          <>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-[9%] rounded-full overflow-hidden border-2 shadow-[0_0_14px_rgba(0,0,0,0.85)] ${
+                live
+                  ? 'border-[#F5C563]/90 ring-2 ring-[#F5C563]/35'
+                  : 'border-[#C6923A]/65 opacity-85'
+              }`}
+            >
+              <img
+                src={arenaUrl}
+                alt=""
+                draggable={false}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-center scale-110 brightness-[0.82]"
+              />
+              <span className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(6,9,16,0.12)_35%,rgba(6,9,16,0.62)_100%)]" />
+            </span>
+            <Cutout
+              src={BOSS_TOKEN_ART[bossKind] ?? zeppelinUrl}
+              className={`relative z-10 absolute inset-0 w-full h-full map-lift ${live ? 'map-boss-awake' : 'map-boss-loom'}`}
+            />
+          </>
         );
+      }
     }
   })();
   // The boss always looms in colour; everything else stays a grey silhouette until it can be reached.

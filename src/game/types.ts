@@ -914,6 +914,7 @@ export interface BossHudInfo {
   id: number;
   name: string;
   subtitle: string;
+  arenaName: string;
   hp: number;
   maxHp: number;
   phase: 1 | 2 | 3;

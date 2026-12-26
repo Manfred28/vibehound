@@ -445,6 +445,7 @@ export function createInitialWorldState(): EngineWorldState {
     projectileOutlines: false,
     showHitboxCore: false,
     playerProjectileOpacity: 1.0,
+    screenShake: true,
     autoAimTargetId: -1,
     hitstopTimer: 0,
     shakeMagnitude: 0,

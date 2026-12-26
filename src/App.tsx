@@ -33,6 +33,7 @@ import {
 } from './game/radioChatter';
 import type { AscensionLevel, RunStats, StarterPlaneId } from './game/types';
 import { holdsFirstMeeting, voiceForStory } from './game/story/bossStoryLines';
+import { useAutoPauseOnBlur } from './hooks/useAutoPauseOnBlur';
 import { useFlightLog } from './hooks/useFlightLog';
 import { useMenuNavigation } from './hooks/useMenuNavigation';
 import {
@@ -194,10 +195,24 @@ export function App() {
   });
 
   const talkBlocksFight = Boolean(radio.activeChatter?.blocking);
-  const { setDialogueHold } = engine;
+  const { setDialogueHold, setPaused: setEnginePaused } = engine;
   useEffect(() => {
     setDialogueHold(talkBlocksFight);
   }, [setDialogueHold, talkBlocksFight]);
+
+  const pauseCombat = useCallback(() => {
+    setPaused(true);
+    setEnginePaused(true);
+  }, [setEnginePaused]);
+
+  useAutoPauseOnBlur(
+    {
+      inCombat: screen === 'combat',
+      paused,
+      dialogueBlocked: talkBlocksFight,
+    },
+    pauseCombat
+  );
 
   // Sync adaptive WebAudio biome soundtrack with screen & Act
   useEffect(() => {

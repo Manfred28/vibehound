@@ -19,6 +19,7 @@ export function emitHudSnapshot(rt: EngineRuntime): void {
         id: e.id,
         name: enc?.bossName ?? 'Act Boss',
         subtitle: enc?.subtitle ?? '',
+        arenaName: rt.biome.name,
         hp: Math.ceil(e.hp),
         maxHp: Math.ceil(e.maxHp),
         phase: e.phase,

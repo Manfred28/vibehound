@@ -366,6 +366,7 @@ export interface EngineWorldState {
   projectileOutlines: boolean;
   showHitboxCore: boolean;
   playerProjectileOpacity: number;
+  screenShake: boolean;
   autoAimTargetId: number;
   hitstopTimer: number;
   shakeMagnitude: number;

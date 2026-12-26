@@ -217,6 +217,84 @@ const ELDRITCH_EYES: ReadonlyArray<EyeSpec> = [
   { x: WORLD_W - 128, y: WORLD_H - 128, rx: 19, ry: 6.4, tilt: 0.3, minBand: 10, phase: 5.2 },
 ];
 
+const NEBULA_SPRITE_SIZE = 128;
+let cachedNebulaSprites: ReadonlyArray<HTMLCanvasElement | null> | null = null;
+
+function getNebulaSprites(): ReadonlyArray<HTMLCanvasElement | null> {
+  if (cachedNebulaSprites) return cachedNebulaSprites;
+  if (typeof document === 'undefined') return [];
+  cachedNebulaSprites = NEBULA_PATCHES.map((n) => {
+    const c = document.createElement('canvas');
+    c.width = NEBULA_SPRITE_SIZE;
+    c.height = NEBULA_SPRITE_SIZE;
+    const gctx = c.getContext('2d');
+    if (!gctx) return null;
+    const half = NEBULA_SPRITE_SIZE * 0.5;
+    const grad = gctx.createRadialGradient(half, half, half * 0.06, half, half, half);
+    grad.addColorStop(0, `rgba(${n.accentRgb}, 1)`);
+    grad.addColorStop(0.45, `rgba(${n.primaryRgb}, 0.62)`);
+    grad.addColorStop(1, `rgba(${n.primaryRgb}, 0)`);
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, NEBULA_SPRITE_SIZE, NEBULA_SPRITE_SIZE);
+    return c;
+  });
+  return cachedNebulaSprites;
+}
+
+const scrimOverlayCache = new Map<string, HTMLCanvasElement>();
+
+function getEndlessScrimOverlay(
+  band: EndlessBand,
+  fillMinX: number,
+  fillMinY: number,
+  fillW: number,
+  fillH: number,
+  scrimColor: string
+): HTMLCanvasElement | null {
+  if (typeof document === 'undefined' || fillW <= 0 || fillH <= 0) return null;
+  const key = `${band}:${Math.round(fillMinX)}:${Math.round(fillMinY)}:${Math.round(fillW)}:${Math.round(fillH)}`;
+  const cached = scrimOverlayCache.get(key);
+  if (cached) return cached;
+
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(fillW));
+  c.height = Math.max(1, Math.round(fillH));
+  const octx = c.getContext('2d');
+  if (!octx) return null;
+
+  octx.fillStyle = scrimColor;
+  octx.fillRect(0, 0, c.width, c.height);
+
+  const cx = WORLD_W * 0.5 - fillMinX;
+  const cy = WORLD_H * 0.5 - fillMinY;
+
+  const centerCalm = octx.createRadialGradient(cx, cy, 20, cx, cy, WORLD_H * 0.56);
+  const centerDarkAlpha =
+    band >= 9 ? 0.5 : band >= 7 ? 0.46 : band >= 5 ? 0.38 : band >= 3 ? 0.28 : 0.2;
+  centerCalm.addColorStop(0, `rgba(2, 3, 9, ${centerDarkAlpha.toFixed(2)})`);
+  centerCalm.addColorStop(0.65, 'rgba(3, 4, 10, 0.10)');
+  centerCalm.addColorStop(1, 'rgba(2, 2, 6, 0)');
+  octx.fillStyle = centerCalm;
+  octx.fillRect(0, 0, c.width, c.height);
+
+  const vignette = octx.createRadialGradient(
+    cx,
+    cy,
+    Math.max(WORLD_H, fillH) * 0.34,
+    cx,
+    cy,
+    Math.max(WORLD_W, fillW) * 0.68
+  );
+  vignette.addColorStop(0, 'rgba(2, 3, 8, 0)');
+  vignette.addColorStop(1, band >= 5 ? 'rgba(1, 1, 5, 0.58)' : 'rgba(2, 3, 8, 0.44)');
+  octx.fillStyle = vignette;
+  octx.fillRect(0, 0, c.width, c.height);
+
+  if (scrimOverlayCache.size > 16) scrimOverlayCache.clear();
+  scrimOverlayCache.set(key, c);
+  return c;
+}
+
 function drawPaintedBackdropLayer(
   ctx: CanvasRenderingContext2D,
   asset: BiomeBackgroundAsset | undefined,
@@ -231,7 +309,7 @@ function drawPaintedBackdropLayer(
   const bleedX = 44 + extraBleedX + (zoom - 1) * WORLD_W * 0.5;
   const bleedY = 32 + extraBleedY + (zoom - 1) * WORLD_H * 0.5;
   ctx.save();
-  ctx.globalAlpha = alpha;
+  ctx.globalAlpha *= alpha;
   ctx.drawImage(
     getCalmBackdrop(asset.image),
     -bleedX + parallaxX,
@@ -425,7 +503,7 @@ function drawAnglerLure(
   ctx.stroke();
 
   // Incandescent inner core drop
-  ctx.globalAlpha = Math.min(0.85, alpha * 1.15);
+  ctx.globalAlpha *= Math.min(0.85, alpha * 1.15);
   ctx.fillStyle = coreHex;
   ctx.beginPath();
   ctx.arc(bulbX, bulbY + 1.5, 3.2, 0, Math.PI * 2);
@@ -669,7 +747,7 @@ export function renderEndlessDarkArenaBackdrop(
     }
   }
 
-  // 2b. 10-Band Deeper-Darkish Scrim (progressively darker every 5 stages; keeps bullets razor-sharp!)
+  // 2b. Cached scrim + calm obsidian center cushion + edge vignette (1 drawImage instead of 3 radial fills)
   const scrimByBand: Record<EndlessBand, string> = {
     1: 'rgba(8, 12, 26, 0.34)',
     2: 'rgba(8, 11, 24, 0.38)',
@@ -682,23 +760,25 @@ export function renderEndlessDarkArenaBackdrop(
     9: 'rgba(3, 3, 8, 0.48)',
     10: 'rgba(2, 2, 6, 0.52)',
   };
-  ctx.fillStyle = scrimByBand[band];
-  ctx.fillRect(fillMinX, fillMinY, fillW, fillH);
+  const cachedScrim = getEndlessScrimOverlay(
+    band,
+    fillMinX,
+    fillMinY,
+    fillW,
+    fillH,
+    scrimByBand[band]
+  );
+  if (cachedScrim) {
+    ctx.drawImage(cachedScrim, fillMinX, fillMinY, fillW, fillH);
+  } else {
+    ctx.fillStyle = scrimByBand[band];
+    ctx.fillRect(fillMinX, fillMinY, fillW, fillH);
+  }
 
-  // Calm obsidian center cushion so the 60% active combat playfield stays super clean
-  const centerCalm = ctx.createRadialGradient(cx, cy, 20, cx, cy, WORLD_H * 0.56);
-  const centerDarkAlpha =
-    band >= 9 ? 0.5 : band >= 7 ? 0.46 : band >= 5 ? 0.38 : band >= 3 ? 0.28 : 0.2;
-  centerCalm.addColorStop(0, `rgba(2, 3, 9, ${centerDarkAlpha.toFixed(2)})`);
-  centerCalm.addColorStop(0.65, 'rgba(3, 4, 10, 0.10)');
-  centerCalm.addColorStop(1, 'rgba(2, 2, 6, 0)');
-  ctx.fillStyle = centerCalm;
-  ctx.fillRect(fillMinX, fillMinY, fillW, fillH);
-
-  // 3. Drifting Cosmic Nebulae (rich in Bands 1–4, receding into pitch-black deep space in Bands 5–10)
+  // 3. Drifting Cosmic Nebulae (stamped from pre-baked 128px radial sprites for zero per-frame gradient churn)
   const nebulaStrengthByBand: Record<EndlessBand, number> = {
-    1: 0.96,
-    2: 0.84,
+    1: 0.72,
+    2: 0.76,
     3: 0.68,
     4: 0.52,
     5: 0.32,
@@ -709,12 +789,16 @@ export function renderEndlessDarkArenaBackdrop(
     10: 0.09,
   };
   const nebulaStrength = nebulaStrengthByBand[band];
+  const nebulaSprites = getNebulaSprites();
 
   const wrapH = WORLD_H + 460;
   const wrapW = WORLD_W + 420;
   ctx.save();
+  const baseAlpha = ctx.globalAlpha;
   for (let i = 0; i < NEBULA_PATCHES.length; i += 1) {
     const n = NEBULA_PATCHES[i];
+    const sprite = nebulaSprites[i];
+    if (!sprite) continue;
     const ny = ((n.baseY + t * n.driftY + parallaxY * 0.45) % wrapH) - 230;
     const nx =
       (((n.baseX + t * n.driftX + parallaxX * 0.55) % wrapW) + wrapW) % wrapW - 210;
@@ -723,18 +807,10 @@ export function renderEndlessDarkArenaBackdrop(
     if (peakAlpha <= 0.008) continue;
 
     ctx.save();
+    ctx.globalAlpha = baseAlpha * peakAlpha;
     ctx.translate(nx, ny);
     ctx.rotate(n.tilt + Math.sin(t * 0.08 + n.phase) * 0.06);
-    ctx.scale(1, n.ry / n.rx);
-
-    const cloudGrad = ctx.createRadialGradient(0, 0, n.rx * 0.06, 0, 0, n.rx);
-    cloudGrad.addColorStop(0, `rgba(${n.accentRgb}, ${(peakAlpha * 1.1).toFixed(3)})`);
-    cloudGrad.addColorStop(0.45, `rgba(${n.primaryRgb}, ${(peakAlpha * 0.68).toFixed(3)})`);
-    cloudGrad.addColorStop(1, `rgba(${n.primaryRgb}, 0)`);
-    ctx.fillStyle = cloudGrad;
-    ctx.beginPath();
-    ctx.arc(0, 0, n.rx, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.drawImage(sprite, -n.rx, -n.ry, n.rx * 2, n.ry * 2);
     ctx.restore();
   }
   ctx.restore();
@@ -871,40 +947,56 @@ export function renderEndlessDarkArenaBackdrop(
 
   ctx.restore();
 
-  // 5. Drifting Outer-Space Starfield (Bands 1–4) -> Smoldering Embers & Teal Spores (Bands 5–6) -> Deep Bioluminescent Motes (Bands 7–10)
+  // 5. Batched Drifting Starfield / Spores (3 batched path fills instead of 36 individual draws)
   ctx.save();
-  const dustCount = band <= 4 ? 36 : 24 + band;
-  for (let i = 0; i < Math.min(dustCount, COSMIC_STAR_DUST.length); i += 1) {
-    const s = COSMIC_STAR_DUST[i];
-    const sy = (s.y + t * s.speed + parallaxY * 0.22 + WORLD_H) % WORLD_H;
-    const sx =
-      (s.x +
-        Math.sin(t * 0.45 + s.phase) * (band >= 5 ? 7 : 1.5) +
-        parallaxX * 0.22 +
-        WORLD_W) %
-      WORLD_W;
-    const twinkle = 0.5 + Math.sin(t * 1.35 + s.phase) * 0.5;
-    const a = band <= 4 ? 0.15 + twinkle * 0.26 : 0.1 + twinkle * 0.18;
-    ctx.fillStyle =
-      (band === 5 || band === 6) && i % 4 === 1
-        ? `rgba(251, 146, 60, ${(a * 0.9).toFixed(3)})`
-        : band >= 5 && i % 3 === 0
-          ? `rgba(${lureRgb}, ${a.toFixed(3)})`
-          : s.warm
-            ? `rgba(244, 224, 178, ${a.toFixed(3)})`
-            : `rgba(196, 218, 252, ${a.toFixed(3)})`;
+  const dustCount = Math.min(band <= 4 ? 32 : 24 + band, COSMIC_STAR_DUST.length);
+  const baseDustAlpha = band <= 4 ? 0.28 : 0.19;
+  const swayAmp = band >= 5 ? 7 : 1.5;
+
+  const fillBucket = (color: string, predicate: (i: number, warm: boolean) => boolean) => {
+    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+    for (let i = 0; i < dustCount; i += 1) {
+      const s = COSMIC_STAR_DUST[i];
+      if (!predicate(i, s.warm)) continue;
+      const sy = (s.y + t * s.speed + parallaxY * 0.22 + WORLD_H) % WORLD_H;
+      const sx =
+        (s.x + Math.sin(t * 0.45 + s.phase) * swayAmp + parallaxX * 0.22 + WORLD_W) % WORLD_W;
+      ctx.moveTo(sx + s.r, sy);
+      ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+    }
     ctx.fill();
+  };
+
+  fillBucket(`rgba(244, 224, 178, ${baseDustAlpha})`, (i, warm) =>
+    band <= 4 ? warm : warm && i % 3 !== 0 && !((band === 5 || band === 6) && i % 4 === 1)
+  );
+  fillBucket(`rgba(196, 218, 252, ${baseDustAlpha})`, (i, warm) =>
+    band <= 4 ? !warm : !warm && i % 3 !== 0 && !((band === 5 || band === 6) && i % 4 === 1)
+  );
+  if (band >= 5) {
+    fillBucket(`rgba(${lureRgb}, ${baseDustAlpha})`, (i) => i % 3 === 0);
+  }
+  if (band === 5 || band === 6) {
+    fillBucket(`rgba(251, 146, 60, ${(baseDustAlpha * 0.9).toFixed(2)})`, (i) => i % 4 === 1);
   }
   ctx.restore();
 
-  // 6. Deep Edge Vignette sealing the dark cosmic combat frame
-  const vignette = ctx.createRadialGradient(cx, cy, Math.max(WORLD_H, fillH) * 0.34, cx, cy, Math.max(WORLD_W, fillW) * 0.68);
-  vignette.addColorStop(0, 'rgba(2, 3, 8, 0)');
-  vignette.addColorStop(1, band >= 5 ? 'rgba(1, 1, 5, 0.58)' : 'rgba(2, 3, 8, 0.44)');
-  ctx.fillStyle = vignette;
-  ctx.fillRect(fillMinX, fillMinY, fillW, fillH);
+  // Fallback edge vignette when offscreen scrim cache is unavailable (headless test canvas)
+  if (!cachedScrim) {
+    const vignette = ctx.createRadialGradient(
+      cx,
+      cy,
+      Math.max(WORLD_H, fillH) * 0.34,
+      cx,
+      cy,
+      Math.max(WORLD_W, fillW) * 0.68
+    );
+    vignette.addColorStop(0, 'rgba(2, 3, 8, 0)');
+    vignette.addColorStop(1, band >= 5 ? 'rgba(1, 1, 5, 0.58)' : 'rgba(2, 3, 8, 0.44)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(fillMinX, fillMinY, fillW, fillH);
+  }
 }
 
 /**
