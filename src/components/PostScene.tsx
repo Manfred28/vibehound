@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import chartRollUrl from '../assets/images/post_chart_unrolling_1798250000000.jpg';
+import chartRollUrl from '../assets/images/post_chart_unrolling_1798241410396.jpg';
 import { soundEngine } from '../game/audio';
 import { RADIO_SPEAKERS } from '../game/radioChatter';
 import type { PostScene as Scene } from '../game/story/postStory';

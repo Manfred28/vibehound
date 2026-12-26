@@ -1370,14 +1370,6 @@
   50% { opacity: 0.8; }
 }
 
-.cylinder-kick {
-  animation: cylinderKick 130ms ease-out;
-}
-
-@keyframes cylinderKick {
-  from { transform: scale(1.13); filter: brightness(1.7); }
-}
-
 /* Winghound Post */
 .page-glow {
   animation: pageGlow 2.2s ease-in-out infinite;

@@ -13,6 +13,7 @@ import type { EngineWorldState } from '../engineState';
 
 export function renderVortexZones(ctx: CanvasRenderingContext2D, world: EngineWorldState): void {
   const opacity = world.playerProjectileOpacity;
+  const tNow = world.totalTime;
   for (let i = 0; i < MAX_VORTEX_ZONES; i += 1) {
     const z = world.vortexZones[i];
     if (!z.active) continue;
@@ -22,22 +23,42 @@ export function renderVortexZones(ctx: CanvasRenderingContext2D, world: EngineWo
     const env = fadeIn * fadeOut;
     if (env <= 0.01) continue;
 
-    const r = z.radius * (0.97 + Math.sin(world.totalTime * 6 + z.seed) * 0.03);
-    const spin = world.totalTime * 2.25 + z.seed;
-    const arcAlpha = Math.max(0.22, opacity * 0.6) * env;
+    const r = z.radius * (0.975 + Math.sin(tNow * 6 + z.seed) * 0.025);
+    const spin = tNow * 2.15 + z.seed;
+    const eff = env * opacity;
+    const arcAlpha = Math.max(0.24, opacity * 0.68) * env;
 
     ctx.save();
     ctx.translate(z.x, z.y);
 
-    // Translucent magnetic cobalt under-layer wash (never obscures enemy shots above)
+    // 1. Dark cobalt-slate grounding shadow so electric filaments stay crisp on bright skies
+    //    while keeping center luminance calm so enemy projectiles above remain razor-readable
+    const shadowGrad = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.08);
+    if (z.overcharged) {
+      shadowGrad.addColorStop(0, `rgba(4, 24, 22, ${(0.34 * eff).toFixed(3)})`);
+      shadowGrad.addColorStop(0.68, `rgba(6, 36, 32, ${(0.24 * eff).toFixed(3)})`);
+      shadowGrad.addColorStop(1, 'rgba(6, 28, 24, 0)');
+    } else {
+      shadowGrad.addColorStop(0, `rgba(8, 18, 36, ${(0.36 * eff).toFixed(3)})`);
+      shadowGrad.addColorStop(0.68, `rgba(12, 28, 52, ${(0.24 * eff).toFixed(3)})`);
+      shadowGrad.addColorStop(1, 'rgba(8, 18, 36, 0)');
+    }
+    ctx.fillStyle = shadowGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Translucent electromagnetic well wash with Fresnel rim lift
     const grad = ctx.createRadialGradient(0, 0, r * 0.06, 0, 0, r);
     if (z.overcharged) {
-      grad.addColorStop(0, `rgba(16, 185, 129, ${(0.28 * env * opacity).toFixed(3)})`);
-      grad.addColorStop(0.52, `rgba(56, 189, 248, ${(0.14 * env * opacity).toFixed(3)})`);
+      grad.addColorStop(0, `rgba(16, 185, 129, ${(0.32 * eff).toFixed(3)})`);
+      grad.addColorStop(0.48, `rgba(56, 189, 248, ${(0.14 * eff).toFixed(3)})`);
+      grad.addColorStop(0.86, `rgba(52, 211, 153, ${(0.18 * eff).toFixed(3)})`);
       grad.addColorStop(1, 'rgba(14, 116, 144, 0)');
     } else {
-      grad.addColorStop(0, `rgba(56, 189, 248, ${(0.26 * env * opacity).toFixed(3)})`);
-      grad.addColorStop(0.55, `rgba(2, 132, 199, ${(0.12 * env * opacity).toFixed(3)})`);
+      grad.addColorStop(0, `rgba(56, 189, 248, ${(0.30 * eff).toFixed(3)})`);
+      grad.addColorStop(0.48, `rgba(2, 132, 199, ${(0.13 * eff).toFixed(3)})`);
+      grad.addColorStop(0.86, `rgba(125, 211, 252, ${(0.17 * eff).toFixed(3)})`);
       grad.addColorStop(1, 'rgba(12, 74, 110, 0)');
     }
     ctx.fillStyle = grad;
@@ -45,87 +66,195 @@ export function renderVortexZones(ctx: CanvasRenderingContext2D, world: EngineWo
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
 
-    // 4 curved inward-spiraling magnetic flux ribbons drawing targets visually into the well
-    ctx.strokeStyle = z.overcharged
-      ? `rgba(167, 243, 208, ${(arcAlpha * 0.65).toFixed(3)})`
-      : `rgba(125, 211, 252, ${(arcAlpha * 0.65).toFixed(3)})`;
-    ctx.lineWidth = 1.4;
+    // 3. 6 curved inward-spiraling tapered electromagnetic flux ribbons (glow + crisp filament)
     ctx.lineCap = 'round';
-    for (let k = 0; k < 4; k += 1) {
-      const a0 = spin * 0.85 + k * (Math.PI * 0.5);
-      const aMid = a0 + 0.65;
-      const aIn = a0 + 1.45;
+    for (let k = 0; k < 6; k += 1) {
+      const a0 = spin * 0.85 + k * (Math.PI / 3);
+      const aMid = a0 + 0.68;
+      const aIn = a0 + 1.52;
+      const x0 = Math.cos(a0) * r * 0.93;
+      const y0 = Math.sin(a0) * r * 0.93;
+      const xm = Math.cos(aMid) * r * 0.56;
+      const ym = Math.sin(aMid) * r * 0.56;
+      const x1 = Math.cos(aIn) * r * 0.15;
+      const y1 = Math.sin(aIn) * r * 0.15;
+
+      ctx.strokeStyle = z.overcharged
+        ? `rgba(16, 185, 129, ${(arcAlpha * 0.34).toFixed(3)})`
+        : `rgba(56, 189, 248, ${(arcAlpha * 0.34).toFixed(3)})`;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a0) * r * 0.9, Math.sin(a0) * r * 0.9);
-      ctx.quadraticCurveTo(
-        Math.cos(aMid) * r * 0.56,
-        Math.sin(aMid) * r * 0.56,
-        Math.cos(aIn) * r * 0.16,
-        Math.sin(aIn) * r * 0.16
-      );
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(xm, ym, x1, y1);
+      ctx.stroke();
+
+      ctx.strokeStyle = z.overcharged
+        ? `rgba(167, 243, 208, ${(arcAlpha * 0.72).toFixed(3)})`
+        : `rgba(186, 230, 253, ${(arcAlpha * 0.72).toFixed(3)})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(xm, ym, x1, y1);
       ctx.stroke();
     }
 
-    // 3 rotating inner magnetic coil arcs
-    ctx.strokeStyle = z.overcharged
-      ? `rgba(110, 231, 183, ${arcAlpha.toFixed(3)})`
-      : `rgba(186, 230, 253, ${arcAlpha.toFixed(3)})`;
-    ctx.lineWidth = 1.6;
+    // 4. Orbiting ionized spark motes accelerating inward along spiral pull lines
+    for (let m = 0; m < 8; m += 1) {
+      const frac = (tNow * 0.92 + z.seed * 0.37 + m * 0.125) % 1;
+      const eased = frac * frac;
+      const dist = r * (0.94 - eased * 0.78);
+      const ang = spin * 1.15 + m * ((Math.PI * 2) / 8) + eased * 1.85;
+      const moteAlpha = Math.sin(frac * Math.PI) * arcAlpha * 1.05;
+      if (moteAlpha <= 0.02) continue;
+
+      const mx = Math.cos(ang) * dist;
+      const my = Math.sin(ang) * dist;
+      const trailAng = ang - 0.16;
+      const trailDist = Math.min(r * 0.96, dist + 7 + eased * 6);
+
+      ctx.strokeStyle = z.overcharged
+        ? `rgba(110, 231, 183, ${(moteAlpha * 0.75).toFixed(3)})`
+        : `rgba(125, 211, 252, ${(moteAlpha * 0.75).toFixed(3)})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(trailAng) * trailDist, Math.sin(trailAng) * trailDist);
+      ctx.lineTo(mx, my);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(240, 249, 255, ${Math.min(1, moteAlpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(mx, my, 1.55 + (1 - frac) * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 5. 3 rotating inner magnetic induction coil arcs with antique-brass bevels
     for (let k = 0; k < 3; k += 1) {
-      const start = spin * 1.15 + k * ((Math.PI * 2) / 3);
+      const start = spin * 1.2 + k * ((Math.PI * 2) / 3);
+      ctx.strokeStyle = `rgba(212, 160, 72, ${(arcAlpha * 0.58).toFixed(3)})`;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(0, 0, r * 0.56, start, start + 1.05);
+      ctx.arc(0, 0, r * 0.54, start, start + 0.92);
+      ctx.stroke();
+
+      ctx.strokeStyle = z.overcharged
+        ? `rgba(167, 243, 208, ${(arcAlpha * 0.95).toFixed(3)})`
+        : `rgba(224, 242, 254, ${(arcAlpha * 0.95).toFixed(3)})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.54, start + 0.04, start + 0.88);
       ctx.stroke();
     }
 
-    // Spinning miniature brass Faraday core anchor at center (0, 0)
-    const coreR = Math.min(12, Math.max(7.5, r * 0.11));
+    // 6. Counter-rotating miniature brass astrolabe / Faraday gimbal core at (0, 0)
+    const coreR = Math.min(13.5, Math.max(8.5, r * 0.125));
+    const corePulse = 0.88 + 0.12 * Math.sin(tNow * 11 + z.seed);
     ctx.save();
-    ctx.rotate(-spin * 1.4);
-    ctx.strokeStyle = `rgba(212, 160, 72, ${(arcAlpha * 1.1).toFixed(3)})`;
+    ctx.rotate(-spin * 1.35);
+
+    // Dark ink gimbal backing ring + machined brass bezel
+    ctx.strokeStyle = `rgba(15, 23, 42, ${(arcAlpha * 0.85).toFixed(3)})`;
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(234, 179, 8, ${(arcAlpha * 1.15).toFixed(3)})`;
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.arc(0, 0, coreR, 0, Math.PI * 2);
     ctx.stroke();
+
+    // Crossed glowing Faraday induction ellipses
     ctx.strokeStyle = z.overcharged
-      ? `rgba(167, 243, 208, ${(arcAlpha * 1.15).toFixed(3)})`
-      : `rgba(224, 242, 254, ${(arcAlpha * 1.15).toFixed(3)})`;
-    ctx.lineWidth = 1.1;
+      ? `rgba(167, 243, 208, ${(arcAlpha * 1.1).toFixed(3)})`
+      : `rgba(224, 242, 254, ${(arcAlpha * 1.1).toFixed(3)})`;
+    ctx.lineWidth = 1.15;
     ctx.beginPath();
-    ctx.ellipse(0, 0, coreR * 0.85, coreR * 0.42, 0.5, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, coreR * 0.88, coreR * 0.4, 0.45, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = z.overcharged
-      ? `rgba(110, 231, 183, ${(arcAlpha * 1.2).toFixed(3)})`
-      : `rgba(186, 230, 253, ${(arcAlpha * 1.2).toFixed(3)})`;
     ctx.beginPath();
-    ctx.arc(0, 0, coreR * 0.36, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, coreR * 0.88, coreR * 0.4, -0.45 + spin * 0.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Incandescent core orb + white specular spark
+    const coreGlow = ctx.createRadialGradient(0, 0, 1, 0, 0, coreR * 0.65);
+    coreGlow.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, arcAlpha * 1.35).toFixed(3)})`);
+    coreGlow.addColorStop(
+      0.55,
+      z.overcharged
+        ? `rgba(52, 211, 153, ${Math.min(1, arcAlpha * 1.1).toFixed(3)})`
+        : `rgba(56, 189, 248, ${Math.min(1, arcAlpha * 1.1).toFixed(3)})`
+    );
+    coreGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = coreGlow;
+    ctx.beginPath();
+    ctx.arc(0, 0, coreR * 0.65 * corePulse, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Crisp outer dashed brass/emerald compass boundary ring + 4 polarity ticks
+    // 7. Solid-rimmed 1930s brass vernier compass boundary + 12 graduation ticks + 4 polarity nodes
+    const rimRot = -spin * 0.32;
+    ctx.strokeStyle = `rgba(15, 23, 42, ${(arcAlpha * 0.62).toFixed(3)})`;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 1, 0, Math.PI * 2);
+    ctx.stroke();
+
     ctx.strokeStyle = z.overcharged
       ? `rgba(110, 231, 183, ${(arcAlpha * 0.92).toFixed(3)})`
-      : `rgba(212, 160, 72, ${(arcAlpha * 0.9).toFixed(3)})`;
-    ctx.lineWidth = 1.4;
-    ctx.setLineDash([6, 6]);
+      : `rgba(218, 168, 78, ${(arcAlpha * 0.92).toFixed(3)})`;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(0, 0, r - 1, -spin * 0.4, -spin * 0.4 + Math.PI * 2);
+    ctx.arc(0, 0, r - 1, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.setLineDash([]);
 
+    // Fine inner electric containment hairline
+    ctx.strokeStyle = z.overcharged
+      ? `rgba(167, 243, 208, ${(arcAlpha * 0.5).toFixed(3)})`
+      : `rgba(186, 230, 253, ${(arcAlpha * 0.5).toFixed(3)})`;
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
-    for (let k = 0; k < 4; k += 1) {
-      const a = -spin * 0.4 + k * (Math.PI * 0.5);
-      ctx.moveTo(Math.cos(a) * (r - 5), Math.sin(a) * (r - 5));
-      ctx.lineTo(Math.cos(a) * (r + 2), Math.sin(a) * (r + 2));
+    ctx.arc(0, 0, r - 4.2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 12 brass vernier compass ticks around the perimeter
+    ctx.strokeStyle = `rgba(245, 208, 120, ${(arcAlpha * 0.82).toFixed(3)})`;
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    for (let k = 0; k < 12; k += 1) {
+      if (k % 3 === 0) continue; // Cardinal positions carry full riveted polarity nodes
+      const a = rimRot + (k / 12) * Math.PI * 2;
+      ctx.moveTo(Math.cos(a) * (r - 4.5), Math.sin(a) * (r - 4.5));
+      ctx.lineTo(Math.cos(a) * (r + 1.4), Math.sin(a) * (r + 1.4));
     }
     ctx.stroke();
+
+    // 4 riveted energized brass polarity nodes
+    for (let k = 0; k < 4; k += 1) {
+      const a = rimRot + k * (Math.PI * 0.5);
+      const nx = Math.cos(a) * (r - 1);
+      const ny = Math.sin(a) * (r - 1);
+      ctx.fillStyle = `rgba(212, 160, 72, ${Math.min(1, arcAlpha * 1.15).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(20, 14, 8, ${(arcAlpha * 0.9).toFixed(3)})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(nx, ny, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = z.overcharged
+        ? `rgba(209, 250, 229, ${Math.min(1, arcAlpha * 1.25).toFixed(3)})`
+        : `rgba(224, 242, 254, ${Math.min(1, arcAlpha * 1.25).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(nx, ny, 1.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     if (world.projectileOutlines) {
       ctx.strokeStyle = `rgba(74, 222, 128, ${(0.55 * env * Math.max(0.45, opacity)).toFixed(3)})`;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(0, 0, r + 1.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, r + 2, 0, Math.PI * 2);
       ctx.stroke();
     }
 

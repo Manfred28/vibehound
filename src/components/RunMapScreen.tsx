@@ -5,10 +5,16 @@ import moltenSkyUrl from '../assets/images/bg_act3_molten_1797346955668.jpg';
 import sanctumSkyUrl from '../assets/images/bg_act4_sanctum_1797346956065.jpg';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { getActMap, getUnfinishedNode } from '../game/runMap/mapGenerator';
+import {
+  AIRSPACE_FRONT_SPECS,
+  SKIRMISH_INTEL_SPECS,
+  SKY_EVENT_MAP_COPY,
+} from '../game/runMap/routeFeatures';
 import type {
   CastPlan,
   FlatDefenseProfile,
   ActMap,
+  RunMapNode,
   RunNodeType,
   RunState,
 } from '../game/types';
@@ -46,6 +52,21 @@ const NODE_COPY: Record<RunNodeType, { name: string; reward: string }> = {
   hangar: { name: 'Hangar', reward: 'Repair or upgrade' },
   boss: { name: 'Act Boss', reward: '+2 Chambers' },
 };
+
+function getNodeCopy(node: RunMapNode, bossName: string): { name: string; reward: string } {
+  if (node.type === 'boss') {
+    return { name: bossName, reward: NODE_COPY.boss.reward };
+  }
+  if (node.type === 'sky_event' && node.skyEventModifier) {
+    const ev = SKY_EVENT_MAP_COPY[node.skyEventModifier];
+    if (ev) return ev;
+  }
+  if (node.type === 'skirmish' && node.skirmishIntel) {
+    const intel = SKIRMISH_INTEL_SPECS[node.skirmishIntel];
+    return { name: intel.name, reward: intel.rewardLine };
+  }
+  return NODE_COPY[node.type];
+}
 
 /** The chart is painted with the same sky the Act is fought in. */
 const SKY_BY_BIOME: Record<ActMap['biomeAct'], string> = {
@@ -143,13 +164,33 @@ export function RunMapScreen({
           <h1 className="font-display text-lg sm:text-2xl font-bold text-[#FFF1CE] leading-tight drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)]">
             {actMap.title}
           </h1>
-          <p className="font-display italic text-xs sm:text-sm text-[#F0DDB4] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-            {unfinished
-              ? 'Finish this fight to fly on'
-              : run.currentNodeId
-                ? 'Where to next?'
-                : 'Pick your first fight'}
-          </p>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5">
+            <p className="font-display italic text-xs sm:text-sm text-[#F0DDB4] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+              {unfinished
+                ? 'Finish this fight to fly on'
+                : run.currentNodeId
+                  ? 'Where to next?'
+                  : 'Pick your first fight'}
+            </p>
+            {actMap.airspaceFront && (
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full bg-black/55 border px-2.5 py-0.5 text-[11px] font-sans font-semibold text-[#FFF4DC]"
+                style={{ borderColor: `${AIRSPACE_FRONT_SPECS[actMap.airspaceFront].accentHex}88` }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-2 h-2 rounded-full"
+                  style={{ backgroundColor: AIRSPACE_FRONT_SPECS[actMap.airspaceFront].accentHex }}
+                />
+                <span style={{ color: AIRSPACE_FRONT_SPECS[actMap.airspaceFront].accentHex }}>
+                  {AIRSPACE_FRONT_SPECS[actMap.airspaceFront].name}
+                </span>
+                <span className="text-[#E6D4B8]">
+                  · {AIRSPACE_FRONT_SPECS[actMap.airspaceFront].shortRule}
+                </span>
+              </span>
+            )}
+          </div>
           {showFlightHint && (
             <p className="text-xs sm:text-sm text-[#FFF1CE] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
               <FlightHint />
@@ -172,6 +213,60 @@ export function RunMapScreen({
                 height={size.height}
                 className="absolute inset-0 pointer-events-none overflow-visible"
               >
+                {/* Airspace Front weather corridor bands */}
+                {actMap.nodes.map((node) => {
+                  const frontId = node.airspaceFront;
+                  if (!frontId) return null;
+                  const front = AIRSPACE_FRONT_SPECS[frontId];
+                  return node.nextIds.map((nextId) => {
+                    const from = layout.positions.get(node.id);
+                    const to = layout.positions.get(nextId);
+                    const next = actMap.nodes.find((n) => n.id === nextId);
+                    if (!from || !to || !next || next.airspaceFront !== frontId) {
+                      return null;
+                    }
+                    const d = routePath(from, to);
+                    return (
+                      <g key={`front-${node.id}-${nextId}`}>
+                        <path
+                          d={d}
+                          fill="none"
+                          stroke={front.bandRgba}
+                          strokeWidth={Math.round(layout.tokenSize * 0.68)}
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d={d}
+                          fill="none"
+                          stroke={front.accentHex}
+                          strokeOpacity={0.5}
+                          strokeWidth={2}
+                          strokeDasharray="6 6"
+                          strokeLinecap="round"
+                        />
+                      </g>
+                    );
+                  });
+                })}
+                {actMap.nodes.map((node) => {
+                  if (!node.airspaceFront) return null;
+                  const pos = layout.positions.get(node.id);
+                  if (!pos) return null;
+                  const front = AIRSPACE_FRONT_SPECS[node.airspaceFront];
+                  const r = layout.tokenSize * 0.6;
+                  return (
+                    <circle
+                      key={`front-node-${node.id}`}
+                      cx={pos.x}
+                      cy={pos.y}
+                      r={r}
+                      fill={front.bandRgba}
+                      stroke={front.accentHex}
+                      strokeOpacity={0.55}
+                      strokeWidth={1.5}
+                    />
+                  );
+                })}
                 {!parkedAt &&
                   pickOrder.map((id) => (
                     <path
@@ -212,8 +307,8 @@ export function RunMapScreen({
                   : node.visited
                     ? 'cleared'
                     : 'sketch';
-                const copy = NODE_COPY[node.type];
-                const name = isBoss ? actMap.bossName : copy.name;
+                const copy = getNodeCopy(node, actMap.bossName);
+                const front = node.airspaceFront ? AIRSPACE_FRONT_SPECS[node.airspaceFront] : null;
                 const hotkey = pickOrder.indexOf(node.id) + 1;
                 return (
                   <button
@@ -223,7 +318,7 @@ export function RunMapScreen({
                     data-sfx="none"
                     data-hotkey={reachable ? hotkey : undefined}
                     onClick={() => flight.flyTo(node.id)}
-                    aria-label={`${name}. ${
+                    aria-label={`${copy.name}${front ? ` (${front.name})` : ''}. ${
                       reachable ? copy.reward : node.visited ? 'Cleared' : 'Not reachable yet'
                     }`}
                     className={`map-node group absolute -translate-x-1/2 -translate-y-1/2 ${
@@ -264,7 +359,14 @@ export function RunMapScreen({
                             {hotkey}
                           </span>
                         )}
-                        {name}
+                        {front && (
+                          <span
+                            aria-hidden="true"
+                            className="inline-block w-2 h-2 rounded-full mr-1 align-middle"
+                            style={{ backgroundColor: front.accentHex }}
+                          />
+                        )}
+                        {copy.name}
                       </span>
                       {reachable && (
                         <span className="block short:hidden text-[10.5px] font-sans font-semibold text-[#6B3A12]">

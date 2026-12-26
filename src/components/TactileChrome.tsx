@@ -6,7 +6,7 @@
 import { Flag, Maximize2, Minimize2, Settings, Shield, X, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import barnabyPortraitUrl from '../assets/images/barnaby_pilot_portrait_v2_1797019761337.jpg';
-import dogPlaneUrl from '../assets/images/plane_barnaby_terrier_1798203000000.jpg';
+import dogPlaneUrl from '../assets/images/plane_barnaby_terrier_1798241414699.jpg';
 import mothPlaneUrl from '../assets/images/plane_alchemist_moth_1798125435508.jpg';
 import broadheadPlaneUrl from '../assets/images/plane_iron_broadhead_1798125436656.jpg';
 import swiftPlaneUrl from '../assets/images/plane_tesla_swift_1798125436507.jpg';

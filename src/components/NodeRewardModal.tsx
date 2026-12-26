@@ -228,7 +228,13 @@ export function NodeRewardModal({
               </p>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5 short:gap-3 pt-1">
+            <div
+              className={`grid grid-cols-1 gap-3 sm:gap-5 short:gap-3 pt-1 ${
+                reward.moduleChoices.length >= 4
+                  ? 'sm:grid-cols-2 lg:grid-cols-4'
+                  : 'sm:grid-cols-3'
+              }`}
+            >
               {reward.moduleChoices.map((mod, i) => {
                 const fusion = findFusionTarget(run.barrel, mod.archetypeId);
                 return (
@@ -237,7 +243,7 @@ export function NodeRewardModal({
                     module={mod}
                     hotkey={i + 1}
                     dealIndex={i}
-                    upgraded={Boolean(fusion)}
+                    upgraded={Boolean(fusion) || mod.upgraded}
                     fuseNote={
                       fusion
                         ? `Upgrades ${fusion.location === 'slot' ? 'chamber' : 'pouch'} ${fusion.index + 1}`

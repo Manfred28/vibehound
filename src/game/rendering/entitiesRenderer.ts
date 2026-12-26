@@ -6,7 +6,7 @@ import {
   PLAYER_WING_RADIUS,
   type EngineWorldState,
 } from '../engineState';
-import type { SpriteAtlas, UnitSpriteKey } from '../sprites';
+import type { SpriteAtlas } from '../sprites';
 import { RARITY_META } from '../types';
 import { bankFrameIndex, bankFromMotion } from '../bankFrames';
 import { drawMuzzleFlash, drawSpinningPropBlur } from '../unitAnimations';
@@ -306,6 +306,7 @@ export function renderPlayer(
     moth: atlas.units.player_moth,
   } as const;
   const scarfColorByPlane = {
+    terrier: '#FAF2E2',
     broadhead: '#F43F5E',
     swift: '#38BDF8',
     moth: '#34D399',
@@ -330,7 +331,6 @@ export function renderPlayer(
 
     const drawW = world.activePlaneId === 'broadhead' ? 74 : 70;
     const drawH = drawW * (barnabySprite.height / barnabySprite.width);
-    const ox = -drawW * barnabySprite.pivotX;
     const oy = -drawH * barnabySprite.pivotY;
 
     // Subtle dual wingtip slipstream ribbons when banking/cruising briskly
@@ -348,26 +348,62 @@ export function renderPlayer(
       ctx.stroke();
     }
 
-    // Billowing silk scarf in the pilot's colour. Barnaby's is already in his painting.
-    if (world.activePlaneId !== 'terrier') {
-      const scarfLen = 22 + Math.min(14, speed * 0.04);
-      const wave1 = Math.sin(p.scarfPhase) * 6.5 - p.bank * 6;
-      const wave2 = Math.cos(p.scarfPhase * 1.18) * 9.5 - p.bank * 9;
-      const scarfStartY = oy + drawH * 0.56;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#1A1412';
-      ctx.lineWidth = 5.4;
-      ctx.beginPath();
-      ctx.moveTo(3, scarfStartY);
-      ctx.quadraticCurveTo(3 + wave1 * 0.65, scarfStartY + scarfLen * 0.52, 3 + wave2, scarfStartY + scarfLen);
-      ctx.stroke();
-      ctx.strokeStyle = scarfColorByPlane[world.activePlaneId];
-      ctx.lineWidth = 3.1;
-      ctx.beginPath();
-      ctx.moveTo(3, scarfStartY);
-      ctx.quadraticCurveTo(3 + wave1 * 0.65, scarfStartY + scarfLen * 0.52, 3 + wave2, scarfStartY + scarfLen);
-      ctx.stroke();
-    }
+    // Live animated billowing silk scarf in each pilot's signature colour (including Barnaby's cream silk)
+    const scarfLen = 23 + Math.min(15, speed * 0.042);
+    const wave1 = Math.sin(p.scarfPhase) * 6.8 - p.bank * 6.2;
+    const wave2 = Math.cos(p.scarfPhase * 1.18) * 9.8 - p.bank * 9.2;
+    const scarfStartY = oy + drawH * 0.56;
+    const scarfColor = scarfColorByPlane[world.activePlaneId] ?? '#FAF2E2';
+    ctx.lineCap = 'round';
+    // Secondary trailing silk tail (shorter, offset flutter)
+    const tailWave = Math.sin(p.scarfPhase * 1.32 + 1.1) * 7.2 - p.bank * 7;
+    ctx.strokeStyle = '#1A1412';
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.moveTo(1.5, scarfStartY + 1);
+    ctx.quadraticCurveTo(
+      1.5 + wave1 * 0.42,
+      scarfStartY + scarfLen * 0.42,
+      1.5 + tailWave,
+      scarfStartY + scarfLen * 0.78
+    );
+    ctx.stroke();
+    ctx.strokeStyle = scarfColor;
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.moveTo(1.5, scarfStartY + 1);
+    ctx.quadraticCurveTo(
+      1.5 + wave1 * 0.42,
+      scarfStartY + scarfLen * 0.42,
+      1.5 + tailWave,
+      scarfStartY + scarfLen * 0.78
+    );
+    ctx.stroke();
+
+    // Primary silk streamer with ink contour + soft silk highlight
+    ctx.strokeStyle = '#1A1412';
+    ctx.lineWidth = 5.4;
+    ctx.beginPath();
+    ctx.moveTo(3, scarfStartY);
+    ctx.quadraticCurveTo(3 + wave1 * 0.65, scarfStartY + scarfLen * 0.52, 3 + wave2, scarfStartY + scarfLen);
+    ctx.stroke();
+    ctx.strokeStyle = scarfColor;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(3, scarfStartY);
+    ctx.quadraticCurveTo(3 + wave1 * 0.65, scarfStartY + scarfLen * 0.52, 3 + wave2, scarfStartY + scarfLen);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(2.6, scarfStartY + 1);
+    ctx.quadraticCurveTo(
+      2.6 + wave1 * 0.6,
+      scarfStartY + scarfLen * 0.48,
+      2.6 + wave2 * 0.88,
+      scarfStartY + scarfLen * 0.86
+    );
+    ctx.stroke();
 
     // Spinning antique-brass propeller blur disk ahead of Barnaby's nose
     drawSpinningPropBlur(ctx, 0, oy + 5, 13, world.totalTime, 0, 56);
@@ -492,33 +528,80 @@ export function renderPlayer(
 
   ctx.restore();
 
-  // Active Energy Shield cobalt shimmer ring around Barnaby's biplane
+  // Active Energy Shield cobalt Fresnel dome & specular shimmer arcs around player airframe
   if (p.maxShield > 0 && p.shield > 0) {
     const esFrac = Math.max(0.15, p.shield / p.maxShield);
     const recharging = p.shield < p.maxShield && p.esDelayTimer <= 0;
     const pulseAlpha =
       p.shieldFlash > 0
-        ? 0.72
+        ? 0.78
         : recharging
-          ? 0.24 + Math.sin(world.totalTime * 9) * 0.1
-          : 0.14 + esFrac * 0.16;
+          ? 0.28 + Math.sin(world.totalTime * 9) * 0.1
+          : 0.18 + esFrac * 0.18;
+    const shieldR = 32.5;
     ctx.save();
     ctx.translate(p.x, p.y);
+
+    // Fresnel inner perimeter wash (clear center so airframe stays razor sharp)
+    const domeGrad = ctx.createRadialGradient(0, 0, shieldR * 0.58, 0, 0, shieldR);
+    domeGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    domeGrad.addColorStop(0.76, `rgba(14, 165, 233, ${(pulseAlpha * 0.22).toFixed(3)})`);
+    domeGrad.addColorStop(1, `rgba(125, 211, 252, ${(pulseAlpha * 0.62).toFixed(3)})`);
+    ctx.fillStyle = domeGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, shieldR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Primary beveled cobalt boundary ring
     ctx.strokeStyle = `rgba(56, 189, 248, ${pulseAlpha.toFixed(2)})`;
     ctx.lineWidth = p.shieldFlash > 0 ? 2.8 : 1.7;
     ctx.beginPath();
-    ctx.arc(0, 0, 32, 0, Math.PI * 2);
+    ctx.arc(0, 0, shieldR, 0, Math.PI * 2);
     ctx.stroke();
+
+    // 3 orbiting specular glass-like shield highlight arcs
+    const arcSpin = world.totalTime * (recharging ? 2.1 : 0.95);
+    ctx.strokeStyle = `rgba(224, 242, 254, ${Math.min(0.95, pulseAlpha * 1.45).toFixed(2)})`;
+    ctx.lineWidth = p.shieldFlash > 0 ? 1.8 : 1.25;
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 3; k += 1) {
+      const a0 = arcSpin + k * ((Math.PI * 2) / 3);
+      ctx.beginPath();
+      ctx.arc(0, 0, shieldR - 1.1, a0, a0 + 0.58);
+      ctx.stroke();
+    }
+
+    // Subtle ionized recharge crackle motes while shield is actively regenerating
+    if (recharging) {
+      for (let m = 0; m < 4; m += 1) {
+        const a = -world.totalTime * 2.6 + m * (Math.PI * 0.5);
+        const mx = Math.cos(a) * (shieldR + 1.5);
+        const my = Math.sin(a) * (shieldR + 1.5);
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.82)';
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     // Cathedral Refractor active shimmer (>60% ES: +Ordnance Damage & Armor Shred)
     if (world.defenseProfile.hasCathedralRefractor && p.shield / p.maxShield >= 0.6) {
-      ctx.strokeStyle = 'rgba(254, 240, 138, 0.52)';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([10, 8]);
-      ctx.beginPath();
-      ctx.arc(0, 0, 36, world.totalTime * 1.2, world.totalTime * 1.2 + Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      const refSpin = world.totalTime * 1.15;
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.62)';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      for (let k = 0; k < 4; k += 1) {
+        const a0 = refSpin + k * (Math.PI * 0.5);
+        ctx.beginPath();
+        ctx.arc(0, 0, 36.5, a0, a0 + 0.92);
+        ctx.stroke();
+        const nx = Math.cos(a0 + 0.46) * 36.5;
+        const ny = Math.sin(a0 + 0.46) * 36.5;
+        ctx.fillStyle = '#FEF9C3';
+        ctx.beginPath();
+        ctx.arc(nx, ny, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -543,34 +626,91 @@ export function renderPlayer(
     ctx.restore();
   }
 
-  // Crisp emerald slipstream burst when Evading an incoming shot
+  // Crisp twin-arc emerald-gold slipstream burst when Evading an incoming shot
   if (p.evadeRingTimer > 0) {
     const prog = 1 - p.evadeRingTimer / 0.42;
+    const ease = 1 - Math.pow(1 - prog, 2);
+    const alpha = Math.max(0, 1 - prog);
     ctx.save();
     ctx.translate(p.x, p.y);
-    ctx.strokeStyle = `rgba(52, 211, 153, ${Math.max(0, (1 - prog) * 0.8).toFixed(2)})`;
-    ctx.lineWidth = 2.2;
+    ctx.rotate(p.aimAngle + Math.PI / 2);
+    ctx.lineCap = 'round';
+
+    // Outer emerald slipstream shock ring
+    ctx.strokeStyle = `rgba(52, 211, 153, ${(alpha * 0.85).toFixed(2)})`;
+    ctx.lineWidth = 2.6 * (1 - prog * 0.45);
     ctx.beginPath();
-    ctx.arc(0, 0, 22 + prog * 28, 0, Math.PI * 2);
+    ctx.arc(0, 0, 21 + ease * 30, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Twin ivory-gold wingtip breeze arcs
+    ctx.strokeStyle = `rgba(254, 249, 195, ${(alpha * 0.92).toFixed(2)})`;
+    ctx.lineWidth = 1.8 * (1 - prog * 0.35);
+    const innerR = 16 + ease * 24;
+    ctx.beginPath();
+    ctx.arc(0, 0, innerR, -Math.PI * 0.72, -Math.PI * 0.28);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, innerR, Math.PI * 0.28, Math.PI * 0.72);
     ctx.stroke();
     ctx.restore();
   }
 
-  // Sticky silk web snare feedback around Barnaby while slowed inside an Act 2 web patch
+  // Sticky gossamer silk-web snare feedback around airframe while slowed inside an Act 2 web patch
   if (p.webSlowed) {
+    const webSpin = world.totalTime * 0.45;
+    const webR = 28;
+    const spokes = 8;
     ctx.save();
     ctx.translate(p.x, p.y);
-    ctx.strokeStyle = 'rgba(216, 180, 254, 0.78)';
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([4, 4]);
+
+    // Delicate radial silk spokes + scalloped catenary rings
+    ctx.strokeStyle = 'rgba(233, 213, 255, 0.72)';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.arc(0, 0, 26, world.totalTime * 1.4, world.totalTime * 1.4 + Math.PI * 2);
+    for (let s = 0; s < spokes; s += 1) {
+      const a = webSpin + (s / spokes) * Math.PI * 2;
+      ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 10);
+      ctx.lineTo(Math.cos(a) * webR, Math.sin(a) * webR);
+    }
     ctx.stroke();
-    ctx.setLineDash([]);
+
+    for (let ringIdx = 0; ringIdx < 2; ringIdx += 1) {
+      const rr = ringIdx === 0 ? 17.5 : webR - 1.5;
+      ctx.strokeStyle = ringIdx === 0 ? 'rgba(216, 180, 254, 0.62)' : 'rgba(243, 232, 255, 0.82)';
+      ctx.lineWidth = ringIdx === 0 ? 1.0 : 1.35;
+      ctx.beginPath();
+      for (let s = 0; s < spokes; s += 1) {
+        const a0 = webSpin + (s / spokes) * Math.PI * 2;
+        const a1 = webSpin + ((s + 1) / spokes) * Math.PI * 2;
+        const aMid = (a0 + a1) * 0.5;
+        if (s === 0) ctx.moveTo(Math.cos(a0) * rr, Math.sin(a0) * rr);
+        ctx.quadraticCurveTo(
+          Math.cos(aMid) * (rr * 0.84),
+          Math.sin(aMid) * (rr * 0.84),
+          Math.cos(a1) * rr,
+          Math.sin(a1) * rr
+        );
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    // Glistening sticky silk dew-beads at alternating outer spoke nodes
+    ctx.fillStyle = 'rgba(250, 245, 255, 0.92)';
+    for (let s = 0; s < spokes; s += 2) {
+      const a = webSpin + (s / spokes) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * (webR - 1.5), Math.sin(a) * (webR - 1.5), 1.75, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.font = '700 9px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#E9D5FF';
-    ctx.fillText('WEBBED', 0, 38);
+    ctx.fillStyle = 'rgba(15, 10, 24, 0.85)';
+    ctx.fillText('WEBBED', 0.8, 40.8);
+    ctx.fillStyle = '#F3E8FF';
+    ctx.fillText('WEBBED', 0, 40);
     ctx.restore();
   }
 
@@ -1358,32 +1498,86 @@ export function renderEnemies(
       ((e.freezeDrLevel ?? 0) >= 3 && (e.freezeDrTimer ?? 0) > 0) ||
       (e.frostboundImmunityTimer ?? 0) > 0;
     if (isFrozen) {
-      const fr = e.radius * 1.14;
+      const fr = e.radius * 1.18;
+      const shimmer = 0.65 + 0.35 * Math.sin(world.totalTime * 7 + e.id * 1.9);
       ctx.save();
       ctx.translate(e.x, e.y);
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.34)';
-      ctx.strokeStyle = '#ECFEFF';
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
+
+      // Build beveled hexagonal crystal silhouette
+      const hexPts: Array<[number, number]> = [];
       for (let hi = 0; hi < 6; hi += 1) {
         const ha = (hi / 6) * Math.PI * 2 + Math.PI / 6;
-        const hx = Math.cos(ha) * fr;
-        const hy = Math.sin(ha) * fr;
-        if (hi === 0) ctx.moveTo(hx, hy);
-        else ctx.lineTo(hx, hy);
+        const radScale = hi % 2 === 0 ? 1.04 : 0.94;
+        hexPts.push([Math.cos(ha) * fr * radScale, Math.sin(ha) * fr * radScale]);
+      }
+
+      // Translucent multi-stop glacial body gradient
+      const iceGrad = ctx.createLinearGradient(-fr, -fr, fr, fr);
+      iceGrad.addColorStop(0, 'rgba(236, 254, 255, 0.56)');
+      iceGrad.addColorStop(0.45, 'rgba(125, 211, 252, 0.34)');
+      iceGrad.addColorStop(1, 'rgba(14, 116, 144, 0.44)');
+      ctx.fillStyle = iceGrad;
+      ctx.beginPath();
+      for (let hi = 0; hi < 6; hi += 1) {
+        if (hi === 0) ctx.moveTo(hexPts[hi][0], hexPts[hi][1]);
+        else ctx.lineTo(hexPts[hi][0], hexPts[hi][1]);
       }
       ctx.closePath();
       ctx.fill();
-      ctx.stroke();
-      // Internal crystalline facet lines
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
-      ctx.lineWidth = 1.0;
+
+      // Sunlit upper-left beveled crystal facet wedge
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
       ctx.beginPath();
-      ctx.moveTo(-fr * 0.55, -fr * 0.35);
-      ctx.lineTo(fr * 0.45, fr * 0.4);
-      ctx.moveTo(fr * 0.35, -fr * 0.52);
-      ctx.lineTo(-fr * 0.3, fr * 0.55);
+      ctx.moveTo(0, -fr * 0.12);
+      ctx.lineTo(hexPts[3][0], hexPts[3][1]);
+      ctx.lineTo(hexPts[4][0], hexPts[4][1]);
+      ctx.lineTo(hexPts[5][0], hexPts[5][1]);
+      ctx.closePath();
+      ctx.fill();
+
+      // Deep cobalt ink rim + crisp glacial white inner highlight edge
+      ctx.strokeStyle = 'rgba(12, 74, 110, 0.92)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let hi = 0; hi < 6; hi += 1) {
+        if (hi === 0) ctx.moveTo(hexPts[hi][0], hexPts[hi][1]);
+        else ctx.lineTo(hexPts[hi][0], hexPts[hi][1]);
+      }
+      ctx.closePath();
       ctx.stroke();
+
+      ctx.strokeStyle = '#ECFEFF';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Internal crystalline refraction planes
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.78)';
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(hexPts[4][0] * 0.88, hexPts[4][1] * 0.88);
+      ctx.lineTo(0, -fr * 0.12);
+      ctx.lineTo(hexPts[1][0] * 0.88, hexPts[1][1] * 0.88);
+      ctx.moveTo(hexPts[3][0] * 0.84, hexPts[3][1] * 0.84);
+      ctx.lineTo(0, -fr * 0.12);
+      ctx.lineTo(hexPts[5][0] * 0.84, hexPts[5][1] * 0.84);
+      ctx.stroke();
+
+      // Shimmering 4-point frost glint on upper crystal apex
+      const gx = hexPts[4][0] * 0.92;
+      const gy = hexPts[4][1] * 0.92;
+      const gs = 4.6 * shimmer;
+      ctx.fillStyle = `rgba(255, 255, 255, ${(0.72 + 0.28 * shimmer).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy - gs);
+      ctx.lineTo(gx + gs * 0.28, gy - gs * 0.28);
+      ctx.lineTo(gx + gs, gy);
+      ctx.lineTo(gx + gs * 0.28, gy + gs * 0.28);
+      ctx.lineTo(gx, gy + gs);
+      ctx.lineTo(gx - gs * 0.28, gy + gs * 0.28);
+      ctx.lineTo(gx - gs, gy);
+      ctx.lineTo(gx - gs * 0.28, gy - gs * 0.28);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
     } else if (isFrostbound) {
       // Boss Frostbound aura: heavy glacial collar indicating -25% bullet emission rate
@@ -1430,20 +1624,53 @@ export function renderEnemies(
     const hasCharge = (e.chargeStacks ?? 0) > 0 && (e.chargeTimer ?? 0) > 0;
     if (hasCharge) {
       const cStacks = Math.min(3, e.chargeStacks ?? 0);
+      const tNow = world.totalTime;
       ctx.save();
       ctx.translate(e.x, e.y);
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
-      ctx.lineWidth = 1.3;
-      for (let ci = 0; ci < cStacks + 1; ci += 1) {
-        const a0 = (ci / (cStacks + 1)) * Math.PI * 2 + world.totalTime * 5.2 + e.id;
-        const a1 = a0 + 0.42;
-        const rIn = e.radius * 0.78;
-        const rOut = e.radius * (1.16 + 0.14 * Math.sin(world.totalTime * 24 + ci * 1.7));
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Jagged multi-segment electric corona arcs (glowing cyan outer halo + white-hot core)
+      const arcCount = cStacks + 1;
+      for (let ci = 0; ci < arcCount; ci += 1) {
+        const phase = Math.floor(tNow * 14 + ci * 2.3 + e.id);
+        const a0 = (ci / arcCount) * Math.PI * 2 + tNow * 3.8 + e.id * 0.7;
+        const span = 0.75 + (cStacks - 1) * 0.14;
+        const rBase = e.radius * 0.84;
+
+        const pts: Array<[number, number]> = [];
+        const segs = 4;
+        for (let si = 0; si <= segs; si += 1) {
+          const f = si / segs;
+          const ang = a0 + span * f;
+          const jag =
+            si === 0 || si === segs
+              ? 0
+              : Math.sin(phase * 3.17 + si * 2.41 + ci * 1.7) * 0.24 + 0.18;
+          const rr = rBase * (1 + jag);
+          pts.push([Math.cos(ang) * rr, Math.sin(ang) * rr]);
+        }
+
+        // Outer ionized azure corona stroke
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.52)';
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(a0) * rIn, Math.sin(a0) * rIn);
-        ctx.lineTo(Math.cos((a0 + a1) * 0.5) * rOut, Math.sin((a0 + a1) * 0.5) * rOut);
-        ctx.lineTo(Math.cos(a1) * rIn, Math.sin(a1) * rIn);
+        for (let si = 0; si <= segs; si += 1) {
+          if (si === 0) ctx.moveTo(pts[si][0], pts[si][1]);
+          else ctx.lineTo(pts[si][0], pts[si][1]);
+        }
         ctx.stroke();
+
+        // Crisp white-blue plasma filament core
+        ctx.strokeStyle = '#F0F9FF';
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+
+        // Crackling terminal spark bead at leading arc anchor
+        ctx.fillStyle = '#E0F2FE';
+        ctx.beginPath();
+        ctx.arc(pts[0][0], pts[0][1], 1.7, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
 
