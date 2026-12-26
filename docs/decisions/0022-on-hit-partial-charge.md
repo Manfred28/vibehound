@@ -32,5 +32,6 @@
 
 ## Verification & Revisit Triggers
 - Median kill time at Ascension 6, before → after (8 fights each): wasp build Nyx 14s → 23s, Maw 3s → 11s; mine build Nyx 22s → 46s, Maw 10s → 28s (1 of 8 lost); one buffed Rail Slug Nyx 24s → 26s; Rivet → On-Hit → Rail Slug Nyx 18s → 25s.
-- `run-sim --runs 20`: Ascension 0 36/60 → 37/60, Ascension 3 18/60 → 18/60, fresh chart 54/60 → 49/60. The pilot rarely builds On-Hit chains, so this says little about them.
+- `run-sim --runs 20`: Ascension 0 36/60 → 37/60, Ascension 3 18/60 → 18/60, fresh chart 54/60 → 49/60. With the reworked Oracle Birman mines and Rook / Vault King biomes merged in, main against this change: Ascension 0 30/60 → 28/60, fresh chart 43/60 → 39/60. The pilot rarely builds On-Hit chains, so this says little about them.
+- `flight-sim --flights 30`, cleared before → after the hull retune: C1 30% → 23%, C5 97% → 93% (13% without the retune), C6 every marked offer 83% → 73%, C8 50% → 60%, C12 20 / 33 / 30 / 23% → 17 / 23 / 23 / 23%. Gold got rarer on C5 (23% → 7%) and for Bruiser on C12 (30% → 0%).
 - **Revisit Triggers**: finished builds still win every Ascension 6 fight, or nobody takes On-Hit Relay any more.
