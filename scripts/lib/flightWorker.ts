@@ -2,7 +2,9 @@
 import { WinghoundEngine } from '../../src/game/engine';
 import {
   canBet,
+  chooseOffer,
   finishFight,
+  getFight,
   placeBet,
   startFlight,
   takeOff,
@@ -13,7 +15,7 @@ import {
 import { FLIGHT_LOGS, type FlightLogId, type SortingRule } from '../../src/game/challenges/flightLogs';
 import { checkSorting, isJammed } from '../../src/game/challenges/sorting';
 import { createSeededRng } from '../../src/game/runMap/mapGenerator';
-import type { BarrelState, ModuleItem, RunStats } from '../../src/game/types';
+import type { BarrelState, ModuleItem, RunStats, StarterPlaneId } from '../../src/game/types';
 import { flyUntilOver } from './flyFight';
 import { createHeadlessCanvas, installHeadlessBrowserGlobals } from './headlessEngine';
 
@@ -24,7 +26,10 @@ export interface FlightJob {
   logId: FlightLogId;
   seed: number;
   secondClass?: boolean;
+  plane?: StarterPlaneId;
   bets?: BetPlan;
+  /** Empty Chamber: which offers to take. */
+  take?: 'none' | 'suits' | 'first' | 'all' | 'random';
   sort?: 'best' | 'tidy' | 'random' | 'worst' | 'untouched';
 }
 
@@ -40,6 +45,8 @@ export interface FlightResult {
   hands: RookHand[];
   hullLeft: number;
   peakEnemyBullets: number;
+  /** The number the gold goal counts. */
+  measure: number;
 }
 
 function layouts(barrel: BarrelState, rule: SortingRule, rng: () => number): BarrelState[] {
@@ -62,6 +69,16 @@ function prepare(state: FlightState, job: FlightJob, rng: () => number): FlightS
   if (log.prep === 'betting') {
     const bet = job.bets?.[state.hands[state.fight]] ?? 0;
     return canBet(state, bet) ? placeBet(state, bet) : state;
+  }
+  const offers = getFight(state).offers;
+  if (log.prep === 'offers') {
+    if (!offers || !job.take || job.take === 'none') return state;
+    if (job.take === 'suits') return chooseOffer(state, offers.suits);
+    if (job.take === 'first') return state.fight === 1 ? chooseOffer(state, offers.suits) : state;
+    const bad = offers.modules.filter((m) => m !== offers.suits);
+    if (job.take === 'all') return chooseOffer(state, bad[Math.floor(rng() * bad.length)]);
+    const pick = Math.floor(rng() * 4);
+    return pick === 3 ? state : chooseOffer(state, offers.modules[pick]);
   }
   if (log.prep !== 'sorting' || job.sort === 'untouched') return state;
   const rule = log.fights[state.fight].sorting ?? 'free';
@@ -94,7 +111,7 @@ function flyLog(job: FlightJob): FlightResult {
   engine.setAutoAimEnabled(true);
   engine.setAutoFireEnabled(true);
 
-  let state = startFlight(job.logId, { secondClass: job.secondClass, rng });
+  let state = startFlight(job.logId, { secondClass: job.secondClass, rng, attempt: job.seed, plane: job.plane });
   const result: FlightResult = {
     cleared: false,
     gold: false,
@@ -105,12 +122,17 @@ function flyLog(job: FlightJob): FlightResult {
     hands: [...state.hands],
     hullLeft: 0,
     peakEnemyBullets: 0,
+    measure: 0,
   };
   while (state.status === 'ready') {
     const flight = takeOff(prepare(state, job, rng));
     if (!flight) throw new Error(`Could not take off in ${job.logId} fight ${state.fight + 1}`);
     ended = null;
     engine.startEncounter(flight.encounter);
+    // Spawns are seeded and the pilot never hesitates, so without this most attempts would be
+    // the same flight and one lucky line would decide the whole row.
+    engine.world.player.x += (rng() - 0.5) * 240;
+    engine.world.player.y -= rng() * 80;
     const { killFrame, frame } = flyUntilOver(engine, () => {
       result.peakEnemyBullets = Math.max(result.peakEnemyBullets, engine.world.activeEnemyBulletCount);
       return ended !== null;
@@ -129,6 +151,16 @@ function flyLog(job: FlightJob): FlightResult {
   result.cleared = state.status === 'cleared';
   result.gold = result.cleared && state.goldInReach;
   result.hullLeft = state.hull;
+  result.measure = {
+    C5: state.bargeHull,
+    C2: state.clockLeft,
+    C9: Math.round((state.silentSec / Math.max(1, state.aliveSec)) * 100),
+    C11: state.beatsDodged,
+    C4: engine.world.flightSky?.attacksCancelled ?? 0,
+    C3: Number(state.acidFight),
+    C8: state.partsCaught,
+    C12: state.clockLeft,
+  }[job.logId as string] ?? state.hull;
   engine.destroy();
   return result;
 }

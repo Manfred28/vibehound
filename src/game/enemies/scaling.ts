@@ -5,8 +5,6 @@
  * across Acts 1-3 and flat readable enemy bullet damage (10-18 regular, 22-32 boss slam).
  */
 
-import type { AscensionLevel } from '../types';
-
 export type EnemyAttackKind =
   | 'regular_shot'
   | 'heavy_shot'
@@ -41,11 +39,6 @@ export function normalizeAct(actOrLevel: number): 1 | 2 | 3 {
   if (actOrLevel <= 12) return 1;
   if (actOrLevel <= 28) return 2;
   return 3;
-}
-
-/** Flat Ascension damage, added once per hit in `damagePlayer` so no attack can miss or double it. */
-export function getAscensionDamageBonus(ascension: AscensionLevel): number {
-  return ascension >= 4 ? 4 : ascension >= 2 ? 2 : 0;
 }
 
 /** Base enemy damage before Ascension. */
@@ -133,8 +126,7 @@ export function getScaledEnemyAttack(
  */
 export function getFlatEnemyHp(
   role: 'light' | 'medium' | 'heavy' | 'elite' | 'miniboss' | 'boss',
-  act: 1 | 2 | 3,
-  ascension: AscensionLevel = 0
+  act: 1 | 2 | 3
 ): number {
   const table: Record<typeof role, [number, number, number]> = {
     light: [75, 160, 290],
@@ -144,15 +136,7 @@ export function getFlatEnemyHp(
     miniboss: [760, 1550, 2850],
     boss: [3500, 9400, 19000],
   };
-  let hp = table[role][act - 1];
-  if (role === 'elite' || role === 'miniboss') {
-    if (ascension >= 1) hp = Math.round(hp * 1.1);
-  }
-  if (role === 'boss') {
-    if (ascension >= 3) hp = Math.round(hp * 1.15);
-    if (ascension >= 5) hp = Math.round(hp * 1.2);
-  }
-  return hp;
+  return table[role][act - 1];
 }
 
 const LIGHT_KINDS = new Set([
@@ -180,32 +164,31 @@ export function getCanonicalEnemyHp(
   kind: string,
   actOrLevel: number,
   isElite = false,
-  isMiniboss = false,
-  ascension: AscensionLevel = 0
+  isMiniboss = false
 ): number {
   const act = normalizeAct(actOrLevel);
   if (kind.startsWith('boss_')) {
-    return getFlatEnemyHp('boss', act, ascension);
+    return getFlatEnemyHp('boss', act);
   }
   if (kind === 'treasure_cat') {
-    return Math.round(getFlatEnemyHp('elite', act, ascension) * 0.85);
+    return Math.round(getFlatEnemyHp('elite', act) * 0.85);
   }
   if (kind === 'void_mite' || kind === 'void_locust') {
-    return Math.round(getFlatEnemyHp('light', act, ascension) * 0.42);
+    return Math.round(getFlatEnemyHp('light', act) * 0.42);
   }
   if (isMiniboss) {
-    return getFlatEnemyHp('miniboss', act, ascension);
+    return getFlatEnemyHp('miniboss', act);
   }
   if (isElite) {
-    return getFlatEnemyHp('elite', act, ascension);
+    return getFlatEnemyHp('elite', act);
   }
   if (LIGHT_KINDS.has(kind)) {
-    return getFlatEnemyHp('light', act, ascension);
+    return getFlatEnemyHp('light', act);
   }
   if (HEAVY_KINDS.has(kind)) {
-    return getFlatEnemyHp('heavy', act, ascension);
+    return getFlatEnemyHp('heavy', act);
   }
-  return getFlatEnemyHp('medium', act, ascension);
+  return getFlatEnemyHp('medium', act);
 }
 
 export function getCanonicalEnemyArmor(

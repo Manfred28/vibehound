@@ -7,6 +7,12 @@ import {
   CHART_PAGES,
   getBossHullMult,
   getBossPools,
+  getNewcomer,
+  getNewPages,
+  getOpeningTab,
+  getPageTab,
+  getRouteChoices,
+  getRunStrength,
   getModulePool,
   getPageStatus,
   getRelicPool,
@@ -26,7 +32,7 @@ import { isRelicUsable, rollRelicOffer } from '../relics/relicOffers';
 import { generateRunMap } from '../runMap/mapGenerator';
 import { holdsFirstMeeting, voiceForStory } from '../story/bossStoryLines';
 import { getDueScene, getLogbook, markScenePlayed } from '../story/postStory';
-import type { BossKindId, MetaSaveState, RunState } from '../types';
+import type { BossKindId, MetaSaveState, RunState, StarterPlaneId } from '../types';
 
 const save = (patch: Partial<MetaSaveState> = {}): MetaSaveState => ({
   ...createDefaultMetaSave(),
@@ -85,7 +91,9 @@ describe("Buster's Chart", () => {
     while (meta.restoredPages.length < CHART_PAGES.length && runs < 60) {
       const pools = getBossPools(meta);
       const bossesBeaten = ([1, 2, 3] as const).map((act) => pools[act][runs % pools[act].length]);
-      meta = landRun(meta, run({ act: 3, bossesBeaten }), { outcome: 'won' }).nextMeta;
+      // Climbs a rank with every win, as the Crew Ledger asks for wins at each of them.
+      const ascension = getNewcomer(meta) ? 0 : meta.maxUnlockedAscension;
+      meta = landRun(meta, run({ act: 3, bossesBeaten, ascension }), { outcome: 'won' }).nextMeta;
       runs += 1;
       for (let pick = getSuggestion(meta).pageId; pick; pick = getSuggestion(meta).pageId) {
         const next = page(pick).flight
@@ -239,6 +247,161 @@ describe('Scenes at the Post', () => {
       if (due) meta = markScenePlayed(meta, due);
       meta = land(meta, 'won', ['boss_arachne', 'boss_rook']);
     }
+  });
+});
+
+describe('The story to the ending', () => {
+  const land = (meta: MetaSaveState, bossesBeaten: BossKindId[] = [], planeId: StarterPlaneId = 'terrier') =>
+    landRun(meta, run({ bossesBeaten, planeId }), { outcome: 'lost' }).nextMeta;
+  const playAll = (meta: MetaSaveState): [MetaSaveState, string[]] => {
+    const seen: string[] = [];
+    let next = meta;
+    for (let i = 0; i < 12; i += 1) {
+      const due = getDueScene(next);
+      if (due) {
+        seen.push(due.id);
+        next = markScenePlayed(next, due);
+      }
+      if (!getDueScene(next)) next = land(next);
+    }
+    return [next, seen];
+  };
+  const textOf = (scene: { lines: readonly { text: string }[] }) => scene.lines.map((l) => l.text).join(' ');
+  const deep = save({
+    totalRuns: 12,
+    totalWins: 4,
+    postmarks: 200,
+    playedBeats: ['S1', 'S2', 'S3'],
+    bossKills: { boss_arachne: 1 },
+  });
+
+  it('plays what was waiting and then the reveal in one sitting when The Hum is restored', () => {
+    let meta = land(deep, ['boss_purrdition', 'boss_rook', 'boss_vault_king']);
+    meta = markScenePlayed(meta, getDueScene(meta)!);
+    expect(getDueScene(meta)).toBeNull();
+    meta = restorePage(meta, 'P22');
+    const sitting: string[] = [];
+    for (let due = getDueScene(meta); due; due = getDueScene(meta)) {
+      sitting.push(due.id);
+      meta = markScenePlayed(meta, due);
+    }
+    expect(sitting).toEqual(['S5', 'S6', 'S7']);
+    expect(meta.playedBeats).toContain('letter_1');
+  });
+
+  it("keeps the letter about Rook until his story is told, and tells it differently after the reveal", () => {
+    const knows = { ...deep, restoredPages: ['P22'], playedBeats: [...deep.playedBeats, 'S4', 'S6'] };
+    const [meta, seen] = playAll(land(knows));
+    expect(seen).toEqual(['S7']);
+    expect(meta.playedBeats).toContain('letter_2');
+    const late = land(meta, ['boss_rook']);
+    expect(textOf(getDueScene(late)!)).toContain("I hear you know he's alive");
+    expect(playAll(late)[1]).toEqual(['S5', 'letter_1']);
+  });
+
+  it('never says keeper, key or winding before S9', () => {
+    const all: BossKindId[] = ['boss_purrdition', 'boss_rook', 'boss_vault_king', 'boss_maw_leviathan'];
+    let meta = land({ ...deep, restoredPages: ['P22', 'P17', 'C2', 'C3', 'P08'] }, all, 'swift');
+    for (let i = 0; i < 24; i += 1) {
+      const due = getDueScene(meta);
+      if (due) {
+        expect(textOf(due), due.id).not.toMatch(/\b(keeper|key|winding|winds)\b/i);
+        meta = markScenePlayed(meta, due);
+      }
+      meta = land(meta, [], (['swift', 'moth', 'broadhead'] as const)[i % 3]);
+    }
+    expect(meta.playedBeats).toContain('S8');
+    expect(meta.playedBeats).not.toContain('S9');
+  });
+
+  it('runs from the last flight straight into the ending, and keeps each part in the logbook', () => {
+    const ready = { ...deep, playedBeats: [...deep.playedBeats, 'S4', 'S6', 'S7', 'S8', 'S9'] };
+    const { nextMeta } = recordFlight(ready, { logId: 'C8', status: 'cleared', goldInReach: false });
+    expect(nextMeta.playedBeats.slice(-3)).toEqual(['log_C8', 'S10', 'S11']);
+    const book = getLogbook(nextMeta);
+    expect(book.slice(-3).map((s) => s.id)).toEqual(['log_C8', 'S10', 'S11']);
+    // Nobody is on the roster before they have joined.
+    expect(textOf(book.at(-1)!)).not.toContain('Tuesdays');
+    expect(getPageStatus(page('C12'), { ...nextMeta, bossKills: { boss_maw_leviathan: 1 } }).state).toBe('open');
+  });
+
+  it('brings a pilot in when their flight log is cleared', () => {
+    const { nextMeta } = recordFlight(deep, { logId: 'C2', status: 'cleared', goldInReach: false });
+    expect(nextMeta.playedBeats).toEqual(expect.arrayContaining(['log_C2', 'join_swift']));
+  });
+
+  it('holds Act 3 for Nyx after S7 and S8, once each', () => {
+    const told = { ...deep, restoredPages: ['P22', 'P24'], playedBeats: [...deep.playedBeats, 'S4', 'S5', 'S7'] };
+    expect(getBossPools(told)[3]).toEqual(['boss_nyx_void']);
+    const met = land(told, ['boss_nyx_void']);
+    expect(getBossPools(met)[3]).toEqual(['boss_maw_leviathan']);
+    const after = { ...met, playedBeats: [...met.playedBeats, 'S8'] };
+    expect(getBossPools(after)[3]).toEqual(['boss_nyx_void']);
+  });
+
+  it('lets a boss give a scene away only when that scene is next', () => {
+    const tx = { id: 'x', priority: 'story' as const, lines: [] };
+    const line = (beats: string[], boss: 'boss_solarius_light' | 'boss_maw_leviathan') =>
+      voiceForStory(tx, boss, 'defeat_again', { playedBeats: beats, totalWins: 3, planeId: 'moth' }).lines[0]?.text;
+    expect(line(['S7'], 'boss_maw_leviathan')).toContain('You will wake it');
+    expect(line(['S7'], 'boss_solarius_light')).toBeUndefined();
+    expect(line(['S7', 'S8'], 'boss_solarius_light')).toContain('Keeper');
+    expect(line(['S7', 'S8', 'S9'], 'boss_solarius_light')).toBeUndefined();
+  });
+});
+
+describe('Crew Ledger', () => {
+  const bought = (rank: number, patch: Partial<MetaSaveState> = {}) =>
+    save({
+      highestAscensionCleared: rank,
+      restoredPages: ['T1a', 'T1b', 'T2a', 'T2b', 'T3a', 'T3b', 'T4a', 'T4b', 'T5'],
+      ...patch,
+    });
+
+  it('opens one tier for each Ascension rank won', () => {
+    const openAt = (rank: number) =>
+      CHART_PAGES.filter((p) => p.sheet === 6)
+        .filter((p) => getPageStatus(p, save({ highestAscensionCleared: rank, restoredPages: ['P07'] })).state === 'open')
+        .map((p) => p.id);
+    expect(openAt(0)).toEqual([]);
+    expect(openAt(1)).toEqual(['T2a', 'T2b']);
+    expect(openAt(2)).toEqual(['T2a', 'T2b', 'T3a', 'T3b']);
+    expect(openAt(3)).toEqual(['T2a', 'T2b', 'T3a', 'T3b', 'T4a', 'T4b']);
+    expect(openAt(4)).toContain('T5');
+  });
+
+  it('adds up to the numbers a run starts with, and nothing when switched off', () => {
+    const none = { bonusHull: 0, bonusScrip: 0, bonusReserve: 0, rerollsLeft: 0, bossRecoveryBonus: 0, safeReturnLeft: false };
+    expect(getRunStrength(save())).toEqual(none);
+    const all = bought(4);
+    expect(getRunStrength(all)).toEqual({
+      bonusHull: 10, bonusScrip: 25, bonusReserve: 1, rerollsLeft: 2, bossRecoveryBonus: 0.05, safeReturnLeft: true,
+    });
+    const ids = CHART_PAGES.flatMap((p) => (p.strength ? [p.strength.id] : []));
+    expect(getRunStrength({ ...all, disabledUpgrades: ids })).toEqual(none);
+  });
+
+  it('lets Known Route pick a boss, but never over somebody the story is waiting for', () => {
+    const beaten = { boss_arachne: 1, boss_rook: 1 };
+    const pages = ['P07', 'T4b'];
+    const chosen = save({ restoredPages: pages, bossKills: beaten, knownRoute: 'boss_arachne' });
+    expect(getRouteChoices(chosen)).toEqual(expect.arrayContaining(['boss_zeppelin', 'boss_arachne']));
+    expect(getBossPools(chosen)[1]).toEqual(['boss_arachne']);
+    expect(getBossPools({ ...chosen, disabledUpgrades: ['known_route'] })[1]).toHaveLength(2);
+    const waiting = { ...chosen, bossKills: {}, knownRoute: 'boss_zeppelin' as const };
+    expect(getBossPools(waiting)[1]).toEqual(['boss_arachne']);
+  });
+});
+
+describe('Tabs at the Post', () => {
+  it('stays on the first sheet after a first win, and marks what is new', () => {
+    const won = landRun(save(), run({ act: 3, bossesBeaten: ['boss_zeppelin', 'boss_ignis', 'boss_nyx_void'] }), { outcome: 'won' }).nextMeta;
+    expect(getOpeningTab(won)).toBe(1);
+    const newTabs = new Set(getNewPages(won).map(getPageTab));
+    expect([...newTabs]).toEqual(expect.arrayContaining([1, 2]));
+    const seen = { ...won, seenPages: getNewPages(won).map((p) => p.id) };
+    expect(getNewPages(seen)).toEqual([]);
+    expect(getOpeningTab(seen)).toBe(getPageTab(page(getSuggestion(seen).pageId!)));
   });
 });
 

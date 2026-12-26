@@ -3,10 +3,11 @@
  *
  * - Barrel-Roll i-frames completely negate bullets
  * - 0.55s post-hit invulnerability prevents frame-1 multi-pellet deletion
- * - Ascension 2+ adds flat damage to every enemy hit
+ * - Ascension 3+ adds flat damage to every enemy hit
  * - Flight logs may scale every hit (`FlightRules.damageMult`)
  * - Flat Damage Reduction (Gilded Plating) reduces hit damage cleanly
  * - Emergency Chute triggers once per fight below 25% Hull
+ * - Safe Return (Crew Ledger) turns one killing blow per run into 10 Hull left
  */
 import { soundEngine } from '../audio';
 import {
@@ -15,11 +16,13 @@ import {
   spawnExplosionParticles,
   spawnFloatingText,
 } from '../engineState';
-import { getAscensionDamageBonus } from '../enemies/scaling';
+import { getAscensionDamageBonus } from '../ascension';
 import { isPlayerDashInvulnerable } from '../flight/barrelRoll';
 import { POST_HIT_INVULN_SEC } from '../flight/defense';
 import type { EngineRuntime } from './runtime';
 import { buildRunStats } from './stageFlow';
+
+export const SAFE_RETURN_HULL = 10;
 
 export function damagePlayer(
   rt: EngineRuntime,
@@ -60,6 +63,16 @@ export function damagePlayer(
     p.shieldFlash = 0.25;
   }
 
+  const saved = w.safeReturnReady && remaining >= p.hp;
+  if (saved) {
+    w.safeReturnReady = false;
+    w.safeReturnUsed = true;
+    remaining = Math.max(0, p.hp - SAFE_RETURN_HULL);
+    p.hp = Math.max(p.hp, SAFE_RETURN_HULL);
+    spawnBlastRing(w, p.x, p.y, 180, '#FDE68A', true);
+    spawnFloatingText(w, p.x, p.y - 38, 'SAFE RETURN', '#FDE68A', 1.2);
+  }
+
   if (remaining > 0) {
     p.hp = Math.max(0, p.hp - remaining);
     w.stageDamageTakenHull += remaining;
@@ -76,7 +89,7 @@ export function damagePlayer(
   }
 
   // Post-hit invulnerability so overlapping bullets never frame-1 delete the player
-  p.invulnTimer = POST_HIT_INVULN_SEC;
+  p.invulnTimer = saved ? 0.9 : POST_HIT_INVULN_SEC;
 
   // Emergency Chute relic: once per fight below 25% Hull, pop +30 Shield & clear local shells
   if (
@@ -94,10 +107,14 @@ export function damagePlayer(
     spawnFloatingText(w, p.x, p.y - 38, 'EMERGENCY CHUTE!', '#F43F5E', 1.1);
   }
 
-  if (p.hp <= 0) {
-    rt.running = false;
-    spawnExplosionParticles(w, p.x, p.y, '#EF4444', 28);
-    soundEngine.playExplosion(true);
-    rt.callbacks.onGameOver(buildRunStats(w, 'death'));
-  }
+  if (p.hp <= 0) downPlayer(rt);
+}
+
+/** Ends the fight as a loss. */
+export function downPlayer(rt: EngineRuntime): void {
+  const w = rt.world;
+  rt.running = false;
+  spawnExplosionParticles(w, w.player.x, w.player.y, '#EF4444', 28);
+  soundEngine.playExplosion(true);
+  rt.callbacks.onGameOver(buildRunStats(w, 'death'));
 }

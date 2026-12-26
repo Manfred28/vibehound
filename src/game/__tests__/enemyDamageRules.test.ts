@@ -72,8 +72,8 @@ describe('Enemy damage rules', () => {
     Math.random = originalRandom;
   });
 
-  it('adds the advertised +2 / +4 flat damage at Ascension 2 and 4', () => {
-    expect(([0, 1, 2, 3, 4, 5] as const).map(hullLostToBullet)).toEqual([10, 10, 12, 12, 14, 14]);
+  it('adds the advertised +2 / +4 flat damage at Ascension 3 and 5', () => {
+    expect(([0, 1, 2, 3, 4, 5] as const).map(hullLostToBullet)).toEqual([10, 10, 10, 12, 12, 14]);
   });
 
   it('lets Rook hurt on contact only when he is tangible', () => {

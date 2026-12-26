@@ -4,7 +4,10 @@ import {
   installHeadlessBrowserGlobals,
 } from '../../../scripts/lib/headlessEngine';
 import {
+  chooseOffer,
+  compileFlightPlan,
   finishFight,
+  getFight,
   getTakeOffProblem,
   placeBet,
   SECOND_CLASS_HULL,
@@ -21,7 +24,10 @@ import {
   recordFlight,
 } from '../challenges/flightRecords';
 import { checkSorting } from '../challenges/sorting';
+import { compileBarrelPlan } from '../chainCompiler';
 import { WinghoundEngine } from '../engine';
+import { getBossPace, getCloudEdge } from '../engine/flightSky';
+import { dealEnemyDamage } from '../ordnance/enemyDamage';
 import { updateEnemyBullets } from '../engine/hazardsSystem';
 import { spawnEnemyBullet } from '../engineState';
 import { CHART_PAGES, getPageStatus, getRelicPool, restorePage } from '../meta/chartPages';
@@ -58,7 +64,14 @@ describe('Flight log records', () => {
   it('has one chart page per log, and it cannot be bought', () => {
     const pages = CHART_PAGES.filter((p) => p.flight);
     expect(pages.map((p) => p.id).sort()).toEqual([...IDS].sort());
-    const rich = save({ totalRuns: 9, totalWins: 2, postmarks: 500, playedBeats: ['S5'] });
+    const rich = save({
+      totalRuns: 9,
+      totalWins: 2,
+      postmarks: 500,
+      playedBeats: ['S5', 'S9', 'S11'],
+      restoredPages: ['P08', 'C2'],
+      bossKills: { boss_arachne: 1, boss_purrdition: 1, boss_vault_king: 1, boss_maw_leviathan: 1 },
+    });
     for (const p of pages) {
       expect(isFlightOpen(rich, p.id as FlightLogId)).toBe(true);
       expect(restorePage(rich, p.id)).toBe(rich);
@@ -190,6 +203,40 @@ describe("Calloway's Ante", () => {
   });
 });
 
+describe('Empty Chamber', () => {
+  const at = (fight: number, patch: Partial<FlightState> = {}) => ({ ...startFlight('C6'), fight, ...patch });
+
+  it('bolts helpers in front of the guns and guns behind them, for good', () => {
+    const helper = launch(chooseOffer(at(1), 'homing_vane')).state;
+    expect(helper.barrel.slots.slice(0, 3).map((m) => m?.archetypeId)).toEqual(['homing_vane', 'heavy_brass', 'rail_slug']);
+    const gun = launch(chooseOffer(at(1), 'chaff_canister')).state;
+    expect(gun.barrel.slots[2]?.archetypeId).toBe('chaff_canister');
+    expect(finishFight(gun, won(100)).barrel).toBe(gun.barrel);
+  });
+
+  it('gets slower with every slot filled, and normal with none', () => {
+    const bare = at(1);
+    const plain = compileBarrelPlan(bare.barrel).blocks[0].fireIntervalSec;
+    expect(compileFlightPlan(bare).blocks[0].fireIntervalSec).toBeCloseTo(plain);
+    const full = compileFlightPlan(chooseOffer(bare, 'chaff_canister'));
+    expect(full.blocks[0].fireIntervalSec).toBeGreaterThan(plain);
+  });
+
+  it('takes the last repair back when the boss offer is taken', () => {
+    const boss = at(4, { hull: 90, hullGained: 30 });
+    expect(launch(boss).state.hull).toBe(90);
+    expect(launch(chooseOffer(boss, 'armor_shredder')).state.hull).toBe(60);
+  });
+
+  it('swaps two squads, with their offers, every other attempt', () => {
+    const odd = { ...startFlight('C6', { attempt: 1 }), fight: 1 };
+    expect(getFight(odd).name).toBe('Column');
+    expect(getFight(odd).repairAfter).toBe(30);
+    expect(getFight({ ...odd, fight: 2 }).name).toBe('Scouts');
+    expect(getFight({ ...odd, fight: 3 }).name).toBe('Snipers');
+  });
+});
+
 describe('Marked Card', () => {
   const opts = { ownedRelicIds: [], barrel: barrel('rivet_bolt'), pool: ['golden_compass', 'field_canteen'] as const };
   it('puts two different relics on the table', () => {
@@ -261,6 +308,141 @@ describe('Flight rules in the engine', () => {
     for (let i = 0; i < 40; i += 1) updateEnemyBullets(w, 1 / 60, () => {});
     expect(near.returned).toBe(false);
     expect(near.active).toBe(false);
+    engine.destroy();
+  });
+
+  const fly = (engine: WinghoundEngine, sec: number, each: () => void = () => {}) => {
+    for (let i = 0; i < sec * 60 && engine.world.player.hp > 0; i += 1) {
+      each();
+      engine.step(1 / 60);
+    }
+  };
+
+  it('counts the clock down, and drains hull at zero instead of ending the flight', () => {
+    const engine = startEngine({ ...startFlight('C2'), clockLeft: 1 });
+    const w = engine.world;
+    fly(engine, 3, () => (w.player.invulnTimer = 1));
+    expect(w.flightSky!.clockLeft).toBe(0);
+    expect(w.player.hp).toBeLessThan(57.5);
+    expect(w.player.hp).toBeGreaterThan(54);
+    engine.destroy();
+  });
+
+  it('gives one second for each bullet rolled through', () => {
+    const engine = startEngine(startFlight('C2'));
+    const w = engine.world;
+    const before = w.flightSky!.clockLeft;
+    const attack = { damage: 5, accuracy: 100, isHeavy: false, isBoss: false };
+    spawnEnemyBullet(w, w.player.x, w.player.y, 0, 0, 6, 'crimson_orb', attack);
+    w.player.dashTimer = 0.2;
+    fly(engine, 0.1);
+    expect(w.flightSky!.clockLeft).toBeCloseTo(before + 1 - 0.1, 1);
+    engine.destroy();
+  });
+
+  it('keeps the guns silent until a roll', () => {
+    const engine = startEngine(startFlight('C9'));
+    const w = engine.world;
+    engine.setAutoFireEnabled(true);
+    fly(engine, 4, () => (w.player.invulnTimer = 1));
+    expect(w.volleyCount).toBe(0);
+    engine.triggerDash();
+    fly(engine, 1, () => (w.player.invulnTimer = 1));
+    expect(w.volleyCount).toBeGreaterThan(1);
+    engine.destroy();
+  });
+
+  it('stops most damage at a plate until it carries five acid', () => {
+    const engine = startEngine(startFlight('C3'));
+    const w = engine.world;
+    fly(engine, 3, () => (w.player.invulnTimer = 1));
+    const cat = w.enemies[0];
+    cat.armor = 0;
+    cat.armorBrokenTimer = 0;
+    cat.corrodedStacks = 0;
+    cat.hp = cat.maxHp;
+    const hit = () => {
+      const before = cat.hp;
+      dealEnemyDamage(w, cat, 20);
+      return before - cat.hp;
+    };
+    expect(hit()).toBe(4);
+    expect(w.stageDamageDealt).toBeGreaterThan(0);
+    cat.corrodedStacks = 5;
+    cat.corrodedTimer = 4;
+    expect(hit()).toBeGreaterThanOrEqual(20);
+    engine.destroy();
+  });
+
+  it('closes the sky from the top and drains hull inside the cloud', () => {
+    const engine = startEngine(startFlight('C8'));
+    const w = engine.world;
+    fly(engine, 25, () => {
+      w.player.invulnTimer = 1;
+      w.enemies.forEach((e) => (e.hp = e.maxHp));
+    });
+    const edge = getCloudEdge(w)!;
+    expect(edge).toBeGreaterThan(w.arenaBounds.minY);
+    const before = w.player.hp;
+    fly(engine, 1, () => {
+      w.player.invulnTimer = 1;
+      w.player.y = edge - 30;
+    });
+    expect(before - w.player.hp).toBeCloseTo(4, 0);
+    engine.destroy();
+  });
+
+  it('ends the wind after 45 seconds, and counts the parts that were caught', () => {
+    const engine = startEngine({ ...startFlight('C8'), fight: 4 });
+    const w = engine.world;
+    fly(engine, 44, () => {
+      const part = w.flightSky!.parts.find((f) => f.state === 'falling');
+      if (part) Object.assign(w.player, { x: part.x, y: Math.max(part.y, 420) });
+    });
+    expect(w.flightSky!.partsCaught).toBe(9);
+    expect(w.victoryExitSec).toBe(0);
+    fly(engine, 2);
+    expect(w.victoryExitSec).toBeGreaterThan(0);
+    engine.destroy();
+  });
+
+  it('runs the spring down, speeds the boss up once it is empty, and winds it back after a win', () => {
+    const engine = startEngine({ ...startFlight('C12'), clockLeft: 1 });
+    const w = engine.world;
+    expect(getBossPace(w)).toBe(1);
+    fly(engine, 9, () => (w.player.invulnTimer = 1));
+    expect(getBossPace(w)).toBeGreaterThan(1);
+    const report = { ...engine.getRunStats(), outcome: 'clear' as const, remainingHull: 50 };
+    const next = finishFight({ ...startFlight('C12'), status: 'flying' }, report);
+    expect(next).toMatchObject({ clockLeft: 42, springEmpty: true, hull: 70 });
+    engine.destroy();
+  });
+
+  it('ends the flight when the barge goes down', () => {
+    const engine = startEngine({ ...startFlight('C5'), bargeHull: 1 });
+    const w = engine.world;
+    const attack = { damage: 5, accuracy: 100, isHeavy: false, isBoss: false };
+    spawnEnemyBullet(w, w.flightSky!.barge!.x, w.flightSky!.barge!.y, 0, 0, 6, 'crimson_orb', attack);
+    engine.step(1 / 60);
+    const lost = finishFight({ ...startFlight('C5'), status: 'flying' }, engine.getRunStats());
+    expect(w.flightSky!.barge!.hull).toBe(0);
+    expect(lost.bargeHull).toBe(0);
+    engine.destroy();
+  });
+
+  it('fires at most four plain shots, and only on the beat', () => {
+    const engine = startEngine(startFlight('C11'));
+    const w = engine.world;
+    let most = 0;
+    let last = 0;
+    fly(engine, 12, () => {
+      w.player.invulnTimer = 1;
+      const beat = w.metrics.enemyShotsFired;
+      most = Math.max(most, beat - last);
+      last = beat;
+    });
+    expect(last).toBeGreaterThan(4);
+    expect(most).toBeLessThanOrEqual(4);
     engine.destroy();
   });
 

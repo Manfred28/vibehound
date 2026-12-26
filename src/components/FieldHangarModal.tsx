@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 
 import hangarWorkshopBg from '../assets/images/hangar_workshop_backdrop_1796735331921.jpg';
 import { soundEngine } from '../game/audio';
 import type { ChainReadoutSummary } from '../game/chainReadout';
+import { getHangarSupply } from '../game/ascension';
 import { createModuleItem } from '../game/ordnance/moduleCatalog';
 import { getRelicHangarRepairFraction } from '../game/relics/relicHooks';
 import {
@@ -180,7 +181,7 @@ export function FieldHangarModal({
   const [moveFrom, setMoveFrom] = useState<number | null>(null);
   const [pendingEnchant, setPendingEnchant] = useState<FieldTuneUp | null>(null);
 
-  const repairFraction = getRelicHangarRepairFraction(run.relicIds);
+  const repairFraction = getRelicHangarRepairFraction(run.relicIds) * getHangarSupply(run.ascension);
   const repairPct = Math.round(repairFraction * 100);
   const repairAmount = Math.round(defenseProfile.maxHull * repairFraction);
   const hasAceMechanic = run.relicIds.includes('ace_mechanic');

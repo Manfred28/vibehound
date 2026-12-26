@@ -7,6 +7,7 @@
  * A 0.27 s reaction delay and a cap on tracked bullets keep it from dodging like a machine; neither
  * is calibrated against real players.
  */
+import { getCloudEdge, getGunRate } from '../../src/game/engine/flightSky';
 import { ENEMY_BULLET_CAP, WORLD_H, WORLD_W } from '../../src/game/world/constants';
 import type { EnemyBullet } from '../../src/game/world/enemyBullets';
 import type { EngineWorldState } from '../../src/game/world/worldTypes';
@@ -177,6 +178,12 @@ interface Leg {
   dash: boolean;
 }
 
+/** Buster's Last Flight: how far the next falling part is. */
+function partPull(w: EngineWorldState, x: number, y: number): number {
+  const part = w.flightSky?.parts.find((f) => f.state === 'falling');
+  return part ? Math.hypot(part.x - x, part.y + 12 - y) / 20 : 0;
+}
+
 export class SimPilot {
   /** Predicted (x, y) for each nearby bullet at each step: index = bullet * (STEPS + 1) * 2. */
   private readonly path = new Float64Array(TRACKED_BULLETS * (STEPS + 1) * 2);
@@ -216,8 +223,10 @@ export class SimPilot {
     let bestDash = false;
 
     const tryLeg = (first: number, dash: boolean): void => {
-      const base = (dash ? 5 : 0) + (first === this.last ? 0 : 0.15);
+      let base = (dash ? 5 : 0) + (first === this.last ? 0 : 0.15);
       const leg = this.rollout(w, first, dash, REACTION_STEPS, FIRST_LEG, start, best - base);
+      // Counted at the first leg too, or the pilot keeps putting the catch off.
+      base += partPull(w, leg.x, leg.y);
       if (leg.cost + base >= best) return;
       for (let second = 0; second < DIRS.length; second += 1) {
         const limit = best - base - leg.cost;
@@ -235,7 +244,10 @@ export class SimPilot {
 
     for (let d = 0; d < DIRS.length; d += 1) tryLeg(d, false);
     // Only consider spending a roll when every plain path gets hit.
-    if (best > 9 && p.dashCharges > 0 && p.dashTimer <= 0 && !this.pending.some((leg) => leg.dash)) {
+    // Dead Stick: a silent gun is worth a roll of its own.
+    const wantsGuns = getGunRate(w) === 0 && w.enemies.length > 0;
+    if (wantsGuns) best += 12;
+    if ((best > 9 || wantsGuns) && p.dashCharges > 0 && p.dashTimer <= 0 && !this.pending.some((leg) => leg.dash)) {
       for (let d = 1; d < DIRS.length; d += 1) tryLeg(d, true);
     }
 
@@ -373,6 +385,10 @@ export class SimPilot {
       const d = Math.hypot(s.x - x, s.y - y);
       if (d < 200) cost += ((200 - d) / 200) * 2;
     }
+
+    const cloud = getCloudEdge(w);
+    if (cloud !== null && y < cloud + 60) cost += 4 + (cloud + 60 - y) / 60;
+    cost += partPull(w, x, y);
 
     const hz = w.holdZone;
     if (hz && !hz.completed) {

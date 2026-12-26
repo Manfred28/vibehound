@@ -4,6 +4,7 @@
 import { isBossKind } from '../enemies/enemyMeta';
 import { EnemyUnit, EngineWorldState, NAPALM_TICK_INTERVAL, spawnParticle } from '../engineState';
 import { FROSTBOUND_IMMUNITY_SEC } from './cryoStatus';
+import { keepChillAfterThaw } from '../engine/flightSky';
 import { dealEnemyDamage } from './enemyDamage';
 import {
   burnEnemyInFireZones,
@@ -103,6 +104,7 @@ function decayEnemyStatuses(world: EngineWorldState, e: EnemyUnit, dt: number): 
         e.telegraphTimer = 0;
       }
       e.rimeStoredPower = 0;
+      keepChillAfterThaw(world, e);
     }
   }
   if ((e.freezeDrTimer ?? 0) > 0) {

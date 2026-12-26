@@ -983,7 +983,11 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
       },
       {
         speaker: 'charybdis',
-        text: 'Softly, spark.',
+        text: 'Softly, spark. It has only just settled.',
+      },
+      {
+        speaker: 'barnaby',
+        text: 'What has?',
       },
     ],
     repeatIntros: [
@@ -1031,7 +1035,11 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     firstIntro: [
       {
         speaker: 'solarius',
-        text: 'Who let a mail plane into the choir?',
+        text: 'You are carrying it. Does he know you are coming?',
+      },
+      {
+        speaker: 'barnaby',
+        text: "You've seen him?",
       },
     ],
     repeatIntros: [

@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { RELIC_CATALOG } from '../game/relics/relicCatalog';
+import { RELIC_LORE } from '../game/story/relicLore';
 import type { RelicBucket, RelicDef, RelicId } from '../game/types';
 import { BrassScripIcon } from './BrassScripIcon';
 import { RelicCharm } from './RelicIcon';
@@ -8,6 +9,8 @@ import { BrassCornerRivets } from './TactileChrome';
 
 interface RelicCabinetModalProps {
   onClose: () => void;
+  /** The story has told what relics are, so each one gives up its clue. */
+  showsLore: boolean;
 }
 
 type BucketFilter = 'all' | RelicBucket;
@@ -39,7 +42,7 @@ const SCALE_CLASSES: Record<PreviewScale, string> = {
 
 const ALL_RELICS: readonly RelicDef[] = Object.values(RELIC_CATALOG);
 
-export function RelicCabinetModal({ onClose }: RelicCabinetModalProps) {
+export function RelicCabinetModal({ onClose, showsLore }: RelicCabinetModalProps) {
   const [bucketFilter, setBucketFilter] = useState<BucketFilter>('all');
   const [scale, setScale] = useState<PreviewScale>('card');
   const [selectedId, setSelectedId] = useState<RelicId>('lucky_aviator_scarf');
@@ -140,6 +143,11 @@ export function RelicCabinetModal({ onClose }: RelicCabinetModalProps) {
               <p className="text-sm text-[#3E2610] leading-snug mt-1">
                 {selectedRelic.summary}
               </p>
+              {showsLore && (
+                <p className="font-display italic text-sm text-[#5E3A12] leading-snug mt-1">
+                  {RELIC_LORE[selectedRelic.id]}
+                </p>
+              )}
             </div>
           </div>
 

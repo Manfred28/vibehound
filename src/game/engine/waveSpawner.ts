@@ -6,6 +6,7 @@ import { buildWaveRosterForEncounter } from '../runMap/nodeEncounters';
 import { AIRSPACE_FRONT_SPECS } from '../runMap/routeFeatures';
 import { WAVE_MODIFIER_HANDLERS, WAVE_MODIFIERS } from '../waveModifiers';
 import { spawnEnemy } from './enemySpawner';
+import { isWindBlowing } from './flightSky';
 import type { EngineRuntime } from './runtime';
 import { nextSquadSpawn, SPAWN_WARNING_SEC } from './spawnDirector';
 import { beginVictoryExit, VICTORY_BEAT_SEC } from './victoryExit';
@@ -56,8 +57,8 @@ export function queueWaveForCurrentEncounter(rt: EngineRuntime): void {
     : `WAVE ${w.wave} / ${w.totalStageWaves}`;
   w.waveBannerTimer = 2.0;
 
-  // Activate Sky Event wave modifier on Wave 1 of Sky Event nodes
-  if (enc.nodeType === 'sky_event' && enc.skyEventModifier && w.wave === 1) {
+  // Sky Events have one, and so does the bad-weather skirmish of Ascension 3
+  if (enc.skyEventModifier && w.wave === 1) {
     const spec = WAVE_MODIFIERS[enc.skyEventModifier];
     w.activeWaveModifier = spec;
     w.stageModifierTriggered = true;
@@ -141,6 +142,8 @@ export function updateWaveSpawner(rt: EngineRuntime, dt: number): void {
     }
     return;
   }
+
+  if (isWindBlowing(w)) return;
 
   // Final wave cleared
   beginVictoryExit(rt, VICTORY_BEAT_SEC);

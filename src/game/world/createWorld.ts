@@ -223,6 +223,7 @@ export function createInitialWorldState(): EngineWorldState {
       chaffImmuneTimer: 0,
       age: 0,
       returned: false,
+      rolledThrough: false,
     });
   }
 
@@ -407,6 +408,9 @@ export function createInitialWorldState(): EngineWorldState {
     firingFromBounce: false,
     lastHitBounced: false,
     bossFinishedByBounce: false,
+    safeReturnReady: false,
+    safeReturnUsed: false,
+    flightSky: null,
     firstVolleyFired: false,
     apexCapacitorCritCounter: 0,
     apexCapacitorSurgeTimer: 0,

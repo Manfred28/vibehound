@@ -37,11 +37,14 @@ export function migrateMetaSave(raw: unknown): MetaSaveState {
     postmarks: asCount(obj.postmarks),
     restoredPages: asStrings(obj.restoredPages),
     playedBeats: asStrings(obj.playedBeats),
+    seenPages: asStrings(obj.seenPages),
     disabledUpgrades: asStrings(obj.disabledUpgrades),
+    knownRoute: obj.knownRoute ?? null,
     bossKills: obj.bossKills ?? {},
     bossLosses: obj.bossLosses ?? {},
     flightLogs: obj.flightLogs ?? {},
     ascensionByPlane: obj.ascensionByPlane ?? {},
+    landingsByPlane: obj.landingsByPlane ?? {},
     lastPlaneId: isPilotUnlocked({ ...defaults, ...obj }, obj.lastPlaneId ?? 'terrier')
       ? (obj.lastPlaneId ?? 'terrier')
       : 'terrier',

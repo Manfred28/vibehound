@@ -19,11 +19,21 @@ export type ChartPageId =
   | 'P07' | 'P20' | 'P09' | 'C1' | 'C2' | 'C7'
   | 'P13' | 'P21' | 'P17' | 'C9' | 'C11' | 'C4' | 'C3'
   | 'P22' | 'P24' | 'C6'
-  | 'P27';
+  | 'P27' | 'C8' | 'C12'
+  | 'T2a' | 'T2b' | 'T3a' | 'T3b' | 'T4a' | 'T4b' | 'T5';
 
-export type ChartSheetId = 1 | 2 | 3 | 4 | 5;
+export type ChartSheetId = 1 | 2 | 3 | 4 | 5 | 6;
 
-export type StrengthUpgradeId = 'spare_plating' | 'second_look';
+export type StrengthUpgradeId =
+  | 'spare_plating'
+  | 'second_look'
+  | 'post_crew'
+  | 'mail_float'
+  | 'spare_plating_2'
+  | 'bigger_mailbag'
+  | 'third_look'
+  | 'known_route'
+  | 'safe_return';
 
 interface Gate {
   /** Shown on the page while it is shut. Finishes the sentence "Opens when ...". */
@@ -46,6 +56,8 @@ export interface ChartPage {
   pilot?: StarterPlaneId;
   wakes?: BossKindId;
   strength?: { id: StrengthUpgradeId; summary: string };
+  /** What the page is for when it holds nothing to unlock. */
+  gives?: string;
   gate?: Gate;
   /** Buster's pencil on the back of the page. */
   note?: string;
@@ -110,7 +122,7 @@ const RUNS_UNTIL_EARLY_PAGES = 7;
 
 export const hasBeaten = (meta: MetaSaveState, boss: BossKindId): boolean =>
   (meta.bossKills[boss] ?? 0) > 0;
-const isRestored = (meta: MetaSaveState, id: ChartPageId): boolean =>
+export const isRestored = (meta: MetaSaveState, id: ChartPageId): boolean =>
   meta.restoredPages.includes(id);
 
 const FIRST_WIN_OR_SEVEN_RUNS: Gate = {
@@ -172,9 +184,21 @@ export const CHART_SHEETS: readonly ChartSheet[] = [
     opensWhen: 'Charybdis is beaten',
     isOpen: (m) => hasBeaten(m, 'boss_maw_leviathan'),
   },
+  {
+    id: 6,
+    title: 'Crew Ledger',
+    tornLine: 'Accounts. Odile keeps the pencil.',
+    opensWhen: 'you have won at Ascension 1',
+    isOpen: (m) => m.highestAscensionCleared >= 1,
+  },
 ];
 
 /** `C` pages belong to challenges. Those without `flight` are sold until their log is built. */
+const wonAt = (rank: number): Gate => ({
+  text: `you have won at Ascension ${rank}`,
+  isMet: (m) => m.highestAscensionCleared >= rank,
+});
+
 export const CHART_PAGES: readonly ChartPage[] = [
   // Sheet 1: Cloudline
   {
@@ -226,7 +250,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C5',
     sheet: 1,
     title: 'Escort Duty',
-    cost: 8,
+    cost: 0,
+    flight: true,
     relics: ['rivet_patch_kit', 'ace_mechanic'],
     gate: { text: 'Sgt. Bruiser has joined', isMet: (m) => isRestored(m, 'P08') },
   },
@@ -287,7 +312,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C2',
     sheet: 2,
     title: 'Express Delivery',
-    cost: 16,
+    cost: 0,
+    flight: true,
     pilot: 'swift',
     modules: ['arc_spark', 'ball_lightning', 'voltaic_choke'],
     gate: { text: 'Lady Arachne is beaten', isMet: (m) => hasBeaten(m, 'boss_arachne') },
@@ -332,7 +358,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C9',
     sheet: 3,
     title: 'Dead Stick',
-    cost: 10,
+    cost: 0,
+    flight: true,
     relics: ['slipstream_spark', 'spring_loaded_breech'],
     gate: PIPPA_FLIES,
   },
@@ -340,7 +367,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C11',
     sheet: 3,
     title: 'Keeping Time',
-    cost: 10,
+    cost: 0,
+    flight: true,
     modules: ['burst_clock'],
     gate: PURRDITION_BEATEN,
   },
@@ -348,7 +376,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C4',
     sheet: 3,
     title: 'Cold Front',
-    cost: 14,
+    cost: 0,
+    flight: true,
     modules: ['hoarfrost_needle', 'glacial_pincer', 'cryo_choke', 'on_shatter_trigger'],
     relics: ['cryo_prism'],
     gate: PURRDITION_BEATEN,
@@ -357,7 +386,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'C3',
     sheet: 3,
     title: 'Bad Chemistry',
-    cost: 16,
+    cost: 0,
+    flight: true,
     pilot: 'moth',
     modules: ['vitriol_ampoule', 'blight_wasp', 'alkahest_catalyst'],
     relics: ['acid_reservoir'],
@@ -377,13 +407,14 @@ export const CHART_PAGES: readonly ChartPage[] = [
     title: 'The Throat',
     cost: 26,
     wakes: 'boss_maw_leviathan',
-    gate: { text: 'The Hum is restored', isMet: (m) => isRestored(m, 'P22') },
+    gate: { text: 'The Hum has been heard', isMet: (m) => m.playedBeats.includes('S7') },
   },
   {
     id: 'C6',
     sheet: 4,
     title: 'Empty Chamber',
-    cost: 12,
+    cost: 0,
+    flight: true,
     relics: ['hairpin_capacitor'],
     gate: {
       text: 'the Vault King is beaten',
@@ -398,6 +429,82 @@ export const CHART_PAGES: readonly ChartPage[] = [
     title: 'The Highest Bell',
     cost: 28,
     wakes: 'boss_solarius_light',
+  },
+  {
+    id: 'C8',
+    sheet: 5,
+    title: "Buster's Last Flight",
+    cost: 0,
+    flight: true,
+    gives: 'The last page of the chart, and the way down.',
+    gate: { text: 'you know what the compass is', isMet: (m) => m.playedBeats.includes('S9') },
+  },
+  {
+    id: 'C12',
+    sheet: 5,
+    title: 'The Long Watch',
+    cost: 0,
+    flight: true,
+    gives: 'Your name on the watch, over the desk.',
+    gate: { text: 'Buster is home', isMet: (m) => m.playedBeats.includes('S11') },
+  },
+  // Sheet 6: Crew Ledger. Strength, one tier for each Ascension rank won.
+  {
+    id: 'T2a',
+    sheet: 6,
+    title: 'Post Crew',
+    cost: 18,
+    strength: { id: 'post_crew', summary: 'Repair 5% more Hull after the bosses of Act 1 and 2.' },
+  },
+  {
+    id: 'T2b',
+    sheet: 6,
+    title: 'Mail Float',
+    cost: 14,
+    strength: { id: 'mail_float', summary: 'Start every run with 25 more Scrip.' },
+  },
+  {
+    id: 'T3a',
+    sheet: 6,
+    title: 'More Plating',
+    cost: 22,
+    strength: { id: 'spare_plating_2', summary: '+5 max Hull on every run.' },
+    gate: wonAt(2),
+  },
+  {
+    id: 'T3b',
+    sheet: 6,
+    title: 'Bigger Mailbag',
+    cost: 22,
+    strength: { id: 'bigger_mailbag', summary: 'One more Wing Reserve pouch.' },
+    gate: wonAt(2),
+  },
+  {
+    id: 'T4a',
+    sheet: 6,
+    title: 'Third Look',
+    cost: 26,
+    strength: { id: 'third_look', summary: 'Swap a crate of modules once more per run.' },
+    gate: wonAt(3),
+  },
+  {
+    id: 'T4b',
+    sheet: 6,
+    title: 'Known Route',
+    cost: 26,
+    strength: { id: 'known_route', summary: 'Before a run, choose the boss of one act.' },
+    gate: {
+      text: 'you have won at Ascension 3 and some act has two bosses',
+      isMet: (m) => m.highestAscensionCleared >= 3 && getRouteChoices(m).length > 0,
+    },
+  },
+  {
+    id: 'T5',
+    sheet: 6,
+    title: 'Safe Return',
+    cost: 34,
+    strength: { id: 'safe_return', summary: 'Once per run, a killing blow leaves you with 10 Hull.' },
+    gate: wonAt(4),
   },
 ];
 
@@ -427,6 +534,17 @@ export function getNewcomer(meta: MetaSaveState): BossKindId | null {
   );
 }
 
+/**
+ * Two talks with Nyx matter too much to miss: after S7 and again after S8 she holds Act 3
+ * until she has been met, even when a newcomer is waiting there.
+ */
+export function getNyxTalk(meta: MetaSaveState): 'nyx_S7' | 'nyx_S8' | null {
+  const has = (beat: string) => meta.playedBeats.includes(beat);
+  if (has('S11')) return null;
+  if (has('S8')) return has('nyx_S8') ? null : 'nyx_S8';
+  return has('S7') && !has('nyx_S7') ? 'nyx_S7' : null;
+}
+
 export function getPageStatus(page: ChartPage, meta: MetaSaveState): ChartPageStatus {
   if (isRestored(meta, page.id)) return { state: 'restored', affordable: false };
   const sheet = CHART_SHEETS[page.sheet - 1];
@@ -446,6 +564,29 @@ export function getPageStatus(page: ChartPage, meta: MetaSaveState): ChartPageSt
     affordable: missing <= 0,
     reason: missing > 0 ? `${missing} more ${missing === 1 ? 'Postmark' : 'Postmarks'} needed.` : undefined,
   };
+}
+
+/** Tabs at the Post: the five sheets and the ledger hold what is bought, flight logs have their own. */
+export type ChartTab = ChartSheetId | 'logs';
+
+export const getPageTab = (page: ChartPage): ChartTab => (page.flight ? 'logs' : page.sheet);
+
+/** Open pages the player has not looked at yet. */
+export function getNewPages(meta: MetaSaveState): ChartPage[] {
+  return CHART_PAGES.filter(
+    (p) => !meta.seenPages.includes(p.id) && getPageStatus(p, meta).state === 'open'
+  );
+}
+
+/**
+ * Where the chart opens: on Odile's pick, but never on a tab the player has not turned to
+ * themselves. New tabs are marked instead.
+ */
+export function getOpeningTab(meta: MetaSaveState): ChartTab {
+  const pick = getChartPage(getSuggestion(meta).pageId ?? '');
+  const tab = pick && getPageTab(pick);
+  const known = CHART_PAGES.some((p) => getPageTab(p) === tab && meta.seenPages.includes(p.id));
+  return tab && known ? tab : 1;
 }
 
 /** Buys a page. Returns the save unchanged when the page is shut or too dear. */
@@ -481,14 +622,22 @@ export function getRelicPool(meta: MetaSaveState): RelicId[] {
   return [...STARTING_RELICS, ...restoredPages(meta).flatMap((p) => p.relics ?? [])];
 }
 
+function getOpenBosses(meta: MetaSaveState, act: 1 | 2 | 3): BossKindId[] {
+  const woken = restoredPages(meta).flatMap((p) => p.wakes ?? []);
+  return ACT_BOSS_POOLS[act]
+    .map((b) => b.kind)
+    .filter((k) => STARTING_BOSSES.includes(k) || woken.includes(k));
+}
+
 /** Each act's bosses for the next run. An unbeaten newcomer has its act to itself. */
 export function getBossPools(meta: MetaSaveState): Required<BossPools> {
-  const woken = restoredPages(meta).flatMap((p) => p.wakes ?? []);
+  const route = hasStrength(meta, 'known_route') ? meta.knownRoute : null;
   const newcomer = getNewcomer(meta);
   const poolFor = (act: 1 | 2 | 3): BossKindId[] => {
-    const inAct = ACT_BOSS_POOLS[act].map((b) => b.kind);
-    if (newcomer && inAct.includes(newcomer)) return [newcomer];
-    return inAct.filter((k) => STARTING_BOSSES.includes(k) || woken.includes(k));
+    const open = getOpenBosses(meta, act);
+    if (act === 3 && getNyxTalk(meta)) return ['boss_nyx_void'];
+    if (newcomer && open.includes(newcomer)) return [newcomer];
+    return route && open.includes(route) ? [route] : open;
   };
   return { 1: poolFor(1), 2: poolFor(2), 3: poolFor(3) };
 }
@@ -511,6 +660,27 @@ export function hasStrength(meta: MetaSaveState, id: StrengthUpgradeId): boolean
 
 export const SPARE_PLATING_HULL = 5;
 
+/** Everything bought and switched on, as the numbers a new run starts with. */
+export function getRunStrength(meta: MetaSaveState) {
+  const has = (id: StrengthUpgradeId) => hasStrength(meta, id);
+  return {
+    bonusHull: SPARE_PLATING_HULL * (Number(has('spare_plating')) + Number(has('spare_plating_2'))),
+    bonusScrip: has('mail_float') ? 25 : 0,
+    bonusReserve: has('bigger_mailbag') ? 1 : 0,
+    rerollsLeft: Number(has('second_look')) + Number(has('third_look')),
+    bossRecoveryBonus: has('post_crew') ? 0.05 : 0,
+    safeReturnLeft: has('safe_return'),
+  };
+}
+
+/** Bosses Known Route can ask for: only in acts where there is a choice. */
+export function getRouteChoices(meta: MetaSaveState): BossKindId[] {
+  return ([1, 2, 3] as const).flatMap((act) => {
+    const open = getOpenBosses(meta, act);
+    return open.length > 1 ? open : [];
+  });
+}
+
 export function getBossName(kind: BossKindId): string {
   for (const act of [1, 2, 3] as const) {
     const entry = ACT_BOSS_POOLS[act].find((b) => b.kind === kind);
@@ -527,6 +697,9 @@ export function getBossAct(kind: BossKindId): 1 | 2 | 3 {
 export function getSuggestion(meta: MetaSaveState): { text: string; pageId: ChartPageId | null } {
   const newcomer = getNewcomer(meta);
   if (newcomer) {
+    if (getBossAct(newcomer) === 3 && getNyxTalk(meta)) {
+      return { text: 'Nyx is waiting at the end of Act 3. Hear her out first.', pageId: null };
+    }
     const rank = (meta.ascensionByPlane[meta.lastPlaneId] ?? 0) > 0 ? ' Fly at Ascension 0.' : '';
     return {
       text: `${getBossName(newcomer)} is waiting at the end of Act ${getBossAct(newcomer)}.${rank}`,
@@ -538,9 +711,10 @@ export function getSuggestion(meta: MetaSaveState): { text: string; pageId: Char
   const pick =
     affordable.find((p) => p.wakes) ??
     affordable.find((p) => p.pilot) ??
+    open.find((p) => p.flight && p.pilot) ??
     [...affordable].sort((a, b) => b.cost - a.cost)[0];
-  if (pick) return { text: `You can afford ${pick.title}.`, pageId: pick.id };
-  const flight = open.find((p) => p.flight);
+  if (pick && !pick.flight) return { text: `You can afford ${pick.title}.`, pageId: pick.id };
+  const flight = pick ?? open.find((p) => p.flight);
   if (flight) {
     return { text: `${flight.title} is on the desk. Fly it and the page is yours.`, pageId: flight.id };
   }
