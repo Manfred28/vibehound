@@ -1,6 +1,6 @@
 import { BookOpen, Check, Lock, Plane } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
-import deskUrl from '../assets/images/post_desk_backdrop_1798250000000.jpg';
+import deskUrl from '../assets/images/post_desk_backdrop_1798241410391.jpg';
 import chartUrl from '../assets/images/ui_bg_warroom_chart_1798115715862.jpg';
 import { FLIGHT_LOGS, getFlightLog, type FlightLogId } from '../game/challenges/flightLogs';
 import { getClearReward, getFlightRecord, GOLD_POSTMARKS } from '../game/challenges/flightRecords';

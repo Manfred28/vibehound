@@ -310,7 +310,6 @@ export function HudOverlay({
                 ? castPlan.blocks[hud.castBlockCursor % castPlan.blocks.length].slotIndices
                 : []
             }
-            volleyCount={hud.volleyCount}
             splitAt={castPlan?.hasTwinBreechSplit ? twinBreechSplitAt(barrelSlots.length) : null}
           />
           {!hud.boss && hud.enemiesRemaining > 0 && (

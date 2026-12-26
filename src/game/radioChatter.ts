@@ -40,10 +40,7 @@ export interface RadioSpeakerProfile {
   id: RadioSpeakerId;
   name: string;
   role: string;
-  /**
-   * Painted gouache portrait. Optional: faction issuers ship with an SVG
-   * insignia crest (`crestId`) until painted art exists (workshop D3.1).
-   */
+  /** Painted 1930s gouache portrait. */
   portraitUrl?: string;
   /** SVG insignia crest rendered by `FactionCrest` when there is no painted portrait. */
   crestId?: CrestId;
@@ -241,7 +238,7 @@ export const RADIO_SPEAKERS: Record<RadioSpeakerId, RadioSpeakerProfile> = {
     id: 'odile_fairweather',
     name: 'Odile Fairweather',
     role: 'Postmistress, Winghound Post',
-    portraitUrl: './src/assets/images/portrait_odile_fairweather_1798250000000.jpg',
+    portraitUrl: './src/assets/images/portrait_odile_fairweather_1798241412120.jpg',
     crestId: 'post',
     initials: 'OF',
     borderHex: '#E8735A',
@@ -253,6 +250,7 @@ export const RADIO_SPEAKERS: Record<RadioSpeakerId, RadioSpeakerProfile> = {
     id: 'aldous_thrimble',
     name: 'Aldous Thrimble',
     role: 'Actuary, Cloudline Underwriters',
+    portraitUrl: './src/assets/images/portrait_aldous_thrimble_1798238378103.jpg',
     crestId: 'underwriters',
     initials: 'AT',
     borderHex: '#7DD3FC',
@@ -264,6 +262,7 @@ export const RADIO_SPEAKERS: Record<RadioSpeakerId, RadioSpeakerProfile> = {
     id: 'vellum_pike',
     name: 'Vellum Pike',
     role: 'Undersecretary, Sky-Treasury',
+    portraitUrl: './src/assets/images/portrait_vellum_pike_1798238376198.jpg',
     crestId: 'treasury',
     initials: 'VP',
     borderHex: '#C4B5FD',
@@ -275,7 +274,7 @@ export const RADIO_SPEAKERS: Record<RadioSpeakerId, RadioSpeakerProfile> = {
     id: 'rook_calloway',
     name: 'Rook Calloway',
     role: 'The Sable Lurcher',
-    portraitUrl: './src/assets/images/portrait_rook_calloway_1798204000000.jpg',
+    portraitUrl: './src/assets/images/portrait_rook_calloway_1798238379579.jpg',
     crestId: 'rook',
     initials: 'RC',
     borderHex: '#A3E635',
@@ -287,7 +286,7 @@ export const RADIO_SPEAKERS: Record<RadioSpeakerId, RadioSpeakerProfile> = {
     id: 'buster_hound',
     name: 'Buster Hound',
     role: 'Sky-Cartographer',
-    portraitUrl: './src/assets/images/portrait_buster_hound_1798250000000.jpg',
+    portraitUrl: './src/assets/images/portrait_buster_hound_1798241413733.jpg',
     initials: 'BH',
     borderHex: '#C9A26B',
     nameHex: '#EAD2A8',

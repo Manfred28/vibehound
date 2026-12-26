@@ -48,6 +48,10 @@ import {
   getReachableNodeIds,
 } from '../game/runMap/mapGenerator';
 import { buildCombatEncounter } from '../game/runMap/nodeEncounters';
+import {
+  AIRSPACE_FRONT_SPECS,
+  getNodeScripMultiplier,
+} from '../game/runMap/routeFeatures';
 import type {
   AscensionLevel,
   BossKindId,
@@ -398,17 +402,31 @@ export function useRoguelikeRun(): RoguelikeRunController {
         stats.kills * 25 +
         (isBoss ? 1200 : isElite ? 400 : 150) * run.act;
 
+      const actMap = getActMap(run.map, run.act);
+      const clearedNode = actMap.nodes.find((n) => n.id === stats.nodeId);
+      const frontSpec = clearedNode?.airspaceFront
+        ? AIRSPACE_FRONT_SPECS[clearedNode.airspaceFront]
+        : null;
+
       const baseNodeScrip = isBoss ? 65 : isElite ? 45 : isSkyEvent ? 30 : 22;
+      const scaledBaseScrip = Math.round(
+        baseNodeScrip *
+          getNodeScripMultiplier(clearedNode?.skirmishIntel, clearedNode?.airspaceFront)
+      );
       const relicBonusScrip = getRelicNodeClearScripBonus(run.relicIds, isElite);
-      const scripEarned = stats.scripCollected + baseNodeScrip + relicBonusScrip;
+      const scripEarned = stats.scripCollected + scaledBaseScrip + relicBonusScrip;
 
       const def = compileRunDefense({ ...run, elitesSlain: nextElitesSlain });
 
-      // Post-combat relic healing (e.g. Lucky Aviator Scarf +10 Hull)
+      // Post-combat relic & airspace front healing (e.g. Lucky Aviator Scarf, Quiet Thermals)
       const clearHeal = getRelicEncounterClearHullHeal(run.relicIds);
+      const frontHeal =
+        !isBoss && frontSpec && frontSpec.clearHullHealFrac > 0
+          ? Math.round(def.maxHull * frontSpec.clearHullHealFrac)
+          : 0;
       const bossHealFrac = getBossRecovery(run.ascension) + (run.bossRecoveryBonus ?? 0);
       const bossHeal = isBoss ? Math.round(def.maxHull * bossHealFrac) : 0;
-      const totalHeal = clearHeal + bossHeal;
+      const totalHeal = clearHeal + frontHeal + bossHeal;
       const nextHull = Math.min(
         def.maxHull,
         Math.max(1, stats.remainingHull) + totalHeal
@@ -449,6 +467,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         nextBarrel = expanded;
       }
 
+      const draftCount = 3 + (frontSpec?.bonusDraftChoices ?? 0);
       const moduleChoices = isBoss
         ? []
         : rollModuleDraftChoices({
@@ -456,7 +475,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
             relicIds: run.relicIds,
             pool: run.modulePool,
             isFirstDraft: run.nodesCleared === 0,
-            count: 3,
+            skirmishIntel: clearedNode?.skirmishIntel,
+            count: draftCount,
           });
 
       const [relicChoice = null, otherRelicChoice = null] = isElite
@@ -617,6 +637,9 @@ export function useRoguelikeRun(): RoguelikeRunController {
 
   const rerollRewardModules = useCallback(() => {
     if (!run?.pendingReward || run.pendingReward.modulePicked || run.rerollsLeft <= 0) return;
+    const rewardNode = getActMap(run.map, run.act).nodes.find(
+      (n) => n.id === run.pendingReward?.nodeId
+    );
     setRun({
       ...run,
       rerollsLeft: run.rerollsLeft - 1,
@@ -627,6 +650,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
           relicIds: run.relicIds,
           pool: run.modulePool,
           isFirstDraft: run.nodesCleared === 1,
+          skirmishIntel: rewardNode?.skirmishIntel,
           count: run.pendingReward.moduleChoices.length,
         }),
       },

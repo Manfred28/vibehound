@@ -190,11 +190,11 @@ interface UnitSpriteManifestSpec {
 
 const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   player_barnaby: {
-    src: './src/assets/images/plane_barnaby_terrier_1798203000000.jpg',
+    src: './src/assets/images/plane_barnaby_terrier_1798241414699.jpg',
     articulatedKind: 'bank_roll',
     maxDim: 272,
     pivotX: 0.5,
-    pivotY: 0.44,
+    pivotY: 0.48,
   },
   player_broadhead: {
     src: './src/assets/images/plane_iron_broadhead_1798125436656.jpg',
@@ -440,13 +440,13 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     pivotX: 0.5,
     pivotY: 0.52,
   },
-  // Rook Calloway's Sable Lurcher reuses the rival's sprite with a lacquer overlay (D5.1).
+  // Rook Calloway's bespoke obsidian-lacquer & gilt-brass Sable Lurcher sprite.
   boss_rook: {
-    src: './src/assets/images/cat_siamese_sniper_1795831764816.jpg',
+    src: './src/assets/images/boss_rook_lurcher_1798238382309.jpg',
     articulatedKind: 'sniper_tuck',
-    maxDim: 288,
+    maxDim: 384,
     pivotX: 0.5,
-    pivotY: 0.64,
+    pivotY: 0.58,
   },
   boss_vault_king: {
     src: './src/assets/images/boss_vault_king_1796478950483.jpg',
@@ -590,30 +590,88 @@ function makeRectCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderi
 }
 
 /**
- * Applies green-excess chroma keying, anti-aliased edge feathering, and 1px halo spill cleanup
- * directly onto an ImageData buffer in place.
+ * Applies border-seeded green-excess chroma keying (plus pure neon-chroma interior hole
+ * cutout), anti-aliased edge feathering, and 1px halo spill cleanup directly onto an
+ * ImageData buffer in place while preserving interior emerald jewels, eyes, and green paint.
  */
 function applyChromaKeyInPlace(imageData: ImageData): void {
   const { data, width: w, height: h } = imageData;
+  const total = w * h;
+  const bgMask = new Uint8Array(total); // 1 = background chroma region
+  const queue = new Int32Array(total);
+  let qHead = 0;
+  let qTail = 0;
 
-  for (let i = 0; i < data.length; i += 4) {
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
+  const enqueueIfBg = (p: number): void => {
+    if (bgMask[p]) return;
+    const idx = p * 4;
+    const r = data[idx];
+    const g = data[idx + 1];
+    const b = data[idx + 2];
     const maxRB = r > b ? r : b;
     const greenExcess = g - maxRB;
+    if (greenExcess > 26 && g > 72) {
+      bgMask[p] = 1;
+      queue[qTail++] = p;
+    }
+  };
 
-    if (greenExcess > 62) {
-      data[i + 3] = 0;
-    } else if (greenExcess > 15) {
-      const t = (greenExcess - 15) / 47;
-      data[i + 3] = Math.round(255 * (1 - t));
-      data[i + 1] = Math.min(g, maxRB);
-    } else if (greenExcess > 5) {
-      data[i + 1] = Math.min(g, maxRB + 2);
+  // Seed flood-fill from all 4 image edges
+  for (let x = 0; x < w; x += 1) {
+    enqueueIfBg(x);
+    enqueueIfBg((h - 1) * w + x);
+  }
+  for (let y = 1; y < h - 1; y += 1) {
+    enqueueIfBg(y * w);
+    enqueueIfBg(y * w + (w - 1));
+  }
+
+  // Also seed unmistakable pure neon #00FF00 interior cutout holes (e.g. wing-root gear gaps)
+  // without touching deeper emerald jewels or warm chartreuse eyes.
+  for (let p = 0; p < total; p += 1) {
+    if (bgMask[p]) continue;
+    const idx = p * 4;
+    const r = data[idx];
+    const g = data[idx + 1];
+    const b = data[idx + 2];
+    const maxRB = r > b ? r : b;
+    if (g > 185 && maxRB < 88 && g - maxRB > 125) {
+      bgMask[p] = 1;
+      queue[qTail++] = p;
     }
   }
 
+  // 4-connected flood-fill across chroma-green regions
+  while (qHead < qTail) {
+    const p = queue[qHead++];
+    const x = p % w;
+    const y = (p - x) / w;
+    if (x > 0) enqueueIfBg(p - 1);
+    if (x < w - 1) enqueueIfBg(p + 1);
+    if (y > 0) enqueueIfBg(p - w);
+    if (y < h - 1) enqueueIfBg(p + w);
+  }
+
+  // Punch transparent alpha & feathered anti-aliasing strictly on background/fringe pixels
+  for (let p = 0; p < total; p += 1) {
+    const idx = p * 4;
+    if (bgMask[p]) {
+      const r = data[idx];
+      const g = data[idx + 1];
+      const b = data[idx + 2];
+      const maxRB = r > b ? r : b;
+      const greenExcess = g - maxRB;
+      if (greenExcess > 60) {
+        data[idx + 3] = 0;
+      } else {
+        const t = Math.max(0, Math.min(1, (greenExcess - 22) / 38));
+        data[idx + 3] = Math.round(255 * (1 - t));
+        data[idx + 1] = Math.min(g, maxRB);
+      }
+    }
+  }
+
+  // 1px halo spill suppression strictly on opaque pixels touching keyed-out background
   for (let y = 0; y < h; y += 1) {
     const rowOff = y * w;
     for (let x = 0; x < w; x += 1) {

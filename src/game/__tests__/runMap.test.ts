@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { createStarterBarrel, rollModuleDraftChoices } from '../ordnance/draftPool';
 import {
+  createSeededRng,
   generateRunMap,
   getActMap,
   getReachableNodeIds,
   getUnfinishedNode,
 } from '../runMap/mapGenerator';
+import { buildCombatEncounter, buildWaveRosterForEncounter } from '../runMap/nodeEncounters';
 
 describe('3-Act Branching Sky Chart Generator', () => {
   it('generates valid 3-Act graphs with zero orphans and no back-to-back Elite/Bazaar edges', () => {
@@ -16,13 +19,29 @@ describe('3-Act Branching Sky Chart Generator', () => {
         const actMap = getActMap(map, act);
         const byId = new Map(actMap.nodes.map((n) => [n.id, n]));
 
-        // Row 0 is all Skirmish; final row is single Boss
+        // Row 0 is all Skirmish with 3 distinct skirmishIntel tags; final row is single Boss
         const row0 = actMap.nodes.filter((n) => n.row === 0);
         const bossRow = actMap.nodes.filter((n) => n.row === actMap.rows - 1);
-        expect(row0.length).toBeGreaterThanOrEqual(2);
+        expect(row0).toHaveLength(3);
         expect(row0.every((n) => n.type === 'skirmish')).toBe(true);
+        const row0Intels = new Set(row0.map((n) => n.skirmishIntel).filter(Boolean));
+        expect(row0Intels.size).toBe(3);
         expect(bossRow).toHaveLength(1);
         expect(bossRow[0].type).toBe('boss');
+
+        // Penultimate row has exactly one Hangar (real pre-boss tradeoff)
+        const penultRow = actMap.nodes.filter((n) => n.row === actMap.rows - 2);
+        expect(penultRow.filter((n) => n.type === 'hangar')).toHaveLength(1);
+
+        // Connected Airspace Front spanning Row 1 .. Row (rows - 2)
+        expect(actMap.airspaceFront).toBeDefined();
+        const frontNodes = actMap.nodes
+          .filter((n) => n.airspaceFront === actMap.airspaceFront)
+          .sort((a, b) => a.row - b.row);
+        expect(frontNodes.length).toBe(actMap.rows - 2);
+        for (let i = 0; i < frontNodes.length - 1; i += 1) {
+          expect(frontNodes[i].nextIds).toContain(frontNodes[i + 1].id);
+        }
 
         // Reachability from Row 0
         const startReachable = getReachableNodeIds(actMap, null);
@@ -71,5 +90,50 @@ describe('3-Act Branching Sky Chart Generator', () => {
       expect(getUnfinishedNode(actMap, node.id)).toBeNull();
       expect([...getReachableNodeIds(actMap, node.id)]).toEqual(node.nextIds);
     }
+  });
+
+  it('applies Armored Escort & Storm Front wave rules and draft biases', () => {
+    const actMap = getActMap(generateRunMap(2026), 1);
+    const baseNode = actMap.nodes.find((n) => n.row === 0)!;
+    const stormArmoredEnc = buildCombatEncounter(
+      actMap,
+      {
+        ...baseNode,
+        type: 'skirmish',
+        skirmishIntel: 'armored_escort',
+        airspaceFront: 'storm_front',
+      },
+      0
+    );
+
+    const wave2 = buildWaveRosterForEncounter(stormArmoredEnc, 2);
+    const wave3 = buildWaveRosterForEncounter(stormArmoredEnc, 3);
+    expect(wave2.some((e) => e.isElite)).toBe(true);
+    expect(wave3.some((e) => e.isElite)).toBe(true);
+
+    const barrel = createStarterBarrel('terrier');
+    const rng = createSeededRng(42);
+    const armoredDraft = rollModuleDraftChoices({
+      barrel,
+      relicIds: [],
+      skirmishIntel: 'armored_escort',
+      count: 4,
+      rng,
+    });
+    expect(armoredDraft).toHaveLength(4);
+    expect(armoredDraft.some((m) => m.upgraded)).toBe(true);
+
+    const ordnanceDraft = rollModuleDraftChoices({
+      barrel,
+      relicIds: [],
+      skirmishIntel: 'ordnance_patrol',
+      count: 3,
+      rng,
+    });
+    expect(
+      ordnanceDraft.some(
+        (m) => m.kind === 'modifier' || m.kind === 'multicast' || m.kind === 'trigger'
+      )
+    ).toBe(true);
   });
 });

@@ -3,6 +3,7 @@
  */
 import { createSeededRng } from '../runMap/mapGenerator';
 import { buildWaveRosterForEncounter } from '../runMap/nodeEncounters';
+import { AIRSPACE_FRONT_SPECS } from '../runMap/routeFeatures';
 import { WAVE_MODIFIER_HANDLERS, WAVE_MODIFIERS } from '../waveModifiers';
 import { spawnEnemy } from './enemySpawner';
 import { isWindBlowing } from './flightSky';
@@ -116,7 +117,10 @@ export function updateWaveSpawner(rt: EngineRuntime, dt: number): void {
           isElite: Boolean(next.isElite),
           isMiniboss: Boolean(next.isMiniboss),
         });
-        w.waveSpawnTimer = enc.isEliteNode ? 0.65 : 0.72;
+        const frontMult = enc.airspaceFront
+          ? AIRSPACE_FRONT_SPECS[enc.airspaceFront].spawnDelayMult
+          : 1;
+        w.waveSpawnTimer = (enc.isEliteNode ? 0.65 : 0.72) * frontMult;
       }
     }
     return;

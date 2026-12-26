@@ -75,6 +75,7 @@ export function buildCombatEncounter(
       totalWaves: 3,
       isBossNode: false,
       isEliteNode: true,
+      airspaceFront: node.airspaceFront,
       ascension,
     };
   }
@@ -93,6 +94,7 @@ export function buildCombatEncounter(
       isBossNode: false,
       isEliteNode: false,
       skyEventModifier: node.skyEventModifier ?? 'hold_the_line',
+      airspaceFront: node.airspaceFront,
       ascension,
     };
   }
@@ -104,12 +106,14 @@ export function buildCombatEncounter(
     actNumber: actMap.act,
     biomeAct: actMap.biomeAct,
     nodeType: 'skirmish',
-    title: `${actMap.title} · Patrol`,
+    title: `${actMap.title} · ${node.label}`,
     subtitle: 'Clear incoming cat squadrons for a 1-of-3 Module Draft.',
     totalWaves: 3,
     isBossNode: false,
     isEliteNode: false,
     skyEventModifier: node.skyEventModifier,
+    skirmishIntel: node.skirmishIntel,
+    airspaceFront: node.airspaceFront,
     ascension,
   };
 }
@@ -143,10 +147,12 @@ function getActRoster(
     return [{ kind: enc.bossKind as EnemyKind, count: 1 }];
   }
 
+  const isStormFront = enc.airspaceFront === 'storm_front';
+
   if (enc.isEliteNode) {
     if (waveNum === 1) {
       return [
-        { kind: light, count: 3 },
+        { kind: light, count: isStormFront ? 4 : 3 },
         { kind: heavy, count: 1, isElite: true },
       ];
     }
@@ -173,7 +179,7 @@ function getActRoster(
     }
     return [
       { kind: light, count: 3 },
-      { kind: heavy, count: 1 },
+      { kind: heavy, count: 1, isElite: isStormFront },
       { kind: sniper, count: 2 },
     ];
   }
@@ -186,14 +192,28 @@ function getActRoster(
     ];
   }
   if (waveNum === 2) {
-    return [
-      { kind: light, count: 3 },
-      { kind: sniper, count: 2 },
-    ];
+    return isStormFront
+      ? [
+          { kind: light, count: 3 },
+          { kind: sniper, count: 1 },
+          { kind: sniper, count: 1, isElite: true },
+        ]
+      : [
+          { kind: light, count: 3 },
+          { kind: sniper, count: 2 },
+        ];
   }
-  return [
-    { kind: heavy, count: 2 },
-    { kind: sniper, count: 1 },
-    { kind: light, count: 2 },
-  ];
+  const armoredEscort = enc.skirmishIntel === 'armored_escort';
+  return armoredEscort
+    ? [
+        { kind: heavy, count: 1, isElite: true },
+        { kind: heavy, count: 1 },
+        { kind: sniper, count: 1 },
+        { kind: light, count: 2 },
+      ]
+    : [
+        { kind: heavy, count: 2 },
+        { kind: sniper, count: 1 },
+        { kind: light, count: 2 },
+      ];
 }

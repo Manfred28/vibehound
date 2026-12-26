@@ -74,7 +74,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     id: 'gyro_stabilizer',
     name: 'Gyro Stabilizer',
     bucket: 'barrel_roll',
-    summary: '+10% cruise speed and -15% weapon spread while banking.',
+    summary: '+10% cruise speed. -15% weapon spread while moving.',
     accentColor: '#60A5FA',
     price: 85,
   },
