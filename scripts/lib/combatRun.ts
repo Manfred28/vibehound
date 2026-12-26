@@ -6,10 +6,11 @@
  * and cannot run here. Keep the scrip, heal and tune-up numbers below in step with it.
  */
 import { getStarterPlane } from '../../src/game/airframes/starterPlanes';
+import { getBossRecovery, getHangarSupply } from '../../src/game/ascension';
 import { compileBarrelPlan } from '../../src/game/chainCompiler';
 import { WinghoundEngine } from '../../src/game/engine';
-import { compileFlatDefenseProfile } from '../../src/game/flight/defense';
-import { getBossPools, getModulePool, getRelicPool } from '../../src/game/meta/chartPages';
+import { compileRunDefense } from '../../src/game/flight/defense';
+import { CHART_PAGES, getBossPools, getModulePool, getRelicPool, getRunStrength } from '../../src/game/meta/chartPages';
 import { createDefaultMetaSave } from '../../src/game/meta/metaProgression';
 import {
   addOrFuseModuleInBarrel,
@@ -88,12 +89,14 @@ interface Loadout {
   relicIds: RelicId[];
   tweaks: AirframeTweakId[];
   elitesSlain: number;
+  /** The pilot never rerolls or picks bosses, so Second Look, Third Look and Known Route do nothing here. */
+  strength: ReturnType<typeof getRunStrength>;
   modulePool?: readonly ModuleArchetypeId[];
   relicPool?: readonly RelicId[];
 }
 
 function defenseOf(r: Loadout) {
-  return compileFlatDefenseProfile(r.planeId, r.relicIds, r.tweaks, r.barrel.retrofits, r.elitesSlain);
+  return compileRunDefense({ ...r, airframeTweaks: r.tweaks, bonusHull: r.strength.bonusHull });
 }
 
 function dpsOf(r: Loadout, barrel = r.barrel, relicIds = r.relicIds): number {
@@ -140,7 +143,7 @@ function applyBestTuneUp(r: Loadout, choices: FieldTuneUp[]): void {
   if (tweak?.kind !== 'airframe_tweak') return;
   r.tweaks = [...r.tweaks, tweak.id];
   if (tweak.id === 'extra_wing_clamp') {
-    r.barrel = { ...r.barrel, reserveCapacity: Math.min(3, r.barrel.reserveCapacity + 1) };
+    r.barrel = { ...r.barrel, reserveCapacity: Math.min(4, r.barrel.reserveCapacity + 1) };
   }
   r.hull = Math.min(defenseOf(r).maxHull, r.hull + (tweak.id === 'reinforced_bulkhead' ? 15 : 0));
 }
@@ -202,7 +205,7 @@ function visitBazaar(r: Loadout, node: RunMapNode, rng: () => number): void {
 function visitHangar(r: Loadout, rng: () => number): void {
   const def = defenseOf(r);
   if (r.hull < def.maxHull * 0.7) {
-    r.hull = Math.min(def.maxHull, r.hull + Math.round(def.maxHull * getRelicHangarRepairFraction(r.relicIds)));
+    r.hull = Math.min(def.maxHull, r.hull + Math.round(def.maxHull * getRelicHangarRepairFraction(r.relicIds) * getHangarSupply(r.ascension)));
     return;
   }
   let best: BarrelState | null = null;
@@ -250,7 +253,7 @@ function collectCombatRewards(
     !isBoss && frontSpec && frontSpec.clearHullHealFrac > 0
       ? Math.round(maxHull * frontSpec.clearHullHealFrac)
       : 0;
-  const bossHeal = isBoss ? Math.round(maxHull * (r.ascension >= 2 ? 0.25 : 0.4)) : 0;
+  const bossHeal = isBoss ? Math.round(maxHull * (getBossRecovery(r.ascension) + r.strength.bossRecoveryBonus)) : 0;
   r.hull = Math.min(
     maxHull,
     Math.max(1, stats.remainingHull) + getRelicEncounterClearHullHeal(r.relicIds) + frontHeal + bossHeal
@@ -300,7 +303,7 @@ function collectCombatRewards(
   return scrip;
 }
 
-export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel, seed: number, freshChart = false): CombatRunResult {
+export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel, seed: number, freshChart = false, ledger = false): CombatRunResult {
   installHeadlessBrowserGlobals();
   const origRandom = Math.random;
   // Engine rolls and run choices use separate streams, so a combat change does not reshuffle drafts.
@@ -323,7 +326,17 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
   const plane = getStarterPlane(planeId);
   // A fresh chart is what a new player flies; otherwise everything is unlocked.
   const newSave = createDefaultMetaSave();
+  // What a player has bought by the time they fly this rank: each win below it opened a tier.
+  const cleared = { ...newSave, highestAscensionCleared: ascension - 1, bossKills: { boss_ignis: 1 } };
+  const strength = getRunStrength({
+    ...cleared,
+    restoredPages: ledger
+      ? CHART_PAGES.filter((p) => p.strength && (p.sheet === 1 || ascension > 1) && (p.gate?.isMet(cleared) ?? true)).map((p) => p.id)
+      : [],
+  });
+  const starter = createStarterBarrel(planeId);
   const r: Loadout = {
+    strength,
     ...(freshChart && {
       modulePool: getModulePool(newSave, planeId),
       relicPool: getRelicPool(newSave),
@@ -331,8 +344,8 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
     planeId,
     ascension,
     hull: 0,
-    scrip: 30,
-    barrel: createStarterBarrel(planeId),
+    scrip: 30 + strength.bonusScrip,
+    barrel: { ...starter, reserveCapacity: starter.reserveCapacity + strength.bonusReserve },
     relicIds: [plane.starterRelicId],
     tweaks: [],
     elitesSlain: 0,
@@ -360,11 +373,13 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
       castPlan: compileBarrelPlan(r.barrel, r.relicIds, def.spreadReductionMult),
       defenseProfile: def,
       relicIds: r.relicIds,
+      safeReturn: r.strength.safeReturnLeft,
     });
     const { killFrame, frame, hadNaN } = flyUntilOver(engine, () => ended !== null);
     const w = engine.world;
     if (hadNaN) result.hadNaN = true;
     const stats = ended as RunStats | null;
+    if (stats?.safeReturnUsed) r.strength = { ...r.strength, safeReturnLeft: false };
     result.fights.push({
       act: encounter.act,
       nodeType: encounter.nodeType,
@@ -379,7 +394,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
   };
 
   const flyRun = (): CombatRunResult['outcome'] => {
-    const map = generateRunMap(seed, freshChart ? getBossPools(newSave) : {});
+    const map = generateRunMap(seed, freshChart ? getBossPools(newSave) : {}, ascension);
     let nodesCleared = 0;
     for (const act of [1, 2, 3] as const) {
       const actMap = getActMap(map, act);

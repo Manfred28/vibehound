@@ -128,9 +128,11 @@ export function pickArenaSpawnEdge(
 ): SpawnEdge {
   const base = getStageEdgeWeights(world);
   let total = 0;
+  const only = world.activeEncounter?.flight?.edges;
   const weights: EdgeWeights = { top: 0, right: 0, bottom: 0, left: 0 };
   for (const edge of ALL_SPAWN_EDGES) {
     if (!isEdgeOpen(world, edge)) continue;
+    if (only && !only.includes(edge)) continue;
     let wgt = base[edge];
     if (distToEdge(world, edge) < EDGE_HUG_AVOID_PX) wgt *= 0.15;
     weights[edge] = wgt;

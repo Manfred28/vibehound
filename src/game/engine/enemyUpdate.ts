@@ -9,6 +9,8 @@ import {
   rebuildEnemySpatialGrid,
   type EnemyUnit,
 } from '../engineState';
+import { tickFinalVerse } from './finalVerse';
+import { getBossPace, getFrontSpeed, holdsOwnFire } from './flightSky';
 import type { EngineRuntime } from './runtime';
 
 function pruneExpiredFireTokens(rt: EngineRuntime): void {
@@ -90,11 +92,13 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
     }
 
     // Behaviour clock: drives patrol paths and attack rhythm, slowed by Chill and paused while frozen
-    const behaviorDt = isBoss ? dt : dt * getChillSlowMult(e);
+    const behaviorDt = isBoss
+      ? dt * getBossPace(w)
+      : dt * (getFrontSpeed(w, e) ?? getChillSlowMult(e) * (w.activeEncounter?.flight?.enemyPace ?? 1));
     e.stateTimer += behaviorDt;
 
     const angleToPlayer = Math.atan2(p.y - e.y, p.x - e.x);
-    let canFire = !suppressFiring;
+    let canFire = !suppressFiring && !holdsOwnFire(w, e);
     if (canFire && !isBoss && !e.isElite && !e.isMiniboss) {
       if (e.fireCooldown <= dt) {
         canFire = canRegularEnemyAcquireFireToken(rt, e);
@@ -121,6 +125,7 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
     const handler = getEnemyHandler(e.kind);
     const outcome = handler.update(e, rt.enemyBehaviorCtx, behaviorDt, angleToPlayer, canFire);
     w.activeEnemyUpdateKind = null;
+    if (isBoss) tickFinalVerse(w, e, dt, canFire);
     if (outcome === 'remove') {
       e.pendingRemoval = true;
       continue;

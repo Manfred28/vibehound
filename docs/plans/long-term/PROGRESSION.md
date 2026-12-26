@@ -1,6 +1,8 @@
 # Progression: Buster's Chart
 
-Design draft. No code yet. Read with [STORY.md](STORY.md) and [CHALLENGES.md](CHALLENGES.md). Codes: **P** = chart page, **C** = challenge, **T** = strength upgrade, **S** = story beat.
+**Built:** the chart, every tier in section 6 and all five ranks. `docs/META_RULES.md` has the final rules and wins over this plan. Not built: squad pages, Rehearsals, the dossier, liveries, and the pages Packed Lunch, Standing Order, Deep Salvage, Wider Bench and Long Way Round. The Crew Ledger is a tab, not a side drawer.
+
+Design draft. Read with [STORY.md](STORY.md) and [CHALLENGES.md](CHALLENGES.md). Codes: **P** = chart page, **C** = challenge, **T** = strength upgrade, **S** = story beat.
 
 ## 1. The loop
 

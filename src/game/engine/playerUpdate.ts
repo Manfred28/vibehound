@@ -7,6 +7,7 @@ import { tickBarrelRoll, tryStartBarrelRoll } from '../flight/barrelRoll';
 import { OVERCHARGE_CELL_FIRE_RATE_MULT } from '../flight/inCombatDrops';
 import { emitCastNode, updateDelayedMythicCasts } from '../ordnance/emitCast';
 import type { CastNode } from '../types';
+import { getGunRate } from './flightSky';
 import type { EngineRuntime } from './runtime';
 
 const BASE_CRUISE_SPEED = 310;
@@ -71,6 +72,9 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
   const plan = w.castPlan;
   if (!plan || plan.blocks.length === 0) return;
 
+  const gunRate = getGunRate(w);
+  if (gunRate <= 0) return;
+
   if (w.enemies.length === 0) {
     p.fireTimer = Math.min(p.fireTimer, 0.08);
     return;
@@ -78,7 +82,7 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
 
   const overchargeRateMult =
     w.overchargeCellTimer > 0 ? OVERCHARGE_CELL_FIRE_RATE_MULT : 1.0;
-  p.fireTimer -= dt * overchargeRateMult;
+  p.fireTimer -= dt * overchargeRateMult * gunRate;
   if (p.fireTimer > 0) return;
 
   w.volleyCount += 1;

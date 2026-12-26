@@ -6,7 +6,7 @@ import {
   STARTER_PLANES,
 } from '../game/airframes/starterPlanes';
 import { getPilotPage, isPilotUnlocked } from '../game/meta/chartPages';
-import { SOLAR_CROWN_ASCENSIONS } from '../game/meta/metaProgression';
+import { SOLAR_CROWN_ASCENSIONS } from '../game/ascension';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import { PILOT_MOTTO } from '../game/pilotRadio';
 import { getRelicDef } from '../game/relics/relicCatalog';

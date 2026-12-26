@@ -1,5 +1,6 @@
 /** Hands the engine's controls to the automated pilot until the fight ends or stalls. */
 import type { WinghoundEngine } from '../../src/game/engine';
+import { isWindBlowing } from '../../src/game/engine/flightSky';
 import { dispatchHeadlessKey } from './headlessEngine';
 import { PILOT_DECISION_FRAMES, SimPilot } from './simPilot';
 
@@ -39,7 +40,8 @@ export function flyUntilOver(
       if (cmd.dash) engine.triggerDash();
     }
     engine.step(FRAME);
-    if (w.stageDamageDealt + w.kills !== progress) {
+    // Waiting out the wind is progress too: nothing is there to be hurt.
+    if (w.stageDamageDealt + w.kills !== progress || isWindBlowing(w)) {
       progress = w.stageDamageDealt + w.kills;
       progressFrame = frame;
     } else if (frame - progressFrame > STALL_FRAMES) {

@@ -1,0 +1,44 @@
+/**
+ * Solar Crown Ascension: what each rank changes (docs/META_RULES.md). Ranks add up.
+ * In the story every rank is the Lullaby slipping a little further.
+ */
+import type { EnemyKind } from './engineState';
+import type { AscensionLevel } from './types';
+
+export const SOLAR_CROWN_ASCENSIONS: Record<AscensionLevel, { title: string; summary: string }> = {
+  0: { title: 'Clear Sky', summary: 'The sky as it should be.' },
+  1: { title: 'Restless Sky', summary: 'Strays from another region join every squad.' },
+  2: {
+    title: 'Loose Parts',
+    summary: 'Aces carry a stray relic: a shield, or a burst when they fall. Bosses give back 25% Hull, not 40%.',
+  },
+  3: { title: 'Bad Weather', summary: 'One skirmish per act has flak or crosswind. Every hit costs 2 more Hull.' },
+  4: { title: 'Short Supply', summary: 'Bazaar prices are up 15%, hangars repair 30% less, and the spare ones are shut.' },
+  5: { title: 'The Music Stops', summary: 'Every boss has one more attack at the end. Every hit costs 4 more Hull.' },
+};
+
+/** Flat damage added once per hit in `damagePlayer`, so no attack can miss or double it. */
+export function getAscensionDamageBonus(rank: AscensionLevel): number {
+  return rank >= 5 ? 4 : rank >= 3 ? 2 : 0;
+}
+
+/** Share of max hull given back after an Act 1 or 2 boss. */
+export function getBossRecovery(rank: AscensionLevel): number {
+  return rank >= 2 ? 0.25 : 0.4;
+}
+
+export function getBazaarMarkup(rank: AscensionLevel): number {
+  return rank >= 4 ? 1.15 : 1;
+}
+
+/** Share of the usual hangar repair. */
+export function getHangarSupply(rank: AscensionLevel): number {
+  return rank >= 4 ? 0.7 : 1;
+}
+
+/** Rank 1: who strays into each act. None of them fly there otherwise. */
+export const STRAYS: Record<1 | 2 | 3, EnemyKind> = {
+  1: 'spider_skitter',
+  2: 'siamese_sniper',
+  3: 'hell_gargoyle',
+};

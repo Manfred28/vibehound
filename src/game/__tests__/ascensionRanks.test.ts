@@ -1,0 +1,117 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createHeadlessCanvas, installHeadlessBrowserGlobals } from '../../../scripts/lib/headlessEngine';
+import { STRAYS } from '../ascension';
+import { compileBarrelPlan } from '../chainCompiler';
+import { WinghoundEngine } from '../engine';
+import { FINAL_VERSES } from '../engine/finalVerse';
+import { damagePlayer, SAFE_RETURN_HULL } from '../engine/playerDamage';
+import { compileFlatDefenseProfile } from '../flight/defense';
+import { createStarterBarrel } from '../ordnance/draftPool';
+import { ACT_BOSS_POOLS, generateRunMap, getActMap } from '../runMap/mapGenerator';
+import { buildCombatEncounter, buildWaveRosterForEncounter } from '../runMap/nodeEncounters';
+import type { AscensionLevel, BossKindId, RunNodeType, RunStats } from '../types';
+
+installHeadlessBrowserGlobals();
+
+function start(type: RunNodeType, act: 1 | 2 | 3, rank: AscensionLevel, opts: { boss?: BossKindId; safeReturn?: boolean } = {}) {
+  const map = generateRunMap(3, opts.boss ? { [act]: [opts.boss] } : {}, rank);
+  const actMap = getActMap(map, act);
+  const node = actMap.nodes.find((n) => n.type === type)!;
+  const ended: RunStats[] = [];
+  const engine = new WinghoundEngine(createHeadlessCanvas(), {
+    onHudUpdate: () => {},
+    onVictoryReady: (s) => ended.push(s),
+    onGameOver: (s) => ended.push(s),
+  });
+  const defense = compileFlatDefenseProfile('terrier', [], [], []);
+  engine.startEncounter({
+    encounter: buildCombatEncounter(actMap, node, rank),
+    planeId: 'terrier',
+    currentHull: defense.maxHull,
+    castPlan: compileBarrelPlan(createStarterBarrel('terrier'), [], 1),
+    defenseProfile: defense,
+    relicIds: [],
+    safeReturn: opts.safeReturn,
+  });
+  return { engine, ended };
+}
+
+describe('Ascension ranks', () => {
+  it('1: a stray joins every squad, and no boss', () => {
+    const act = getActMap(generateRunMap(3), 2);
+    const waves = (rank: AscensionLevel, type: RunNodeType) =>
+      buildWaveRosterForEncounter(buildCombatEncounter(act, act.nodes.find((n) => n.type === type)!, rank), 1);
+    expect(waves(1, 'skirmish')).toEqual([...waves(0, 'skirmish'), { kind: STRAYS[2], count: 1 }]);
+    expect(waves(5, 'boss')).toEqual(waves(0, 'boss'));
+  });
+
+  it('2: every ace carries a relic, and a burst one goes off when it falls', () => {
+    const { engine } = start('elite', 1, 2);
+    const w = engine.world;
+    const aces = new Set<string>();
+    for (let i = 0; i < 60 * 40 && aces.size < 2; i += 1) {
+      w.player.invulnTimer = 1;
+      engine.step(1 / 60);
+      for (const e of w.enemies.filter((x) => x.isElite || x.isMiniboss)) aces.add(e.strayRelic!);
+      if (i % 120 === 0) w.enemies.forEach((e) => (e.hp = Math.min(e.hp, 1)));
+    }
+    expect([...aces].every((r) => r === 'shield' || r === 'burst')).toBe(true);
+    expect(aces.size).toBeGreaterThan(0);
+    engine.destroy();
+  });
+
+  it('3 and 4: weather and shut hangars change stops but never the routes', () => {
+    for (let seed = 1; seed < 60; seed += 1) {
+      const plain = generateRunMap(seed);
+      const hard = generateRunMap(seed, {}, 4);
+      plain.acts.forEach((act, i) => {
+        const now = hard.acts[i];
+        expect(now.nodes.map((n) => n.nextIds)).toEqual(act.nodes.map((n) => n.nextIds));
+        expect(now.nodes.filter((n) => n.type === 'skirmish' && n.skyEventModifier)).toHaveLength(1);
+        const hangars = (nodes: typeof act.nodes) => nodes.filter((n) => n.type === 'hangar').length;
+        expect(hangars(now.nodes)).toBe(Math.max(1, hangars(act.nodes) - 1));
+      });
+    }
+  });
+
+  const bosses = ([1, 2, 3] as const).flatMap((act) => ACT_BOSS_POOLS[act].map((b) => [b.kind, act] as const));
+  it.each(bosses)('5: %s plays its final verse, only at rank 5 and only in its last phase', (boss, act) => {
+    for (const rank of [4, 5] as const) {
+      const { engine } = start('boss', act, rank, { boss });
+      const w = engine.world;
+      const play = vi.spyOn(FINAL_VERSES[boss], 'play');
+      const fly = (sec: number, share: number) => {
+        for (let i = 0; i < sec * 60; i += 1) {
+          w.player.invulnTimer = 1;
+          for (const e of w.enemies) if (e.kind === boss) e.hp = e.maxHp * share;
+          engine.step(1 / 60);
+        }
+      };
+      fly(12, 0.9);
+      expect(play).not.toHaveBeenCalled();
+      fly(35, 0.2);
+      if (rank === 5) expect(play.mock.calls.length).toBeGreaterThanOrEqual(FINAL_VERSES[boss].beats);
+      else expect(play).not.toHaveBeenCalled();
+      play.mockRestore();
+      engine.destroy();
+    }
+  });
+});
+
+describe('Safe Return', () => {
+  it('survives one killing blow and reports it, and does not survive the next', () => {
+    const { engine, ended } = start('skirmish', 1, 0, { safeReturn: true });
+    const w = engine.world;
+    const hit = () => {
+      w.player.invulnTimer = 0;
+      damagePlayer((engine as unknown as { rt: Parameters<typeof damagePlayer>[0] }).rt, 999);
+    };
+    hit();
+    expect(w.player.hp).toBe(SAFE_RETURN_HULL);
+    expect(engine.getRunStats().safeReturnUsed).toBe(true);
+    expect(ended).toHaveLength(0);
+    hit();
+    expect(ended[0]?.outcome).toBe('death');
+    engine.destroy();
+  });
+});

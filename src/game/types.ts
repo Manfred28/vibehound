@@ -597,6 +597,8 @@ export interface WaveModifierHudInfo {
   accentHex?: string;
   statusLabel?: string;
   progress?: number;
+  /** Also shown while a boss bar is up. */
+  staysWithBoss?: boolean;
   intensityTier?: number;
   treasureCatHpPct?: number;
   treasureCatDir?: string | number;
@@ -710,8 +712,52 @@ export interface FlightRules {
   skipEveryBossShell?: number;
   /** Rook's extra attacks, one per step of the bet. */
   rookStakes?: 0 | 1 | 2 | 3;
+  /** Extra hull for light enemies, on top of `enemyHullMult`. */
+  lightHullMult?: number;
+  /** Whose squads fly, when it is not this act's. */
+  rosterAct?: 1 | 2 | 3;
+  /** The only sides enemies come from. */
+  edges?: readonly ('top' | 'right' | 'bottom' | 'left')[];
+  /** How much faster enemies move and attack. */
+  enemyPace?: number;
+  /** Cloud comes down from the top. Inside it the hull drains; a cleared wave pushes it back. */
+  closingSky?: { fromSec: number; toSec: number; share: number; drain: number };
+  /** No enemies: hold out in the wind and catch what falls. */
+  wind?: { sec: number; parts: number };
+  /** The Lullaby's spring runs down. Once it is empty the boss gets faster and faster. */
+  spring?: { sec: number; fullSec: number };
+  /** Counts down. Bullets rolled through give a second back; at zero the hull drains. */
+  clock?: { sec: number; fullSec: number; gainCap: number };
+  /** Guns only fire for a moment after a roll. */
+  engine?: { sec: number; rate: number };
+  /** Seconds a critical hit takes off the next roll, with Spring-Loaded Breech. */
+  critRollSec?: number;
+  /** Plate stops most damage until it carries this many stacks of acid. */
+  plate?: { stacks: number };
+  /** A mail barge to protect. Losing it ends the flight. */
+  barge?: { hull: number; fullHull: number; heal: number };
+  /** Enemies are this much faster until they are cold. */
+  front?: { speed: number };
+  /** Every enemy fires on one shared beat. */
+  beat?: { everySec: number; bellSec: number };
   /** The plaque over the fight. */
   twist?: { name: string; rule: string };
+}
+
+/** What a flight log needs to know about a fight once it is over. */
+export interface FlightReport {
+  clockLeft: number;
+  bargeHull?: number;
+  silentSec: number;
+  aliveSec: number;
+  /** Bullets rolled through while the sky keeps time. */
+  beatsDodged: number;
+  attacksCancelled: number;
+  partsCaught: number;
+  /** The spring ran out at some point. */
+  springEmpty: boolean;
+  /** Every enemy of the fight died to acid. */
+  acidOnly: boolean;
 }
 
 export interface BazaarModuleOffer {
@@ -786,6 +832,9 @@ export interface RunState {
   /** Permanent max hull bought at the Post. */
   bonusHull: number;
   rerollsLeft: number;
+  /** Crew Ledger, on top of the rank's boss recovery. Missing on runs saved before it existed. */
+  bossRecoveryBonus?: number;
+  safeReturnLeft?: boolean;
   bossesBeaten: BossKindId[];
 }
 
@@ -816,13 +865,22 @@ export interface MetaSaveState {
   restoredPages: string[];
   bossKills: Partial<Record<BossKindId, number>>;
   bossLosses: Partial<Record<BossKindId, number>>;
-  /** Story scenes already seen, in order (`story/postStory.ts`). */
+  /**
+   * Story scenes already seen, in order (`story/postStory.ts`), and `nyx_S7` or `nyx_S8`
+   * once Nyx has been met after that scene.
+   */
   playedBeats: string[];
+  /** Chart pages looked at since they opened. Tabs mark the others as new. */
+  seenPages: string[];
   /** The logbook keeps the merged opening scene for players who won their first run. */
   firstRunWon: boolean;
   disabledUpgrades: string[];
+  /** Crew Ledger, Known Route: the boss asked for. Null leaves every act to chance. */
+  knownRoute: BossKindId | null;
   lastPlaneId: StarterPlaneId;
   ascensionByPlane: Partial<Record<StarterPlaneId, AscensionLevel>>;
+  /** Landings per pilot. Their own stories wait for a few. */
+  landingsByPlane: Partial<Record<StarterPlaneId, number>>;
   lossStreak: number;
   lastLandingAt: number;
   lastLanding: PostLanding | null;
@@ -912,6 +970,8 @@ export interface RunStats {
   peakBullets?: number;
   /** The boss fell to a shot that had bounced, or was thrown by a bounce. */
   bossFinishedByBounce?: boolean;
+  safeReturnUsed?: boolean;
+  flight?: FlightReport;
 }
 
 export interface VisualSettings {

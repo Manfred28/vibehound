@@ -5,7 +5,13 @@ import type { BossKindId, MetaSaveState, RunEndOutcome } from '../types';
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const REMINDER_BY_BEAT: readonly [beat: string, line: string][] = [
+  ['S11', 'There you are. He is home. He has been at my biscuits.'],
+  ['S9', 'There you are. Buster winds the machine, and you have the key. We were going to get him.'],
+  ['S8', 'There you are. There is a storm asleep under the Maw, and Nyx is on our side of it now.'],
+  ['S7', 'There you are. The relics are one machine, and we have been shaking it to bits.'],
+  ['S6', 'There you are. He is alive, dear. We had got as far as that.'],
   ['S5', 'There you are. He is alive, dear. We had got as far as that.'],
+  ['S4', 'There you are. Strings, a bell, bellows. Somebody built an instrument.'],
   ['S3', 'There you are. Buster was carrying things down, and we did not know what for.'],
   ['S2', 'There you are. Nyx says he had a reason for not coming home. We were looking for it.'],
   ['S1', "There you are. Buster's chart was torn up, and you were going to find me the pieces."],
@@ -20,8 +26,41 @@ const LINES = {
   won: ['Down in one piece. I shall have to find something else to fret about.'],
   wonBarely: ['There is more hole than plane here, dear.'],
   quit: ['Back early. The tea is still hot, at least.'],
-  rookWaiting: ['Mr Calloway is at the door. He says see the weaver first, and he will not say why.'],
 } as const;
+
+/** A beaten boss whose scene has to wait for an earlier one. */
+const WAITING: readonly { boss: BossKindId; needs: string; scene: string; line: string }[] = [
+  {
+    boss: 'boss_rook',
+    needs: 'S3',
+    scene: 'S5',
+    line: 'Mr Calloway is at the door. He says see the weaver first, and he will not say why.',
+  },
+  {
+    boss: 'boss_purrdition',
+    needs: 'S3',
+    scene: 'S4',
+    line: 'His Majesty has sent a playbill. It makes no sense to me yet. Try the weaver.',
+  },
+  {
+    boss: 'boss_vault_king',
+    needs: 'S3',
+    scene: 'S6',
+    line: "The Treasury has sent a bill in Buster's name. I am sitting on it until I know more.",
+  },
+  {
+    boss: 'boss_maw_leviathan',
+    needs: 'S7',
+    scene: 'S8',
+    line: 'Something moved under her. I want the rest of this chart before I say what I think.',
+  },
+  {
+    boss: 'boss_solarius_light',
+    needs: 'S8',
+    scene: 'S9',
+    line: 'He sang something down the wire. I have written it out. Not yet, dear.',
+  },
+];
 
 export const ODILE_WAKES_BOSS = 'You are sure? Then eat something first.';
 export const ODILE_SOLD_STRENGTH = 'I had the crew look at your struts. Do not thank me, thank them.';
@@ -48,13 +87,14 @@ export function pickOdileLine(
   }
   // Rotating by run count means a line only comes back once the others have been used.
   const from = (lines: readonly string[]): string => lines[meta.totalRuns % lines.length];
-  if (
-    facts.beatenThisRun.includes('boss_rook') &&
-    !hasBeaten(meta, 'boss_arachne') &&
-    !meta.playedBeats.includes('S5')
-  ) {
-    return from(LINES.rookWaiting);
-  }
+  const waiting = WAITING.find(
+    ({ boss, needs, scene }) =>
+      facts.beatenThisRun.includes(boss) &&
+      !meta.playedBeats.includes(needs) &&
+      !meta.playedBeats.includes(scene) &&
+      !(needs === 'S3' && hasBeaten(meta, 'boss_arachne'))
+  );
+  if (waiting) return waiting.line;
   if (facts.outcome === 'won') return from(facts.hullShare < 0.15 ? LINES.wonBarely : LINES.won);
   if (facts.outcome === 'quit') return from(LINES.quit);
   if (meta.lossStreak > 0 && meta.lossStreak % 3 === 0) return from(LINES.threeLosses);

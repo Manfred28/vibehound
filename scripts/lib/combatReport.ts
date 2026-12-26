@@ -12,7 +12,10 @@ import { runJobs } from './jobPool';
 const flyJobs = (jobs: CombatJob[]) =>
   runJobs<CombatJob, CombatRunResult>('combatWorker.ts', jobs);
 
-const ASCENSIONS: readonly AscensionLevel[] = [0, 3];
+const flag = (name: string) => process.argv.indexOf(name);
+const ranks = flag('--asc') >= 0 ? process.argv[flag('--asc') + 1].split(',').map(Number) : [0, 3];
+const ASCENSIONS = ranks as AscensionLevel[];
+const LEDGER = flag('--ledger') >= 0;
 
 /** Each plane gets its own maps; both ascensions fly the same ones so they compare directly. */
 function buildJobs(runsPerSetup: number): CombatJob[] {
@@ -21,6 +24,7 @@ function buildJobs(runsPerSetup: number): CombatJob[] {
       Array.from({ length: runsPerSetup }, (_, i) => ({
         planeId,
         ascension,
+        ledger: LEDGER,
         seed: 1000 + (i * LAUNCH_STARTER_PLANE_IDS.length + p) * 37,
       }))
     )

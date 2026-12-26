@@ -3,6 +3,7 @@
  * (docs/MAP_ECONOMY_RULES.md, docs/ENEMY_RULES.md).
  */
 
+import { STRAYS } from '../ascension';
 import type { EnemyKind } from '../engineState';
 import type {
   ActMap,
@@ -110,17 +111,30 @@ export function buildCombatEncounter(
     totalWaves: 3,
     isBossNode: false,
     isEliteNode: false,
+    skyEventModifier: node.skyEventModifier,
     skirmishIntel: node.skirmishIntel,
     airspaceFront: node.airspaceFront,
     ascension,
   };
 }
 
+/** Who flies in each wave. From Ascension 1 strays from another region join them. */
 export function buildWaveRosterForEncounter(
   enc: CombatEncounterConfig,
   waveNum: number
 ): WaveRosterEntry[] {
-  const [light, heavy, sniper] = getRegularKindsForAct(enc.act);
+  const roster = getActRoster(enc, waveNum);
+  if (enc.ascension < 1 || enc.isBossNode || enc.flight) return roster;
+  return [...roster, { kind: STRAYS[enc.act], count: waveNum === 1 ? 1 : 2 }];
+}
+
+function getActRoster(
+  enc: CombatEncounterConfig,
+  waveNum: number
+): WaveRosterEntry[] {
+  const [light, heavy, sniper] = getRegularKindsForAct(
+    enc.flight?.rosterAct ?? enc.act
+  );
 
   const planned = enc.flight?.waves?.[waveNum - 1];
   if (planned) {

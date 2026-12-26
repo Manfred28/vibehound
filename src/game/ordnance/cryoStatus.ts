@@ -13,6 +13,7 @@ import {
   spawnCryoShatterParticles,
   spawnFloatingText,
 } from '../engineState';
+import { keepChillAfterThaw, noteBossFrozen } from '../engine/flightSky';
 import type { ProjectileArchetype, TriggerBinding } from '../types';
 import { acquirePlayerBullet } from './bulletPool';
 import { fireTriggerPayload } from './emitCast';
@@ -190,6 +191,7 @@ export function applyRimeAndShatter(
     enemy.rimeStacks = 0;
     enemy.rimeStoredPower = 0;
     enemy.rimeTimer = 0;
+    keepChillAfterThaw(world, enemy);
     // Shatter immediately puts enemy into Freeze DR immunity so shatter-refreeze loops cannot happen
     enemy.freezeDrLevel = 3;
     enemy.freezeDrTimer = FREEZE_DR_WINDOW_SEC;
@@ -311,6 +313,7 @@ export function applyRimeAndShatter(
       // Bosses never Freeze — apply Frostbound (1.5s Brittle window, then 6s immunity)
       if ((enemy.frostboundTimer ?? 0) <= 0 && (enemy.frostboundImmunityTimer ?? 0) <= 0) {
         enemy.frostboundTimer = FROSTBOUND_DURATION_SEC;
+        noteBossFrozen(world);
         spawnBlastRing(
           world,
           enemy.x,

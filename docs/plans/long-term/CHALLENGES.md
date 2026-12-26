@@ -2,7 +2,7 @@
 
 Design draft. Codes match [PROGRESSION.md](PROGRESSION.md); story beats are in [STORY.md](STORY.md).
 
-**Built:** C10, C1 and C7. Their final numbers and rules are in `docs/CHALLENGE_RULES.md` and win over this plan.
+**Built:** all twelve. Tuning changed several numbers below (clocks, gold goals, boss hull and speed). The final numbers and rules are in `docs/CHALLENGE_RULES.md` and win over this plan.
 
 ## 1. What a challenge is
 
@@ -82,6 +82,7 @@ Built from the waves the game already has. Counts are light / heavy / sniper. Ti
 All numbers are first guesses to be retuned from test flights. The ones that depend on barrel maths (C6, C9, C12) were checked with the game's own barrel calculator.
 
 ### C10: The Sorting Room
+**Decided 2026-12-26:** the short version in the game is the finished one. A longer Sorting Room will not be built.
 - **Log**: Odile's, from the Post's training book.
 - **Plane**: Terrier, 100 hull, six slots.
 - **Barrel**: a tray of eight modules, more than fit: `twin_barrel`, `rivet_bolt`, `on_hit_trigger`, `heavy_brass`, `flak_canister`, `rapid_breech`, `clockwork_mine`, `on_shatter_trigger`. The last one needs frozen enemies and nothing here freezes, so it is a dud on purpose.

@@ -3,6 +3,7 @@
  */
 import type { BossHudInfo, HudSnapshot } from '../types';
 import { WAVE_MODIFIER_HANDLERS } from '../waveModifiers';
+import { getFlightPlaque } from './flightSky';
 import type { EngineRuntime } from './runtime';
 
 export function emitHudSnapshot(rt: EngineRuntime): void {
@@ -37,8 +38,6 @@ export function emitHudSnapshot(rt: EngineRuntime): void {
     ? WAVE_MODIFIER_HANDLERS[w.activeWaveModifier.id] ?? null
     : null;
 
-  const twist = enc?.flight?.twist;
-
   const snapshot: HudSnapshot = {
     hp: Math.ceil(p.hp),
     maxHp: Math.ceil(p.maxHp),
@@ -62,9 +61,7 @@ export function emitHudSnapshot(rt: EngineRuntime): void {
     boss,
     waveModifier: modHandler
       ? modHandler.getHudInfo(w)
-      : twist
-        ? { id: 'flight_log', name: twist.name, shortRule: twist.rule }
-        : null,
+      : getFlightPlaque(w),
     encounterTitle: enc?.title ?? 'Sortie',
     act: enc?.act ?? 1,
     nodeType: enc?.nodeType ?? 'skirmish',

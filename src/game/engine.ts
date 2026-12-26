@@ -6,6 +6,7 @@ import { DEFAULT_BIOME_ACT } from './biomes';
 import { handleEnemyDeath } from './engine/enemyDeath';
 import { spawnEnemy } from './engine/enemySpawner';
 import { compactEnemies, updateEnemies } from './engine/enemyUpdate';
+import { tickFlightSky } from './engine/flightSky';
 import { updateWorldHazards } from './engine/hazardRegistry';
 import { updateEnemyBullets } from './engine/hazardsSystem';
 import { emitHudSnapshot } from './engine/hudSnapshot';
@@ -420,6 +421,9 @@ export class WinghoundEngine {
     if (w.activeWaveModifier) {
       WAVE_MODIFIER_HANDLERS[w.activeWaveModifier.id]?.update(this.rt.modifierCtx, dt);
     }
+
+    tickFlightSky(this.rt, dt);
+    if (!this.rt.running) return;
 
     // 5. Enemies & post-enemy hazards
     updateEnemies(this.rt, dt);

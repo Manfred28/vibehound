@@ -2,6 +2,7 @@
  * Sky Bazaar Stock Generator (docs/MAP_ECONOMY_RULES.md).
  */
 
+import { getBazaarMarkup } from '../ascension';
 import { rollModuleDraftChoices } from '../ordnance/draftPool';
 import { rollRelicOffer } from '../relics/relicOffers';
 import { getRelicBazaarDiscountPct } from '../relics/relicHooks';
@@ -27,8 +28,7 @@ export interface GenerateBazaarOptions {
 export function generateBazaarStock(opts: GenerateBazaarOptions): BazaarStock {
   const rng = opts.rng ?? Math.random;
   const discountPct = getRelicBazaarDiscountPct(opts.relicIds);
-  const ascMarkup = opts.ascension >= 4 ? 1.15 : 1.0;
-  const priceMult = ((100 - discountPct) / 100) * ascMarkup;
+  const priceMult = ((100 - discountPct) / 100) * getBazaarMarkup(opts.ascension);
 
   const mods = rollModuleDraftChoices({
     barrel: opts.barrel,
