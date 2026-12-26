@@ -126,7 +126,6 @@ export interface RoguelikeRunController {
     nodeId: string
   ) =>
     | { kind: 'combat'; encounter: CombatEncounterConfig; nextRun: RunState }
-    | { kind: 'bazaar'; nextRun: RunState }
     | { kind: 'hangar'; nextRun: RunState }
     | null;
   resolveCombatOutcome: (stats: RunStats) => {
@@ -334,19 +333,6 @@ export function useRoguelikeRun(): RoguelikeRunController {
       const node = actMap.nodes.find((n) => n.id === nodeId);
       if (!node) return null;
 
-      if (node.type === 'bazaar') {
-        let updated = markNodeState(run, node.id, { visited: true });
-        updated = {
-          ...updated,
-          currentNodeId: node.id,
-          activeBazaar: rollBazaarStock(run, node.id),
-          activeHangarNodeId: null,
-          pendingReward: null,
-        };
-        setRun(updated);
-        return { kind: 'bazaar' as const, nextRun: updated };
-      }
-
       if (node.type === 'hangar') {
         let updated = markNodeState(run, node.id, { visited: true });
         updated = {
@@ -510,7 +496,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
             pool: run.relicPool,
           })
         : [];
-      const tuneUpChoices = isSkyEvent
+      // The Gilded Baron pays with his Bazaar, not with a tune-up.
+      const tuneUpChoices = isSkyEvent && clearedNode?.type !== 'bazaar'
         ? rollFieldTuneUpChoices(3, run.airframeTweaks)
         : [];
       const retrofitChoices = isBoss

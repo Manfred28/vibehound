@@ -609,6 +609,7 @@ export type RunNodeType =
   | 'skirmish'
   | 'elite'
   | 'sky_event'
+  /** The Gilded Baron: a fight that opens his Bazaar if he is shot down. */
   | 'bazaar'
   | 'hangar'
   | 'boss';
