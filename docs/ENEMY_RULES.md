@@ -6,7 +6,7 @@
    - Medium: `110 / 235 / 420`
    - Heavy: `160 / 335 / 600`
    - Elite: `380 / 780 / 1450`
-   - Miniboss: `760 / 1550 / 2850`
+   - Miniboss: `1250 / 3600 / 7200`
    - Boss: `3500 / 9400 / 19000`
 3. **Flat Readable Enemy Damage**: Regular bullets deal `10–15`, Elite/Sniper/Heavy shots deal `13–18`, Boss heavy slams deal `22–32`. Ascension Ranks 3+ / 5 add `+2` / `+4` flat damage to every enemy hit, applied once in `damagePlayer`.
 4. **All 9 Winghound Bosses Preserved**: Baron von Whiskers, Rook Interceptor, Lady Arachne, Baron Ignis, Purrdition, Vault King, Nyx Void, Maw Leviathan, and Solarius Light all rotate across the 3 Acts.

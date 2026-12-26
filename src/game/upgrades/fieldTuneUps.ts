@@ -80,8 +80,8 @@ export const AIRFRAME_TWEAKS: Record<
     kind: 'airframe_tweak',
     id: 'tightened_choke',
     name: 'Tightened Choke',
-    shortTag: '-20% SPREAD',
-    description: 'Tighten weapon spread across your entire barrel by 20%.',
+    shortTag: '-10% SPREAD',
+    description: 'Tighten weapon spread across your entire barrel by 10%.',
     accentColor: '#FBBF24',
   },
   extra_wing_clamp: {
@@ -101,16 +101,16 @@ export const ALL_FIELD_TUNE_UPS: readonly FieldTuneUp[] = [
   ...Object.values(AIRFRAME_TWEAKS),
 ];
 
+/** Tweaks a run can only take once. */
+const SINGLE_TWEAKS: readonly AirframeTweakId[] = ['extra_wing_clamp', 'tightened_choke'];
+
 export function rollFieldTuneUpChoices(
   count: number,
   ownedTweaks: readonly AirframeTweakId[],
   rng: () => number = Math.random
 ): FieldTuneUp[] {
-  const pool = ALL_FIELD_TUNE_UPS.filter((t) => {
-    if (t.kind === 'airframe_tweak' && t.id === 'extra_wing_clamp') {
-      return !ownedTweaks.includes('extra_wing_clamp');
-    }
-    return true;
-  });
+  const pool = ALL_FIELD_TUNE_UPS.filter(
+    (t) => t.kind !== 'airframe_tweak' || !SINGLE_TWEAKS.includes(t.id) || !ownedTweaks.includes(t.id)
+  );
   return sampleWithoutRepeats(pool, count, rng);
 }

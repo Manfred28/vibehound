@@ -28,21 +28,26 @@ for (const w of world.spawnWarnings) {
     }
 
     const surge = (1 - frac) * 5;
+    const isAce = Boolean(w.isMiniboss);
+    const isGold = isAce || w.isElite;
     ctx.save();
     ctx.translate(wx, wy);
     ctx.rotate(rot);
+    if (isAce) {
+      ctx.scale(1.32, 1.32);
+    }
 
     // Soft warning halo behind stenciled chevron
-    ctx.fillStyle = w.isElite
-      ? `rgba(245, 158, 11, ${0.18 + pulse * 0.18})`
+    ctx.fillStyle = isGold
+      ? `rgba(245, 158, 11, ${0.2 + pulse * 0.2})`
       : `rgba(251, 113, 133, ${0.18 + pulse * 0.18})`;
     ctx.beginPath();
     ctx.arc(surge * 0.4, 0, 16, 0, Math.PI * 2);
     ctx.fill();
 
     // Rear ghost echo chevron
-    ctx.strokeStyle = w.isElite
-      ? `rgba(253, 224, 71, ${0.35 + pulse * 0.35})`
+    ctx.strokeStyle = isGold
+      ? `rgba(253, 224, 71, ${0.38 + pulse * 0.35})`
       : `rgba(253, 164, 175, ${0.35 + pulse * 0.35})`;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -53,9 +58,11 @@ for (const w of world.spawnWarnings) {
     ctx.stroke();
 
     // Primary stenciled crimson/gold forward chevron with dark-ink border
-    ctx.fillStyle = w.isElite
-      ? `rgba(245, 158, 11, ${0.72 + pulse * 0.28})`
-      : `rgba(251, 113, 133, ${0.7 + pulse * 0.28})`;
+    ctx.fillStyle = isAce
+      ? `rgba(234, 88, 12, ${0.78 + pulse * 0.22})`
+      : w.isElite
+        ? `rgba(245, 158, 11, ${0.72 + pulse * 0.28})`
+        : `rgba(251, 113, 133, ${0.7 + pulse * 0.28})`;
     ctx.strokeStyle = '#0B111E';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
@@ -67,7 +74,7 @@ for (const w of world.spawnWarnings) {
     ctx.stroke();
     ctx.fill();
 
-    ctx.strokeStyle = '#FFFBEB';
+    ctx.strokeStyle = isAce ? '#FEF08A' : '#FFFBEB';
     ctx.lineWidth = 1.1;
     ctx.stroke();
 
@@ -75,7 +82,7 @@ for (const w of world.spawnWarnings) {
     const barH = 18;
     ctx.fillStyle = 'rgba(11, 17, 30, 0.85)';
     ctx.fillRect(-15, -barH / 2, 3.6, barH);
-    ctx.fillStyle = w.isElite ? '#FDE047' : '#FDA4AF';
+    ctx.fillStyle = isGold ? '#FDE047' : '#FDA4AF';
     const fillH = Math.max(2, barH * frac);
     ctx.fillRect(-14.6, -fillH / 2, 2.8, fillH);
 

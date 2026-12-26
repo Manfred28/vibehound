@@ -112,6 +112,8 @@ describe('3-Act Branching Sky Chart Generator', () => {
         const types = actMap.nodes.map((n) => n.type);
         expect(types).toContain('elite');
         expect(types).toContain('bazaar');
+        // The chart keeps events a surprise, so none of them may be the Baron: he has his own stops.
+        expect(actMap.nodes.some((n) => n.skyEventModifier === 'treasure_cat')).toBe(false);
         if (
           actMap.act === 1 &&
           actMap.nodes.some((n) => n.row === actMap.rows - 2 && n.type === 'elite')
@@ -142,6 +144,14 @@ describe('3-Act Branching Sky Chart Generator', () => {
     }
   );
 
+  it('makes every stop on the way to a Bazaar a fight with the Gilded Baron', () => {
+    const actMap = getActMap(generateRunMap(2026), 1);
+    const node = actMap.nodes.find((n) => n.type === 'bazaar')!;
+    const enc = buildCombatEncounter(actMap, node, 0);
+    expect(enc.nodeType).toBe('sky_event');
+    expect(enc.skyEventModifier).toBe('treasure_cat');
+  });
+
   it('applies Armored Escort & Storm Front wave rules and draft biases', () => {
     const actMap = getActMap(generateRunMap(2026), 1);
     const baseNode = actMap.nodes.find((n) => n.row === 0)!;
@@ -160,6 +170,10 @@ describe('3-Act Branching Sky Chart Generator', () => {
     const wave3 = buildWaveRosterForEncounter(stormArmoredEnc, 3);
     expect(wave2.some((e) => e.isElite)).toBe(true);
     expect(wave3.some((e) => e.isElite)).toBe(true);
+    const escort = { ...stormArmoredEnc, airspaceFront: undefined };
+    const roster = [1, 2, 3].flatMap((wave) => buildWaveRosterForEncounter(escort, wave));
+    expect(roster.every((e) => e.isElite)).toBe(true);
+    expect(roster).toHaveLength(7);
 
     const barrel = createStarterBarrel('terrier');
     const rng = createSeededRng(42);

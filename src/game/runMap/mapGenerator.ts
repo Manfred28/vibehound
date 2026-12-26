@@ -18,7 +18,7 @@ import type {
   SkirmishIntelId,
   WaveModifierId,
 } from '../types';
-import { SKIRMISH_INTEL_SPECS, SKY_EVENT_MAP_COPY } from './routeFeatures';
+import { SKIRMISH_INTEL_SPECS } from './routeFeatures';
 
 export function createSeededRng(seed: number): () => number {
   let s = seed >>> 0 || 1;
@@ -84,9 +84,9 @@ const ACT_META: Record<
   },
 };
 
+/** What a Sky Event may turn out to be. The Gilded Baron has stops of his own (`bazaar`). */
 const SKY_EVENT_POOL: readonly WaveModifierId[] = [
   'hold_the_line',
-  'treasure_cat',
   'flak_barrage',
   'high_altitude_crosswind',
 ];
@@ -107,7 +107,6 @@ function labelForNode(
   opts?: {
     bossName?: string;
     skirmishIntel?: SkirmishIntelId;
-    skyEventModifier?: WaveModifierId;
   }
 ): string {
   switch (type) {
@@ -118,12 +117,9 @@ function labelForNode(
     case 'elite':
       return 'Ace Squadron Elite';
     case 'sky_event':
-      return (
-        (opts?.skyEventModifier && SKY_EVENT_MAP_COPY[opts.skyEventModifier]?.name) ||
-        'Sky Event'
-      );
+      return 'Sky Event';
     case 'bazaar':
-      return 'Sky Bazaar';
+      return 'Gilded Baron';
     case 'hangar':
       return 'Field Hangar';
     case 'boss':
@@ -334,7 +330,6 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
         label: labelForNode(type, {
           bossName: isBoss ? boss.name : undefined,
           skirmishIntel,
-          skyEventModifier,
         }),
         nextIds: [],
         visited: false,
@@ -349,7 +344,7 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
     nodesByRow.push(rowNodes);
   }
 
-  // Ensure every Act has at least one Sky Bazaar so Scrip routing always pays off.
+  // Ensure every Act has at least one Gilded Baron (the way into a Bazaar) so Scrip routing always pays off.
   const middleNodes = allNodes.filter((n) => n.row >= 1 && n.row <= rows - 2);
   if (!middleNodes.some((n) => n.type === 'bazaar')) {
     const candidate =

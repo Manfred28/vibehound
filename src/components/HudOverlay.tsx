@@ -182,11 +182,22 @@ export function HudOverlay({
                 <path d="M36 4 L4 4 L12 12 L0 16 L14 20 L8 28 L36 28 Z" fill="#A97928" stroke="#F4CE78" strokeWidth="1.5" />
               </svg>
 
-              <div className="flex-1 min-w-0 wh-crimson-ribbon rounded-md px-2.5 sm:px-4 py-1 sm:py-1.5 space-y-1">
+              <div
+                className={`flex-1 min-w-0 rounded-md px-2.5 sm:px-4 py-1 sm:py-1.5 space-y-1 ${
+                  hud.boss.isMiniboss ? 'wh-ace-ribbon' : 'wh-crimson-ribbon'
+                }`}
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-display text-xs sm:text-base font-bold tracking-wide text-[#FFF7E2] leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] truncate">
-                      {hud.boss.name}
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {hud.boss.isMiniboss && (
+                        <span className="shrink-0 rounded-xs bg-amber-400/20 border border-amber-300/70 px-1 py-0.2 text-[9px] sm:text-[10px] font-mono-tabular font-bold uppercase tracking-wider text-amber-200">
+                          ACE
+                        </span>
+                      )}
+                      <div className="font-display text-xs sm:text-base font-bold tracking-wide text-[#FFF7E2] leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] truncate">
+                        {hud.boss.name}
+                      </div>
                     </div>
                     {hud.boss.arenaName && (
                       <div className="font-display italic text-[10px] sm:text-xs tracking-wide text-[#F3D89A]/90 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] truncate">
@@ -194,16 +205,44 @@ export function HudOverlay({
                       </div>
                     )}
                   </div>
-                  <span className="font-mono-tabular text-[10px] sm:text-[11px] font-bold text-[#FDE092] shrink-0 pt-0.5">
-                    Phase {hud.boss.phase}
-                  </span>
+                  <div className="flex flex-col items-end shrink-0 pt-0.5 leading-tight">
+                    <span className="font-mono-tabular text-[10px] sm:text-[11px] font-bold text-[#FDE092]">
+                      {hud.boss.staggered ? 'ARMOR BROKEN' : `Phase ${hud.boss.phase}`}
+                    </span>
+                    <span className="font-mono-tabular text-[9px] sm:text-[10px] font-semibold text-[#FFF2D2]/85">
+                      {hud.boss.hp}/{hud.boss.maxHp}
+                    </span>
+                  </div>
                 </div>
-                <div className="w-full h-2.5 sm:h-3 rounded-xs bg-[#260D12] border border-[#E5B558]/75 overflow-hidden shadow-[inset_0_2px_4px_rgba(0,0,0,0.85)]">
+                <div className="relative w-full h-2.5 sm:h-3 rounded-xs bg-[#260D12] border border-[#E5B558]/75 overflow-hidden shadow-[inset_0_2px_4px_rgba(0,0,0,0.85)]">
                   <div
-                    className="h-full bg-gradient-to-r from-[#DC2626] via-[#F97316] to-[#FACC15] transition-[width] duration-75"
+                    className={`h-full transition-[width] duration-75 ${
+                      hud.boss.isMiniboss
+                        ? hud.boss.phase >= 2
+                          ? 'bg-gradient-to-r from-[#EA580C] via-[#F59E0B] to-[#FEF08A]'
+                          : 'bg-gradient-to-r from-[#B45309] via-[#F59E0B] to-[#FDE047]'
+                        : 'bg-gradient-to-r from-[#DC2626] via-[#F97316] to-[#FACC15]'
+                    }`}
                     style={{ width: `${bossPct}%` }}
                   />
+                  {hud.boss.isMiniboss && (
+                    <div
+                      aria-hidden="true"
+                      className="absolute top-0 bottom-0 w-[1.5px] bg-[#FFFBEB]/70 shadow-[0_0_3px_#000]"
+                      style={{ left: '55%' }}
+                    />
+                  )}
                 </div>
+                {hud.boss.maxArmor && hud.boss.maxArmor > 0 && (hud.boss.armor ?? 0) > 0 && (
+                  <div className="w-full h-1.5 rounded-xs bg-[#0F172A] border border-slate-400/50 overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#94A3B8] via-[#E2E8F0] to-[#F8FAFC] transition-[width] duration-75"
+                      style={{
+                        width: `${Math.max(0, Math.min(100, ((hud.boss.armor ?? 0) / hud.boss.maxArmor) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Right brass wing ornament (desktop/tablet) */}

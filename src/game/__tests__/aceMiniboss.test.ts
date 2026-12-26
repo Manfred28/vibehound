@@ -1,0 +1,149 @@
+/**
+ * Ace Miniboss behavior, HUD HP visibility, Phase 2 overdrive, and signature maneuver tests.
+ */
+import { describe, expect, it } from 'vitest';
+import { createHeadlessCanvas, installHeadlessBrowserGlobals } from '../../../scripts/lib/headlessEngine';
+import { compileBarrelPlan } from '../chainCompiler';
+import { getCanonicalEnemyArmor, getCanonicalEnemyHp, getFlatEnemyHp } from '../enemies/scaling';
+import { WinghoundEngine } from '../engine';
+import {
+  ACE_PHASE2_HP_THRESHOLD,
+  ACE_SPECIAL_TELEGRAPH_SEC,
+  getAceMinibossProfile,
+} from '../engine/aceMiniboss';
+import { compileFlatDefenseProfile } from '../flight/defense';
+import { createStarterBarrel } from '../ordnance/draftPool';
+import { generateRunMap, getActMap } from '../runMap/mapGenerator';
+import { buildCombatEncounter, buildWaveRosterForEncounter } from '../runMap/nodeEncounters';
+import type { EnemyKind } from '../engineState';
+import type { HudSnapshot } from '../types';
+
+installHeadlessBrowserGlobals();
+
+function startEliteFight(act: 1 | 2 | 3 = 1, seed = 42) {
+  const map = generateRunMap(seed);
+  const actMap = getActMap(map, act);
+  const eliteNode = actMap.nodes.find((n) => n.type === 'elite')!;
+  const encounter = buildCombatEncounter(actMap, eliteNode, 0);
+  let lastHud: HudSnapshot | null = null;
+  const engine = new WinghoundEngine(createHeadlessCanvas(), {
+    onHudUpdate: (snap) => {
+      lastHud = snap;
+    },
+    onVictoryReady: () => {},
+    onGameOver: () => {},
+  });
+  const defense = compileFlatDefenseProfile('terrier', [], [], []);
+  engine.startEncounter({
+    encounter,
+    planeId: 'terrier',
+    currentHull: defense.maxHull,
+    castPlan: compileBarrelPlan(createStarterBarrel('terrier'), [], 1),
+    defenseProfile: defense,
+    relicIds: [],
+  });
+  return { engine, encounter, getHud: () => lastHud };
+}
+
+describe('Ace Minibosses', () => {
+  it('gives every act/pack heavy ace a unique named profile and miniboss HP/armor tier', () => {
+    const aceKinds: EnemyKind[] = [
+      'calico_bomber',
+      'spider_weaver',
+      'magma_tortie',
+      'hell_gargoyle',
+      'void_maine_coon',
+      'light_bastion_shorthair',
+    ];
+    const names = new Set(aceKinds.map((k) => getAceMinibossProfile(k).name));
+    expect(names.size).toBe(aceKinds.length);
+
+    for (const act of [1, 2, 3] as const) {
+      expect(getFlatEnemyHp('miniboss', act)).toBeGreaterThan(getFlatEnemyHp('elite', act) * 3);
+      expect(getCanonicalEnemyArmor('calico_bomber', act, false, true)).toBeGreaterThan(
+        getCanonicalEnemyArmor('calico_bomber', act, true, false)
+      );
+      expect(getCanonicalEnemyHp('calico_bomber', act, false, true)).toBe(getFlatEnemyHp('miniboss', act));
+    }
+  });
+
+  it('spawns the Ace Miniboss on the final wave of an elite node', () => {
+    const map = generateRunMap(101);
+    const act1 = getActMap(map, 1);
+    const eliteNode = act1.nodes.find((n) => n.type === 'elite')!;
+    const enc = buildCombatEncounter(act1, eliteNode, 0);
+    const finalWave = buildWaveRosterForEncounter(enc, enc.totalWaves);
+    expect(finalWave.some((e) => e.isMiniboss)).toBe(true);
+  });
+
+  it('surfaces Ace Miniboss HP, armor, name, and phase in HudSnapshot', () => {
+    const { engine, encounter, getHud } = startEliteFight(1, 42);
+    const w = engine.world;
+    w.player.invulnTimer = 99;
+
+    // Fast-forward through earlier waves until the Ace Miniboss spawns
+    let ace = w.enemies.find((e) => e.isMiniboss);
+    for (let i = 0; i < 60 * 25 && !ace; i += 1) {
+      if (w.wave < encounter.totalWaves && i % 10 === 0) {
+        for (const e of w.enemies) e.hp = 0;
+      }
+      engine.step(1 / 60);
+      ace = w.enemies.find((e) => e.isMiniboss);
+    }
+
+    expect(ace).toBeDefined();
+    for (let i = 0; i < 10; i += 1) engine.step(1 / 60);
+
+    const hud = getHud();
+    expect(hud?.boss).not.toBeNull();
+    expect(hud?.boss?.isMiniboss).toBe(true);
+    expect(hud?.boss?.name).toBe(getAceMinibossProfile(ace!.kind).name);
+    expect(hud?.boss?.maxHp).toBe(Math.ceil(ace!.maxHp));
+    expect(hud?.boss?.hp).toBeGreaterThan(0);
+    expect(hud?.boss?.phase).toBe(1);
+    expect(hud?.boss?.maxArmor).toBeGreaterThan(0);
+
+    engine.destroy();
+  });
+
+  it('escalates to Phase 2 at 55% HP, reforges partial armor, calls wingmen, and fires signature maneuvers', () => {
+    const { engine, encounter, getHud } = startEliteFight(1, 77);
+    const w = engine.world;
+    w.player.invulnTimer = 99;
+
+    let ace = w.enemies.find((e) => e.isMiniboss);
+    for (let i = 0; i < 60 * 25 && !ace; i += 1) {
+      if (w.wave < encounter.totalWaves && i % 10 === 0) {
+        for (const e of w.enemies) e.hp = 0;
+      }
+      engine.step(1 / 60);
+      ace = w.enemies.find((e) => e.isMiniboss);
+    }
+    expect(ace).toBeDefined();
+
+    // Break armor and drop Ace below 55% HP threshold
+    ace!.armor = 0;
+    ace!.hp = Math.floor(ace!.maxHp * (ACE_PHASE2_HP_THRESHOLD - 0.05));
+    const warningsBefore = w.spawnWarnings.length;
+
+    engine.step(1 / 60);
+    expect(ace!.phase).toBe(2);
+    expect(ace!.aceReinforcementsCalled).toBe(true);
+    expect(ace!.armor).toBeGreaterThan(0);
+    expect(w.spawnWarnings.length).toBeGreaterThan(warningsBefore);
+
+    // Clear phase-shift invuln and verify signature telegraph triggers
+    ace!.invulnTimer = 0;
+    ace!.aceSpecialCooldown = 0.05;
+    ace!.x = 640;
+    ace!.y = 240;
+    for (let i = 0; i < 15; i += 1) engine.step(1 / 60);
+    expect(ace!.aceSpecialTelegraph).toBeGreaterThan(0);
+    expect(ace!.aceSpecialTelegraph).toBeLessThanOrEqual(ACE_SPECIAL_TELEGRAPH_SEC);
+
+    const hud = getHud();
+    expect(hud?.boss?.phase).toBe(2);
+
+    engine.destroy();
+  });
+});

@@ -19,27 +19,27 @@ import type { CastNode } from '../types';
 export const BALL_RADIUS = 44;
 const BALL_SPEED = 430;
 const BALL_LIFE_SEC = 2.6;
-const BALL_FIRE_SEC = 1;
+const BALL_FIRE_SEC = 0.8;
 const BALL_REST_SEC = 4;
 
-const ANTE_PER_STACK = 0.15;
+const ANTE_PER_STACK = 0.1;
 
 const WEB_RADIUS = 120;
 const WEB_SEC = 3;
 const WEB_PACE = 0.5;
-const WEB_DAMAGE_MULT = 1.25;
+const WEB_DAMAGE_MULT = 1.15;
 
 const POOL_RADIUS = 62;
 const POOL_SEC = 3;
-const POOL_FIRE_SHARE = 0.3;
+const POOL_FIRE_SHARE = 0.2;
 const BOSS_POOL_EVERY_SEC = 5;
 
 export const BELL_EVERY_SEC = 10;
-const BELL_FIRE_SEC = 0.6;
+const BELL_FIRE_SEC = 0.5;
 const BELL_GRAZE_RADIUS = 64;
 const BELL_GRAZE_PACE = 3;
 
-const VAULT_SCRIP_PER_PERCENT = 6;
+const VAULT_SCRIP_PER_PERCENT = 8;
 const VAULT_MAX_PERCENT = 20;
 
 const ECHO_DELAYS_SEC = [0.3, 0.6];
@@ -51,7 +51,7 @@ export const LANTERN_RADIUS = 170;
 const LANTERN_FIRE_SEC = 1.2;
 
 const PRISM_RADIUS = 130;
-const PRISM_FIRE_SEC = 1;
+const PRISM_FIRE_SEC = 0.8;
 const PRISM_REST_SEC = 2.5;
 
 export interface YarnBall {

@@ -5,6 +5,7 @@ import { createSeededRng } from '../runMap/mapGenerator';
 import { buildWaveRosterForEncounter } from '../runMap/nodeEncounters';
 import { AIRSPACE_FRONT_SPECS } from '../runMap/routeFeatures';
 import { WAVE_MODIFIER_HANDLERS, WAVE_MODIFIERS } from '../waveModifiers';
+import { getAceMinibossProfile } from './aceMiniboss';
 import { spawnEnemy } from './enemySpawner';
 import { isWindBlowing } from './flightSky';
 import type { EngineRuntime } from './runtime';
@@ -39,7 +40,10 @@ export function queueWaveForCurrentEncounter(rt: EngineRuntime): void {
     }
   }
 
-  // Lightly shuffle non-boss wave order for organic dogfight silhouettes
+  // Lightly shuffle non-boss wave order for organic dogfight silhouettes,
+  // while keeping any Ace Miniboss leading the formation at the front.
+  const minibossIdx = w.waveSpawnQueue.findIndex((q) => q.isMiniboss);
+  const leadingMiniboss = minibossIdx >= 0 ? w.waveSpawnQueue.splice(minibossIdx, 1)[0] : null;
   if (!enc.isBossNode && w.waveSpawnQueue.length > 2) {
     const rng = spawnRng(rt);
     for (let i = w.waveSpawnQueue.length - 1; i > 0; i -= 1) {
@@ -49,13 +53,18 @@ export function queueWaveForCurrentEncounter(rt: EngineRuntime): void {
       w.waveSpawnQueue[j] = tmp;
     }
   }
+  if (leadingMiniboss) {
+    w.waveSpawnQueue.unshift(leadingMiniboss);
+  }
 
   // Bosses arrive on the first tick, so a blocking intro starts before anything has moved.
   w.waveSpawnTimer = enc.isBossNode ? 0 : 0.25;
   w.waveBannerText = enc.isBossNode
     ? `BOSS · ${enc.bossName ?? enc.title}`
-    : `WAVE ${w.wave} / ${w.totalStageWaves}`;
-  w.waveBannerTimer = 2.0;
+    : leadingMiniboss
+      ? `ACE MINIBOSS · ${getAceMinibossProfile(leadingMiniboss.kind).name}`
+      : `WAVE ${w.wave} / ${w.totalStageWaves}`;
+  w.waveBannerTimer = leadingMiniboss ? 2.6 : 2.0;
 
   // Sky Events have one, and so does the bad-weather skirmish of Ascension 3
   if (enc.skyEventModifier && w.wave === 1) {
@@ -104,6 +113,19 @@ export function updateWaveSpawner(rt: EngineRuntime, dt: number): void {
       if (next.kind.startsWith('boss_')) {
         spawnEnemy(rt, next.kind, 'top', false, false);
         w.waveSpawnTimer = 1.0;
+      } else if (next.isMiniboss) {
+        const ab = w.arenaBounds;
+        w.spawnWarnings.push({
+          kind: next.kind,
+          edge: 'top',
+          x: (ab.minX + ab.maxX) * 0.5,
+          y: ab.minY - 26,
+          timer: SPAWN_WARNING_SEC,
+          maxTimer: SPAWN_WARNING_SEC,
+          isElite: Boolean(next.isElite),
+          isMiniboss: true,
+        });
+        w.waveSpawnTimer = 0.75;
       } else {
         const slot = nextSquadSpawn(w, spawnRng(rt));
         w.spawnWarnings.push({

@@ -133,7 +133,7 @@ export function getFlatEnemyHp(
     medium: [110, 235, 420],
     heavy: [160, 335, 600],
     elite: [380, 780, 1450],
-    miniboss: [760, 1550, 2850],
+    miniboss: [1250, 3600, 7200],
     boss: [3500, 9400, 19000],
   };
   return table[role][act - 1];
@@ -194,7 +194,8 @@ export function getCanonicalEnemyHp(
 export function getCanonicalEnemyArmor(
   kind: string,
   actOrLevel: number,
-  isElite = false
+  isElite = false,
+  isMiniboss = false
 ): number {
   const act = normalizeAct(actOrLevel);
   const armored =
@@ -203,8 +204,8 @@ export function getCanonicalEnemyArmor(
     kind === 'boss_ignis' ||
     kind === 'boss_vault_king' ||
     kind === 'boss_solarius_light';
-  if (!armored && !isElite) return 0;
-  const base = kind.startsWith('boss_') ? 180 : isElite ? 85 : 55;
+  if (!armored && !isElite && !isMiniboss) return 0;
+  const base = kind.startsWith('boss_') ? 180 : isMiniboss ? 120 : isElite ? 85 : 55;
   return Math.round(base * (act === 1 ? 1 : act === 2 ? 1.5 : 2.1));
 }
 

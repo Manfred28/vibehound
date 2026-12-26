@@ -166,7 +166,7 @@ describe('Boss relics in the air', () => {
   });
 
   it('Vault Key counts unspent Scrip, up to 20%', () => {
-    expect([0, 5, 6, 60, 120, 900].map(getVaultKeyPercent)).toEqual([0, 0, 1, 10, 20, 20]);
+    expect([0, 7, 8, 80, 160, 900].map(getVaultKeyPercent)).toEqual([0, 0, 1, 10, 20, 20]);
     expect(start(['vault_key'], { scrip: 60 }).w.bossRelics.scrip).toBe(60);
   });
 

@@ -6,7 +6,6 @@ import { getActMap, getUnfinishedNode } from '../game/runMap/mapGenerator';
 import {
   AIRSPACE_FRONT_SPECS,
   SKIRMISH_INTEL_SPECS,
-  SKY_EVENT_MAP_COPY,
   type AirspaceFrontSpec,
 } from '../game/runMap/routeFeatures';
 import { BIOME_BACKGROUND_URLS } from '../game/sprites';
@@ -58,7 +57,7 @@ const NODE_COPY: Record<Exclude<RunNodeType, 'boss'>, NodeCopy> = {
   skirmish: { name: 'Skirmish', reward: 'Module + Scrip', shortReward: 'Module' },
   elite: { name: 'Ace Elite', reward: 'Relic + Module', shortReward: 'Relic' },
   sky_event: { name: 'Sky Event', reward: 'Module + Tune-Up', shortReward: 'Tune-Up' },
-  bazaar: { name: 'Bazaar', reward: 'Spend Scrip', shortReward: 'Shop' },
+  bazaar: { name: 'Gilded Baron', shortName: 'Baron', reward: 'Catch him: Bazaar', shortReward: 'Bazaar' },
   hangar: { name: 'Hangar', reward: 'Repair or refit', shortReward: 'Repair' },
 };
 
@@ -87,10 +86,6 @@ function getNodeCopy(node: RunMapNode, bossName: string, act: 1 | 2 | 3): NodeCo
   if (node.type === 'boss') {
     const reward = act === 3 ? 'The last fight' : '+2 Chambers + Relic';
     return { name: bossName, reward, shortReward: reward };
-  }
-  if (node.type === 'sky_event' && node.skyEventModifier) {
-    const ev = SKY_EVENT_MAP_COPY[node.skyEventModifier];
-    if (ev) return ev;
   }
   if (node.type === 'skirmish' && node.skirmishIntel) {
     const intel = SKIRMISH_INTEL_SPECS[node.skirmishIntel];

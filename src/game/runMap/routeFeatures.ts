@@ -2,10 +2,9 @@
  * Route-level metadata for Sky Chart nodes and corridors:
  * - Skirmish Intel (reward & wave specialization for skirmish stops)
  * - Airspace Fronts (multi-stop weather corridors with risk/reward modifiers)
- * - Sky Event map labels (revealing rolled WaveModifierId on the Sky Chart)
  */
 
-import type { AirspaceFrontId, SkirmishIntelId, WaveModifierId } from '../types';
+import type { AirspaceFrontId, SkirmishIntelId } from '../types';
 
 export interface SkirmishIntelSpec {
   id: SkirmishIntelId;
@@ -44,9 +43,9 @@ export const SKIRMISH_INTEL_SPECS: Record<SkirmishIntelId, SkirmishIntelSpec> = 
     id: 'armored_escort',
     name: 'Armored Escort',
     shortName: 'Escort',
-    shortTag: '+ Module',
-    rewardLine: 'Elite · +Module Draft',
-    scripMult: 1.15,
+    shortTag: 'All Elite, +Module',
+    rewardLine: 'All Elite · +Module Draft',
+    scripMult: 1.0,
     accentHex: '#FB7185',
   },
   elemental_wing: {
@@ -131,15 +130,6 @@ export const ALL_AIRSPACE_FRONT_IDS: readonly AirspaceFrontId[] = [
   'storm_front',
   'quiet_thermals',
 ];
-
-export const SKY_EVENT_MAP_COPY: Partial<
-  Record<WaveModifierId, { name: string; reward: string; shortReward: string }>
-> = {
-  hold_the_line: { name: 'Hold the Line', reward: 'Beacon · Tune-Up', shortReward: 'Tune-Up' },
-  treasure_cat: { name: 'Gilded Baron', reward: 'Catch him: Bazaar', shortReward: 'Bazaar' },
-  flak_barrage: { name: 'Flak Barrage', reward: 'Flak · Tune-Up', shortReward: 'Tune-Up' },
-  high_altitude_crosswind: { name: 'Crosswind', reward: 'Gale · Tune-Up', shortReward: 'Tune-Up' },
-};
 
 export function getNodeScripMultiplier(
   skirmishIntel?: SkirmishIntelId,

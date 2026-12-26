@@ -629,6 +629,7 @@ export type RunNodeType =
   | 'skirmish'
   | 'elite'
   | 'sky_event'
+  /** The Gilded Baron: a fight that opens his Bazaar if he is shot down. */
   | 'bazaar'
   | 'hangar'
   | 'boss';
@@ -941,8 +942,12 @@ export interface BossHudInfo {
   arenaName: string;
   hp: number;
   maxHp: number;
+  armor?: number;
+  maxArmor?: number;
   phase: 1 | 2 | 3;
   staggered: boolean;
+  isMiniboss?: boolean;
+  accentHex?: string;
 }
 
 export interface HudToast {

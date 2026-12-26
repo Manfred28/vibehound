@@ -52,7 +52,7 @@ export function compileFlatDefenseProfile(
   for (const tweak of tweaks) {
     if (tweak === 'reinforced_bulkhead') maxHull += 15;
     if (tweak === 'trimmed_ailerons') dashCooldownSec -= 0.15;
-    if (tweak === 'tightened_choke') spreadReductionMult *= 0.8;
+    if (tweak === 'tightened_choke') spreadReductionMult *= 0.9;
   }
 
   if (retrofits.includes('overclocked_barrel')) {

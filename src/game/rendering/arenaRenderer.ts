@@ -68,13 +68,17 @@ export function renderSkyArena(
     const scrimTint =
       biome.style === 'cavern'
         ? 'rgba(10, 7, 20, 0.42)'
-        : biome.style === 'volcanic'
-          ? 'rgba(13, 7, 6, 0.44)'
-          : biome.style === 'sanctum'
-            ? 'rgba(11, 5, 7, 0.58)' // its painted braziers look like Purrdition's shots
-            : biome.style === 'celestial'
-              ? 'rgba(8, 12, 28, 0.42)'
-              : 'rgba(9, 14, 26, 0.42)';
+        : biome.style === 'parlor'
+          ? 'rgba(5, 11, 8, 0.36)'
+          : biome.style === 'volcanic'
+            ? 'rgba(13, 7, 6, 0.44)'
+            : biome.style === 'sanctum'
+              ? 'rgba(11, 5, 7, 0.58)' // its painted braziers look like Purrdition's shots
+              : biome.style === 'vault'
+                ? 'rgba(7, 10, 16, 0.38)'
+                : biome.style === 'celestial'
+                  ? 'rgba(8, 12, 28, 0.42)'
+                  : 'rgba(9, 14, 26, 0.42)';
     ctx.fillStyle = scrimTint;
     ctx.fillRect(fillMinX, fillMinY, fillW, fillH);
 
