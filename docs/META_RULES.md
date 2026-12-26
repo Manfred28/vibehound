@@ -22,7 +22,7 @@
    - 3 Bad Weather: one skirmish per act has flak or crosswind, named on the map. +2 damage per hit.
    - 4 Short Supply: Bazaar +15%, hangars repair 30% less, and one spare hangar per act is a skirmish. The one before the boss stays. Every enemy, bosses too, has 12% more Hull.
    - 5 The Music Stops: each boss adds one announced attack in its last phase (`engine/finalVerse.ts`). +4 damage per hit in total.
-   - Every rank must be harder than the last **with the ledger bought**. Test pilot, 300 runs per rank, 2026-12-26: rank 3 51%, rank 4 45%, rank 5 39%. Ranks 0 to 2 were last measured before random hangar stations: 69, 56, 57% (150 runs each).
+   - Every rank must be harder than the last **with the ledger bought**. Test pilot, 300 runs per rank, 2026-12-26: ranks 3, 4 and 5 won 51, 45 and 39%, then 48, 45 and 43% after the map changed again. One sample is good to about 6 points either way. Ranks 0 to 2 were last measured before random hangar stations: 69, 56, 57% (150 runs each).
 5. **The Post screen**: flight logs have their own tab, apart from pages that are bought. A tab with open pages nobody has looked at says "New" (`seenPages`). The chart never opens on a tab the player has not turned to themselves. Pages say that what they give is kept for good.
 6. **Newcomer help**: an unbeaten boss loses 15% Hull after 2 losses to it and 30% after 4 (Act 3: after 1 and 2). It ends with the first win against it.
 7. **Balance is tuned with the full chart unlocked.** A fresh chart only needs to be winnable.
