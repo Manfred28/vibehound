@@ -1,7 +1,8 @@
 /**
- * On-Hit and On-Expire relay charge (docs/ORDNANCE_RULES.md, decisions 0022 and 0026).
+ * Relay charge of On-Hit, On-Expire, In-Flight and Orbit links (docs/ORDNANCE_RULES.md, decisions 0022,
+ * 0026 and 0029).
  *
- * Shots that do not pierce expire on the hit, so both links fire at the carrier's pace. They fire their
+ * Shots that do not pierce expire on the hit, so these links fire at the carrier's pace. They fire their
  * payload every time, at the power it has recharged since the last one.
  * Without this, a fast or many-pelleted carrier multiplies a heavy payload with no limit.
  */
@@ -17,12 +18,14 @@ export function relayRechargeSec(payloadFireIntervalSec: number): number {
   return payloadFireIntervalSec / RELAY_RECHARGE_SPEED;
 }
 
+export type RechargingTrigger = Extract<TriggerType, 'on_hit' | 'on_expire' | 'in_flight' | 'orbit'>;
+
 /** Links that share one recharge between shots. The other triggers need a crit, kill, bounce or ice first. */
-export function isRechargingTrigger(type: TriggerType): boolean {
-  return type === 'on_hit' || type === 'on_expire';
+export function isRechargingTrigger(type: TriggerType): type is RechargingTrigger {
+  return type === 'on_hit' || type === 'on_expire' || type === 'in_flight' || type === 'orbit';
 }
 
-/** Spends the charge of an On-Hit or On-Expire link and returns the payload's power (0.1 to 1). Other triggers return 1. */
+/** Spends the charge of a recharging link and returns the payload's power (0.1 to 1). Other triggers return 1. */
 export function spendRelayCharge(world: EngineWorldState, trig: TriggerBinding): number {
   if (!isRechargingTrigger(trig.type)) return 1;
   const now = world.totalTime;

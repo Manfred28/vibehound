@@ -387,6 +387,7 @@ export interface EngineWorldState {
   hudEmitAccum: number;
   totalTime: number;
   nextRootShotId: number;
+  nextBulletSerial: number;
   /** `totalTime` at which each On-Hit or On-Expire link (by its slot) last fired its payload. */
   relayFiredAt: Map<number, number>;
   metrics: {

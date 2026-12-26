@@ -18,6 +18,7 @@ import {
 import { getShotDamage } from '../engine/flightSky';
 import { isActBossKind } from '../radioChatter';
 import { onRelicBulletHit } from '../relics/relicHooks';
+import { isBoomerangFlying } from './boomerangFlight';
 import {
   fireExpireTriggers,
   spawnForkChildren,
@@ -505,6 +506,8 @@ export function applyBulletHit(
     detonatedPayload = true;
   } else if (shouldDetonatePayload && b.zoneRadius > 0) {
     detonateNapalmCanister(world, b, e.id, true, handleBulletKill);
+    // A boomerang flies on, but leaves only one burn patch
+    if (isBoomerangFlying(b)) b.zoneRadius = 0;
     detonatedPayload = true;
   } else if (shouldDetonatePayload && b.mineTriggerRadius > 0) {
     detonateSkyMine(world, b, e.id, handleBulletKill);
@@ -570,10 +573,10 @@ export function applyBulletHit(
     }
   }
 
-  // Fire On-Expire once if this impact detonated a canister/mine/vortex (or consumed last pierce — except orbiting Clockwork Escort, Cryo-Spire, or sweeping Glacial Pincers!)
-  const isOrbitingEscort = b.projectileType === 'orbital' && !b.orbitDetached;
+  // Fire On-Expire once if this impact detonated a canister/mine/vortex (or consumed last pierce — except boomerangs, Cryo-Spire, or sweeping Glacial Pincers!)
+  const isComingBack = isBoomerangFlying(b);
   const isSpireOrPincer = b.spireRadius > 0 || b.pincerSide !== 0;
-  if ((detonatedPayload || b.pierce <= 0) && !isOrbitingEscort && !isSpireOrPincer) {
+  if ((detonatedPayload || b.pierce <= 0) && !isComingBack && !isSpireOrPincer) {
     fireExpireTriggers(world, b, hitAim, -1, onEnemyDeath);
   }
 

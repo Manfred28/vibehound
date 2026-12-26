@@ -12,6 +12,7 @@ import {
   spawnExplosionParticles,
 } from '../engineState';
 import type { BulletFlightKind } from './bulletFlight';
+import { turnBoomerang, turnBoomerangAtWall } from './boomerangFlight';
 import { applyBulletHit } from './bulletHit';
 import { isTargetOnRehitIcd, recordTargetRehitIcd, releasePlayerBullet } from './bulletPool';
 import { fireBounceTriggers, fireExpireTriggers, triggerBulletOnKill } from './bulletTriggers';
@@ -20,6 +21,7 @@ import { applyRimeAndShatter } from './cryoStatus';
 import { detonateFlakAirburst, detonateSkyMine } from './detonations';
 import { fireTriggerPayload } from './emitCast';
 import { dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
+import { ORBIT_REHIT_SEC, ORBIT_REPEAT_POWER } from './orbitFlight';
 
 /** Bounces, reverses or culls a bullet at the arena edge. Returns false when it was culled. */
 export function resolveArenaWalls(
@@ -49,6 +51,15 @@ export function resolveArenaWalls(
       releasePlayerBullet(world, b);
       return false;
     }
+  } else if (
+    b.boomerangThrowPx > 0 &&
+    b.bounces <= 0 &&
+    !isOrbiting &&
+    (b.x < ab.minX + 4 || b.x > ab.maxX - 4 || b.y < ab.minY + 4 || b.y > ab.maxY - 4)
+  ) {
+    b.x = Math.max(ab.minX + 5, Math.min(ab.maxX - 5, b.x));
+    b.y = Math.max(ab.minY + 5, Math.min(ab.maxY - 5, b.y));
+    turnBoomerangAtWall(world, b);
   } else if (!isOrbiting && !isGlacialPincer) {
     if (b.x < ab.minX + 4 || b.x > ab.maxX - 4) {
       if (b.bounces > 0) {
@@ -142,7 +153,7 @@ export function hitOverlappingEnemies(
   const isOrbiting = kind === 'orbiting';
   const isGlacialPincer = kind === 'pincer';
   const isCryoSpire = kind === 'spire';
-  const isBallLightning = kind === 'ball';
+  const isBallLightning = b.projectileType === 'ball_lightning';
   let consumed = false;
 
   if (b.chaffClearCap > 0 || b.bellowsMaxRadius > 0) {
@@ -174,8 +185,8 @@ export function hitOverlappingEnemies(
 
     for (let c = 0; c < cell.length; c += 1) {
       const e = cell[c];
-      if (e.hp <= 0 || e.id === b.lastHitEnemyId) continue;
-      if ((isOrbiting || isGlacialPincer) && b.hitEnemyIds.includes(e.id)) continue;
+      if (e.hp <= 0 || (e.id === b.lastHitEnemyId && !isOrbiting)) continue;
+      if ((b.boomerangReturning || isGlacialPincer) && b.hitEnemyIds.includes(e.id)) continue;
       // See docs/decisions/0001-chain-ceiling-and-endless-dark-rebalance.md
       if (isTargetOnRehitIcd(b, e.id, world.totalTime)) continue;
 
@@ -184,14 +195,26 @@ export function hitOverlappingEnemies(
       const rr = b.radius + e.radius;
       if (dx * dx + dy * dy <= rr * rr) {
         b.lastHitEnemyId = e.id;
+        const isOrbitRepeat = isOrbiting && b.hitEnemyIds.includes(e.id);
         if (!b.hitEnemyIds.includes(e.id)) b.hitEnemyIds.push(e.id);
-        if (b.bounces > 0 || b.bounceDamageRamp > 0 || b.returnApexSec > 0) {
+        b.boomerangHitThisLeg = true;
+        if (isOrbiting) {
+          recordTargetRehitIcd(b, e.id, world.totalTime, ORBIT_REHIT_SEC);
+        } else if (
+          b.bounces > 0 ||
+          b.bounceDamageRamp > 0 ||
+          b.returnApexSec > 0 ||
+          b.boomerangThrowPx > 0
+        ) {
           recordTargetRehitIcd(b, e.id, world.totalTime);
         }
+        const fullDamage = b.damage;
+        if (isOrbitRepeat) b.damage = Math.max(1, Math.round(fullDamage * ORBIT_REPEAT_POWER));
         applyBulletHit(world, b, e, onEnemyDeath);
+        b.damage = fullDamage;
 
-        if (isOrbiting) {
-          // Orbiting Clockwork Escort sweeps cleanly without consuming itself!
+        if (b.boomerangReturning) {
+          // On the way back a boomerang flies through everything, once each.
           continue;
         } else if (isCryoSpire) {
           // Cryo-Spire anchors right onto impact coordinates and begins emitting hex frost pulses!
@@ -212,6 +235,8 @@ export function hitOverlappingEnemies(
           b.pierce -= 1;
           b.piercesCompleted += 1;
           b.homingTurnUsedRad = 0;
+        } else if (!isOrbiting && turnBoomerang(world, b, e.id)) {
+          break;
         } else {
           consumed = true;
           break;

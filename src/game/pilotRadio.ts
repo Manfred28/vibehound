@@ -261,6 +261,8 @@ const TRIGGER_MOMENTS: Record<TriggerType, string> = {
   on_bounce: 'bounce',
   on_expire: 'spent shot',
   on_shatter: 'shatter',
+  in_flight: 'shot in the air',
+  orbit: 'shot',
 };
 
 /** Said on the first flight with a linked trigger, so the player notices what it does. */

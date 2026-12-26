@@ -150,7 +150,7 @@ Five sheets. A torn sheet shows only outlines and one line of Buster's writing, 
 - S5 needs only S3 (Arachne) before it. Someone who beats Rook first gets Odile's line about him waiting at the door at once, and S5 after Arachne.
 
 ### Check: is everything placed?
-18 starting + 21 locked = 39 modules. 12 starting + 18 locked + 4 pilot relics = 34 relics, plus one new relic. 3 starting + 6 locked bosses = 9. The Moth's old rule ("win once") is replaced by C3.
+18 starting + 24 locked = 42 modules (decision `0029` added `in_flight_trigger` to P02, `orbit_gimbal` to P09 and `boomerang_vane` to P30). 12 starting + 18 locked + 4 pilot relics = 34 relics, plus one new relic. 3 starting + 6 locked bosses = 9. The Moth's old rule ("win once") is replaced by C3.
 
 ## 5. New bosses: your choice, with a nudge
 
