@@ -9,6 +9,7 @@ import {
   type AirspaceFrontSpec,
 } from '../game/runMap/routeFeatures';
 import { BIOME_BACKGROUND_URLS } from '../game/sprites';
+import { WAVE_MODIFIERS } from '../game/waveModifiers';
 import type {
   CastPlan,
   FlatDefenseProfile,
@@ -91,6 +92,15 @@ function getNodeCopy(node: RunMapNode, bossName: string, act: 1 | 2 | 3): NodeCo
     const intel = SKIRMISH_INTEL_SPECS[node.skirmishIntel];
     const weather = node.skyEventModifier && BAD_WEATHER[node.skyEventModifier];
     return { name: intel.name, shortName: intel.shortName, reward: intel.rewardLine, shortReward: intel.shortTag, weather };
+  }
+  if (node.type === 'sky_event' && node.skyEventModifier) {
+    const spec = WAVE_MODIFIERS[node.skyEventModifier];
+    return {
+      name: spec.name,
+      shortName: 'Sky Event',
+      reward: 'Module + Tune-Up',
+      shortReward: 'Tune-Up',
+    };
   }
   return NODE_COPY[node.type];
 }

@@ -62,6 +62,9 @@ type EdgeWeights = Record<SpawnEdge, number>;
 
 /** Stage-weighted edge mix: Act 1 eases new players in from the top, Act 3+ is fully even. */
 export function getStageEdgeWeights(world: EngineWorldState): EdgeWeights {
+  if (world.activeWaveModifier?.id === 'airship_escort') {
+    return { top: 0.14, right: 0.72, bottom: 0.14, left: 0 };
+  }
   const stage = world.activeStage;
   const even: EdgeWeights = { top: 1, right: 1, bottom: 1, left: 1 };
   if (!stage || world.activeBounty || world.isFinalMawRun || stage.isEndlessDark || stage.isEternalLight) {

@@ -40,6 +40,7 @@ import { LEVEL_NAME } from './FlightLogScreen';
 import { ModuleIcon, RelicCharm } from './ModuleIcon';
 import { PostScene } from './PostScene';
 import { SpeakerPortrait } from './RadioChatterOverlay';
+import { RunHistoryList } from './RunHistoryLedger';
 import { BrassCornerRivets, PilotPortraitMedallion } from './TactileChrome';
 
 interface PostScreenProps {
@@ -634,6 +635,7 @@ function PersonRow({
 
 function Logbook({ meta, onClose }: { meta: MetaSaveState; onClose: () => void }) {
   const [reading, setReading] = useState<Scene | null>(null);
+  const [bookTab, setBookTab] = useState<'story' | 'ledger'>('story');
   const scenes = getLogbook(meta);
   if (reading) return <PostScene scene={reading} onDone={() => setReading(null)} />;
   return (
@@ -643,25 +645,63 @@ function Logbook({ meta, onClose }: { meta: MetaSaveState; onClose: () => void }
       aria-label="Logbook"
       className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/65"
     >
-      <div className="wh-parchment-card relative w-full max-w-[460px] max-h-full overflow-y-auto rounded-xl p-6 short:p-4 space-y-3 text-[#2B180A]">
+      <div className="wh-parchment-card relative w-full max-w-[520px] max-h-[88vh] flex flex-col rounded-xl p-6 short:p-4 space-y-3 text-[#2B180A]">
         <BrassCornerRivets inset="inset-1.5" />
-        <h2 className="font-display text-2xl font-bold">Logbook</h2>
-        {scenes.length === 0 && <p className="text-sm">Nothing written down yet.</p>}
-        {scenes.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => setReading(s)}
-            className="block w-full min-h-[44px] px-3 rounded-lg border-2 border-[#8A5E22]/60 bg-[#FFF8E4] text-left font-display font-bold cursor-pointer hover:bg-white"
-          >
-            {s.title}
-          </button>
-        ))}
+        <div className="flex items-center justify-between gap-2 shrink-0">
+          <h2 className="font-display text-2xl font-bold">Logbook</h2>
+          <div className="inline-flex rounded-lg border-2 border-[#8A5E22]/55 bg-[#EFE1BD] p-0.5">
+            <button
+              type="button"
+              onClick={() => setBookTab('story')}
+              aria-pressed={bookTab === 'story'}
+              className={`px-3 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                bookTab === 'story'
+                  ? 'bg-[#2B180A] text-[#FFF1CE]'
+                  : 'text-[#5E3A12] hover:bg-[#FFF8E4]/70'
+              }`}
+            >
+              Story ({scenes.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setBookTab('ledger')}
+              aria-pressed={bookTab === 'ledger'}
+              className={`px-3 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                bookTab === 'ledger'
+                  ? 'bg-[#2B180A] text-[#FFF1CE]'
+                  : 'text-[#5E3A12] hover:bg-[#FFF8E4]/70'
+              }`}
+            >
+              Run Ledger ({meta.runHistory.length})
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto hangar-scroll pr-1 space-y-2">
+          {bookTab === 'story' ? (
+            <>
+              {scenes.length === 0 && <p className="text-sm">Nothing written down yet.</p>}
+              {scenes.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setReading(s)}
+                  className="block w-full min-h-[44px] px-3 rounded-lg border-2 border-[#8A5E22]/60 bg-[#FFF8E4] text-left font-display font-bold cursor-pointer hover:bg-white"
+                >
+                  {s.title}
+                </button>
+              ))}
+            </>
+          ) : (
+            <RunHistoryList history={meta.runHistory} />
+          )}
+        </div>
+
         <button
           type="button"
           autoFocus
           onClick={onClose}
-          className="wh-btn-steel w-full min-h-[44px] rounded-lg text-sm font-bold cursor-pointer"
+          className="wh-btn-steel w-full min-h-[44px] rounded-lg text-sm font-bold cursor-pointer shrink-0"
         >
           Close
         </button>

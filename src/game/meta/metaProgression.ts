@@ -11,11 +11,13 @@ import type {
   MetaSaveState,
   PostLanding,
   RunEndOutcome,
+  RunHistoryEntry,
   RunState,
 } from '../types';
 import { getBossAct, getBossName, getNewcomer, getNyxTalk, hasBeaten } from './chartPages';
 
 export const META_SAVE_VERSION = 2;
+export const MAX_RUN_HISTORY = 10;
 
 export function createDefaultMetaSave(): MetaSaveState {
   return {
@@ -43,6 +45,7 @@ export function createDefaultMetaSave(): MetaSaveState {
     lastLandingAt: 0,
     lastLanding: null,
     flightLogs: {},
+    runHistory: [],
   };
 }
 
@@ -87,6 +90,33 @@ function countBosses(
   return next;
 }
 
+function buildRunHistoryEntry(
+  run: RunState,
+  outcome: RunEndOutcome,
+  lostTo: BossKindId | null,
+  now: number
+): RunHistoryEntry {
+  return {
+    id: run.runId,
+    endedAt: now,
+    outcome,
+    planeId: run.planeId,
+    ascension: run.ascension,
+    actReached: run.act,
+    nodesCleared: run.nodesCleared,
+    kills: run.totalKills,
+    score: run.score,
+    clearTimeSec: Math.round(run.elapsedCombatSec ?? 0),
+    seed: run.seed,
+    bossesBeaten: [...run.bossesBeaten],
+    lostTo,
+    barrel: run.barrel.slots.map((slot) =>
+      slot ? { archetypeId: slot.archetypeId, upgraded: slot.upgraded } : null
+    ),
+    relicIds: [...run.relicIds],
+  };
+}
+
 /**
  * Lands a finished run at the Winghound Post. `run` must already include its last fight.
  * Quitting before a single fight was won leaves the save untouched.
@@ -113,6 +143,8 @@ export function landRun(
 
   const payout = getPayout(prev, run, won);
   const total = payout.reduce((sum, p) => sum + p.amount, 0);
+  const historyEntry = buildRunHistoryEntry(run, end.outcome, lostTo, now);
+  const prevHistory = Array.isArray(prev.runHistory) ? prev.runHistory : [];
   const nextMeta: MetaSaveState = {
     ...prev,
     totalRuns: prev.totalRuns + 1,
@@ -137,6 +169,7 @@ export function landRun(
     },
     lossStreak: won ? 0 : prev.lossStreak + (end.outcome === 'lost' ? 1 : 0),
     lastLandingAt: now,
+    runHistory: [historyEntry, ...prevHistory].slice(0, MAX_RUN_HISTORY),
   };
   nextMeta.lastLanding = {
     outcome: end.outcome,

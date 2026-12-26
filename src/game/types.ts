@@ -599,6 +599,9 @@ export type WaveModifierId =
   | 'treasure_cat'
   | 'flak_barrage'
   | 'high_altitude_crosswind'
+  | 'airship_escort'
+  | 'stormfront_slalom'
+  | 'rival_ace_duel'
   | 'swarm'
   | 'ace_squadron';
 
@@ -869,11 +872,38 @@ export interface RunState {
   bossRecoveryBonus?: number;
   safeReturnLeft?: boolean;
   bossesBeaten: BossKindId[];
+  /** Accumulated combat seconds across encounters in this run. */
+  elapsedCombatSec?: number;
   /** The Act 3 boss was beaten in an earlier run, so its first ace carries its relic. */
   finalBossRelicOut?: boolean;
 }
 
 export type RunEndOutcome = 'won' | 'lost' | 'quit';
+
+/** Compact barrel slot snapshot stored in RunHistoryEntry. */
+export interface RunHistoryBarrelSlot {
+  archetypeId: ModuleArchetypeId;
+  upgraded?: boolean;
+}
+
+/** Permanent ledger record for a finished run (last 10 kept on MetaSaveState). */
+export interface RunHistoryEntry {
+  id: string;
+  endedAt: number;
+  outcome: RunEndOutcome;
+  planeId: StarterPlaneId;
+  ascension: AscensionLevel;
+  actReached: 1 | 2 | 3;
+  nodesCleared: number;
+  kills: number;
+  score: number;
+  clearTimeSec: number;
+  seed: number;
+  bossesBeaten: BossKindId[];
+  lostTo: BossKindId | null;
+  barrel: (RunHistoryBarrelSlot | null)[];
+  relicIds: RelicId[];
+}
 
 /** The last run as the Winghound Post remembers it. */
 export interface PostLanding {
@@ -923,6 +953,8 @@ export interface MetaSaveState {
   lastLanding: PostLanding | null;
   /** How each flight log went (`challenges/flightLogs.ts`), by log id. */
   flightLogs: Record<string, FlightRecord>;
+  /** Last 10 finished runs, newest first. */
+  runHistory: RunHistoryEntry[];
 }
 
 export interface FlightRecord {

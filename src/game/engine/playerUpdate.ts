@@ -52,8 +52,9 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
     p.vy = p.dashDirY * def.dashSpeed;
   } else {
     const chaffBoost = p.chaffSpeedTimer > 0 ? 1.25 : 1.0;
+    const tailwindBoost = (w.stormfrontSlalom?.tailwindTimer ?? 0) > 0 ? 1.22 : 1.0;
     const webMult = p.webSlowed ? p.webSlowMult : 1.0;
-    const speed = BASE_CRUISE_SPEED * def.moveSpeedMult * chaffBoost * webMult;
+    const speed = BASE_CRUISE_SPEED * def.moveSpeedMult * chaffBoost * tailwindBoost * webMult;
     const targetVx = moveX * speed + w.crosswindDir * w.crosswindStrength;
     const targetVy = moveY * speed;
     const accel = Math.min(1, dt * 16);

@@ -52,6 +52,9 @@ export function startEncounter(
   w.holdZone = null;
   w.treasureTracker = null;
   w.crackedBaron = null;
+  w.airshipEscort = null;
+  w.stormfrontSlalom = null;
+  w.rivalAceDuel = null;
   w.stageModifierTriggered = false;
   w.arenaBounds = { ...DEFAULT_ARENA_BOUNDS };
   w.crosswindDir = 0;

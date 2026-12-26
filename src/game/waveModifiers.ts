@@ -9,6 +9,7 @@ import {
   EngineWorldState,
   SpawnEdge,
   spawnBlastRing,
+  spawnEnemyBullet,
   spawnExplosionParticles,
   spawnFloatingText,
   spawnParticle,
@@ -141,6 +142,54 @@ export const WAVE_MODIFIERS: Record<WaveModifierId, WaveModifierSpec> = {
     spawnDelayMult: 0.96,
     accentHex: '#7DD3FC',
   },
+  airship_escort: {
+    id: 'airship_escort',
+    name: 'Airship Escort',
+    shortRule: 'Protect the postal dirigible cruising east — slipstream recharges Barrel-Roll faster',
+    bannerSubtitle: 'Sideways convoy flight — screen incoming raiders from the postal dirigible',
+    lootSummary: 'Field Tune-Up Reward (if dirigible survives)',
+    threatTags: ['pack_front', 'divers'],
+    dropChanceMult: 1.2,
+    rarityLuckBoost: 0.55,
+    guaranteedClearCrate: false,
+    bonusCrateCount: 0,
+    clearCrateMinRarity: 'brass',
+    enemyCountMult: 1.0,
+    spawnDelayMult: 0.94,
+    accentHex: '#FBBF24',
+  },
+  stormfront_slalom: {
+    id: 'stormfront_slalom',
+    name: 'Stormfront Slalom',
+    shortRule: 'Thread amber storm gates for Tailwind surges, Roll refresh & bonus Scrip',
+    bannerSubtitle: 'Rolling lightning squalls sweeping the sky — thread the amber gates',
+    lootSummary: 'Bonus Scrip · Field Tune-Up Reward',
+    threatTags: ['bullet_hell', 'ring_360'],
+    dropChanceMult: 1.2,
+    rarityLuckBoost: 0.55,
+    guaranteedClearCrate: false,
+    bonusCrateCount: 0,
+    clearCrateMinRarity: 'brass',
+    enemyCountMult: 1.0,
+    spawnDelayMult: 0.96,
+    accentHex: '#38BDF8',
+  },
+  rival_ace_duel: {
+    id: 'rival_ace_duel',
+    name: 'Rival Ace Duel',
+    shortRule: '1-on-1 aerial duel — watch the golden dive line and counter-strafe',
+    bannerSubtitle: 'A notorious feline ace challenges you to single combat',
+    lootSummary: 'Field Tune-Up Reward',
+    threatTags: ['boss', 'divers'],
+    dropChanceMult: 1.25,
+    rarityLuckBoost: 0.65,
+    guaranteedClearCrate: false,
+    bonusCrateCount: 0,
+    clearCrateMinRarity: 'ace',
+    enemyCountMult: 1.0,
+    spawnDelayMult: 1.0,
+    accentHex: '#F472B6',
+  },
 };
 
 export const ALL_WAVE_MODIFIER_IDS: WaveModifierId[] = [
@@ -150,6 +199,9 @@ export const ALL_WAVE_MODIFIER_IDS: WaveModifierId[] = [
   'ace_squadron',
   'flak_barrage',
   'high_altitude_crosswind',
+  'airship_escort',
+  'stormfront_slalom',
+  'rival_ace_duel',
 ];
 
 /**
@@ -1195,6 +1247,603 @@ const crosswindModifierHandler: WaveModifierHandler = {
   },
 };
 
+const airshipEscortHandler: WaveModifierHandler = {
+  spec: WAVE_MODIFIERS.airship_escort,
+  alertTone: 'event',
+
+  setupWave({ world }) {
+    const act = world.activeEncounter?.act ?? world.activeStage?.actNumber ?? 1;
+    const maxHp = 120 + act * 30;
+    world.airshipEscort = {
+      x: 225,
+      y: WORLD_H * 0.5,
+      vy: 42,
+      hp: maxHp,
+      maxHp,
+      radius: 44,
+      auraRadius: 150,
+      hitFlash: 0,
+      scrollX: 0,
+      playerInSlipstream: false,
+      destroyed: false,
+      raiderShotTimer: 2.2,
+    };
+    return false;
+  },
+
+  update({ world }, dt) {
+    const escort = world.airshipEscort;
+    if (!escort) return;
+
+    // Continuous right-to-left parallax scroll for sideways convoy flight feel
+    escort.scrollX = (escort.scrollX + 260 * dt) % WORLD_W;
+    if (escort.hitFlash > 0) escort.hitFlash = Math.max(0, escort.hitFlash - dt);
+
+    if (escort.destroyed) {
+      escort.playerInSlipstream = false;
+      return;
+    }
+
+    const ab = world.arenaBounds;
+    const minY = ab.minY + 135;
+    const maxY = ab.maxY - 135;
+    escort.y += escort.vy * dt;
+    if (escort.y <= minY) {
+      escort.y = minY;
+      escort.vy = Math.abs(escort.vy);
+    } else if (escort.y >= maxY) {
+      escort.y = maxY;
+      escort.vy = -Math.abs(escort.vy);
+    }
+
+    // Slipstream aura: staying near the dirigible recharges Barrel-Roll 60% faster
+    const p = world.player;
+    const playerDist = Math.hypot(p.x - escort.x, p.y - escort.y);
+    escort.playerInSlipstream = playerDist <= escort.auraRadius;
+    if (escort.playerInSlipstream && p.dashCharges < p.maxDashCharges) {
+      p.dashCooldownTimer = Math.max(0, p.dashCooldownTimer - dt * 0.6);
+    }
+
+    const damageEscort = (amount: number) => {
+      if (escort.destroyed) return;
+      escort.hp = Math.max(0, escort.hp - amount);
+      escort.hitFlash = 0.25;
+      spawnFloatingText(world, escort.x, escort.y - escort.radius - 8, `-${amount}`, '#FCA5A5', 14);
+      if (escort.hp <= 0) {
+        escort.destroyed = true;
+        spawnExplosionParticles(world, escort.x, escort.y, '#F59E0B', 26);
+        spawnBlastRing(world, escort.x, escort.y, 120, '#F59E0B', false, 'circle', 0.45);
+        spawnFloatingText(
+          world,
+          escort.x,
+          escort.y - 24,
+          'AIRSHIP LOST · BONUS FORFEITED',
+          '#FCA5A5',
+          15
+        );
+        soundEngine.playExplosion();
+      }
+    };
+
+    // Intercept enemy bullets hitting the dirigible
+    for (const eb of world.enemyBullets) {
+      if (!eb.active) continue;
+      if (Math.hypot(eb.x - escort.x, eb.y - escort.y) <= escort.radius + eb.radius) {
+        eb.active = false;
+        spawnParticle(world, eb.x, eb.y, -eb.vx * 0.15, -eb.vy * 0.15, 0.28, 3.5, '#FDE68A');
+        damageEscort(12);
+        if (escort.destroyed) return;
+      }
+    }
+
+    // Repel colliding raiders
+    for (const e of world.enemies) {
+      if (e.hp <= 0) continue;
+      const dist = Math.hypot(e.x - escort.x, e.y - escort.y);
+      if (dist <= escort.radius + e.radius) {
+        const pushAngle = Math.atan2(e.y - escort.y, e.x - escort.x);
+        e.x = escort.x + Math.cos(pushAngle) * (escort.radius + e.radius + 14);
+        e.y = escort.y + Math.sin(pushAngle) * (escort.radius + e.radius + 14);
+        damageEscort(16);
+        if (escort.destroyed) return;
+      }
+    }
+
+    // Periodic aimed raider shot toward the dirigible to reward active screening
+    escort.raiderShotTimer -= dt;
+    if (escort.raiderShotTimer <= 0 && world.enemies.length > 0) {
+      escort.raiderShotTimer = 2.4;
+      let closest = world.enemies[0];
+      let bestDist = Infinity;
+      for (const e of world.enemies) {
+        if (e.hp <= 0) continue;
+        const d = Math.hypot(e.x - escort.x, e.y - escort.y);
+        if (d < bestDist) {
+          bestDist = d;
+          closest = e;
+        }
+      }
+      if (closest && closest.hp > 0) {
+        const angle = Math.atan2(escort.y - closest.y, escort.x - closest.x);
+        const speed = 215;
+        spawnEnemyBullet(
+          world,
+          closest.x,
+          closest.y,
+          angle,
+          speed,
+          6,
+          'crimson_orb',
+          { damage: 10, accuracy: 0.9, isHeavy: false, isBoss: false },
+          5.5
+        );
+      }
+    }
+  },
+
+  isBlockingWaveClear() {
+    return false;
+  },
+
+  getHudInfo(world) {
+    const mod = this.spec;
+    const escort = world.airshipEscort;
+    const pct = escort ? Math.round((escort.hp / Math.max(1, escort.maxHp)) * 100) : 100;
+    return {
+      id: mod.id,
+      name: mod.name,
+      shortRule: mod.shortRule,
+      lootSummary: mod.lootSummary,
+      accentHex: mod.accentHex,
+      progressPct: escort?.destroyed ? 0 : pct,
+      failed: escort?.destroyed ?? false,
+      statusLabel: escort?.destroyed
+        ? 'DIRIGIBLE LOST · CLEAR RAIDERS'
+        : escort?.playerInSlipstream
+          ? `AIRSHIP ${pct}% · SLIPSTREAM`
+          : `AIRSHIP HULL ${pct}%`,
+    };
+  },
+
+  renderUnderLayer(world, ctx) {
+    const escort = world.airshipEscort;
+    if (!escort) return;
+
+    ctx.save();
+    // Sideways cruising wind streaks & cloud wisps (right-to-left)
+    const ab = world.arenaBounds;
+    ctx.strokeStyle = 'rgba(254, 243, 199, 0.18)';
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 14; i += 1) {
+      const y = ab.minY + ((i * 53 + 29) % Math.max(1, ab.maxY - ab.minY));
+      const len = 58 + (i % 4) * 28;
+      const speedMult = i % 2 === 0 ? 1 : 0.65;
+      const x = WORLD_W - ((escort.scrollX * speedMult + i * 173) % (WORLD_W + len));
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + len, y);
+      ctx.stroke();
+    }
+
+    if (escort.destroyed) {
+      ctx.restore();
+      return;
+    }
+
+    // Slipstream aura ring
+    ctx.save();
+    ctx.translate(escort.x, escort.y);
+    ctx.strokeStyle = escort.playerInSlipstream
+      ? 'rgba(52, 211, 153, 0.62)'
+      : 'rgba(251, 191, 36, 0.28)';
+    ctx.lineWidth = escort.playerInSlipstream ? 2.4 : 1.5;
+    ctx.setLineDash([10, 7]);
+    ctx.beginPath();
+    ctx.arc(0, 0, escort.auraRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Brass Postal Dirigible body (facing east / right)
+    const flash = escort.hitFlash > 0;
+    // Tail fins
+    ctx.fillStyle = flash ? '#FEE2E2' : '#92400E';
+    ctx.beginPath();
+    ctx.moveTo(-34, -10);
+    ctx.lineTo(-50, -24);
+    ctx.lineTo(-26, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-34, 10);
+    ctx.lineTo(-50, 24);
+    ctx.lineTo(-26, 14);
+    ctx.closePath();
+    ctx.fill();
+
+    // Main envelope
+    const envGrad = ctx.createLinearGradient(0, -26, 0, 26);
+    envGrad.addColorStop(0, flash ? '#FFFFFF' : '#FDE68A');
+    envGrad.addColorStop(0.5, flash ? '#FCA5A5' : '#D97706');
+    envGrad.addColorStop(1, flash ? '#EF4444' : '#78350F');
+    ctx.fillStyle = envGrad;
+    ctx.strokeStyle = '#FEF3C7';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 44, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Envelope brass ribs
+    ctx.strokeStyle = 'rgba(120, 53, 15, 0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-38, -4);
+    ctx.lineTo(38, -4);
+    ctx.stroke();
+
+    // Gondola underneath
+    ctx.fillStyle = '#451A03';
+    ctx.strokeStyle = '#FCD34D';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(-14, 20, 28, 11, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Spinning stern propeller blur
+    const propH = 7 + Math.sin(world.totalTime * 48) * 5;
+    ctx.strokeStyle = '#FEF9C3';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-47, -propH);
+    ctx.lineTo(-47, propH);
+    ctx.stroke();
+
+    // Compact hull bar beneath gondola
+    const barW = 56;
+    const barH = 5;
+    const hpFrac = Math.max(0, escort.hp / Math.max(1, escort.maxHp));
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+    ctx.fillRect(-barW / 2, 36, barW, barH);
+    ctx.fillStyle = hpFrac > 0.45 ? '#34D399' : hpFrac > 0.2 ? '#FBBF24' : '#F87171';
+    ctx.fillRect(-barW / 2, 36, barW * hpFrac, barH);
+
+    ctx.restore();
+    ctx.restore();
+  },
+};
+
+const STORMFRONT_WALL_INTERVAL_SEC = 4.6;
+const STORMFRONT_TELEGRAPH_SEC = 1.15;
+const STORMFRONT_WALL_SPEED = 205;
+const STORMFRONT_GATE_HALF_H = 92;
+
+const stormfrontSlalomHandler: WaveModifierHandler = {
+  spec: WAVE_MODIFIERS.stormfront_slalom,
+  alertTone: 'event',
+
+  setupWave({ world }) {
+    world.stormfrontSlalom = {
+      walls: [],
+      nextWallTimer: 1.9,
+      nextDir: -1,
+      gatesCleared: 0,
+      tailwindTimer: 0,
+    };
+    return false;
+  },
+
+  update(ctx, dt) {
+    const { world } = ctx;
+    const slalom = world.stormfrontSlalom;
+    if (!slalom) return;
+
+    if (slalom.tailwindTimer > 0) {
+      slalom.tailwindTimer = Math.max(0, slalom.tailwindTimer - dt);
+    }
+
+    const ab = world.arenaBounds;
+    const hasCombat = world.enemies.length > 0 || world.waveSpawnQueue.length > 0;
+    if (hasCombat) {
+      slalom.nextWallTimer -= dt;
+      if (slalom.nextWallTimer <= 0) {
+        slalom.nextWallTimer = STORMFRONT_WALL_INTERVAL_SEC;
+        const dir = slalom.nextDir;
+        slalom.nextDir = dir === -1 ? 1 : -1;
+        const margin = STORMFRONT_GATE_HALF_H + 54;
+        const minGapY = ab.minY + margin;
+        const maxGapY = ab.maxY - margin;
+        const gapY = minGapY + Math.random() * Math.max(20, maxGapY - minGapY);
+        slalom.walls.push({
+          x: dir === -1 ? ab.maxX - 18 : ab.minX + 18,
+          vx: dir * STORMFRONT_WALL_SPEED,
+          width: 46,
+          gapY,
+          gapHalfHeight: STORMFRONT_GATE_HALF_H,
+          telegraphTimer: STORMFRONT_TELEGRAPH_SEC,
+          maxTelegraphSec: STORMFRONT_TELEGRAPH_SEC,
+          active: false,
+          passed: false,
+          hitIcd: 0,
+        });
+      }
+    }
+
+    const p = world.player;
+    const act = world.activeEncounter?.act ?? world.activeStage?.actNumber ?? 1;
+
+    for (let i = slalom.walls.length - 1; i >= 0; i -= 1) {
+      const wall = slalom.walls[i];
+      if (wall.hitIcd > 0) wall.hitIcd = Math.max(0, wall.hitIcd - dt);
+
+      if (!wall.active) {
+        wall.telegraphTimer -= dt;
+        if (wall.telegraphTimer <= 0) {
+          wall.active = true;
+        }
+        continue;
+      }
+
+      wall.x += wall.vx * dt;
+
+      // Check player crossing the wall column
+      if (Math.abs(p.x - wall.x) <= wall.width * 0.5 + 10) {
+        const inGate = Math.abs(p.y - wall.gapY) <= wall.gapHalfHeight + 14;
+        if (inGate) {
+          if (!wall.passed) {
+            wall.passed = true;
+            slalom.gatesCleared += 1;
+            slalom.tailwindTimer = 2.6;
+            world.scripCollectedInEncounter += 5;
+            p.dashCharges = Math.min(p.maxDashCharges, p.dashCharges + 1);
+            spawnBlastRing(world, p.x, p.y, 76, '#FBBF24', true, 'circle', 0.35);
+            spawnFloatingText(world, p.x, p.y - 26, '+5 SCRIP · TAILWIND!', '#FDE047', 14);
+            soundEngine.playPickup();
+          }
+        } else if (p.dashTimer <= 0 && wall.hitIcd <= 0) {
+          wall.hitIcd = 0.75;
+          ctx.damagePlayer(10 + act * 2, 1.0, false, false, 'Stormfront Squall');
+        }
+      }
+
+      // Remove off-screen wall
+      if (wall.x < ab.minX - 80 || wall.x > ab.maxX + 80) {
+        slalom.walls.splice(i, 1);
+      }
+    }
+  },
+
+  isBlockingWaveClear() {
+    return false;
+  },
+
+  getHudInfo(world) {
+    const mod = this.spec;
+    const slalom = world.stormfrontSlalom;
+    const gates = slalom?.gatesCleared ?? 0;
+    const surging = (slalom?.tailwindTimer ?? 0) > 0;
+    return {
+      id: mod.id,
+      name: mod.name,
+      shortRule: mod.shortRule,
+      lootSummary: mod.lootSummary,
+      accentHex: mod.accentHex,
+      statusLabel: surging ? `TAILWIND SURGE · ${gates} GATES` : `GATES THREADED: ${gates}`,
+    };
+  },
+
+  renderUnderLayer(world, ctx) {
+    const slalom = world.stormfrontSlalom;
+    if (!slalom || slalom.walls.length === 0) return;
+
+    const ab = world.arenaBounds;
+    ctx.save();
+    for (const wall of slalom.walls) {
+      const gateTop = wall.gapY - wall.gapHalfHeight;
+      const gateBot = wall.gapY + wall.gapHalfHeight;
+
+      if (!wall.active) {
+        const pulse = 0.35 + 0.45 * Math.sin(world.totalTime * 16);
+        const edgeX = wall.vx < 0 ? ab.maxX - 10 : ab.minX + 10;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${pulse})`;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(edgeX, ab.minY);
+        ctx.lineTo(edgeX, gateTop);
+        ctx.moveTo(edgeX, gateBot);
+        ctx.lineTo(edgeX, ab.maxY);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(251, 191, 36, ${Math.min(1, pulse + 0.25)})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(edgeX, gateTop);
+        ctx.lineTo(edgeX, gateBot);
+        ctx.stroke();
+        continue;
+      }
+
+      const halfW = wall.width * 0.5;
+      // Top & bottom electrified storm columns
+      ctx.fillStyle = 'rgba(14, 116, 144, 0.36)';
+      ctx.fillRect(wall.x - halfW, ab.minY, wall.width, Math.max(0, gateTop - ab.minY));
+      ctx.fillRect(wall.x - halfW, gateBot, wall.width, Math.max(0, ab.maxY - gateBot));
+
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(wall.x - halfW, ab.minY, wall.width, Math.max(0, gateTop - ab.minY));
+      ctx.strokeRect(wall.x - halfW, gateBot, wall.width, Math.max(0, ab.maxY - gateBot));
+
+      // Amber Slalom Gate corridor & twin brass pylons
+      ctx.fillStyle = wall.passed
+        ? 'rgba(52, 211, 153, 0.16)'
+        : 'rgba(251, 191, 36, 0.14)';
+      ctx.fillRect(wall.x - halfW * 0.6, gateTop, wall.width * 0.6 * 2, gateBot - gateTop);
+
+      for (const py of [gateTop, gateBot]) {
+        ctx.fillStyle = wall.passed ? '#34D399' : '#FBBF24';
+        ctx.strokeStyle = '#FFFBEB';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(wall.x, py, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  },
+};
+
+const RIVAL_ACE_CALLSIGNS: Record<1 | 2 | 3, string> = {
+  1: 'Capt. Vesper',
+  2: 'Lt. Kestrel',
+  3: 'Cmdr. Sable',
+};
+
+const rivalAceDuelHandler: WaveModifierHandler = {
+  spec: WAVE_MODIFIERS.rival_ace_duel,
+  alertTone: 'event',
+
+  setupWave({ world }) {
+    const act = (world.activeEncounter?.act ?? 1) as 1 | 2 | 3;
+    world.rivalAceDuel = {
+      enemyId: null,
+      callsign: RIVAL_ACE_CALLSIGNS[act] ?? 'Capt. Vesper',
+      dashTimer: 3.2,
+      dashTelegraph: 0,
+      dashTargetX: WORLD_W * 0.5,
+      dashTargetY: WORLD_H * 0.5,
+      dashActiveTimer: 0,
+      dashVx: 0,
+      dashVy: 0,
+      defeated: false,
+    };
+    return false;
+  },
+
+  update({ world }, dt) {
+    const duel = world.rivalAceDuel;
+    if (!duel || duel.defeated) return;
+
+    // Bind to the spawned Rival Ace miniboss once it materializes
+    if (duel.enemyId === null) {
+      const rival = world.enemies.find((e) => e.isMiniboss && e.hp > 0);
+      if (rival) {
+        duel.enemyId = rival.id;
+        rival.minibossName = duel.callsign;
+        rival.minibossSubtitle = 'Rival Ace Duelist';
+        // Trim HP slightly so 1v1 Sky Event duel feels snappy (~25-35s)
+        rival.maxHp = Math.round(rival.maxHp * 0.78);
+        rival.hp = Math.min(rival.hp, rival.maxHp);
+        spawnFloatingText(
+          world,
+          rival.x,
+          rival.y - rival.radius - 16,
+          `${duel.callsign.toUpperCase()} CHALLENGES YOU!`,
+          '#F9A8D4',
+          14
+        );
+      }
+      return;
+    }
+
+    const rival = world.enemies.find((e) => e.id === duel.enemyId && e.hp > 0);
+    if (!rival) {
+      duel.defeated = true;
+      return;
+    }
+
+    const ab = world.arenaBounds;
+    if (duel.dashActiveTimer > 0) {
+      duel.dashActiveTimer = Math.max(0, duel.dashActiveTimer - dt);
+      rival.x = Math.max(ab.minX + 36, Math.min(ab.maxX - 36, rival.x + duel.dashVx * dt));
+      rival.y = Math.max(ab.minY + 36, Math.min(ab.maxY - 36, rival.y + duel.dashVy * dt));
+      return;
+    }
+
+    if (duel.dashTelegraph > 0) {
+      duel.dashTelegraph -= dt;
+      if (duel.dashTelegraph <= 0) {
+        const angle = Math.atan2(duel.dashTargetY - rival.y, duel.dashTargetX - rival.x);
+        const speed = 520;
+        duel.dashVx = Math.cos(angle) * speed;
+        duel.dashVy = Math.sin(angle) * speed;
+        duel.dashActiveTimer = 0.42;
+        duel.dashTimer = 5.0;
+        // Crisp 3-shot brass duel burst along the strafing pass
+        const act = world.activeEncounter?.act ?? 1;
+        const attack = getScaledEnemyAttack(rival.kind, getEnemyLevel(act), true);
+        for (const offset of [-0.24, 0, 0.24]) {
+          const shotAngle = angle + offset;
+          spawnEnemyBullet(
+            world,
+            rival.x,
+            rival.y,
+            shotAngle,
+            285,
+            5.5,
+            'magenta_needle',
+            attack,
+            5.0
+          );
+        }
+        spawnBlastRing(world, rival.x, rival.y, 44, '#F472B6', false, 'circle', 0.28);
+      }
+      return;
+    }
+
+    duel.dashTimer -= dt;
+    if (duel.dashTimer <= 0) {
+      duel.dashTelegraph = 0.85;
+      duel.dashTargetX = world.player.x;
+      duel.dashTargetY = world.player.y;
+    }
+  },
+
+  isBlockingWaveClear() {
+    return false;
+  },
+
+  getHudInfo(world) {
+    const mod = this.spec;
+    const duel = world.rivalAceDuel;
+    return {
+      id: mod.id,
+      name: mod.name,
+      shortRule: mod.shortRule,
+      lootSummary: mod.lootSummary,
+      accentHex: mod.accentHex,
+      staysWithBoss: false,
+      statusLabel: duel?.defeated ? 'DUEL WON' : `1V1 · ${(duel?.callsign ?? 'RIVAL ACE').toUpperCase()}`,
+    };
+  },
+
+  renderUnderLayer(world, ctx) {
+    const duel = world.rivalAceDuel;
+    if (!duel || duel.defeated || duel.dashTelegraph <= 0 || duel.enemyId === null) return;
+
+    const rival = world.enemies.find((e) => e.id === duel.enemyId && e.hp > 0);
+    if (!rival) return;
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(244, 114, 182, 0.78)';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([10, 6]);
+    ctx.beginPath();
+    ctx.moveTo(rival.x, rival.y);
+    ctx.lineTo(duel.dashTargetX, duel.dashTargetY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = '#FDE047';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(duel.dashTargetX, duel.dashTargetY, 18, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  },
+};
+
 export const WAVE_MODIFIER_HANDLERS: Record<WaveModifierId, WaveModifierHandler> = {
   hold_the_line: holdTheLineHandler,
   treasure_cat: treasureCatModifierHandler,
@@ -1202,4 +1851,7 @@ export const WAVE_MODIFIER_HANDLERS: Record<WaveModifierId, WaveModifierHandler>
   ace_squadron: aceSquadronModifierHandler,
   flak_barrage: flakBarrageModifierHandler,
   high_altitude_crosswind: crosswindModifierHandler,
+  airship_escort: airshipEscortHandler,
+  stormfront_slalom: stormfrontSlalomHandler,
+  rival_ace_duel: rivalAceDuelHandler,
 };
