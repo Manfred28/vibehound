@@ -44,6 +44,9 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
     toggleScreenShake,
     toggleReducedFlash,
     toggleConfirmTuneUpOverwrite,
+    setTouchDodgeButton,
+    toggleTouchDoubleTapDodge,
+    toggleTouchSwipeDodge,
   } = useSettings();
   const [confirmReset, setConfirmReset] = useState(false);
   const [telemetryEntries, setTelemetryEntries] = useState<EncounterTelemetryRecord[]>(
@@ -231,6 +234,84 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                   onToggle={toggleConfirmTuneUpOverwrite}
                   ariaLabel="Toggle tune-up replacement warning"
                 />
+              </div>
+            </div>
+
+            {/* Touch & Tablet Dodge Controls */}
+            <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3.5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-sm font-semibold text-[#FFF4DC]">
+                    Touch dodge button
+                  </div>
+                  <div className="text-xs text-[#D8C5A2]">
+                    On-screen Roll button for phones &amp; tablets (Auto shows on touch devices)
+                  </div>
+                </div>
+                <div
+                  role="group"
+                  aria-label="Touch dodge button placement"
+                  className="inline-flex rounded-lg border border-[#9B6E2A]/55 bg-[#191009]/85 p-0.5 gap-0.5"
+                >
+                  {(
+                    [
+                      ['auto', 'Auto'],
+                      ['left', 'Left'],
+                      ['right', 'Right'],
+                      ['off', 'Off'],
+                    ] as const
+                  ).map(([mode, label]) => {
+                    const active = saved.touchDodgeButton === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setTouchDodgeButton(mode)}
+                        className={`min-h-[34px] px-2.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#D99B38] text-[#1D1004] shadow-sm'
+                            : 'text-[#E6D4B8] hover:text-[#FFF4DC]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="pt-2.5 border-t border-[#9B6E2A]/30 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-semibold text-[#FFF4DC]">
+                      Double-tap to dodge
+                    </div>
+                    <div className="text-xs text-[#D8C5A2]">
+                      Tap twice quickly anywhere on the sky
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={saved.touchDoubleTapDodge}
+                    onToggle={toggleTouchDoubleTapDodge}
+                    ariaLabel="Toggle double-tap to dodge"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-semibold text-[#FFF4DC]">
+                      Swipe to dodge
+                    </div>
+                    <div className="text-xs text-[#D8C5A2]">
+                      Quick flick rolls in that direction
+                    </div>
+                  </div>
+                  <ToggleSwitch
+                    checked={saved.touchSwipeDodge}
+                    onToggle={toggleTouchSwipeDodge}
+                    ariaLabel="Toggle swipe to dodge"
+                  />
+                </div>
               </div>
             </div>
           </section>

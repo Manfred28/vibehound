@@ -1,4 +1,5 @@
 import { Flame, Maximize2, Minimize2, Pause, Volume2, VolumeX, Wind, Zap } from 'lucide-react';
+import { useSettings } from '../contexts/SettingsContext';
 import { twinBreechSplitAt } from '../game/chainCompiler';
 import type { CastPlan, HudSnapshot, ModuleItem } from '../game/types';
 import { useFullscreen } from '../hooks/useFullscreen';
@@ -7,6 +8,46 @@ import { BarrelCylinder } from './BarrelCylinder';
 import { BrassScripIcon } from './BrassScripIcon';
 import { BossConversation, RadioChatterOverlay } from './RadioChatterOverlay';
 import { PilotPortraitMedallion } from './TactileChrome';
+
+function TouchRollButton({
+  dashCharges,
+  maxDashCharges,
+  dashCooldownProgress,
+  onTriggerDash,
+}: {
+  dashCharges: number;
+  maxDashCharges: number;
+  dashCooldownProgress: number;
+  onTriggerDash: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        onTriggerDash();
+      }}
+      aria-label={`Barrel-Roll Dodge (${dashCharges} charges ready)`}
+      className={`pointer-events-auto relative shrink-0 w-[68px] h-[68px] rounded-full flex flex-col items-center justify-center font-mono-tabular text-[10px] font-extrabold overflow-hidden touch-none ${
+        dashCharges > 0 ? 'wh-ignition-btn' : 'wh-lamp-dim text-[#9A7E56]'
+      }`}
+    >
+      {/* Live Recharge Fill Sweep when all charges spent */}
+      {dashCharges === 0 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 right-0 bg-amber-400/35 transition-[height] duration-75"
+          style={{ height: `${Math.round(dashCooldownProgress * 100)}%` }}
+        />
+      )}
+      <Wind className="relative z-10 w-5 h-5" />
+      <span className="relative z-10 leading-none mt-0.5">
+        {maxDashCharges > 1 ? `ROLL ×${dashCharges}` : 'ROLL'}
+      </span>
+    </button>
+  );
+}
 
 interface HudOverlayProps {
   hud: HudSnapshot;
@@ -39,6 +80,14 @@ export function HudOverlay({
   onTriggerDash,
 }: HudOverlayProps) {
   const fullscreen = useFullscreen();
+  const { saved } = useSettings();
+  const dodgeButtonSide: 'left' | 'right' | null =
+    saved.touchDodgeButton === 'left'
+      ? 'left'
+      : saved.touchDodgeButton === 'right' ||
+          (saved.touchDodgeButton === 'auto' && isTouchDevice)
+        ? 'right'
+        : null;
   const hpPct =
     hud.maxHp > 0 ? Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)) : 0;
   const shieldPct =
@@ -348,21 +397,31 @@ export function HudOverlay({
 
       {/* BOTTOM DIEGETIC ROW: Compact Rotary Brass Barrel Cylinder + Radio Chatter + Touch Roll */}
       <div className="flex items-end justify-between gap-2 sm:gap-3">
-        <div className="hidden md:flex items-end gap-2.5">
-          <BarrelCylinder
-            slots={barrelSlots}
-            loadedSlots={
-              castPlan && castPlan.blocks.length > 0
-                ? castPlan.blocks[hud.castBlockCursor % castPlan.blocks.length].slotIndices
-                : []
-            }
-            splitAt={castPlan?.hasTwinBreechSplit ? twinBreechSplitAt(barrelSlots.length) : null}
-          />
-          {!hud.boss && hud.enemiesRemaining > 0 && (
-            <span className="mb-1 font-display text-lg font-bold text-[#FFE3A0] [text-shadow:0_0_4px_#000,0_1px_3px_#000]">
-              {hud.enemiesRemaining} left
-            </span>
+        <div className="flex items-end gap-2.5">
+          {dodgeButtonSide === 'left' && (
+            <TouchRollButton
+              dashCharges={hud.dashCharges}
+              maxDashCharges={hud.maxDashCharges}
+              dashCooldownProgress={hud.dashCooldownProgress}
+              onTriggerDash={onTriggerDash}
+            />
           )}
+          <div className="hidden md:flex items-end gap-2.5">
+            <BarrelCylinder
+              slots={barrelSlots}
+              loadedSlots={
+                castPlan && castPlan.blocks.length > 0
+                  ? castPlan.blocks[hud.castBlockCursor % castPlan.blocks.length].slotIndices
+                  : []
+              }
+              splitAt={castPlan?.hasTwinBreechSplit ? twinBreechSplitAt(barrelSlots.length) : null}
+            />
+            {!hud.boss && hud.enemiesRemaining > 0 && (
+              <span className="mb-1 font-display text-lg font-bold text-[#FFE3A0] [text-shadow:0_0_4px_#000,0_1px_3px_#000]">
+                {hud.enemiesRemaining} left
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Bottom-Right: Radio Chatter + Thumb-Sized Tactile Touch Roll Push-Button */}
@@ -377,33 +436,13 @@ export function HudOverlay({
             </div>
           )}
 
-          {isTouchDevice && (
-            <button
-              type="button"
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                onTriggerDash();
-              }}
-              aria-label={`Barrel-Roll Dodge (${hud.dashCharges} charges ready)`}
-              className={`pointer-events-auto relative shrink-0 w-[68px] h-[68px] rounded-full flex flex-col items-center justify-center font-mono-tabular text-[10px] font-extrabold overflow-hidden touch-none ${
-                hud.dashCharges > 0 ? 'wh-ignition-btn' : 'wh-lamp-dim text-[#9A7E56]'
-              }`}
-            >
-              {/* Live Recharge Fill Sweep when all charges spent */}
-              {hud.dashCharges === 0 && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-0 left-0 right-0 bg-amber-400/35 transition-[height] duration-75"
-                  style={{ height: `${Math.round(hud.dashCooldownProgress * 100)}%` }}
-                />
-              )}
-              <Wind className="relative z-10 w-5 h-5" />
-              <span className="relative z-10 leading-none mt-0.5">
-                {hud.maxDashCharges > 1
-                  ? `ROLL ×${hud.dashCharges}`
-                  : 'ROLL'}
-              </span>
-            </button>
+          {dodgeButtonSide === 'right' && (
+            <TouchRollButton
+              dashCharges={hud.dashCharges}
+              maxDashCharges={hud.maxDashCharges}
+              dashCooldownProgress={hud.dashCooldownProgress}
+              onTriggerDash={onTriggerDash}
+            />
           )}
         </div>
       </div>

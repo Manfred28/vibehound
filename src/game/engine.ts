@@ -37,7 +37,7 @@ import {
   updateTransientFx,
   updateWorldClouds,
 } from './engineState';
-import { InputController } from './inputController';
+import { InputController, type TouchDodgeOptions } from './inputController';
 import {
   updateFireZonesAndStatus,
   updatePlayerBullets,
@@ -319,6 +319,10 @@ export class WinghoundEngine {
 
   public setAutoFireEnabled(enabled: boolean): void {
     this.rt.input.setAutoFireEnabled(enabled);
+  }
+
+  public setTouchDodgeOptions(options: TouchDodgeOptions): void {
+    this.rt.input.setTouchDodgeOptions(options);
   }
 
   public getRunStats(): RunStats {

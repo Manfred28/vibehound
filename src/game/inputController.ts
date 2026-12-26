@@ -33,7 +33,35 @@ export interface PlayerAimOutput {
 
 export interface PlayerControlOutput extends PlayerMoveOutput, PlayerAimOutput {}
 
+export interface TouchDodgeOptions {
+  doubleTap: boolean;
+  swipe: boolean;
+}
+
+export interface DashInput {
+  pressed: boolean;
+  dirX?: number;
+  dirY?: number;
+}
+
+interface TouchGestureTrack {
+  startX: number;
+  startY: number;
+  startTs: number;
+  maxTravel: number;
+  swiped: boolean;
+  consumedTap: boolean;
+}
+
 const TOUCH_MOUSE_SUPPRESS_MS = 650;
+const DOUBLE_TAP_WINDOW_MS = 320;
+const DOUBLE_TAP_MAX_DIST_PX = 72;
+const TAP_MAX_DURATION_MS = 240;
+const TAP_MAX_TRAVEL_PX = 20;
+const SWIPE_MAX_DURATION_MS = 180;
+const SWIPE_MIN_DIST_PX = 46;
+const SWIPE_MIN_SPEED_PX_PER_SEC = 550;
+const SWIPE_COOLDOWN_MS = 320;
 
 /**
  * Finds the closest living, targetable enemy directly beneath or immediately
@@ -91,6 +119,14 @@ export class InputController {
   private moveTouch: MoveTouchState | null = null;
   private aimTouch: AimTouchState | null = null;
   private dashQueued = false;
+  private dashDirX: number | undefined = undefined;
+  private dashDirY: number | undefined = undefined;
+  private touchDodge: TouchDodgeOptions = { doubleTap: true, swipe: false };
+  private touchTracks = new Map<number, TouchGestureTrack>();
+  private lastTapTs = -Infinity;
+  private lastTapX = 0;
+  private lastTapY = 0;
+  private lastSwipeDashTs = -Infinity;
 
   private handleKeyDownBound: (e: KeyboardEvent) => void;
   private handleKeyUpBound: (e: KeyboardEvent) => void;
@@ -182,21 +218,45 @@ export class InputController {
     return this.autoFireEnabled;
   }
 
+  public setTouchDodgeOptions(options: TouchDodgeOptions): void {
+    this.touchDodge = { ...options };
+    if (!options.doubleTap) {
+      this.lastTapTs = -Infinity;
+    }
+  }
+
   public clearActiveInputs(): void {
     this.heldKeys.clear();
     this.moveTouch = null;
     this.aimTouch = null;
+    this.touchTracks.clear();
+    this.lastTapTs = -Infinity;
     this.dashQueued = false;
+    this.dashDirX = undefined;
+    this.dashDirY = undefined;
   }
 
-  public triggerDash(): void {
+  public triggerDash(dirX?: number, dirY?: number): void {
     this.dashQueued = true;
+    this.dashDirX = dirX;
+    this.dashDirY = dirY;
+  }
+
+  public consumeDashInput(): DashInput {
+    if (!this.dashQueued) return { pressed: false };
+    const result: DashInput = {
+      pressed: true,
+      dirX: this.dashDirX,
+      dirY: this.dashDirY,
+    };
+    this.dashQueued = false;
+    this.dashDirX = undefined;
+    this.dashDirY = undefined;
+    return result;
   }
 
   public consumeDashPressed(): boolean {
-    if (!this.dashQueued) return false;
-    this.dashQueued = false;
-    return true;
+    return this.consumeDashInput().pressed;
   }
 
   public getView(): InputSnapshotView {
@@ -453,9 +513,31 @@ export class InputController {
       // Ignore synthetic PointerEvents without active pointer capture.
     }
     this.usedTouchInput = true;
+    const now =
+      typeof e.timeStamp === 'number' && e.timeStamp > 0 ? e.timeStamp : performance.now();
     this.lastTouchTs = performance.now();
     this.hasMouseMoved = false;
     this.mouseHoverTargetId = -1;
+
+    let consumedTap = false;
+    if (
+      this.touchDodge.doubleTap &&
+      now - this.lastTapTs <= DOUBLE_TAP_WINDOW_MS &&
+      Math.hypot(localX - this.lastTapX, localY - this.lastTapY) <= DOUBLE_TAP_MAX_DIST_PX
+    ) {
+      this.triggerDash();
+      this.lastTapTs = -Infinity;
+      consumedTap = true;
+    }
+
+    this.touchTracks.set(e.pointerId, {
+      startX: localX,
+      startY: localY,
+      startTs: now,
+      maxTravel: 0,
+      swiped: false,
+      consumedTap,
+    });
 
     // First active finger anywhere on the arena ALWAYS drives movement so one-handed
     // left- or right-thumb play works immediately; a second simultaneous finger aims manually.
@@ -484,11 +566,44 @@ export class InputController {
 
   private onPointerMove(e: PointerEvent): void {
     if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+    const now =
+      typeof e.timeStamp === 'number' && e.timeStamp > 0 ? e.timeStamp : performance.now();
     this.lastTouchTs = performance.now();
 
     const rect = this.canvas.getBoundingClientRect();
     const localX = e.clientX - rect.left;
     const localY = e.clientY - rect.top;
+
+    const track = this.touchTracks.get(e.pointerId);
+    if (track) {
+      const gestureDx = localX - track.startX;
+      const gestureDy = localY - track.startY;
+      const gestureDist = Math.hypot(gestureDx, gestureDy);
+      if (gestureDist > track.maxTravel) {
+        track.maxTravel = gestureDist;
+      }
+
+      if (
+        this.touchDodge.swipe &&
+        !track.swiped &&
+        this.isActiveGameplay() &&
+        gestureDist >= SWIPE_MIN_DIST_PX
+      ) {
+        const elapsed = Math.max(1, now - track.startTs);
+        const speedPxPerSec = (gestureDist / elapsed) * 1000;
+        if (
+          elapsed <= SWIPE_MAX_DURATION_MS &&
+          speedPxPerSec >= SWIPE_MIN_SPEED_PX_PER_SEC &&
+          now - this.lastSwipeDashTs >= SWIPE_COOLDOWN_MS
+        ) {
+          track.swiped = true;
+          this.lastSwipeDashTs = now;
+          this.lastTapTs = -Infinity;
+          this.triggerDash(gestureDx / gestureDist, gestureDy / gestureDist);
+        }
+      }
+    }
+
     const maxRadius = 56;
     const leashRadius = maxRadius * 1.3;
 
@@ -552,6 +667,26 @@ export class InputController {
     } catch {
       // Ignore synthetic events.
     }
+
+    const track = this.touchTracks.get(e.pointerId);
+    this.touchTracks.delete(e.pointerId);
+    if (
+      track &&
+      e.type !== 'pointercancel' &&
+      !track.swiped &&
+      !track.consumedTap &&
+      this.touchDodge.doubleTap &&
+      this.isActiveGameplay()
+    ) {
+      const now =
+        typeof e.timeStamp === 'number' && e.timeStamp > 0 ? e.timeStamp : performance.now();
+      if (now - track.startTs <= TAP_MAX_DURATION_MS && track.maxTravel <= TAP_MAX_TRAVEL_PX) {
+        this.lastTapTs = now;
+        this.lastTapX = track.startX;
+        this.lastTapY = track.startY;
+      }
+    }
+
     if (this.moveTouch && e.pointerId === this.moveTouch.id) {
       this.moveTouch = null;
     }

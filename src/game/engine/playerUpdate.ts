@@ -34,9 +34,17 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
   p.scarfPhase += dt * 11;
 
   const { moveX, moveY } = rt.input.computeMovement();
-  const pressedDash = rt.input.consumeDashPressed();
+  const dash = rt.input.consumeDashInput();
 
-  tryStartBarrelRoll(w, { moveX, moveY, pressedDash }, rt.onEnemyDeath);
+  tryStartBarrelRoll(
+    w,
+    {
+      moveX: dash.dirX ?? moveX,
+      moveY: dash.dirY ?? moveY,
+      pressedDash: dash.pressed,
+    },
+    rt.onEnemyDeath
+  );
   tickBarrelRoll(w, dt, rt.onEnemyDeath);
 
   if (p.dashTimer > 0) {

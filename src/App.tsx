@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BossRewardModal } from './components/BossRewardModal';
 import { EndModal, PauseMenu } from './components/EndModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -60,11 +60,23 @@ export function App() {
       typeof window !== 'undefined' &&
       new URLSearchParams(window.location.search).get('relics') === '1'
   );
-  const [isTouchDevice] = useState<boolean>(
+  const [isTouchDevice, setIsTouchDevice] = useState<boolean>(
     () =>
       typeof window !== 'undefined' &&
       ('ontouchstart' in window || navigator.maxTouchPoints > 0)
   );
+
+  // Catch iPads / hybrid tablets whose initial feature-detection missed touch capability.
+  useEffect(() => {
+    if (isTouchDevice) return;
+    const onFirstTouch = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+        setIsTouchDevice(true);
+      }
+    };
+    window.addEventListener('pointerdown', onFirstTouch, { passive: true });
+    return () => window.removeEventListener('pointerdown', onFirstTouch);
+  }, [isTouchDevice]);
 
   const isCombatActive = screen === 'combat' && !paused;
   useUiSounds();
@@ -132,10 +144,18 @@ export function App() {
     totalWins: runCtrl.meta.totalWins,
     planeId: pilotPlane,
   };
+  const touchDodge = useMemo(
+    () => ({
+      doubleTap: settings.saved.touchDoubleTapDodge,
+      swipe: settings.saved.touchSwipeDodge,
+    }),
+    [settings.saved.touchDoubleTapDodge, settings.saved.touchSwipeDodge]
+  );
   const engine = useWinghoundEngine({
     visualSettings: settings.visualSettings,
     autoAimEnabled: settings.saved.autoAimEnabled,
     autoFireEnabled: settings.saved.autoFireEnabled,
+    touchDodge,
     onEncounterClear: handleEncounterClear,
     onEncounterDefeat: handleEncounterDefeat,
     onBossSpawned: (bossKind) => {

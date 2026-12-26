@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WinghoundEngine, type StartEncounterOptions } from '../game/engine';
 import type { EngineActBossKind } from '../game/engineState';
+import type { TouchDodgeOptions } from '../game/inputController';
 import type {
   CastPlan,
   FlatDefenseProfile,
@@ -14,6 +15,7 @@ export interface UseWinghoundEngineParams {
   visualSettings: VisualSettings;
   autoAimEnabled: boolean;
   autoFireEnabled: boolean;
+  touchDodge: TouchDodgeOptions;
   onEncounterClear: (stats: RunStats) => void;
   onEncounterDefeat: (stats: RunStats) => void;
   onBossSpawned?: (bossKind: EngineActBossKind) => void;
@@ -91,6 +93,7 @@ export function useWinghoundEngine(params: UseWinghoundEngineParams) {
     engine.setVisualSettings(callbacksRef.current.visualSettings);
     engine.setAutoAimEnabled(callbacksRef.current.autoAimEnabled);
     engine.setAutoFireEnabled(callbacksRef.current.autoFireEnabled);
+    engine.setTouchDodgeOptions(callbacksRef.current.touchDodge);
 
     engineRef.current = engine;
     return () => {
@@ -110,6 +113,10 @@ export function useWinghoundEngine(params: UseWinghoundEngineParams) {
   useEffect(() => {
     engineRef.current?.setAutoFireEnabled(params.autoFireEnabled);
   }, [params.autoFireEnabled]);
+
+  useEffect(() => {
+    engineRef.current?.setTouchDodgeOptions(params.touchDodge);
+  }, [params.touchDodge]);
 
   const startEncounter = useCallback((opts: StartEncounterOptions) => {
     engineRef.current?.startEncounter(opts);
