@@ -109,7 +109,7 @@ function connects(t: Threat, x0: number, y0: number, x1: number, y1: number, t0:
       if (t.from > t1 || t.to < t0) return false;
       const r1 = t.r0 + t.speed * Math.max(0, t1 - t.from);
       const r0 = t.r0 + t.speed * Math.max(0, t0 - t.from);
-      if (r0 > t.maxR) return false;
+      if (r0 > t.maxR || r0 < (t.minR ?? 0)) return false;
       const d0 = Math.hypot(x0 - t.x, y0 - t.y) - r0;
       const d1 = Math.hypot(x1 - t.x, y1 - t.y) - r1;
       const reach = t.half + HIT_PAD;
@@ -147,7 +147,8 @@ function lingeringCost(t: Threat, x: number, y: number): number {
     case 'ring': {
       // Line up with the gap before the ring arrives.
       const dist = Math.hypot(x - t.x, y - t.y);
-      if (t.r0 + t.speed * Math.max(0, HORIZON - t.from) > dist || dist > t.maxR) return 0;
+      const r = t.r0 + t.speed * Math.max(0, HORIZON - t.from);
+      if (t.speed < 0 ? r < dist || r < (t.minR ?? 0) : r > dist || dist > t.maxR) return 0;
       const ang = Math.atan2(y - t.y, x - t.x);
       const miss = Math.min(...t.gaps.map((g) => angleGap(ang, g))) - t.gapHalf;
       return miss > 0 ? Math.min(4, 1 + miss * 2) : 0;

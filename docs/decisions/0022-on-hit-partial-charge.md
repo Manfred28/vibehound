@@ -14,7 +14,7 @@
 ## Decision
 - **Partial charge**: an On-Hit link (Welded Free Relay included) still fires on every hit, at the power recharged since the last one. It is full after half the payload's own reload and never below 10%. Each hit empties it. A fight starts fully charged.
 - Weak payloads are drawn smaller and dimmer, with fainter blasts.
-- On-Crit, On-Kill, On-Bounce, On-Expire and On-Shatter are unchanged.
+- On-Crit, On-Kill, On-Bounce, On-Expire and On-Shatter are unchanged (On-Expire follows in `0026`).
 - **Weapon damage**: base and `+` damage of every projectile module is 10% lower, rounded.
 - **Damage mods add up**: the damage bonuses of different modifiers on one weapon add (+60% and +32% give +92%, not +111%). Multicast damage penalties, tune-ups, crit and fire rate still multiply.
 - `estimatedDps` counts On-Hit hits per cycle and their shared recharge.

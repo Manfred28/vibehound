@@ -10,7 +10,9 @@ import {
   ACE_PHASE2_HP_THRESHOLD,
   ACE_SPECIAL_TELEGRAPH_SEC,
   getAceMinibossProfile,
+  updateAceMiniboss,
 } from '../engine/aceMiniboss';
+import type { EngineRuntime } from '../engine/runtime';
 import { compileFlatDefenseProfile } from '../flight/defense';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { generateRunMap, getActMap } from '../runMap/mapGenerator';
@@ -145,5 +147,20 @@ describe('Ace Minibosses', () => {
     expect(hud?.boss?.phase).toBe(2);
 
     engine.destroy();
+  });
+
+  it('closes the Act 3 ace halo in on the player', () => {
+    const { engine } = startEliteFight(3);
+    const w = engine.world;
+    while (w.enemies.length === 0) engine.step(1 / 60);
+    const ace = Object.assign(w.enemies[0], {
+      kind: 'light_bastion_shorthair', isMiniboss: true, phase: 1, hp: 1000, maxHp: 1000, aceSpecialTelegraph: 0.01,
+    });
+    w.haloMines = [];
+    updateAceMiniboss({ world: w } as EngineRuntime, ace, 1 / 60, 0, true);
+    expect(w.haloMines).toMatchObject([
+      { ownerKind: 'light_bastion_shorthair', direction: 'implode', currentRadius: 230, isBoss: true },
+    ]);
+    expect(Math.hypot(w.haloMines[0].x - w.player.x, w.haloMines[0].y - w.player.y)).toBeLessThan(230);
   });
 });

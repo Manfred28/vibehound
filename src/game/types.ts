@@ -192,7 +192,6 @@ export interface ModuleBlueprint {
   triggerType?: TriggerType;
   triggerPowerMult?: number;
   upgradedTriggerPowerMult?: number;
-  triggerDoubleFireOnUpgraded?: boolean;
 }
 
 export interface ModuleItem {
@@ -374,7 +373,6 @@ export interface TriggerBinding {
   sourceSlotIndex: number;
   payload: CastNode;
   powerMult: number;
-  doubleFire: boolean;
   timerIntervalSec?: number;
   zonePulseIntervalSec?: number;
   maxPulses?: number;

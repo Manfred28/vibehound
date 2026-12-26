@@ -467,7 +467,7 @@ export function createInitialWorldState(): EngineWorldState {
     hudEmitAccum: 0,
     totalTime: 0,
     nextRootShotId: 1,
-    onHitRelayFiredAt: new Map<number, number>(),
+    relayFiredAt: new Map<number, number>(),
     metrics: {
       rootShotsFired: 0,
       childVolleysByRootShot: new Map<number, number>(),
@@ -514,7 +514,7 @@ export function clearWorldPools(world: EngineWorldState): void {
   world.delayedMythicCasts.length = 0;
   world.squadFireTokens.length = 0;
   world.nextRootShotId = 1;
-  world.onHitRelayFiredAt.clear();
+  world.relayFiredAt.clear();
   world.metrics.rootShotsFired = 0;
   world.metrics.childVolleysByRootShot.clear();
   world.metrics.statusAppsTotal = 0;

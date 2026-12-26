@@ -4,7 +4,7 @@
  */
 
 import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
-import { ON_HIT_MIN_POWER, onHitRechargeSec } from './ordnance/relayCharge';
+import { isRechargingTrigger, RELAY_MIN_POWER, relayRechargeSec } from './ordnance/relayCharge';
 import type {
   BarrelState,
   CastBlock,
@@ -455,7 +455,6 @@ function compileSequence(
     slotIndex: number;
     type: TriggerType;
     powerMult: number;
-    doubleFire: boolean;
     carrierCritBonus: number;
     carrierBounceBonus: number;
   } | null = null;
@@ -492,7 +491,6 @@ function compileSequence(
         slotIndex,
         type: bp.triggerType ?? 'on_hit',
         powerMult,
-        doubleFire: Boolean(up && bp.triggerDoubleFireOnUpgraded),
         carrierCritBonus:
           item.archetypeId === 'on_crit_trigger' ? (up ? 0.15 : 0.08) : 0,
         carrierBounceBonus:
@@ -527,7 +525,6 @@ function compileSequence(
         sourceSlotIndex: 1,
         payload: node,
         powerMult: relics.has('shrapnel_fuse') ? 1.2 : 1.0,
-        doubleFire: false,
       };
       activeCarrier.triggers.push(binding);
       currentBlockSlots.push(...pendingMods.slotIndices, slotIndex);
@@ -563,7 +560,6 @@ function compileSequence(
         sourceSlotIndex: pendingTrigger.slotIndex,
         payload: payloadNode,
         powerMult: pendingTrigger.powerMult,
-        doubleFire: pendingTrigger.doubleFire,
       };
       activeCarrier.triggers.push(binding);
       currentBlockSlots.push(...pendingMods.slotIndices, slotIndex);
@@ -614,7 +610,8 @@ const CORRODED_MAX_STACKS = 5;
 
 /**
  * Expected damage over one barrel cycle of `cycleSec`. `casts` is how often the node fires in it, and
- * `power` the summed power of those casts: On-Hit payloads fire on every hit but share one recharge.
+ * `power` the summed power of those casts: On-Hit and On-Expire
+ * payloads fire for every shot but share one recharge.
  */
 function estimateNodeCycleDamage(
   node: CastNode,
@@ -628,10 +625,10 @@ function estimateNodeCycleDamage(
   if (depth >= MAX_CHAIN_DEPTH || node.triggers.length === 0) return direct;
   let childSum = 0;
   for (const t of node.triggers) {
-    if (t.type === 'on_hit') {
-      const hits = casts * node.count * node.burstRepeats * 0.85;
-      const recharged = cycleSec / onHitRechargeSec(t.payload.fireIntervalSec);
-      const hitPower = Math.min(hits, Math.max(hits * ON_HIT_MIN_POWER, recharged));
+    if (isRechargingTrigger(t.type)) {
+      const hits = casts * node.count * node.burstRepeats * (t.type === 'on_hit' ? 0.85 : 0.7);
+      const recharged = cycleSec / relayRechargeSec(t.payload.fireIntervalSec);
+      const hitPower = Math.min(hits, Math.max(hits * RELAY_MIN_POWER, recharged));
       childSum += estimateNodeCycleDamage(t.payload, cycleSec, hits, hitPower, depth + 1);
       continue;
     }
@@ -643,12 +640,11 @@ function estimateNodeCycleDamage(
         : t.type === 'on_bounce'
         ? 0.65
         : 0.7;
-    const mult = t.doubleFire ? 1.8 : 1.0;
     childSum += estimateNodeCycleDamage(
       t.payload,
       cycleSec,
-      casts * procChance * mult,
-      casts * procChance * mult,
+      casts * procChance,
+      casts * procChance,
       depth + 1
     );
   }

@@ -1101,7 +1101,6 @@ export function updatePrismTripwires(
 }
 
 /**
- * Updates Expanding Notched Halo-Mines (Oracle Birman & Arch-Seraph Solarius).
  * Updates notched ring-mine hazards (`world.haloMines`): either expands outward to `maxRadius`
  * or implodes inward to `minRadius` while maintaining a readable breach notch (`gapAngle ± gapHalfAngle`).
  */
@@ -1132,7 +1131,7 @@ export function updateHaloMines(
         m.x,
         m.y,
         isImploding ? m.currentRadius : m.currentRadius + 16,
-        isYarn ? '#F59E0B' : '#F5B041',
+        isYarn ? '#F59E0B' : '#A9C4F5',
         false
       );
     }
@@ -1164,7 +1163,7 @@ export function updateHaloMines(
 
     if (isImploding ? m.currentRadius <= minR : m.currentRadius >= m.maxRadius) {
       if (isImploding) {
-        spawnBlastRing(world, m.x, m.y, minR + 14, '#FEF08A', false);
+        spawnBlastRing(world, m.x, m.y, minR + 14, '#EFE3BC', false);
       }
       world.haloMines.splice(i, 1);
     }

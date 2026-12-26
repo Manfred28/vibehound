@@ -64,9 +64,9 @@ export const MODULE_ROLES: Record<ModuleArchetypeId, ModuleRoleRecord> = {
   ring_volley: { id: 'ring_volley', kind: 'multicast', niche: '360° nova conversion', ruleNotes: 'Turns any projectile into a ring' },
   burst_clock: { id: 'burst_clock', kind: 'multicast', niche: 'Sequential multi-volley', ruleNotes: '2x/3x rapid repeat burst' },
   on_hit_trigger: { id: 'on_hit_trigger', kind: 'trigger', niche: 'Reliable hit-triggered link', ruleNotes: 'Core forward chain connector' },
-  on_kill_trigger: { id: 'on_kill_trigger', kind: 'trigger', niche: 'High-power kill explosion link', ruleNotes: '+ version double-fires payload' },
+  on_kill_trigger: { id: 'on_kill_trigger', kind: 'trigger', niche: 'High-power kill explosion link', ruleNotes: '+ version hits harder' },
   on_crit_trigger: { id: 'on_crit_trigger', kind: 'trigger', niche: 'Crit-scaled payload link', ruleNotes: 'Grants carrier bonus Crit Chance' },
   on_bounce_trigger: { id: 'on_bounce_trigger', kind: 'trigger', niche: 'Wall-ricochet payload link', ruleNotes: 'Grants carrier free bounces' },
-  on_expire_trigger: { id: 'on_expire_trigger', kind: 'trigger', niche: 'End-of-flight fuse detonation', ruleNotes: '+ version double-fires payload' },
+  on_expire_trigger: { id: 'on_expire_trigger', kind: 'trigger', niche: 'End-of-flight fuse detonation', ruleNotes: 'Shares the On-Hit partial charge' },
   on_shatter_trigger: { id: 'on_shatter_trigger', kind: 'trigger', niche: 'Pack 1 Freeze-shatter link', ruleNotes: 'Tag-gated by frost_enabler' },
 };

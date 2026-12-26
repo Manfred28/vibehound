@@ -40,7 +40,10 @@ export type Threat =
       x: number;
       y: number;
       r0: number;
+      /** Negative for a ring that closes in. */
       speed: number;
+      /** A closing ring is gone once it is this small. */
+      minR?: number;
       maxR: number;
       half: number;
       from: number;
@@ -200,7 +203,8 @@ export const HAZARD_READERS: Record<string, HazardReader> = {
         x: m.x,
         y: m.y,
         r0: m.currentRadius,
-        speed: m.expandSpeed,
+        speed: m.direction === 'implode' ? -m.expandSpeed : m.expandSpeed,
+        minR: m.direction === 'implode' ? (m.minRadius ?? 18) : 0,
         maxR: m.maxRadius,
         half: m.ringThickness * 0.5,
         from: Math.max(0, m.telegraphSec - m.age),
