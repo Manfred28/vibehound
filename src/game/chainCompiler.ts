@@ -52,7 +52,9 @@ const ARCHETYPE_TO_PROJECTILE_TYPE: Record<ProjectileModuleId, ProjectileArchety
 };
 
 interface PendingMods {
-  damageMult: number;
+  /** Damage bonuses add up (+60% and +32% give +92%); penalties of multicasts multiply. */
+  damageBonus: number;
+  damagePenaltyMult: number;
   fireRateMult: number;
   extraProjectiles: number;
   extraPierce: number;
@@ -76,7 +78,8 @@ interface PendingMods {
 
 function createEmptyMods(): PendingMods {
   return {
-    damageMult: 1,
+    damageBonus: 0,
+    damagePenaltyMult: 1,
     fireRateMult: 1,
     extraProjectiles: 0,
     extraPierce: 0,
@@ -110,7 +113,8 @@ function accumulateModifier(
   const rateMult = up
     ? (bp.upgradedFireRateMult ?? bp.fireRateMult ?? 1)
     : (bp.fireRateMult ?? 1);
-  mods.damageMult *= dmgMult;
+  if (dmgMult > 1) mods.damageBonus += dmgMult - 1;
+  else mods.damagePenaltyMult *= dmgMult;
   mods.fireRateMult *= rateMult;
   mods.extraProjectiles += up
     ? (bp.upgradedExtraProjectiles ?? bp.extraProjectiles ?? 0)
@@ -187,7 +191,7 @@ function buildCastNode(
   const baseRime = up ? (bp.upgradedRime ?? bp.appliesRime ?? 0) : (bp.appliesRime ?? 0);
   const baseAcid = up ? (bp.upgradedAcid ?? bp.appliesAcid ?? 0) : (bp.appliesAcid ?? 0);
 
-  let damage = baseDmg * mods.damageMult;
+  let damage = baseDmg * (1 + mods.damageBonus) * mods.damagePenaltyMult;
   let fireRateMult = mods.fireRateMult * globalFireRateMult;
   let count = baseCount + mods.extraProjectiles;
   let spreadDeg = Math.max(0, (bp.spreadDeg ?? 4) + mods.spreadDegDelta);
