@@ -917,8 +917,12 @@ export interface BossHudInfo {
   arenaName: string;
   hp: number;
   maxHp: number;
+  armor?: number;
+  maxArmor?: number;
   phase: 1 | 2 | 3;
   staggered: boolean;
+  isMiniboss?: boolean;
+  accentHex?: string;
 }
 
 export interface HudToast {

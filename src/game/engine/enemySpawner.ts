@@ -11,6 +11,7 @@ import {
   type EngineActBossKind,
   type SpawnEdge,
 } from '../engineState';
+import { getAceMinibossProfile } from './aceMiniboss';
 import type { EngineRuntime } from './runtime';
 import { giveStrayRelic } from './strayRelics';
 
@@ -42,8 +43,9 @@ export function spawnEnemy(
     kind === enc?.bossKind
       ? Math.round(canonicalHp * (enc.bossHullMult ?? 1))
       : Math.round(canonicalHp * (enc?.flight?.enemyHullMult ?? 1) * lightMult);
-  const maxArmor = getCanonicalEnemyArmor(kind, act, isElite);
+  const maxArmor = getCanonicalEnemyArmor(kind, act, isElite, isMiniboss);
   const radius = handler.getRadius(isElite, isMiniboss);
+  const aceProfile = isMiniboss ? getAceMinibossProfile(kind) : null;
 
   const enemy: EnemyUnit = {
     id: w.nextEnemyId++,
@@ -84,7 +86,11 @@ export function spawnEnemy(
     treasureBaseY: init.treasureBaseY,
     isElite,
     isMiniboss,
-    minibossName: isMiniboss ? `Ace Wing Commander` : undefined,
+    minibossName: aceProfile?.name,
+    minibossSubtitle: aceProfile?.subtitle,
+    aceSpecialCooldown: isMiniboss ? 2.8 : undefined,
+    spawnWardTimer: isMiniboss ? 1.0 : undefined,
+    spawnWardMax: isMiniboss ? 1.0 : undefined,
   };
 
   giveStrayRelic(w, enemy);
@@ -97,6 +103,8 @@ export function spawnEnemy(
       w.bossIntroSeenIds.add(kind);
       w.bossIntroHoldTimer = 1.1;
     }
+  } else if (isMiniboss) {
+    soundEngine.playBossHorn();
   }
 
   return enemy;

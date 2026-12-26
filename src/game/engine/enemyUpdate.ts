@@ -10,6 +10,7 @@ import {
   type EnemyUnit,
 } from '../engineState';
 import { isPerforming, tickTricks } from '../tricks/tricks';
+import { getAcePhasePaceMult, updateAceMiniboss } from './aceMiniboss';
 import { tickFinalVerse } from './finalVerse';
 import { getBossPace, getFrontSpeed, holdsOwnFire } from './flightSky';
 import type { EngineRuntime } from './runtime';
@@ -96,7 +97,9 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
     // Behaviour clock: drives patrol paths and attack rhythm, slowed by Chill and paused while frozen
     const behaviorDt = isBoss
       ? dt * getBossPace(w)
-      : dt * (getFrontSpeed(w, e) ?? getChillSlowMult(e) * (w.activeEncounter?.flight?.enemyPace ?? 1));
+      : dt *
+        (getFrontSpeed(w, e) ?? getChillSlowMult(e) * (w.activeEncounter?.flight?.enemyPace ?? 1)) *
+        getAcePhasePaceMult(e);
     e.stateTimer += behaviorDt;
 
     const angleToPlayer = Math.atan2(p.y - e.y, p.x - e.x);
@@ -130,6 +133,7 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
       : handler.update(e, rt.enemyBehaviorCtx, behaviorDt, angleToPlayer, canFire);
     w.activeEnemyUpdateKind = null;
     if (isBoss) tickFinalVerse(w, e, dt, canFire);
+    if (e.isMiniboss && !isBoss) updateAceMiniboss(rt, e, behaviorDt, angleToPlayer, canFire);
     if (outcome === 'remove') {
       e.pendingRemoval = true;
       continue;

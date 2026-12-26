@@ -9,6 +9,7 @@ import {
 import type { SpriteAtlas } from '../sprites';
 import { RARITY_META } from '../types';
 import { bankFrameIndex, bankFromMotion } from '../bankFrames';
+import { ACE_SPECIAL_TELEGRAPH_SEC, getAceMinibossProfile } from '../engine/aceMiniboss';
 import { drawMuzzleFlash, drawSpinningPropBlur } from '../unitAnimations';
 
 export function renderLootDrops(
@@ -912,22 +913,79 @@ export function renderEnemies(
         ctx.restore();
       }
     } else if (e.isMiniboss && !handler.isBoss) {
+      const profile = getAceMinibossProfile(e.kind);
+      const isP2 = e.phase >= 2;
+      const pulse = 0.5 + 0.5 * Math.sin(world.totalTime * (isP2 ? 9.5 : 5.5) + e.id);
       ctx.save();
       ctx.translate(e.x, e.y);
-      ctx.rotate(world.totalTime * 0.85);
-      ctx.strokeStyle = 'rgba(244, 63, 94, 0.78)';
-      ctx.lineWidth = 2.6;
+
+      // Soft radial Ace command halo
+      const haloR = e.radius + (isP2 ? 26 : 20);
+      const haloGrad = ctx.createRadialGradient(0, 0, e.radius * 0.4, 0, 0, haloR);
+      haloGrad.addColorStop(0, isP2 ? 'rgba(249, 115, 22, 0.24)' : 'rgba(245, 176, 65, 0.16)');
+      haloGrad.addColorStop(1, 'rgba(245, 176, 65, 0)');
+      ctx.fillStyle = haloGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Outer command ring
+      ctx.save();
+      ctx.rotate(world.totalTime * (isP2 ? 1.45 : 0.85));
+      ctx.strokeStyle = isP2
+        ? `rgba(251, 146, 60, ${(0.72 + pulse * 0.25).toFixed(2)})`
+        : 'rgba(244, 63, 94, 0.78)';
+      ctx.lineWidth = isP2 ? 3.0 : 2.5;
       ctx.setLineDash([12, 6]);
       ctx.beginPath();
       ctx.arc(0, 0, e.radius + 16, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.rotate(-world.totalTime * 1.6);
-      ctx.strokeStyle = 'rgba(245, 176, 65, 0.82)';
-      ctx.lineWidth = 1.8;
+      ctx.setLineDash([]);
+
+      // Orbiting brass Ace chevron pips (4 in Phase 1, 6 in Phase 2)
+      const pipCount = isP2 ? 6 : 4;
+      ctx.fillStyle = isP2 ? '#FEF08A' : profile.accentHex;
+      for (let pi = 0; pi < pipCount; pi += 1) {
+        const pa = (pi / pipCount) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(pa) * (e.radius + 16), Math.sin(pa) * (e.radius + 16), isP2 ? 3.2 : 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Counter-rotating inner gilded ring
+      ctx.save();
+      ctx.rotate(-world.totalTime * (isP2 ? 2.1 : 1.35));
+      ctx.strokeStyle = isP2 ? 'rgba(254, 240, 138, 0.9)' : 'rgba(245, 176, 65, 0.82)';
+      ctx.lineWidth = 1.9;
       ctx.setLineDash([6, 6]);
       ctx.beginPath();
       ctx.arc(0, 0, e.radius + 10, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
+
+      // Converging Ace Signature Maneuver telegraph (0.78s wind-up)
+      if ((e.aceSpecialTelegraph ?? 0) > 0) {
+        const frac = Math.max(0, Math.min(1, (e.aceSpecialTelegraph ?? 0) / ACE_SPECIAL_TELEGRAPH_SEC));
+        const teleR = e.radius + 12 + frac * 42;
+        ctx.strokeStyle = profile.accentHex;
+        ctx.lineWidth = 2.6 + (1 - frac) * 1.6;
+        ctx.globalAlpha = 0.45 + (1 - frac) * 0.55;
+        ctx.beginPath();
+        ctx.arc(0, 0, teleR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Directional aim lock ticks
+        const aim = e.aceSpecialAngle ?? e.angle;
+        ctx.rotate(aim);
+        ctx.fillStyle = '#FFFBEB';
+        ctx.beginPath();
+        ctx.moveTo(e.radius + 28, 0);
+        ctx.lineTo(e.radius + 18, -6);
+        ctx.lineTo(e.radius + 18, 6);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
     } else if (e.isElite && !handler.isBoss) {
       ctx.save();
@@ -1750,7 +1808,7 @@ export function renderEnemies(
       const bx = e.x - bw * 0.5;
       const by = e.y - e.radius - (isRival ? 36 : isTreasure ? 32 : 26);
       const showHpBar =
-        isRival || isTreasure || e.hp < e.maxHp || hasIntactArmor || e.armorBrokenTimer > 0;
+        e.isElite || isRival || isTreasure || e.hp < e.maxHp || hasIntactArmor || e.armorBrokenTimer > 0;
       if (showHpBar) {
         const barH = isRival ? 6.5 : isTreasure ? 5.5 : 4.5;
         ctx.fillStyle = 'rgba(11, 17, 30, 0.9)';

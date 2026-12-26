@@ -3,6 +3,7 @@
  */
 import type { BossHudInfo, HudSnapshot } from '../types';
 import { WAVE_MODIFIER_HANDLERS } from '../waveModifiers';
+import { getAceMinibossProfile } from './aceMiniboss';
 import { getFlightPlaque } from './flightSky';
 import type { EngineRuntime } from './runtime';
 
@@ -11,22 +12,41 @@ export function emitHudSnapshot(rt: EngineRuntime): void {
   const p = w.player;
   const enc = w.activeEncounter;
 
-  let boss: BossHudInfo | null = null;
+  let bossUnit = null;
   for (let i = 0; i < w.enemies.length; i += 1) {
     const e = w.enemies[i];
-    if (e.hp > 0 && !e.pendingRemoval && e.kind.startsWith('boss_')) {
-      boss = {
-        id: e.id,
-        name: enc?.bossName ?? 'Act Boss',
-        subtitle: enc?.subtitle ?? '',
-        arenaName: rt.biome.name,
-        hp: Math.ceil(e.hp),
-        maxHp: Math.ceil(e.maxHp),
-        phase: e.phase,
-        staggered: e.armorBrokenTimer > 0,
-      };
+    if (e.hp <= 0 || e.pendingRemoval) continue;
+    if (e.kind.startsWith('boss_')) {
+      bossUnit = e;
       break;
     }
+    if (e.isMiniboss && !bossUnit) {
+      bossUnit = e;
+    }
+  }
+
+  let boss: BossHudInfo | null = null;
+  if (bossUnit) {
+    const isMiniboss = Boolean(bossUnit.isMiniboss && !bossUnit.kind.startsWith('boss_'));
+    const profile = isMiniboss ? getAceMinibossProfile(bossUnit.kind) : null;
+    boss = {
+      id: bossUnit.id,
+      name: isMiniboss
+        ? (bossUnit.minibossName ?? profile?.name ?? 'Ace Wing Commander')
+        : (enc?.bossName ?? 'Act Boss'),
+      subtitle: isMiniboss
+        ? (bossUnit.minibossSubtitle ?? profile?.subtitle ?? 'Ace Squadron Commander')
+        : (enc?.subtitle ?? ''),
+      arenaName: isMiniboss ? (bossUnit.minibossSubtitle ?? profile?.subtitle ?? '') : rt.biome.name,
+      hp: Math.ceil(bossUnit.hp),
+      maxHp: Math.ceil(bossUnit.maxHp),
+      armor: bossUnit.maxArmor > 0 ? Math.ceil(bossUnit.armor) : undefined,
+      maxArmor: bossUnit.maxArmor > 0 ? Math.ceil(bossUnit.maxArmor) : undefined,
+      phase: bossUnit.phase,
+      staggered: bossUnit.armorBrokenTimer > 0 || (bossUnit.staggerTimer ?? 0) > 0,
+      isMiniboss,
+      accentHex: profile?.accentHex,
+    };
   }
 
   const dashCd = Math.max(0.01, w.defenseProfile.dashCooldownSec);
