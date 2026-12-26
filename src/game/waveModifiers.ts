@@ -66,7 +66,7 @@ export const WAVE_MODIFIERS: Record<WaveModifierId, WaveModifierSpec> = {
     name: 'Gilded Baron',
     shortRule: 'Crack open the Gilded Baron & Elite escort for Scrip + Bazaar',
     bannerSubtitle: 'Intercept the Gilded Baron & Elite escort to open his Bazaar',
-    lootSummary: 'Scrip Purse · Brass+ Spoil · Bazaar',
+    lootSummary: 'Scrip Purse · Bazaar',
     threatTags: ['boss', 'boss_adds'],
     dropChanceMult: 1.15,
     rarityLuckBoost: 0.68,

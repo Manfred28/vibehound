@@ -194,6 +194,20 @@ function pickMiddleNodeType(
   return 'hangar';
 }
 
+const breaksBackToBackRule = (from: RunMapNode, to: RunMapNode): boolean =>
+  from.type === to.type && (from.type === 'elite' || from.type === 'bazaar');
+
+/** The one line of stops from here to the Boss, or null once there is a choice on the way. */
+function getOnlyLine(start: RunMapNode, nodesByRow: RunMapNode[][]): RunMapNode[] | null {
+  const line = [start];
+  for (let row = start.row + 1; row < nodesByRow.length; row += 1) {
+    const { nextIds } = line[line.length - 1];
+    if (nextIds.length > 1) return null;
+    line.push(nodesByRow[row].find((n) => n.id === nextIds[0])!);
+  }
+  return line;
+}
+
 function downgradeToSkirmish(
   target: RunMapNode,
   lane: LaneRole,
@@ -204,6 +218,43 @@ function downgradeToSkirmish(
   target.skyEventModifier = undefined;
   target.skirmishIntel = intel;
   target.label = labelForNode('skirmish', { skirmishIntel: intel });
+}
+
+/**
+ * Whichever stop the player opens with, there is a fork later on: the earliest that fits. If none
+ * does, a second Elite or Bazaar in a row turns into a Skirmish, or as a last resort routes cross.
+ */
+function forkEveryStart(
+  nodesByRow: RunMapNode[][],
+  riskAtTop: boolean,
+  rng: () => number
+): void {
+  for (const start of nodesByRow[0]) {
+    const line = getOnlyLine(start, nodesByRow);
+    if (!line) continue;
+    const forks = line.slice(0, -2).flatMap((from) => {
+      const next = nodesByRow[from.row + 1];
+      const crosses = (to: RunMapNode) =>
+        nodesByRow[from.row].some((other) =>
+          other.nextIds.some((id) => {
+            const { col } = next.find((n) => n.id === id)!;
+            return (other.col - from.col) * (col - to.col) < 0;
+          })
+        );
+      return next
+        .filter((to) => !from.nextIds.includes(to.id))
+        .map((to) => ({
+          from,
+          to,
+          cost: (crosses(to) ? 2 : 0) + (breaksBackToBackRule(from, to) ? 1 : 0),
+        }));
+    });
+    const { from, to } = forks.reduce((best, f) => (f.cost < best.cost ? f : best));
+    if (breaksBackToBackRule(from, to)) {
+      downgradeToSkirmish(to, getLaneRole(to.col, nodesByRow[to.row].length, riskAtTop), rng);
+    }
+    from.nextIds.push(to.id);
+  }
 }
 
 /** Which bosses each act may roll. Acts left out use the full pool. */
@@ -218,6 +269,8 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
   const boss = bossPool[Math.floor(rng() * bossPool.length)];
   const rows = meta.rows;
   const riskAtTop = rng() < 0.5;
+  // Act 1 is so short that its Ace Elite is either in row 2 or right before the Boss, never both.
+  const act1EliteRow = rows > 5 ? null : rng() < 0.5 ? 2 : rows - 2;
   const nodesByRow: RunMapNode[][] = [];
   const allNodes: RunMapNode[] = [];
 
@@ -246,9 +299,11 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
       if (r === rows - 2 && lane === 'supply') {
         type = 'hangar';
       }
-      // Guarantee at least one Ace Elite in row 2 on the risk side.
-      if (r === 2 && lane === 'risk' && type !== 'elite') {
+      // Guarantee at least one Ace Elite on the risk side: row 2, or Act 1's chosen row.
+      if (r === (act1EliteRow ?? 2) && lane === 'risk') {
         type = 'elite';
+      } else if (act1EliteRow !== null && type === 'elite' && r !== act1EliteRow) {
+        type = r === rows - 2 ? 'bazaar' : 'sky_event';
       }
 
       const xNorm = cols === 1 ? 0.5 : (c + 0.5) / cols;
@@ -293,7 +348,9 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
   if (!middleNodes.some((n) => n.type === 'bazaar')) {
     const candidate =
       nodesByRow[rows - 2].find(
-        (n) => getLaneRole(n.col, nodesByRow[rows - 2].length, riskAtTop) !== 'supply'
+        (n) =>
+          n.type !== 'elite' &&
+          getLaneRole(n.col, nodesByRow[rows - 2].length, riskAtTop) !== 'supply'
       ) ?? nodesByRow[1][riskAtTop ? nodesByRow[1].length - 1 : 0];
     if (candidate && candidate.type !== 'hangar') {
       candidate.type = 'bazaar';
@@ -303,8 +360,8 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
     }
   }
 
-  // Carve distinct corridors with deliberate junction rows (1 in Act 1, 2 in Acts 2-3).
-  const junctionRows = new Set<number>(rows <= 5 ? [1] : [1, 3]);
+  // Carve distinct corridors with deliberate junction rows (2 in Act 1, 3 in Acts 2-3).
+  const junctionRows = new Set<number>(rows <= 5 ? [0, 1] : [0, 1, 3]);
 
   for (let r = 0; r < rows - 1; r += 1) {
     const curr = nodesByRow[r];
@@ -356,10 +413,7 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
       const node = curr[i];
       const target = next[targetIdx];
       if (!node || !target || node.nextIds.includes(target.id)) continue;
-      if (
-        (node.type === 'elite' && target.type === 'elite') ||
-        (node.type === 'bazaar' && target.type === 'bazaar')
-      ) {
+      if (breaksBackToBackRule(node, target)) {
         downgradeToSkirmish(target, getLaneRole(target.col, next.length, riskAtTop), rng);
       }
       node.nextIds.push(target.id);
@@ -376,10 +430,7 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
         );
         const donor = curr[donorIdx];
         if (donor && !donor.nextIds.includes(target.id)) {
-          if (
-            (donor.type === 'elite' && target.type === 'elite') ||
-            (donor.type === 'bazaar' && target.type === 'bazaar')
-          ) {
+          if (breaksBackToBackRule(donor, target)) {
             downgradeToSkirmish(target, getLaneRole(target.col, next.length, riskAtTop), rng);
           }
           donor.nextIds.push(target.id);
@@ -387,6 +438,8 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
       }
     }
   }
+
+  forkEveryStart(nodesByRow, riskAtTop, rng);
 
   // Assign a connected Airspace Front corridor spanning Row 1 .. Row (rows - 2).
   const frontOnRiskSide = rng() < 0.55;

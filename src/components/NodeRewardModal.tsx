@@ -267,7 +267,7 @@ export function NodeRewardModal({
               allResolved ? 'wh-ignition-btn' : 'wh-btn-steel text-sm'
             }`}
           >
-            {allResolved ? 'Take off' : 'Leave the rest'}
+            {!allResolved ? 'Leave the rest' : reward.opensBazaar ? "Visit the Baron's Bazaar" : 'Take off'}
           </button>
         </div>
       </div>

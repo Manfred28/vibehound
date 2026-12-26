@@ -801,6 +801,8 @@ export interface NodeRewardState {
   retrofitPicked: boolean;
   slotsGranted: number;
   hullRecovered: number;
+  /** The Gilded Baron was shot down: his Bazaar opens after these rewards. */
+  opensBazaar?: boolean;
 }
 
 /** What can stand in a Field Hangar besides the repair bay (`runMap/hangar.ts`). */
@@ -978,6 +980,8 @@ export interface RunStats {
   /** The boss fell to a shot that had bounced, or was thrown by a bounce. */
   bossFinishedByBounce?: boolean;
   safeReturnUsed?: boolean;
+  /** The Gilded Baron was shot down before he got away. */
+  baronDefeated?: boolean;
   flight?: FlightReport;
 }
 

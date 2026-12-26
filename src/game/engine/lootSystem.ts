@@ -18,6 +18,9 @@ import {
 } from '../flight/inCombatDrops';
 import type { EngineRuntime } from './runtime';
 
+/** The Gilded Baron always drops this much. */
+const BARON_PURSE_SCRIP = 25;
+
 export function spawnDropForEnemyDeath(
   rt: EngineRuntime,
   enemy: EnemyUnit
@@ -26,8 +29,9 @@ export function spawnDropForEnemyDeath(
   if (w.activeEncounter?.flight) return;
   const isBoss = enemy.kind.startsWith('boss_');
   const isElite = enemy.isElite || Boolean(enemy.isMiniboss);
+  const isBaron = enemy.kind === 'treasure_cat';
   const dropRoll = Math.random();
-  const baseChance = isBoss ? 1.0 : isElite ? 0.65 : enemy.dropChance;
+  const baseChance = isBoss || isBaron ? 1.0 : isElite ? 0.65 : enemy.dropChance;
 
   if (dropRoll > baseChance) return;
 
@@ -36,7 +40,9 @@ export function spawnDropForEnemyDeath(
   const isHeavyNode =
     w.activeEncounter?.nodeType === 'elite' || w.activeEncounter?.nodeType === 'boss';
   const maxRivetsInEncounter = (isHeavyNode ? 2 : 1) + (hasSalvageRivets ? 1 : 0);
-  let kind = rollInCombatPickupKind(hullRatio, isElite || isBoss, hasSalvageRivets);
+  let kind = isBaron
+    ? 'scrip_coin'
+    : rollInCombatPickupKind(hullRatio, isElite || isBoss, hasSalvageRivets);
   if (kind === 'repair_rivet' && w.repairRivetsDroppedInEncounter >= maxRivetsInEncounter) {
     kind = 'scrip_coin';
   }
@@ -46,7 +52,7 @@ export function spawnDropForEnemyDeath(
 
   const angle = Math.random() * Math.PI * 2;
   const spd = 65 + Math.random() * 45;
-  const scripVal = isBoss ? 18 : isElite ? 10 : 5;
+  const scripVal = isBaron ? BARON_PURSE_SCRIP : isBoss ? 18 : isElite ? 10 : 5;
 
   const drop: LootDrop = {
     id: w.nextLootId++,
