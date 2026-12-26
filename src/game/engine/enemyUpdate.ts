@@ -9,6 +9,7 @@ import {
   rebuildEnemySpatialGrid,
   type EnemyUnit,
 } from '../engineState';
+import { isPerforming, tickTricks } from '../tricks/tricks';
 import { tickFinalVerse } from './finalVerse';
 import { getBossPace, getFrontSpeed, holdsOwnFire } from './flightSky';
 import type { EngineRuntime } from './runtime';
@@ -71,6 +72,7 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
   rebuildEnemySpatialGrid(w);
 
   const suppressFiring = w.bossIntroHoldTimer > 0;
+  tickTricks(rt, dt, !suppressFiring);
 
   for (let i = 0; i < w.enemies.length; i += 1) {
     const e = w.enemies[i];
@@ -123,7 +125,9 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
 
     w.activeEnemyUpdateKind = e.kind;
     const handler = getEnemyHandler(e.kind);
-    const outcome = handler.update(e, rt.enemyBehaviorCtx, behaviorDt, angleToPlayer, canFire);
+    const outcome = isPerforming(w, e)
+      ? 'keep'
+      : handler.update(e, rt.enemyBehaviorCtx, behaviorDt, angleToPlayer, canFire);
     w.activeEnemyUpdateKind = null;
     if (isBoss) tickFinalVerse(w, e, dt, canFire);
     if (outcome === 'remove') {

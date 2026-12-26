@@ -82,7 +82,6 @@ export type UnitSpriteKey =
 export interface UnitSpriteFrame {
   canvas: HTMLCanvasElement;
   hitFlash: HTMLCanvasElement;
-  voidTouched?: HTMLCanvasElement;
   width: number;
   height: number;
 }
@@ -105,11 +104,8 @@ export type ArticulatedKeyframeKind =
 export interface UnitSpriteAsset {
   canvas: HTMLCanvasElement;
   hitFlash: HTMLCanvasElement;
-  voidTouched?: HTMLCanvasElement;
   /** Optional multi-frame animation poses (hand-painted sheets or load-time articulated keyframes) */
   frames?: UnitSpriteFrame[];
-  /** True when a bespoke hand-painted t2Src finished loading */
-  hasBespokeT2?: boolean;
   width: number;
   height: number;
   pivotX: number;
@@ -172,7 +168,6 @@ export interface SpriteAtlas {
 
 interface UnitSpriteManifestSpec {
   src: string;
-  t2Src?: string;
   /** Optional 3-frame horizontal chroma-key sprite sheet */
   sheetSrc?: string;
   sheetFrameCount?: number;
@@ -181,7 +176,7 @@ interface UnitSpriteManifestSpec {
   sheetPreRotateDeg?: number[];
   /** When true, splices clean single-frame `src` into Frame 0 while keeping Frames 1–2 from `sheetSrc` */
   sheetReplaceFrame0WithSrc?: boolean;
-  /** Optional load-time 3-frame articulated sprite generator (also animates bespoke t2Src when paired with sheetSrc) */
+  /** Optional load-time 3-frame articulated sprite generator */
   articulatedKind?: ArticulatedKeyframeKind;
   maxDim: number;
   pivotX: number;
@@ -222,7 +217,6 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     sheetSrc: './src/assets/images/tabby_scout_sheet_1797043604751.jpg',
     sheetFrameCount: 3,
     sheetRefFrame: 1,
-    t2Src: './src/assets/images/t2_tabby_scout_v2_1796911942082.jpg',
     articulatedKind: 'wing_dive',
     maxDim: 272,
     pivotX: 0.5,
@@ -264,7 +258,6 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     sheetSrc: './src/assets/images/boss_zeppelin_sheet_1797043605393.jpg',
     sheetFrameCount: 3,
     sheetRefFrame: 0,
-    t2Src: './src/assets/images/t2_boss_zeppelin_v2_1796911243067.jpg',
     articulatedKind: 'shield_brace',
     maxDim: 480,
     pivotX: 0.5,
@@ -296,7 +289,6 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     sheetSrc: './src/assets/images/boss_arachne_sheet_1797064030684.jpg',
     sheetFrameCount: 3,
     sheetRefFrame: 0,
-    t2Src: './src/assets/images/t2_boss_arachne_1796648525159.jpg',
     articulatedKind: 'arachne_loom',
     maxDim: 496,
     pivotX: 0.5,
@@ -329,7 +321,6 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     sheetFrameCount: 3,
     sheetRefFrame: 0,
     sheetReplaceFrame0WithSrc: true,
-    t2Src: './src/assets/images/t2_boss_ignis_1796648527630.jpg',
     articulatedKind: 'ignis_bellows',
     maxDim: 496,
     pivotX: 0.5,
@@ -344,7 +335,6 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   },
   hell_gargoyle: {
     src: './src/assets/images/hell_gargoyle_cat_v2_1796911945589.jpg',
-    t2Src: './src/assets/images/t2_hell_gargoyle_1796720692587.jpg',
     articulatedKind: 'shield_brace',
     maxDim: 300,
     pivotX: 0.5,
@@ -362,7 +352,6 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     sheetSrc: './src/assets/images/boss_purrdition_sheet_1797064024618.jpg',
     sheetFrameCount: 3,
     sheetRefFrame: 0,
-    t2Src: './src/assets/images/t2_boss_purrdition_1796648534160.jpg',
     articulatedKind: 'wing_flap',
     maxDim: 496,
     pivotX: 0.5,
@@ -851,50 +840,6 @@ function bakeHitFlashCanvas(trimmed: HTMLCanvasElement): HTMLCanvasElement {
   return flashCanvas;
 }
 
-function bakeVoidTouchedCanvas(trimmed: HTMLCanvasElement): HTMLCanvasElement {
-  const cropW = trimmed.width;
-  const cropH = trimmed.height;
-  const [voidCanvas, voidCtx] = makeRectCanvas(cropW, cropH);
-  voidCtx.drawImage(trimmed, 0, 0);
-  const voidImg = voidCtx.getImageData(0, 0, cropW, cropH);
-  const vd = voidImg.data;
-  for (let i = 0; i < vd.length; i += 4) {
-    if (vd[i + 3] === 0) continue;
-    const r = vd[i];
-    const g = vd[i + 1];
-    const b = vd[i + 2];
-    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-
-    let tr: number;
-    let tg: number;
-    let tb: number;
-    if (lum < 0.42) {
-      const k = lum / 0.42;
-      tr = 14 + k * 32;
-      tg = 17 + k * 35;
-      tb = 25 + k * 45;
-    } else if (lum < 0.72) {
-      const k = (lum - 0.42) / 0.3;
-      tr = 46 + k * 110;
-      tg = 52 + k * 84;
-      tb = 70 + k * 28;
-    } else {
-      const k = (lum - 0.72) / 0.28;
-      tr = 156 + k * 95;
-      tg = 136 + k * 105;
-      tb = 98 + k * 114;
-    }
-
-    const keepOrig = lum > 0.68 ? 0.32 : 0.42;
-    const mix = 1 - keepOrig;
-    vd[i] = Math.min(255, Math.round(r * keepOrig + tr * mix));
-    vd[i + 1] = Math.min(255, Math.round(g * keepOrig + tg * mix));
-    vd[i + 2] = Math.min(255, Math.round(b * keepOrig + tb * mix));
-  }
-  voidCtx.putImageData(voidImg, 0, 0);
-  return voidCanvas;
-}
-
 /**
  * Extracts a crisp transparent-background game sprite from a chroma-key green (#00FF00)
  * illustration, applies anti-aliased edge feathering + green spill suppression, and tight-crops
@@ -927,14 +872,13 @@ export function chromaKeyToTrimmedCanvas(
 /**
  * Slices a horizontal multi-frame chroma-key sprite sheet into tight-cropped frames
  * with unified scale preservation, optional per-frame rotation alignment, and pre-baked
- * hitFlash / voidTouched canvases.
+ * hitFlash canvases.
  */
 function sliceChromaKeyHorizontalSheet(
   img: HTMLImageElement,
   expectedFrames: number,
   maxFrameDim: number,
-  preRotateDeg?: number[],
-  bakeVoidTouched = true
+  preRotateDeg?: number[]
 ): UnitSpriteFrame[] | null {
   const srcW = img.naturalWidth || img.width;
   const srcH = img.naturalHeight || img.height;
@@ -978,9 +922,6 @@ function sliceChromaKeyHorizontalSheet(
     frames.push({
       canvas: finalRes.trimmed,
       hitFlash: bakeHitFlashCanvas(finalRes.trimmed),
-      voidTouched: bakeVoidTouched
-        ? bakeVoidTouchedCanvas(finalRes.trimmed)
-        : undefined,
       width: finalRes.width,
       height: finalRes.height,
     });
@@ -1272,9 +1213,6 @@ function processChromaKeySprite(
   const { trimmed, width: cropW, height: cropH } = result;
 
   const flashCanvas = bakeHitFlashCanvas(trimmed);
-  if (!target.voidTouched) {
-    target.voidTouched = bakeVoidTouchedCanvas(trimmed);
-  }
 
   target.canvas = trimmed;
   target.hitFlash = flashCanvas;
@@ -1283,18 +1221,9 @@ function processChromaKeySprite(
 
   if (spec.articulatedKind) {
     const poseCanvases = bakeArticulatedCanvases(trimmed, spec.articulatedKind);
-    const t2Poses =
-      target.hasBespokeT2 && target.voidTouched
-        ? bakeArticulatedCanvases(target.voidTouched, spec.articulatedKind)
-        : null;
-    target.frames = poseCanvases.map((poseCanvas, idx) => ({
+    target.frames = poseCanvases.map((poseCanvas) => ({
       canvas: poseCanvas,
       hitFlash: bakeHitFlashCanvas(poseCanvas),
-      voidTouched: t2Poses
-        ? t2Poses[Math.min(idx, t2Poses.length - 1)]
-        : target.hasBespokeT2
-          ? undefined
-          : bakeVoidTouchedCanvas(poseCanvas),
       width: poseCanvas.width,
       height: poseCanvas.height,
     }));
@@ -1315,33 +1244,8 @@ function syncRefFrameToAsset(
   const refFrame = target.frames[refIdx];
   target.canvas = refFrame.canvas;
   target.hitFlash = refFrame.hitFlash;
-  if (!target.hasBespokeT2 && refFrame.voidTouched) {
-    target.voidTouched = refFrame.voidTouched;
-  }
   target.width = refFrame.width;
   target.height = refFrame.height;
-}
-
-function applyBespokeT2PosesIfReady(
-  target: UnitSpriteAsset,
-  spec: UnitSpriteManifestSpec
-): void {
-  if (
-    !target.hasBespokeT2 ||
-    !target.voidTouched ||
-    !spec.articulatedKind ||
-    !target.frames ||
-    target.frames.length === 0
-  ) {
-    return;
-  }
-  const t2Poses = bakeArticulatedCanvases(
-    target.voidTouched,
-    spec.articulatedKind
-  );
-  for (let i = 0; i < target.frames.length; i += 1) {
-    target.frames[i].voidTouched = t2Poses[Math.min(i, t2Poses.length - 1)];
-  }
 }
 
 function processChromaKeySheet(
@@ -1355,8 +1259,7 @@ function processChromaKeySheet(
     img,
     frameCount,
     spec.maxDim,
-    spec.sheetPreRotateDeg,
-    !target.hasBespokeT2
+    spec.sheetPreRotateDeg
   );
   if (!frames || frames.length === 0) return;
 
@@ -1365,7 +1268,6 @@ function processChromaKeySheet(
   }
 
   target.frames = frames;
-  applyBespokeT2PosesIfReady(target, spec);
   syncRefFrameToAsset(target, spec);
   target.ready = true;
 }
@@ -1440,15 +1342,11 @@ function createUnitSprites(): Record<UnitSpriteKey, UnitSpriteAsset> {
             cleanSrcFrame0 = {
               canvas: res.trimmed,
               hitFlash: bakeHitFlashCanvas(res.trimmed),
-              voidTouched: asset.hasBespokeT2
-                ? undefined
-                : bakeVoidTouchedCanvas(res.trimmed),
               width: res.width,
               height: res.height,
             };
             if (asset.frames && asset.frames.length > 0) {
               asset.frames[0] = cleanSrcFrame0;
-              applyBespokeT2PosesIfReady(asset, spec);
               syncRefFrameToAsset(asset, spec);
             }
           } catch {
@@ -1505,24 +1403,6 @@ function createUnitSprites(): Record<UnitSpriteKey, UnitSpriteAsset> {
         }
       };
       img.src = spec.src;
-    }
-
-    if (spec.t2Src) {
-      const t2Img = new Image();
-      t2Img.decoding = 'async';
-      t2Img.onload = () => {
-        try {
-          const res = chromaKeyToTrimmedCanvas(t2Img, spec.maxDim);
-          if (res) {
-            asset.voidTouched = res.trimmed;
-            asset.hasBespokeT2 = true;
-            applyBespokeT2PosesIfReady(asset, spec);
-          }
-        } catch {
-          // Retain procedural Eclipse Obsidian fallback if blocked
-        }
-      };
-      t2Img.src = spec.t2Src;
     }
   }
 

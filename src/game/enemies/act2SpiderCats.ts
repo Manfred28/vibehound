@@ -93,7 +93,7 @@ export const spiderSkitterHandler: EnemyArchetypeHandler = {
           e.dashTimer = e.isMiniboss ? 0.42 : 0.46;
           e.telegraphTimer = e.dashTimer;
           e.telegraphAngle = angleToPlayer;
-          e.dashChainLeft = e.isMiniboss ? 1 : e.isTier2 ? 1 : 0;
+          e.dashChainLeft = e.isMiniboss ? 1 : 0;
           e.vx *= 0.25;
           e.vy *= 0.25;
         }
@@ -106,7 +106,7 @@ export const spiderSkitterHandler: EnemyArchetypeHandler = {
       // Track player with velocity lead during first half of telegraph, then lock lane cleanly
       // (lead 0.75 keeps the skitter the Act 2 straight-line-strafe punisher in the 360° arena)
       if (e.dashTimer > 0.21) {
-        const previewSpeed = e.isMiniboss ? 595 : e.isElite || e.isTier2 ? 545 : 505;
+        const previewSpeed = e.isMiniboss ? 595 : e.isElite ? 545 : 505;
         e.telegraphAngle = computeLeadAngle(e, ctx.world, previewSpeed, 0.75);
       }
       e.angle = e.telegraphAngle;
@@ -114,30 +114,13 @@ export const spiderSkitterHandler: EnemyArchetypeHandler = {
       if (e.dashTimer <= 0) {
         e.dashState = 'lunge';
         e.dashTimer = e.isMiniboss ? 0.68 : 0.64;
-        const lungeSpeed = e.isMiniboss ? 595 : e.isElite || e.isTier2 ? 545 : 505;
+        const lungeSpeed = e.isMiniboss ? 595 : e.isElite ? 545 : 505;
         e.dashVx = Math.cos(e.telegraphAngle) * lungeSpeed;
         e.dashVy = Math.sin(e.telegraphAngle) * lungeSpeed;
         e.vx = e.dashVx;
         e.vy = e.dashVy;
         e.fireCooldown = 0.14;
         spawnExplosionParticles(ctx.world, e.x, e.y, '#C084FC', 8);
-        if (e.isTier2 && (e.dashChainLeft ?? 0) === 0) {
-          // Void-Touched Skitter-Cat: releases a 3-Void-Shard departure snap on its chained lunge!
-          const snapAtk = getScaledEnemyAttack('spider_venom', e.level, e.isElite);
-          for (const off of [-0.4, 0, 0.4]) {
-            spawnEnemyBullet(
-              ctx.world,
-              e.x,
-              e.y,
-              e.telegraphAngle + Math.PI + off,
-              185,
-              ENEMY_BULLET_RADII.void_shard,
-              'void_shard',
-              snapAtk,
-              3.2
-            );
-          }
-        }
       }
     } else if (e.dashState === 'lunge') {
       e.vx = e.dashVx ?? 0;
@@ -146,13 +129,13 @@ export const spiderSkitterHandler: EnemyArchetypeHandler = {
       e.angle = e.telegraphAngle;
 
       // Miniboss, Elites & T2 veterans shed droplets along the lunge trail (Void-Orbs on T2!)
-      if (e.isMiniboss || e.isElite || e.isTier2) {
+      if (e.isMiniboss || e.isElite) {
         e.fireCooldown -= dt;
         if (e.fireCooldown <= 0) {
           e.fireCooldown = e.isMiniboss ? 0.13 : 0.22;
           const atk = getScaledEnemyAttack('spider_venom', e.level, e.isElite || Boolean(e.isMiniboss));
           const backAngle = e.telegraphAngle + Math.PI + (Math.random() - 0.5) * 0.7;
-          const trailStyle: EnemyBulletStyle = e.isTier2 ? 'void_orb' : 'venom_orb';
+          const trailStyle: EnemyBulletStyle = 'venom_orb';
           spawnEnemyBullet(
             ctx.world,
             e.x,
@@ -322,7 +305,6 @@ export const spiderSkitterHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       false,
-      Boolean(e.isTier2),
       frameIdx
     );
   },
@@ -413,28 +395,23 @@ export const spiderWeaverHandler: EnemyArchetypeHandler = {
             );
           }
         } else {
-          // 3-shot luminous crystal-web fan (5-shot for Elites & Void-Touched T2 veterans; center Void-Orb splits into 3 Void-Shards!)
-          const isVoid = Boolean(e.isTier2);
-          const count = e.isElite || isVoid ? 5 : 3;
-          const span = e.isElite || isVoid ? 0.72 : 0.44;
-          const style: EnemyBulletStyle = isVoid ? 'void_orb' : 'silk_bolus';
-          const centerSplit = isVoid
-            ? { style: 'void_shard' as EnemyBulletStyle, count: 3, speed: 185 }
-            : undefined;
+          // 3-shot luminous crystal-web fan (5-shot for Elites)
+          const count = e.isElite ? 5 : 3;
+          const span = e.isElite ? 0.72 : 0.44;
+          const style: EnemyBulletStyle = 'silk_bolus';
           for (let k = 0; k < count; k += 1) {
             const off = (k / (count - 1) - 0.5) * span;
-            const isCenter = isVoid && k === Math.floor(count / 2);
             spawnEnemyBullet(
               ctx.world,
               e.x,
               e.y + 10,
               angleToPlayer + off,
-              spd + (isVoid ? 12 : 0),
+              spd,
               ENEMY_BULLET_RADII[style],
               style,
               atk,
-              isCenter ? 1.25 : 6.5,
-              isCenter ? centerSplit : undefined
+              6.5,
+              undefined
             );
           }
         }
@@ -442,7 +419,7 @@ export const spiderWeaverHandler: EnemyArchetypeHandler = {
         // Sticky Silk Web Slow Zone: Weavers knit lingering cobweb patches near Barnaby's flight lane
         e.hookCycleCount = (e.hookCycleCount ?? 0) + 1;
         const shouldWeaveStickyZone =
-          e.isMiniboss || e.isElite || Boolean(e.isTier2) || e.hookCycleCount % 2 === 0;
+          e.isMiniboss || e.isElite || e.hookCycleCount % 2 === 0;
         if (shouldWeaveStickyZone) {
           const p = ctx.world.player;
           const leadX = Math.max(
@@ -515,7 +492,6 @@ export const spiderWeaverHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       false,
-      Boolean(e.isTier2),
       weaverFrame
     );
 
@@ -586,9 +562,7 @@ export const spiderFangHandler: EnemyArchetypeHandler = {
             e.rappelAnchorX = e.x;
             e.targetY = e.isMiniboss
               ? 248 + Math.random() * 68
-              : e.isTier2
-                ? 195 + Math.random() * 68
-                : 235 + Math.random() * 82;
+              : 235 + Math.random() * 82;
             e.dashTimer = 0.62;
             e.telegraphTimer = 0.42;
             e.telegraphAngle = angleToPlayer;
@@ -616,23 +590,19 @@ export const spiderFangHandler: EnemyArchetypeHandler = {
         // then hold briefly at rappel apex for Beat 2 (Delayed Web-Snap)!
         e.recoilTimer = 0.14;
         const atk = getScaledEnemyAttack('spider_fang', e.level, e.isElite || Boolean(e.isMiniboss));
-        const isVoid = Boolean(e.isTier2);
-        const isT2Mob = isVoid && !e.isMiniboss;
         const pincerAtk = {
           ...atk,
-          damage: Math.max(10, Math.round(atk.damage * (isT2Mob ? 0.68 : 0.78))),
+          damage: Math.max(10, Math.round(atk.damage * (0.78))),
           isHeavy: false,
         };
-        const dartSpd = isT2Mob
-          ? Math.min(292, 255 + e.level * 1.0)
-          : Math.min(308, 265 + e.level * 1.15);
+        const dartSpd = Math.min(308, 265 + e.level * 1.15);
         const base = computeLeadAngle(
           e,
           ctx.world,
           dartSpd,
-          e.isMiniboss ? 0.72 : isT2Mob ? 0.62 : 0.78
+          e.isMiniboss ? 0.72 : 0.78
         );
-        const dartStyle: EnemyBulletStyle = isVoid ? 'void_shard' : 'crystal_fang';
+        const dartStyle: EnemyBulletStyle = 'crystal_fang';
         const perpX = -Math.sin(base);
         const perpY = Math.cos(base);
 
@@ -683,15 +653,12 @@ export const spiderFangHandler: EnemyArchetypeHandler = {
       e.dashTimer = (e.dashTimer ?? 0) - dt;
       e.telegraphTimer = Math.max(0, e.dashTimer ?? 0);
       if ((e.dashTimer ?? 0) > 0.12) {
-        const isT2Mob = Boolean(e.isTier2) && !e.isMiniboss;
-        const snapSpd = isT2Mob
-          ? Math.min(324, 300 + e.level * 0.9)
-          : Math.min(342, 312 + e.level * 1.0);
+        const snapSpd = Math.min(342, 312 + e.level * 1.0);
         e.telegraphAngle = computeLeadAngle(
           e,
           ctx.world,
           snapSpd,
-          e.isMiniboss ? 0.78 : isT2Mob ? 0.62 : 0.84
+          e.isMiniboss ? 0.78 : 0.84
         );
       }
       e.angle = e.telegraphAngle;
@@ -701,16 +668,10 @@ export const spiderFangHandler: EnemyArchetypeHandler = {
         e.telegraphTimer = 0;
         e.recoilTimer = 0.2;
         const atk = getScaledEnemyAttack('spider_fang', e.level, e.isElite || Boolean(e.isMiniboss));
-        const isVoid = Boolean(e.isTier2);
-        const isT2Mob = isVoid && !e.isMiniboss;
-        const snapSpd = isT2Mob
-          ? Math.min(324, 300 + e.level * 0.9)
-          : Math.min(342, 312 + e.level * 1.0);
+        const snapSpd = Math.min(342, 312 + e.level * 1.0);
         const base = e.telegraphAngle;
-        const snapStyle: EnemyBulletStyle = isVoid ? 'void_lance' : 'crystal_fang';
-        const coreAtk = isT2Mob
-          ? { ...atk, damage: Math.max(12, Math.round(atk.damage * 0.84)) }
-          : atk;
+        const snapStyle: EnemyBulletStyle = 'crystal_fang';
+        const coreAtk = atk;
 
         // Core snap fang
         spawnEnemyBullet(
@@ -725,16 +686,12 @@ export const spiderFangHandler: EnemyArchetypeHandler = {
           3.2
         );
         // Elites, Miniboss & T2 Void Fangs add flanking snap needles (T2 & Elite T2 flankers stay non-heavy reduced shards with cleaner dodge lanes)
-        if (e.isMiniboss || e.isElite || isVoid) {
+        if (e.isMiniboss || e.isElite) {
           const flankOffsets = e.isMiniboss
             ? [-0.18, -0.09, 0.09, 0.18]
-            : isT2Mob
-              ? [-0.2, 0.2]
-              : [-0.13, 0.13];
-          const flankAtk = isT2Mob
-            ? { ...atk, damage: Math.max(10, Math.round(atk.damage * 0.55)), isHeavy: false }
-            : atk;
-          const flankSpd = snapSpd * (isT2Mob ? 0.86 : 0.94);
+            : [-0.13, 0.13];
+          const flankAtk = atk;
+          const flankSpd = snapSpd * (0.94);
           for (const off of flankOffsets) {
             spawnEnemyBullet(
               ctx.world,
@@ -743,7 +700,7 @@ export const spiderFangHandler: EnemyArchetypeHandler = {
               base + off,
               flankSpd,
               ENEMY_BULLET_RADII.crystal_fang,
-              isVoid ? 'void_shard' : 'crystal_fang',
+              'crystal_fang',
               flankAtk,
               3.2
             );
@@ -923,7 +880,6 @@ export const spiderFangHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       false,
-      Boolean(e.isTier2),
       fangFrame
     );
 
@@ -1026,11 +982,7 @@ export const bossArachneHandler: EnemyArchetypeHandler = {
         world,
         e.x,
         e.y + 72,
-        e.isTier2
-          ? e.phase === 2
-            ? 'ABYSSAL TAPESTRY!'
-            : 'ECLIPSE WIDOW FINALE!'
-          : e.phase === 2
+        e.phase === 2
             ? "BROODMOTHER'S TAPESTRY!"
             : "WIDOW'S GRAND FINALE!",
         '#E879F9',
@@ -1116,8 +1068,7 @@ export const bossArachneHandler: EnemyArchetypeHandler = {
       if ((e.bossStreamTick ?? 0) <= 0) {
         e.bossStreamTick = 0.16;
         e.recoilTimer = 0.08;
-        const isVoid = Boolean(e.isTier2);
-        const silkStyle: EnemyBulletStyle = isVoid ? 'void_orb' : 'silk_bolus';
+        const silkStyle: EnemyBulletStyle = 'silk_bolus';
         const spreadAtk = getScaledEnemyAttack('spider_web', e.level);
         const curPhase = (e.bossStreamAngle ?? 0) + (e.bossStreamDir ?? 1) * 0.11;
         e.bossStreamAngle = curPhase;
@@ -1200,7 +1151,6 @@ export const bossArachneHandler: EnemyArchetypeHandler = {
         e.burstShotsLeft = (e.burstShotsLeft ?? 1) - 1;
         e.burstTimer = 0.095;
         e.recoilTimer = 0.11;
-        const isVoid = Boolean(e.isTier2);
         const heavyAtk = getScaledEnemyAttack('arachne_heavy', e.level);
         const lanes = e.bossSpecialLanes ?? [e.telegraphAngle];
         const fangSpd = e.phase === 3 ? 355 : e.phase === 2 ? 335 : 310;
@@ -1210,14 +1160,7 @@ export const bossArachneHandler: EnemyArchetypeHandler = {
         for (let i = 0; i < lanes.length; i += 1) {
           const laneA = lanes[i] + weaveShift;
           const isOuter = i === 0 || i === lanes.length - 1;
-          const isVoidOuterSplit = isVoid && isOuter && (e.burstShotsLeft ?? 0) === 0;
-          const style: EnemyBulletStyle = isVoid
-            ? isVoidOuterSplit
-              ? 'void_orb'
-              : e.phase === 3 && isOuter && (e.burstShotsLeft ?? 0) % 2 === 0
-                ? 'void_star'
-                : 'void_lance'
-            : e.phase === 3 && isOuter && (e.burstShotsLeft ?? 0) % 2 === 0
+          const style: EnemyBulletStyle = e.phase === 3 && isOuter && (e.burstShotsLeft ?? 0) % 2 === 0
               ? 'venom_orb'
               : 'crystal_fang';
           spawnEnemyBullet(
@@ -1225,23 +1168,16 @@ export const bossArachneHandler: EnemyArchetypeHandler = {
             prowX + Math.cos(laneA) * 16,
             prowY + Math.sin(laneA) * 16,
             laneA,
-            style === 'venom_orb' || style === 'void_orb' ? fangSpd * 0.84 : fangSpd,
+            style === 'venom_orb' ? fangSpd * 0.84 : fangSpd,
             ENEMY_BULLET_RADII[style],
             style,
             heavyAtk,
-            isVoidOuterSplit ? 0.96 : 5.0,
-            isVoidOuterSplit
-              ? { style: 'void_shard' as EnemyBulletStyle, count: 4, speed: 196 }
-              : undefined
+            5.0,
+            undefined
           );
         }
         if ((e.burstShotsLeft ?? 0) === 0) {
-          if (isVoid && e.phase >= 2) {
-            // T2 Rift-Silk Echo Skewer: keep lanes briefly and snap a delayed gap-shifted counter-volley!
-            e.echoTimer = 0.42;
-          } else {
-            e.bossSpecialLanes = undefined;
-          }
+          e.bossSpecialLanes = undefined;
           e.fireCooldown = 0.45;
         }
       }
@@ -1251,10 +1187,9 @@ export const bossArachneHandler: EnemyArchetypeHandler = {
     // 3. Scripted per-phase choreography
     e.fireCooldown -= dt;
     if (e.fireCooldown <= 0) {
-      const isVoid = Boolean(e.isTier2);
-      const silkStyle: EnemyBulletStyle = isVoid ? 'void_orb' : 'silk_bolus';
-      const venomStyle: EnemyBulletStyle = isVoid ? 'void_star' : 'venom_orb';
-      const fangStyle: EnemyBulletStyle = isVoid ? 'void_lance' : 'crystal_fang';
+      const silkStyle: EnemyBulletStyle = 'silk_bolus';
+      const venomStyle: EnemyBulletStyle = 'venom_orb';
+      const fangStyle: EnemyBulletStyle = 'crystal_fang';
       const spreadAtk = getScaledEnemyAttack('spider_web', e.level);
       const heavyAtk = getScaledEnemyAttack('arachne_heavy', e.level);
       const aimed = Math.atan2(world.player.y - prowY, world.player.x - prowX);
@@ -1310,35 +1245,12 @@ export const bossArachneHandler: EnemyArchetypeHandler = {
           });
         }
 
-        // T2 Signature Twist: Rift-Tether Cross-Volley — web flanks snap slow tripwire beads across the loom!
-        if (isVoid && placedWebs.length >= 2) {
-          const wLeft = placedWebs[0];
-          const wRight = placedWebs[1];
-          const tripAtk = getScaledEnemyAttack('spider_web', e.level);
-          for (let ti = 0; ti < 3; ti += 1) {
-            const frac = (ti + 1) / 4;
-            const tx = wLeft.x + (wRight.x - wLeft.x) * frac;
-            const ty = wLeft.y + (wRight.y - wLeft.y) * frac - 120;
-            spawnEnemyBullet(
-              world,
-              tx,
-              Math.max(120, ty),
-              Math.PI * 0.5,
-              174,
-              ENEMY_BULLET_RADII.void_shard,
-              'void_shard',
-              tripAtk,
-              4.2
-            );
-          }
-        }
-
         const castIdx = e.bossSpecialChatterCount ?? 0;
         spawnFloatingText(
           world,
           e.x,
           e.y + 68,
-          isVoid ? 'VOID SILK-TRAP!' : 'CRYSTAL SILK-TRAP!',
+          'CRYSTAL SILK-TRAP!',
           '#F5D0FE',
           1.3
         );
@@ -1351,8 +1263,8 @@ export const bossArachneHandler: EnemyArchetypeHandler = {
 
       const triggerBroodHatchBeat = (): boolean => {
         if (countLivingBossEscorts(world, e.id) > 0) return false;
-        ctx.spawnEnemy('spider_skitter', false, 'left', undefined, false, undefined, isVoid);
-        ctx.spawnEnemy('spider_skitter', false, 'right', undefined, false, undefined, isVoid);
+        ctx.spawnEnemy('spider_skitter', false, 'left');
+        ctx.spawnEnemy('spider_skitter', false, 'right');
         spawnBlastRing(world, e.x - 64, e.y + 24, 62, '#E879F9', false);
         spawnBlastRing(world, e.x + 64, e.y + 24, 62, '#E879F9', false);
         spawnExplosionParticles(world, e.x - 64, e.y + 24, '#C084FC', 12);
@@ -1362,7 +1274,7 @@ export const bossArachneHandler: EnemyArchetypeHandler = {
           world,
           e.x,
           e.y + 66,
-          isVoid ? 'VOID BROOD HATCH!' : 'BROOD HATCH!',
+          'BROOD HATCH!',
           '#E879F9',
           1.24
         );
@@ -1556,7 +1468,7 @@ export const bossArachneHandler: EnemyArchetypeHandler = {
           e.bossStepIndex = 1;
         } else if (step === 1) {
           // Step 1: Continuous Undulating Silk-Ribbon Stream (active-following sine corridor!)
-          e.bossStreamTimer = isVoid ? 1.28 : 1.05;
+          e.bossStreamTimer = 1.05;
           e.bossStreamTick = 0.01;
           e.bossStreamAngle = (e.bossStreamAngle ?? 0) + 0.4;
           e.bossStreamDir = world.player.x >= e.x ? 1 : -1;
@@ -1747,7 +1659,6 @@ export const bossArachneHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       true,
-      Boolean(e.isTier2),
       frameIdx
     );
 

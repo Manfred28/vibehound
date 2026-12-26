@@ -58,7 +58,6 @@ export interface SpawnEdgeWarning {
   y: number;
   kind: EnemyKind;
   isElite: boolean;
-  isTier2?: boolean;
   isMiniboss?: boolean;
   minibossName?: string;
   /** Squadron bearing from Barnaby the unit's hover anchor clusters around. */
@@ -90,7 +89,6 @@ export interface WaveSpawnEntry {
   isElite?: boolean;
   isMiniboss?: boolean;
   minibossName?: string;
-  isTier2?: boolean;
   bossEvolutionTier?: 1 | 2 | 3 | 4 | 5;
   edge?: SpawnEdge;
   swarmPackId?: number;
@@ -172,7 +170,6 @@ export interface EnemyUnit {
   isElite: boolean;
   isMiniboss?: boolean;
   minibossName?: string;
-  isTier2?: boolean;
   bossEvolutionTier?: 1 | 2 | 3 | 4 | 5;
   escortRespawnTimer?: number;
   dashState?:

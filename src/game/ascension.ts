@@ -15,7 +15,10 @@ export const SOLAR_CROWN_ASCENSIONS: Record<AscensionLevel, { title: string; sum
   3: { title: 'Bad Weather', summary: 'One skirmish per act has flak or crosswind. Every hit costs 2 more Hull.' },
   4: { title: 'Short Supply', summary: 'Bazaar prices are up 15%, hangars repair 30% less, and the spare ones are shut. The parts went to the cats: they have 12% more Hull.' },
   5: { title: 'The Music Stops', summary: 'Every boss has one more attack at the end. Every hit costs 4 more Hull.' },
+  6: { title: 'New Tricks', summary: 'Every cat below a boss has learned one more attack.' },
 };
+
+export const TOP_ASCENSION: AscensionLevel = 6;
 
 /** Flat damage added once per hit in `damagePlayer`, so no attack can miss or double it. */
 export function getAscensionDamageBonus(rank: AscensionLevel): number {

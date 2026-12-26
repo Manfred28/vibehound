@@ -916,7 +916,6 @@ export const bossSolariusLightHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       true,
-      false,
       frameIdx,
       flipX
     );

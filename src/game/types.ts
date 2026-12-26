@@ -667,7 +667,7 @@ export interface RunMapGraph {
   acts: [ActMap, ActMap, ActMap];
 }
 
-export type AscensionLevel = 0 | 1 | 2 | 3 | 4 | 5;
+export type AscensionLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface CombatEncounterConfig {
   id: string;

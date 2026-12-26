@@ -39,7 +39,6 @@ export interface EnemyBehaviorContext {
     forcedPos?: { x: number; y: number },
     isMiniboss?: boolean,
     minibossName?: string,
-    isTier2?: boolean,
     bossEvolutionTier?: 1 | 2 | 3 | 4 | 5
   ) => void;
   damagePlayer?: (

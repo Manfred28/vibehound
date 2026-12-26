@@ -21,6 +21,7 @@ import {
   renderVolatileBlasts,
   renderWebSlowZones,
 } from '../rendering/hazardsRenderer';
+import { renderTrick, TRICK_REST_SEC } from '../tricks/tricks';
 import {
   type DamagePlayerFn,
   updateBossBeams,
@@ -269,6 +270,19 @@ export const HAZARD_REGISTRY: readonly HazardDescriptor[] = [
     render: renderBossBeams,
     reset: (w) => {
       w.bossBeams = [];
+    },
+  },
+  {
+    // Ticks inside `updateEnemies`, because the cat that performs it does nothing else meanwhile.
+    key: 'trick',
+    updatePhase: 'postEnemies',
+    renderLayer: 'aboveEnemies',
+    update: () => {},
+    render: renderTrick,
+    reset: (w) => {
+      w.trick = null;
+      w.trickRest = TRICK_REST_SEC.max;
+      w.lastTrickBy = 0;
     },
   },
 ];

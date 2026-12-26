@@ -2,6 +2,7 @@
  * Forward Save Migration for Winghound Roguelike Meta & Active Runs (docs/META_RULES.md).
  */
 
+import { TOP_ASCENSION } from '../ascension';
 import { isPilotUnlocked } from '../meta/chartPages';
 import { createDefaultMetaSave, META_SAVE_VERSION } from '../meta/metaProgression';
 import type { AscensionLevel, MetaSaveState, RunState } from '../types';
@@ -31,7 +32,11 @@ export function migrateMetaSave(raw: unknown): MetaSaveState {
     totalRuns: asCount(obj.totalRuns),
     totalWins: asCount(obj.totalWins),
     totalBossesDefeated: asCount(obj.totalBossesDefeated),
-    maxUnlockedAscension: Math.min(5, asCount(obj.maxUnlockedAscension)) as AscensionLevel,
+    // A save that had already won at the old top rank gets the rank added after it.
+    maxUnlockedAscension: Math.min(
+      TOP_ASCENSION,
+      Math.max(asCount(obj.maxUnlockedAscension), asCount(Number(obj.highestAscensionCleared ?? -1) + 1))
+    ) as AscensionLevel,
     highestAscensionCleared: Number(obj.highestAscensionCleared ?? -1),
     bestScore: asCount(obj.bestScore),
     postmarks: asCount(obj.postmarks),

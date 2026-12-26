@@ -221,7 +221,7 @@ export const voidMiteHandler: EnemyArchetypeHandler = {
       e.dashState === 'lunge' || (e.recoilTimer ?? 0) > 0
         ? 2
         : Math.floor(totalTime * 16 + e.id) % 2;
-    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, false, miteFrame);
+    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, miteFrame);
   },
 
   drawProceduralFallback(ctx, e, flash) {
@@ -390,7 +390,7 @@ export const voidLocustHandler: EnemyArchetypeHandler = {
       e.dashState === 'lunge' || (e.recoilTimer ?? 0) > 0
         ? 2
         : Math.floor(totalTime * 16 + e.id) % 2;
-    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, false, locustFrame);
+    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, locustFrame);
   },
 
   drawProceduralFallback(ctx, e, flash) {

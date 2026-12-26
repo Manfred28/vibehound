@@ -30,7 +30,7 @@ export function isBossKind(kind: EnemyKind): kind is BossKind {
   return BOSS_KIND_SET.has(kind);
 }
 
-/** Canonical display names (Void-Touched prefix and Solarius aspect are applied by callers). */
+/** Canonical display names (Solarius's aspect is applied by callers). */
 export const BOSS_DISPLAY_NAMES: Record<BossKind, string> = {
   boss_zeppelin: 'Baron von Whiskers',
   boss_arachne: 'Arachne von Silk',
@@ -42,14 +42,6 @@ export const BOSS_DISPLAY_NAMES: Record<BossKind, string> = {
   boss_vault_king: 'Grand Sovereign Bullion',
   boss_rook: 'Rook Calloway',
 };
-
-/** Act 1–4 bosses that come back as Void-Touched (Tier 2) variants and take the prefix. */
-export const VOID_TOUCHED_PREFIX_BOSSES: ReadonlySet<BossKind> = new Set<BossKind>([
-  'boss_zeppelin',
-  'boss_arachne',
-  'boss_ignis',
-  'boss_purrdition',
-]);
 
 /**
  * Default encounter-axis threat tags per enemy archetype (ORDNANCE_EXPANSION_PLAN §2.4).

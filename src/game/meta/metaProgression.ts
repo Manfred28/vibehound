@@ -3,6 +3,7 @@
  * What Postmarks buy is in `chartPages.ts`.
  */
 
+import { TOP_ASCENSION } from '../ascension';
 import { pickOdileLine } from '../story/odileLines';
 import type {
   AscensionLevel,
@@ -104,7 +105,7 @@ export function landRun(
   const nyxTalk = getNyxTalk(prev);
 
   let maxUnlockedAscension = prev.maxUnlockedAscension;
-  if (won && run.ascension >= prev.maxUnlockedAscension && prev.maxUnlockedAscension < 5) {
+  if (won && run.ascension >= prev.maxUnlockedAscension && prev.maxUnlockedAscension < TOP_ASCENSION) {
     maxUnlockedAscension = (prev.maxUnlockedAscension + 1) as AscensionLevel;
     newlyUnlocked.push(`Solar Crown Ascension Rank ${maxUnlockedAscension}`);
   }

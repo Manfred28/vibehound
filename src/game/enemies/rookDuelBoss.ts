@@ -1185,7 +1185,6 @@ export const bossRookHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       true,
-      false,
       (e.recoilTimer ?? 0) > 0 ? 2 : 0
     );
     drawBossPhaseDamageOverlay(ctx, e, drawW, drawH, totalTime, 'brass');

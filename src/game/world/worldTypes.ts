@@ -1,6 +1,7 @@
 /**
  * `EngineWorldState` and player, input, pickup, and callback types for Winghound Roguelike.
  */
+import type { TrickState } from '../tricks/trickTypes';
 import type { FlightSky } from '../engine/flightSky';
 import type {
   CastPlan,
@@ -273,6 +274,10 @@ export interface EngineWorldState {
   heistFlares: HeistFlareHazard[];
   stormEye: StormEyeHazard | null;
   mawVortexes: MawVortexHazard[];
+  /** Ascension 6 (`tricks/tricks.ts`): the trick in the air, the wait for the next, and who did the last. */
+  trick: TrickState | null;
+  trickRest: number;
+  lastTrickBy: number;
   sirenBeacons: SirenBeaconHazard[];
   mawEchoPhantom: MawEchoPhantomState | null;
   nextHookId: number;
