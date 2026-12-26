@@ -94,7 +94,6 @@ export function drawUnitSpriteWithFlash(
   drawH: number,
   hitFlashSec: number,
   isBoss = false,
-  isTier2 = false,
   frameIndex?: number,
   flipX = false
 ): void {
@@ -102,8 +101,7 @@ export function drawUnitSpriteWithFlash(
   const useFrame =
     frameIndex !== undefined &&
     frames !== undefined &&
-    frames.length > 0 &&
-    !(isTier2 && sprite.hasBespokeT2 && !frames[0]?.voidTouched);
+    frames.length > 0;
 
   const pivotScreenX = ox + drawW * sprite.pivotX;
   const pivotScreenY = oy + drawH * sprite.pivotY;
@@ -118,8 +116,7 @@ export function drawUnitSpriteWithFlash(
   if (useFrame) {
     const clampedIdx = Math.max(0, Math.min(frames.length - 1, frameIndex));
     const frame = frames[clampedIdx];
-    sourceCanvas =
-      isTier2 && frame.voidTouched ? frame.voidTouched : frame.canvas;
+    sourceCanvas = frame.canvas;
     flashCanvas = frame.hitFlash;
 
     // Unified pixels-per-world-unit scale based on the reference frame's height
@@ -130,8 +127,7 @@ export function drawUnitSpriteWithFlash(
     fx = pivotScreenX - fw * sprite.pivotX;
     fy = pivotScreenY - fh * sprite.pivotY;
   } else {
-    sourceCanvas =
-      isTier2 && sprite.voidTouched ? sprite.voidTouched : sprite.canvas;
+    sourceCanvas = sprite.canvas;
     flashCanvas = sprite.hitFlash;
   }
 

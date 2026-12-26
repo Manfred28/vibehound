@@ -850,7 +850,6 @@ export const bossMawLeviathanHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       true,
-      false,
       frameIdx
     );
 

@@ -166,7 +166,6 @@ export const treasureCatHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       false,
-      false,
       treasureFrame,
       treasureFlipX
     );

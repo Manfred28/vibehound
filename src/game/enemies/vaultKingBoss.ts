@@ -543,7 +543,7 @@ export const bossVaultKingHandler: EnemyArchetypeHandler = {
         : e.telegraphTimer > 0 || e.fireCooldown < 0.45
           ? 1
           : 0;
-    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, true, false, vaultFrame);
+    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, true, vaultFrame);
 
     if (rec.flashFrac > 0.15) {
       drawMuzzleFlash(ctx, 0, oy + drawH * 0.88, rec.flashFrac, '#FDE047', 16);

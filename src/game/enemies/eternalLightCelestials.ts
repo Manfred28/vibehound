@@ -194,7 +194,6 @@ export const lightSeraphRagdollHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       false,
-      false,
       seraphFrame
     );
     ctx.restore();
@@ -365,7 +364,6 @@ export const lightBastionShorthairHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       false,
-      false,
       bastionFrame
     );
     ctx.restore();
@@ -528,7 +526,6 @@ export const lightOracleBirmanHandler: EnemyArchetypeHandler = {
       drawW,
       drawH,
       e.hitFlash,
-      false,
       false,
       oracleFrame
     );

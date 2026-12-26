@@ -972,60 +972,6 @@ export function renderEnemies(
       ctx.restore();
     }
 
-    // Void-Touched T2 Eclipse astrolabe indicator: crisp tarnished-gold arcs + fine diamond ticks
-    // (No muddy purple radial glow — lets bespoke obsidian & kintsugi-gold silhouettes read cleanly)
-    if (e.isTier2) {
-      ctx.save();
-      ctx.translate(e.x, e.y);
-      const haloR = handler.isBoss ? e.radius + 17 : e.radius + 8.5;
-      const rot = world.totalTime * (handler.isBoss ? 0.38 : 0.62) + e.id * 0.6;
-
-      ctx.save();
-      ctx.rotate(rot);
-      // Two sleek opposing tarnished-gold eclipse arcs
-      ctx.strokeStyle = handler.isBoss
-        ? 'rgba(235, 200, 120, 0.72)'
-        : 'rgba(224, 188, 114, 0.56)';
-      ctx.lineWidth = handler.isBoss ? 2.0 : 1.35;
-      ctx.lineCap = 'round';
-      for (let arc = 0; arc < 2; arc += 1) {
-        const start = arc * Math.PI + 0.24;
-        const end = start + Math.PI * 0.68;
-        ctx.beginPath();
-        ctx.arc(0, 0, haloR, start, end);
-        ctx.stroke();
-      }
-
-      // Bosses add a fine inner counter-arc in pale astral-ivory
-      if (handler.isBoss) {
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
-        ctx.lineWidth = 1.1;
-        ctx.setLineDash([7, 9]);
-        ctx.beginPath();
-        ctx.arc(0, 0, haloR - 5, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-      ctx.restore();
-
-      // Subtle orbiting bone-gold diamond pips (2 on T2 mobs, 4 on T2 Bosses)
-      const pipCount = handler.isBoss ? 4 : 2;
-      const pipOrbit = -rot * 1.15;
-      const pipSize = handler.isBoss ? 3.2 : 2.1;
-      for (let m = 0; m < pipCount; m += 1) {
-        const ang = pipOrbit + (m / pipCount) * Math.PI * 2;
-        const mx = Math.cos(ang) * haloR;
-        const my = Math.sin(ang) * haloR;
-        ctx.save();
-        ctx.translate(mx, my);
-        ctx.rotate(ang + Math.PI * 0.25);
-        ctx.fillStyle = m % 2 === 0 ? '#F5DFA4' : '#CBD5E1';
-        ctx.fillRect(-pipSize * 0.5, -pipSize * 0.5, pipSize, pipSize);
-        ctx.restore();
-      }
-      ctx.restore();
-    }
-
     // Archetype underlay (sniper sightline telegraph, lunge vector, golden bullion aura, etc.)
     handler.drawUnderlay?.(ctx, e, world.totalTime, world.projectileOutlines);
 
@@ -1887,10 +1833,8 @@ export function renderEnemies(
               ? '#FDE047'
               : e.isElite
                 ? '#F5B041'
-                : e.isTier2
-                  ? '#E9D5FF'
-                  : 'rgba(226, 232, 240, 0.85)';
-          const tierPrefix = e.isTier2 ? 'VOID ' : '';
+                : 'rgba(226, 232, 240, 0.85)';
+          const tierPrefix = '';
           const brokenSuffix = e.armorBrokenTimer > 0 ? ' · BROKEN' : '';
           let tag = '';
           if (isTreasure) {

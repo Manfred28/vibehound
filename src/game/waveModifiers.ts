@@ -273,8 +273,7 @@ export interface WaveModifierContext {
     edge?: SpawnEdge,
     forcedPos?: { x: number; y: number },
     isMiniboss?: boolean,
-    minibossName?: string,
-    isTier2?: boolean
+    minibossName?: string
   ) => void;
   spawnModifierBonusCrate: (x: number, y: number, label?: string) => void;
   damagePlayer: (
@@ -799,22 +798,16 @@ const swarmModifierHandler: WaveModifierHandler = {
       return lightKind;
     };
 
-    const fixedT2Pack: EnemyKind[] = [];
-    const hasT2Pack = false;
-    let t2Cursor = 0;
-
     let idx = 0;
     for (let b = 0; b < burstCount && idx < totalEnemies; b += 1) {
       const pair = getPincerEdgePair(b + waveNum);
       for (let k = 0; k < perBurst && idx < totalEnemies; k += 1) {
         const edge = pair[k % 2];
-        const useT2 = hasT2Pack && (idx + waveNum) % 3 === 1;
-        const kind = useT2 ? fixedT2Pack[t2Cursor++ % fixedT2Pack.length] : pickKind();
+        const kind = pickKind();
         world.waveSpawnQueue.push({
           kind,
           delay: k === 0 ? (b === 0 ? 0.35 : interBurstDelay) : 0,
           isElite: eliteSlots.has(idx),
-          isTier2: useT2,
           edge,
         });
         idx += 1;

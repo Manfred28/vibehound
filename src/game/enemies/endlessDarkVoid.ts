@@ -134,7 +134,7 @@ export const voidSphynxHandler: EnemyArchetypeHandler = {
         const echoAim = e.echoAngle ?? Math.atan2(p.y - ey, p.x - ex);
         const starOffsets = e.isMiniboss
           ? [-0.36, -0.18, 0, 0.18, 0.36]
-          : e.isElite || e.isTier2
+          : e.isElite
             ? [-0.24, 0, 0.24]
             : [-0.18, 0, 0.18];
         const starSpd = e.isMiniboss ? 238 : 214;
@@ -190,7 +190,7 @@ export const voidSphynxHandler: EnemyArchetypeHandler = {
             : angleToPlayer;
           const directOffsets = e.isMiniboss
             ? [-0.22, 0, 0.22]
-            : e.isElite || e.isTier2
+            : e.isElite
               ? [-0.14, 0, 0.14]
               : [0];
           for (const off of directOffsets) {
@@ -315,7 +315,7 @@ export const voidSphynxHandler: EnemyArchetypeHandler = {
         : e.telegraphTimer > 0 || hasEcho || Math.abs(e.vx) > 65
           ? 1
           : 0;
-    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, false, sphynxFrame);
+    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, sphynxFrame);
 
     if (hasEcho) {
       ctx.strokeStyle = 'rgba(253, 230, 138, 0.65)';
@@ -572,7 +572,7 @@ export const voidMaineCoonHandler: EnemyArchetypeHandler = {
     const ox = -drawW * sprite.pivotX;
     const oy = -drawH * sprite.pivotY;
     const coonFrame = (e.recoilTimer ?? 0) > 0 ? 2 : e.telegraphTimer > 0 ? 1 : 0;
-    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, false, coonFrame);
+    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, coonFrame);
 
     if (rec.flashFrac > 0.15) {
       drawMuzzleFlash(ctx, 0, oy + drawH * 0.86, rec.flashFrac, '#A78BFA', e.isMiniboss ? 15 : 11);
@@ -683,7 +683,7 @@ export const voidTuxedoHandler: EnemyArchetypeHandler = {
           e.dashVx = (e.burstDir ?? 1) * targetSpd;
           e.dashVy = 0;
         }
-        e.burstShotsLeft = e.isMiniboss ? 5 : e.isElite || e.isTier2 ? 4 : 3;
+        e.burstShotsLeft = e.isMiniboss ? 5 : e.isElite ? 4 : 3;
         e.burstTimer = 0.08;
         soundEngine.playCleaverSlash();
         spawnExplosionParticles(ctx.world, e.x, e.y, '#FDE68A', 7);
@@ -764,7 +764,7 @@ export const voidTuxedoHandler: EnemyArchetypeHandler = {
         const finishSpd = e.isMiniboss ? 340 : 320;
         const thrustOffsets = e.isMiniboss
           ? [-0.16, 0, 0.16]
-          : e.isElite || e.isTier2
+          : e.isElite
             ? [-0.1, 0, 0.1]
             : [0];
         for (const off of thrustOffsets) {
@@ -880,7 +880,7 @@ export const voidTuxedoHandler: EnemyArchetypeHandler = {
     const ox = -drawW * sprite.pivotX;
     const oy = -drawH * sprite.pivotY;
     const tuxedoFrame = dashing || (e.recoilTimer ?? 0) > 0 ? 2 : aiming ? 1 : 0;
-    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, false, tuxedoFrame);
+    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, tuxedoFrame);
 
     // Glinting brass monocle star-flare during En-Garde lunge telegraph
     if (aiming) {
@@ -1068,7 +1068,7 @@ export const eldritchMawcatHandler: EnemyArchetypeHandler = {
               { offset: jawSpread * 0.65, spd: snapSpd * 0.88, spread: 0.08 },
               { offset: jawSpread * 1.15, spd: snapSpd * 0.94, spread: -0.09 },
             ]
-          : e.isElite || e.isTier2
+          : e.isElite
             ? [
                 { offset: jawSpread, spd: snapSpd, spread: 0 },
                 { offset: jawSpread * 0.62, spd: snapSpd * 0.88, spread: 0.09 },
@@ -1235,7 +1235,7 @@ export const eldritchMawcatHandler: EnemyArchetypeHandler = {
         : snapping || e.telegraphTimer > 0
           ? 1
           : 0;
-    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, false, mawcatFrame);
+    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, mawcatFrame);
 
     if (rec.flashFrac > 0.15) {
       drawMuzzleFlash(ctx, 0, oy + drawH * 0.86, rec.flashFrac, '#5EEAD4', e.isMiniboss ? 15 : 11);
@@ -1399,7 +1399,7 @@ export const eldritchOcularHandler: EnemyArchetypeHandler = {
             e.kind
           );
           // Elite / Miniboss adds a trailing outer-flank pincer shard
-          if (e.isElite || e.isMiniboss || e.isTier2) {
+          if (e.isElite || e.isMiniboss) {
             spawnEnemyBullet(
               ctx.world,
               rx,
@@ -1568,7 +1568,7 @@ export const eldritchOcularHandler: EnemyArchetypeHandler = {
     const ox = -drawW * sprite.pivotX;
     const oy = -drawH * sprite.pivotY;
     const ocularFrame = (e.recoilTimer ?? 0) > 0 ? 2 : e.telegraphTimer > 0 ? 1 : 0;
-    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, false, ocularFrame);
+    drawUnitSpriteWithFlash(ctx, sprite, ox, oy, drawW, drawH, e.hitFlash, false, ocularFrame);
 
     if (rec.flashFrac > 0.15) {
       drawMuzzleFlash(ctx, 0, oy + drawH * 0.78, rec.flashFrac, '#FDE68A', e.isMiniboss ? 14 : 10);
@@ -2071,7 +2071,7 @@ export const bossNyxVoidHandler: EnemyArchetypeHandler = {
           const t2Pick =
             NYX_T2_ESCORT_POOL[Math.floor(Math.random() * NYX_T2_ESCORT_POOL.length)];
           ctx.spawnEnemy('void_sphynx', false, 'left');
-          ctx.spawnEnemy(t2Pick, false, 'right', undefined, false, undefined, true);
+          ctx.spawnEnemy(t2Pick, false, 'right');
         } else {
           ctx.spawnEnemy('void_sphynx', false, 'left');
           ctx.spawnEnemy('void_sphynx', false, 'right');
@@ -2693,7 +2693,6 @@ export const bossNyxVoidHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       true,
-      false,
       frameIdx
     );
 

@@ -160,31 +160,18 @@ export const tabbyScoutHandler: EnemyArchetypeHandler = {
               atk
             );
           }
-        } else if (e.isElite || e.isTier2) {
-          const isVoid = Boolean(e.isTier2);
-          const shotStyle: EnemyBulletStyle = isVoid ? 'void_shard' : 'crimson_orb';
-          const offsets = e.isElite && isVoid ? [-0.24, -0.08, 0.08, 0.24] : [-0.16, 0, 0.16];
+        } else if (e.isElite) {
+          const shotStyle: EnemyBulletStyle = 'crimson_orb';
+          const offsets = [-0.16, 0, 0.16];
           for (const off of offsets) {
             spawnEnemyBullet(
               ctx.world,
               e.x + Math.cos(base + off) * 20,
               e.y + Math.sin(base + off) * 20,
               base + off,
-              spd + (isVoid ? 22 : 0),
+              spd,
               ENEMY_BULLET_RADII[shotStyle],
               shotStyle,
-              atk
-            );
-          }
-          if (e.isElite && isVoid) {
-            spawnEnemyBullet(
-              ctx.world,
-              e.x + Math.cos(base) * 16,
-              e.y + Math.sin(base) * 16,
-              base,
-              spd * 0.86,
-              ENEMY_BULLET_RADII.void_orb,
-              'void_orb',
               atk
             );
           }
@@ -308,7 +295,6 @@ export const tabbyScoutHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       false,
-      Boolean(e.isTier2),
       frameIdx,
       flipX
     );
@@ -322,14 +308,14 @@ export const tabbyScoutHandler: EnemyArchetypeHandler = {
         0,
         oy + drawH * 0.88,
         rec.flashFrac,
-        e.isTier2 ? '#C084FC' : '#F59E0B',
+        '#F59E0B',
         e.isMiniboss ? 13 : 9
       );
     }
 
     if (e.telegraphTimer > 0) {
       const chargeScale = e.isMiniboss ? 1 + (1 - Math.min(1, e.telegraphTimer / 0.42)) * 0.5 : 1;
-      ctx.fillStyle = e.isTier2 ? '#E879F9' : '#FDE047';
+      ctx.fillStyle = '#FDE047';
       ctx.beginPath();
       ctx.arc(0, oy + drawH * 0.86, (e.isMiniboss ? 7.5 : 5.2) * chargeScale, 0, Math.PI * 2);
       ctx.fill();
@@ -470,8 +456,7 @@ export const calicoBomberHandler: EnemyArchetypeHandler = {
         );
         const base = computeLeadAngle(e, ctx.world, spd, e.isMiniboss ? 0.36 : 0.28);
         const atk = getScaledEnemyAttack('calico_bomb', e.level, e.isElite || Boolean(e.isMiniboss));
-        const isVoid = Boolean(e.isTier2);
-        const yarnStyle: EnemyBulletStyle = isVoid ? 'void_shard' : 'amber_yarn';
+        const yarnStyle: EnemyBulletStyle = 'amber_yarn';
 
         // Yarn-Snare Ring (replaces the old splitting flak canister, see Brief 03 / BACKLOG §9):
         // the bomber drops a yarn mine just short of Barnaby. It arms visibly, then releases ONE
@@ -571,7 +556,6 @@ export const calicoBomberHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       false,
-      Boolean(e.isTier2),
       frameIdx
     );
 
@@ -587,7 +571,7 @@ export const calicoBomberHandler: EnemyArchetypeHandler = {
         0,
         oy + drawH * 0.88,
         rec.flashFrac,
-        e.isTier2 ? '#C084FC' : '#FB923C',
+        '#FB923C',
         e.isMiniboss ? 15 : 11
       );
     }
@@ -637,7 +621,7 @@ export const siameseSniperHandler: EnemyArchetypeHandler = {
 
     if (canFire && isInsideArena(ctx.world, e.x, e.y, 28)) {
       e.fireCooldown -= dt;
-      const aimLockSec = e.isMiniboss ? 0.62 : e.isTier2 ? 0.46 : 0.52;
+      const aimLockSec = e.isMiniboss ? 0.62 : 0.52;
       const spd = Math.min(360, 336 + e.level * 1.1);
       if (e.fireCooldown <= aimLockSec && e.telegraphTimer === 0) {
         e.telegraphTimer = aimLockSec;
@@ -669,30 +653,17 @@ export const siameseSniperHandler: EnemyArchetypeHandler = {
               atk
             );
           }
-        } else if (e.isElite || e.isTier2) {
-          const isVoid = Boolean(e.isTier2);
-          const lanceStyle: EnemyBulletStyle = isVoid ? 'void_lance' : 'magenta_needle';
+        } else if (e.isElite) {
+          const lanceStyle: EnemyBulletStyle = 'magenta_needle';
           for (const off of [-0.1, 0, 0.1]) {
             spawnEnemyBullet(
               ctx.world,
               e.x + Math.cos(base) * 20,
               e.y + Math.sin(base) * 20,
               base + off,
-              isVoid && off === 0 ? spd * 1.06 : spd,
+              spd,
               ENEMY_BULLET_RADII[lanceStyle],
               lanceStyle,
-              atk
-            );
-          }
-          if (isVoid) {
-            spawnEnemyBullet(
-              ctx.world,
-              e.x + Math.cos(base) * 14,
-              e.y + Math.sin(base) * 14,
-              base,
-              spd * 0.76,
-              ENEMY_BULLET_RADII.void_shard,
-              'void_shard',
               atk
             );
           }
@@ -732,10 +703,8 @@ export const siameseSniperHandler: EnemyArchetypeHandler = {
   drawUnderlay(ctx, e, _totalTime, projectileOutlines) {
     if (e.telegraphTimer <= 0) return;
     ctx.save();
-    const prog = 1 - Math.min(1, e.telegraphTimer / (e.isMiniboss ? 0.62 : e.isTier2 ? 0.46 : 0.52));
-    ctx.strokeStyle = e.isTier2
-      ? `rgba(216, 180, 254, ${(0.45 + prog * 0.5).toFixed(2)})`
-      : projectileOutlines
+    const prog = 1 - Math.min(1, e.telegraphTimer / (e.isMiniboss ? 0.62 : 0.52));
+    ctx.strokeStyle = projectileOutlines
         ? `rgba(248, 113, 113, ${(0.5 + prog * 0.45).toFixed(2)})`
         : `rgba(244, 63, 94, ${(0.35 + prog * 0.55).toFixed(2)})`;
     ctx.lineWidth = e.isMiniboss ? 2.6 : projectileOutlines ? 2.2 : 1.8;
@@ -780,7 +749,6 @@ export const siameseSniperHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       false,
-      Boolean(e.isTier2),
       frameIdx
     );
 
@@ -790,7 +758,7 @@ export const siameseSniperHandler: EnemyArchetypeHandler = {
       const my = oy + drawH * 0.86;
       ctx.save();
       ctx.translate(0, my);
-      ctx.fillStyle = e.isTier2 ? 'rgba(232, 121, 249, 0.88)' : 'rgba(251, 113, 133, 0.85)';
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.85)';
       ctx.beginPath();
       ctx.moveTo(0, -flare);
       ctx.lineTo(flare * 0.25, -flare * 0.25);
@@ -815,7 +783,7 @@ export const siameseSniperHandler: EnemyArchetypeHandler = {
         0,
         oy + drawH * 0.9,
         rec.flashFrac,
-        e.isTier2 ? '#C084FC' : '#FB7185',
+        '#FB7185',
         e.isMiniboss ? 15 : 11
       );
     }
@@ -882,18 +850,14 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
         world,
         e.x,
         e.y + 72,
-        e.isTier2
-          ? e.phase === 2
-            ? 'Phase 2 · Eclipse Broadside!'
-            : 'Phase 3 · Void Dreadnought!'
-          : e.phase === 2
+        e.phase === 2
             ? 'Phase 2 · Full Throttle!'
             : 'Phase 3 · Pickelhaube Overdrive!',
-        e.isTier2 ? '#E879F9' : '#F5B041',
+        '#F5B041',
         1.32
       );
-      spawnExplosionParticles(world, e.x - 42, e.y + 12, e.isTier2 ? '#C084FC' : '#FEF3C7', 8);
-      spawnExplosionParticles(world, e.x + 42, e.y + 12, e.isTier2 ? '#C084FC' : '#FEF3C7', 8);
+      spawnExplosionParticles(world, e.x - 42, e.y + 12, '#FEF3C7', 8);
+      spawnExplosionParticles(world, e.x + 42, e.y + 12, '#FEF3C7', 8);
     }
 
     const isChargingBall = e.telegraphTimer > 0;
@@ -996,7 +960,7 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
       const curtainMark = totalDur * 0.46;
       if (e.phase >= 2 && prevTimer > curtainMark && e.telegraphTimer <= curtainMark) {
         const spreadAtk = getScaledEnemyAttack('boss_spread', e.level);
-        const curtainStyle: EnemyBulletStyle = e.isTier2 ? 'void_shard' : 'amber_yarn';
+        const curtainStyle: EnemyBulletStyle = 'amber_yarn';
         for (const side of [-1, 1]) {
           const gunX = e.x + side * 68;
           const gunY = e.y + 18;
@@ -1035,85 +999,33 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
       }
 
       if (e.telegraphTimer === 0) {
-        const isFlagship = Boolean(e.isTier2 && e.level >= 80);
         const ballRadius = e.bossSpecialRadius ?? 168;
         const ballSpeed = e.phase === 3 ? 405 : e.phase === 2 ? 375 : 345;
         const ballAtk = getScaledEnemyAttack('boss_mega_ball', e.level);
         const launchAngle = e.telegraphAngle;
 
-        if (isFlagship && e.phase >= 2) {
-          // D-45 Eclipse Flagship signature: Twin Converging Eclipse Yarn-Balls bracketing a crisp weave corridor!
-          const twinR = Math.round(ballRadius * 0.72);
-          for (const side of [-1, 1]) {
-            const twinA = launchAngle + side * 0.29;
-            spawnEnemyBullet(
-              world,
-              prowX + side * 38 + Math.cos(twinA) * 20,
-              prowY + Math.sin(twinA) * 20,
-              twinA,
-              ballSpeed * 0.96,
-              twinR,
-              'giant_yarn_ball',
-              ballAtk,
-              6.0,
-              undefined,
-              undefined,
-              true
-            );
-          }
-        } else {
-          spawnEnemyBullet(
-            world,
-            prowX + Math.cos(launchAngle) * 26,
-            prowY + Math.sin(launchAngle) * 26,
-            launchAngle,
-            ballSpeed,
-            ballRadius,
-            'giant_yarn_ball',
-            ballAtk,
-            6.0,
-            undefined,
-            undefined,
-            true
-          );
-        }
+        spawnEnemyBullet(
+          world,
+          prowX + Math.cos(launchAngle) * 26,
+          prowY + Math.sin(launchAngle) * 26,
+          launchAngle,
+          ballSpeed,
+          ballRadius,
+          'giant_yarn_ball',
+          ballAtk,
+          6.0,
+          undefined,
+          undefined,
+          true
+        );
 
-        if (e.isTier2) {
-          // Void-Touched Baron twist: twin flanking Void-Lance escort rails + staggered shard-wake flanks!
-          const escortAtk = getScaledEnemyAttack('boss_heavy', e.level);
-          const wakeAtk = getScaledEnemyAttack('boss_spread', e.level);
-          for (const side of [-1, 1]) {
-            spawnEnemyBullet(
-              world,
-              prowX + Math.cos(launchAngle + side * 0.4) * 26,
-              prowY + Math.sin(launchAngle + side * 0.4) * 26,
-              launchAngle + side * 0.4,
-              ballSpeed * 0.94,
-              ENEMY_BULLET_RADII.void_lance,
-              'void_lance',
-              escortAtk,
-              5.0
-            );
-            spawnEnemyBullet(
-              world,
-              e.x + side * 68,
-              e.y + 18,
-              launchAngle + side * 0.24,
-              220,
-              ENEMY_BULLET_RADII.void_shard,
-              'void_shard',
-              wakeAtk,
-              4.8
-            );
-          }
-        }
 
         soundEngine.playGiantCannonBoom();
         e.recoilTimer = 0.28;
         world.shakeMagnitude = Math.max(world.shakeMagnitude, 13.5);
-        spawnBlastRing(world, prowX, prowY, ballRadius * 0.95, e.isTier2 ? '#C084FC' : '#F5B041', false);
-        spawnExplosionParticles(world, prowX, prowY, e.isTier2 ? '#A855F7' : '#FB923C', 22);
-        spawnExplosionParticles(world, prowX, prowY, e.isTier2 ? '#F5D0FE' : '#FEF08A', 12);
+        spawnBlastRing(world, prowX, prowY, ballRadius * 0.95, '#F5B041', false);
+        spawnExplosionParticles(world, prowX, prowY, '#FB923C', 22);
+        spawnExplosionParticles(world, prowX, prowY, '#FEF08A', 12);
 
         // Clean breathing space that still overlaps the rolling ball with the next beat
         e.fireCooldown = e.phase === 1 ? 0.38 : 0.42;
@@ -1124,11 +1036,10 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
     // 3. Scripted per-phase pattern state machine
     e.fireCooldown -= dt;
     if (e.fireCooldown <= 0) {
-      const isVoid = Boolean(e.isTier2);
-      const diamondStyle: EnemyBulletStyle = isVoid ? 'void_star' : 'boss_diamond';
-      const orbStyle: EnemyBulletStyle = isVoid ? 'void_orb' : 'crimson_orb';
-      const yarnStyle: EnemyBulletStyle = isVoid ? 'void_shard' : 'amber_yarn';
-      const needleStyle: EnemyBulletStyle = isVoid ? 'void_lance' : 'magenta_needle';
+      const diamondStyle: EnemyBulletStyle = 'boss_diamond';
+      const orbStyle: EnemyBulletStyle = 'crimson_orb';
+      const yarnStyle: EnemyBulletStyle = 'amber_yarn';
+      const needleStyle: EnemyBulletStyle = 'magenta_needle';
       const spreadAtk = getScaledEnemyAttack('boss_spread', e.level);
       const heavyAtk = getScaledEnemyAttack('boss_heavy', e.level);
       const aimedAngle = Math.atan2(world.player.y - prowY, world.player.x - prowX);
@@ -1139,9 +1050,7 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
         radius: number
       ): void => {
         const castIdx = e.bossSpecialChatterCount ?? 0;
-        const resolvedRadius = isVoid
-          ? Math.min(234, Math.round(radius + (e.phase - 1) * 14 + castIdx * 16))
-          : radius;
+        const resolvedRadius = radius;
         e.telegraphTimer = telegraphSec;
         e.bossSpecialTelegraphMax = telegraphSec;
         e.bossSpecialRadius = resolvedRadius;
@@ -1152,14 +1061,10 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
           world,
           e.x,
           e.y + 70,
-          isVoid
-            ? castIdx >= 2
-              ? 'COLOSSAL ECLIPSE BALL!'
-              : 'ECLIPSE YARN-BALL!'
-            : castIdx === 0
+          castIdx === 0
               ? 'TASTE MY BALL!'
               : 'IMPERIAL YARN-BALL!',
-          isVoid ? '#E879F9' : '#FDE047',
+          '#FDE047',
           1.32
         );
         if (castIdx === 0 || (e.bossSpecialChatterCooldown ?? 0) <= 0) {
@@ -1221,31 +1126,23 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
           e.bossStepIndex = 2;
         } else if (step === 2) {
           // Step 2: T2 launches Continuous Eclipse Broadside Stream; T1 fires twin flank broadsides
-          if (isVoid) {
-            e.bossStreamTimer = e.level >= 80 ? 1.55 : 1.35;
-            e.bossStreamTick = 0.01;
-            e.bossStreamAngle = (e.bossStreamAngle ?? 0) + 0.5;
-            e.bossStreamDir = world.player.x >= e.x ? 1 : -1;
-            spawnFloatingText(world, e.x, e.y + 68, 'ECLIPSE BROADSIDE STREAM!', '#E879F9', 1.24);
-          } else {
-            e.fireCooldown = 0.92;
-            e.recoilTimer = 0.14;
-            for (const side of [-1, 1]) {
-              const gunX = e.x + side * 66;
-              const gunY = e.y + 20;
-              for (let k = 0; k < 4; k += 1) {
-                const a = (e.bossAimAxis ?? Math.PI * 0.5) + side * (0.14 + k * 0.15);
-                spawnEnemyBullet(
-                  world,
-                  gunX,
-                  gunY,
-                  a,
-                  182 + k * 14,
-                  ENEMY_BULLET_RADII[yarnStyle],
-                  yarnStyle,
-                  spreadAtk
-                );
-              }
+          e.fireCooldown = 0.92;
+          e.recoilTimer = 0.14;
+          for (const side of [-1, 1]) {
+            const gunX = e.x + side * 66;
+            const gunY = e.y + 20;
+            for (let k = 0; k < 4; k += 1) {
+              const a = (e.bossAimAxis ?? Math.PI * 0.5) + side * (0.14 + k * 0.15);
+              spawnEnemyBullet(
+                world,
+                gunX,
+                gunY,
+                a,
+                182 + k * 14,
+                ENEMY_BULLET_RADII[yarnStyle],
+                yarnStyle,
+                spreadAtk
+              );
             }
           }
           e.bossStepIndex = 3;
@@ -1307,31 +1204,23 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
           e.bossStepIndex = step + 1;
         } else if (step === 3) {
           // Step 3: T2 Continuous Eclipse Broadside Stream; T1 Twin-turret converging diamond broadsides
-          if (isVoid) {
-            e.bossStreamTimer = e.level >= 80 ? 1.65 : 1.42;
-            e.bossStreamTick = 0.01;
-            e.bossStreamAngle = (e.bossStreamAngle ?? 0) + 0.6;
-            e.bossStreamDir = world.player.x >= e.x ? -1 : 1;
-            spawnFloatingText(world, e.x, e.y + 68, 'ECLIPSE BROADSIDE STREAM!', '#E879F9', 1.24);
-          } else {
-            e.fireCooldown = 0.85;
-            e.recoilTimer = 0.15;
-            for (const side of [-1, 1]) {
-              const gunX = e.x + side * 68;
-              const gunY = e.y + 22;
-              const gunAim = Math.atan2(world.player.y - gunY, world.player.x - gunX);
-              for (const off of [-0.36, -0.14, 0.14, 0.36]) {
-                spawnEnemyBullet(
-                  world,
-                  gunX,
-                  gunY,
-                  gunAim + off,
-                  214,
-                  ENEMY_BULLET_RADII[diamondStyle],
-                  diamondStyle,
-                  spreadAtk
-                );
-              }
+          e.fireCooldown = 0.85;
+          e.recoilTimer = 0.15;
+          for (const side of [-1, 1]) {
+            const gunX = e.x + side * 68;
+            const gunY = e.y + 22;
+            const gunAim = Math.atan2(world.player.y - gunY, world.player.x - gunX);
+            for (const off of [-0.36, -0.14, 0.14, 0.36]) {
+              spawnEnemyBullet(
+                world,
+                gunX,
+                gunY,
+                gunAim + off,
+                214,
+                ENEMY_BULLET_RADII[diamondStyle],
+                diamondStyle,
+                spreadAtk
+              );
             }
           }
           e.bossStepIndex = 4;
@@ -1503,33 +1392,24 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
     ctx.rotate(e.telegraphAngle);
 
     // 1. Translucent danger corridor wash matching the exact giant-ball hitbox width
-    const isVoid = Boolean(e.isTier2);
     const washGrad = ctx.createLinearGradient(0, 0, laneLen, 0);
     const baseAlpha = isLocked ? 0.14 + progress * 0.14 + flash * 0.06 : 0.09 + progress * 0.09;
     washGrad.addColorStop(
       0,
-      isVoid
-        ? `rgba(168, 85, 247, ${(baseAlpha * 1.15).toFixed(3)})`
-        : `rgba(244, 63, 94, ${(baseAlpha * 1.15).toFixed(3)})`
+      `rgba(244, 63, 94, ${(baseAlpha * 1.15).toFixed(3)})`
     );
     washGrad.addColorStop(
       0.55,
-      isVoid
-        ? `rgba(126, 34, 206, ${baseAlpha.toFixed(3)})`
-        : `rgba(234, 88, 12, ${baseAlpha.toFixed(3)})`
+      `rgba(234, 88, 12, ${baseAlpha.toFixed(3)})`
     );
-    washGrad.addColorStop(1, isVoid ? 'rgba(126, 34, 206, 0)' : 'rgba(234, 88, 12, 0)');
+    washGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
     ctx.fillStyle = washGrad;
     ctx.fillRect(0, -halfW, laneLen, halfW * 2);
 
     // 2. Outer lane boundary rails (dashed while tracking, crisp glowing solid when locked!)
     ctx.strokeStyle = isLocked
-      ? isVoid
-        ? `rgba(245, 208, 254, ${(0.58 + flash * 0.34).toFixed(2)})`
-        : `rgba(254, 240, 138, ${(0.58 + flash * 0.34).toFixed(2)})`
-      : isVoid
-        ? 'rgba(192, 132, 252, 0.55)'
-        : 'rgba(251, 146, 60, 0.55)';
+      ? `rgba(254, 240, 138, ${(0.58 + flash * 0.34).toFixed(2)})`
+      : 'rgba(251, 146, 60, 0.55)';
     ctx.lineWidth = isLocked ? 3.2 : 2.2;
     ctx.setLineDash(isLocked ? [18, 8] : [10, 10]);
     ctx.lineDashOffset = -totalTime * (isLocked ? 150 : 75);
@@ -1545,12 +1425,8 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
     const chevronSpacing = 128;
     const scroll = (totalTime * (isLocked ? 270 : 145)) % chevronSpacing;
     ctx.strokeStyle = isLocked
-      ? isVoid
-        ? `rgba(232, 121, 249, ${(0.46 + progress * 0.34).toFixed(2)})`
-        : `rgba(254, 240, 138, ${(0.42 + progress * 0.34).toFixed(2)})`
-      : isVoid
-        ? 'rgba(192, 132, 252, 0.3)'
-        : 'rgba(251, 191, 36, 0.28)';
+      ? `rgba(254, 240, 138, ${(0.42 + progress * 0.34).toFixed(2)})`
+      : 'rgba(251, 191, 36, 0.28)';
     ctx.lineWidth = isLocked ? 4.0 : 2.8;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -1599,11 +1475,7 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
       const glowGrad = ctx.createRadialGradient(0, 4, 24, 0, 4, 128);
       glowGrad.addColorStop(
         0,
-        e.isTier2
-          ? e.phase === 3
-            ? `rgba(232, 121, 249, ${pulse + 0.06})`
-            : `rgba(168, 85, 247, ${pulse})`
-          : e.phase === 3
+        e.phase === 3
             ? `rgba(244, 63, 94, ${pulse})`
             : `rgba(245, 158, 11, ${pulse})`
       );
@@ -1629,30 +1501,13 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       true,
-      Boolean(e.isTier2),
       frameIdx
     );
 
     // Twin port & starboard dreadnought propeller blurs (T1 only — T2 has painted lateral turrets & rear nacelles)
-    if (!e.isTier2) {
-      const propSpeed = 42 + (e.phase - 1) * 16;
-      drawSpinningPropBlur(ctx, -drawW * 0.34, oy + drawH * 0.62, 22, totalTime, 1.1, propSpeed);
-      drawSpinningPropBlur(ctx, drawW * 0.34, oy + drawH * 0.62, 22, totalTime, 3.7, propSpeed);
-    } else {
-      const throb = 0.65 + 0.35 * Math.sin(totalTime * (12 + e.phase * 4));
-      for (const side of [-1, 1]) {
-        const nx = side * drawW * 0.16;
-        const ny = oy + drawH * 0.12;
-        const ng = ctx.createRadialGradient(nx, ny, 2, nx, ny, 20);
-        ng.addColorStop(0, `rgba(245, 208, 254, ${(0.85 * throb).toFixed(2)})`);
-        ng.addColorStop(0.55, `rgba(168, 85, 247, ${(0.45 * throb).toFixed(2)})`);
-        ng.addColorStop(1, 'rgba(168, 85, 247, 0)');
-        ctx.fillStyle = ng;
-        ctx.beginPath();
-        ctx.arc(nx, ny, 20, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    const propSpeed = 42 + (e.phase - 1) * 16;
+    drawSpinningPropBlur(ctx, -drawW * 0.34, oy + drawH * 0.62, 22, totalTime, 1.1, propSpeed);
+    drawSpinningPropBlur(ctx, drawW * 0.34, oy + drawH * 0.62, 22, totalTime, 3.7, propSpeed);
 
     // Swelling crimson-brass (or Void-amethyst) Imperial Yarn-Ball charge orb at Baron's prow muzzle!
     if (isCharging) {
@@ -1663,18 +1518,18 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
       ctx.translate(0, muzzleY);
 
       const glow = ctx.createRadialGradient(0, 0, orbR * 0.2, 0, 0, orbR * 1.45);
-      glow.addColorStop(0, e.isTier2 ? 'rgba(245, 208, 254, 0.92)' : 'rgba(254, 249, 195, 0.92)');
-      glow.addColorStop(0.55, e.isTier2 ? 'rgba(168, 85, 247, 0.58)' : 'rgba(234, 88, 12, 0.55)');
-      glow.addColorStop(1, e.isTier2 ? 'rgba(126, 34, 206, 0)' : 'rgba(234, 88, 12, 0)');
+      glow.addColorStop(0, 'rgba(254, 249, 195, 0.92)');
+      glow.addColorStop(0.55, 'rgba(234, 88, 12, 0.55)');
+      glow.addColorStop(1, 'rgba(234, 88, 12, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(0, 0, orbR * 1.45, 0, Math.PI * 2);
       ctx.fill();
 
       const orbGrad = ctx.createRadialGradient(-orbR * 0.25, -orbR * 0.25, 2, 0, 0, orbR);
-      orbGrad.addColorStop(0, e.isTier2 ? '#FAF5FF' : '#FFFBEB');
-      orbGrad.addColorStop(0.45, e.isTier2 ? '#A855F7' : '#F97316');
-      orbGrad.addColorStop(1, e.isTier2 ? '#3B0764' : '#991B1B');
+      orbGrad.addColorStop(0, '#FFFBEB');
+      orbGrad.addColorStop(0.45, '#F97316');
+      orbGrad.addColorStop(1, '#991B1B');
       ctx.fillStyle = orbGrad;
       ctx.beginPath();
       ctx.arc(0, 0, orbR, 0, Math.PI * 2);
@@ -1686,7 +1541,7 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
 
       // Spinning yarn-band preview ring tightening as cannon nears launch
       ctx.rotate(totalTime * (4 + chargeProg * 8));
-      ctx.strokeStyle = e.isTier2 ? '#F5D0FE' : '#FEF08A';
+      ctx.strokeStyle = '#FEF08A';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.arc(0, 0, orbR * 0.68, 0.2, Math.PI * 1.15);
@@ -1703,7 +1558,7 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
         0,
         oy + drawH * 0.88,
         rec.flashFrac,
-        e.isTier2 ? '#C084FC' : e.phase === 3 ? '#FB7185' : '#F5B041',
+        e.phase === 3 ? '#FB7185' : '#F5B041',
         16
       );
     }
