@@ -9,7 +9,7 @@
    - Runs earn **Postmarks**, win or lose. Postmarks restore pages between runs at the Winghound Post. They are separate from Brass Scrip.
    - Only Barnaby is available at first. Sgt. Bruiser, Pippa and Dr. Mottle each join through a page.
    - A page may add modules, relics, a pilot, a boss or a small strength upgrade. A new module or relic must be in the starting pool or on exactly one page (tested).
-   - Pages with `flight: true` are restored by clearing their flight log, never with Postmarks (`CHALLENGE_RULES`).
+   - Pages with `flight: true` are restored by clearing their flight log, never with Postmarks (`CHALLENGE_RULES`). They hold one signature item each. Sets and pilots are always bought: Bounce `P30`, Lightning and Pippa `P31`, Frost `P32`, Acid and Dr. Mottle `P33`.
    - Everything unlocked is worked out from `restoredPages`. Do not store separate unlock flags.
 3. **Permanent strength is small and capped by Ascension**:
    - Tier 1 (after the first Act 2 boss kill): `+5` Hull, and one draft reroll per run. The rest is the **Crew Ledger**, its own tab at the Post. A win at Ascension 1, 2, 3 and 4 opens a tier each.
@@ -28,4 +28,4 @@
 6. **Newcomer help**: an unbeaten boss loses 15% Hull after 2 losses to it and 30% after 4 (Act 3: after 1 and 2). It ends with the first win against it.
 7. **Balance is tuned with the full chart unlocked.** A fresh chart only needs to be winnable.
 8. **Story**: scenes are plain data in `src/game/story/`. `getDueScene` picks at most one per landing, and beats wait for each other (`BEAT_WAITS_FOR`). Before S9 nobody says keeper, key or winding (tested).
-9. **Save Migrations**: All `localStorage` keys live in `src/game/persistence/storageKeys.ts` with versioned forward migration. Version 2 deliberately resets version 1 saves.
+9. **Save Migrations**: All `localStorage` keys live in `src/game/persistence/storageKeys.ts` with versioned forward migration. Version 2 deliberately resets version 1 saves. Version 3 gives whoever had cleared `C1`, `C2`, `C4` or `C3` the bought page that now holds its set.

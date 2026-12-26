@@ -589,6 +589,7 @@ function RouteChoice({ meta, onChoose }: { meta: MetaSaveState; onChoose: (boss:
 
 function FlightLogOffer({ id, meta, onFly }: { id: FlightLogId; meta: MetaSaveState; onFly: () => void }) {
   const record = getFlightRecord(meta, id);
+  const { checkpoint } = record;
   return (
     <div className="space-y-2 text-sm leading-snug">
       {!record.delivered && (
@@ -606,7 +607,11 @@ function FlightLogOffer({ id, meta, onFly }: { id: FlightLogId; meta: MetaSaveSt
         className="wh-btn-brass w-full min-h-[44px] rounded-lg font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
       >
         <Plane className="w-4 h-4" />
-        {record.delivered ? 'Fly it again' : 'Open the log'}
+        {checkpoint
+          ? `Go on from stage ${checkpoint.fight + 1}`
+          : record.delivered
+            ? 'Fly it again'
+            : 'Open the log'}
       </button>
     </div>
   );

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_STARTER_PLANE_IDS, getStarterPlane } from '../airframes/starterPlanes';
 import { BOSS_KINDS } from '../enemies/enemyMeta';
 import type { FlightLogId } from '../challenges/flightLogs';
+import { startFlight, type FlightState } from '../challenges/flight';
 import { recordFlight } from '../challenges/flightRecords';
 import {
   CHART_PAGES,
@@ -32,7 +33,7 @@ import { NORMAL_RELIC_IDS } from '../relics/relicCatalog';
 import { isRelicUsable, rollRelicOffer } from '../relics/relicOffers';
 import { generateRunMap } from '../runMap/mapGenerator';
 import { holdsFirstMeeting, voiceForStory } from '../story/bossStoryLines';
-import { getDueScene, getLogbook, markScenePlayed } from '../story/postStory';
+import { getDueScene, getLogbook, getPageScene, markScenePlayed } from '../story/postStory';
 import type { BossKindId, MetaSaveState, RunState, StarterPlaneId } from '../types';
 
 const save = (patch: Partial<MetaSaveState> = {}): MetaSaveState => ({
@@ -72,6 +73,7 @@ const run = (patch: Partial<RunState> = {}): RunState => ({
   bossesBeaten: [],
   ...patch,
 });
+const cleared = (logId: FlightLogId): FlightState => ({ ...startFlight(logId), status: 'cleared', goldInReach: false });
 const STARTERS: BossKindId[] = ['boss_zeppelin', 'boss_ignis', 'boss_nyx_void'];
 
 describe("Buster's Chart", () => {
@@ -86,6 +88,12 @@ describe("Buster's Chart", () => {
     expect([...pilots].sort()).toEqual([...ALL_STARTER_PLANE_IDS].sort());
   });
 
+  it('keeps whole sets and pilots out of the flight logs', () => {
+    const logs = CHART_PAGES.filter((p) => p.flight);
+    expect(logs.flatMap((p) => p.pilot ?? [])).toEqual([]);
+    expect(logs.flatMap((p) => p.modules ?? []).sort()).toEqual(['burst_clock', 'on_bounce_trigger']);
+  });
+
   it('can be finished: winning, buying and clearing flight logs restores every page', () => {
     let meta = save();
     let runs = 0;
@@ -98,7 +106,7 @@ describe("Buster's Chart", () => {
       runs += 1;
       for (let pick = getSuggestion(meta).pageId; pick; pick = getSuggestion(meta).pageId) {
         const next = page(pick).flight
-          ? recordFlight(meta, { logId: pick as FlightLogId, status: 'cleared', goldInReach: false }).nextMeta
+          ? recordFlight(meta, cleared(pick as FlightLogId)).nextMeta
           : restorePage(meta, pick);
         if (next === meta) break;
         meta = next;
@@ -127,7 +135,7 @@ describe("Buster's Chart", () => {
   it('gives a newcomer its act until it is beaten, one at a time', () => {
     const before = save({ totalRuns: 3, totalWins: 1, postmarks: 100 });
     const woken = restorePage(before, 'P07');
-    expect(woken.postmarks).toBe(90);
+    expect(woken.postmarks).toBe(91);
     expect(getBossPools(woken)[1]).toEqual(['boss_arachne']);
     expect(getPageStatus(page('P20'), woken)).toMatchObject({ state: 'sealed', affordable: false });
     expect(restorePage(woken, 'P20')).toBe(woken);
@@ -143,14 +151,14 @@ describe("Buster's Chart", () => {
     expect(restorePage(rich, 'P08')).toBe(rich);
     const once = restorePage(rich, 'P02');
     expect(restorePage(once, 'P02')).toBe(once);
-    const poor = save({ totalRuns: 1, postmarks: 5 });
+    const poor = save({ totalRuns: 1, postmarks: 4 });
     expect(restorePage(poor, 'P02')).toBe(poor);
   });
 
   it('opens a few doors for players who have not won yet', () => {
     expect(getPageStatus(page('P08'), save({ totalRuns: 4 })).state).toBe('open');
     const seven = save({ totalRuns: 7 });
-    expect(['P09', 'C1', 'P07'].map((id) => getPageStatus(page(id), seven).state)).toEqual(['open', 'open', 'torn']);
+    expect(['P09', 'P30', 'P07'].map((id) => getPageStatus(page(id), seven).state)).toEqual(['open', 'open', 'torn']);
   });
 
   it('eases a boss the player keeps losing to, and stops once it is beaten', () => {
@@ -302,7 +310,7 @@ describe('The story to the ending', () => {
 
   it('never says keeper, key or winding before S9', () => {
     const all: BossKindId[] = ['boss_purrdition', 'boss_rook', 'boss_vault_king', 'boss_maw_leviathan'];
-    let meta = land({ ...deep, restoredPages: ['P22', 'P17', 'C2', 'C3', 'P08'] }, all, 'swift');
+    let meta = land({ ...deep, restoredPages: ['P22', 'P17', 'P31', 'P33', 'P08'] }, all, 'swift');
     for (let i = 0; i < 24; i += 1) {
       const due = getDueScene(meta);
       if (due) {
@@ -317,7 +325,7 @@ describe('The story to the ending', () => {
 
   it('runs from the last flight straight into the ending, and keeps each part in the logbook', () => {
     const ready = { ...deep, playedBeats: [...deep.playedBeats, 'S4', 'S6', 'S7', 'S8', 'S9'] };
-    const { nextMeta } = recordFlight(ready, { logId: 'C8', status: 'cleared', goldInReach: false });
+    const { nextMeta } = recordFlight(ready, cleared('C8'));
     expect(nextMeta.playedBeats.slice(-3)).toEqual(['log_C8', 'S10', 'S11']);
     const book = getLogbook(nextMeta);
     expect(book.slice(-3).map((s) => s.id)).toEqual(['log_C8', 'S10', 'S11']);
@@ -326,9 +334,12 @@ describe('The story to the ending', () => {
     expect(getPageStatus(page('C12'), { ...nextMeta, bossKills: { boss_maw_leviathan: 1 } }).state).toBe('open');
   });
 
-  it('brings a pilot in when their flight log is cleared', () => {
-    const { nextMeta } = recordFlight(deep, { logId: 'C2', status: 'cleared', goldInReach: false });
-    expect(nextMeta.playedBeats).toEqual(expect.arrayContaining(['log_C2', 'join_swift']));
+  it('brings a pilot in when their page is bought, and opens their log', () => {
+    const bought = restorePage(deep, 'P31');
+    expect(isPilotUnlocked(bought, 'swift')).toBe(true);
+    expect(getPageScene('P31', deep)?.beats).toEqual(['join_swift']);
+    expect(getPageStatus(page('C2'), deep).state).toBe('sealed');
+    expect(getPageStatus(page('C2'), bought).state).toBe('open');
   });
 
   it('holds Act 3 for Nyx after S7 and S8, once each', () => {
@@ -432,8 +443,17 @@ describe('Relic offers', () => {
   });
 });
 
-describe('Save version 2', () => {
-  it('resets version 1 and keeps version 2', () => {
+describe('Save versions', () => {
+  it('gives version 2 saves the pages that hold what their logs used to', () => {
+    const old = { ...save({ restoredPages: ['P02', 'C2', 'C4'] }), version: 2, lastPlaneId: 'swift' };
+    const now = migrateMetaSave(old);
+    expect(now.restoredPages).toEqual(['P02', 'P31', 'C2', 'P32', 'C4']);
+    expect(now).toMatchObject({ version: 3, lastPlaneId: 'swift' });
+    const once = save({ restoredPages: ['C2'] });
+    expect(migrateMetaSave(once).restoredPages).toEqual(['C2']);
+  });
+
+  it('resets version 1 and keeps later saves', () => {
     expect(migrateMetaSave({ version: 1, totalWins: 9, maxUnlockedAscension: 5 })).toEqual(createDefaultMetaSave());
     const mine = save({ totalRuns: 4, postmarks: 11, restoredPages: ['P02'], playedBeats: ['S1'] });
     expect(migrateMetaSave(JSON.parse(JSON.stringify(mine)))).toEqual(mine);

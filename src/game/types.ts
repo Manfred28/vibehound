@@ -3,6 +3,8 @@
  * docs/UPGRADE_RULES.md, docs/RELIC_RULES.md, docs/MAP_ECONOMY_RULES.md).
  */
 
+import type { FlightState } from './challenges/flight';
+
 export type ModuleKind = 'projectile' | 'modifier' | 'multicast' | 'trigger';
 
 export type ProjectileModuleId =
@@ -730,6 +732,8 @@ export interface FlightRules {
   /** Enemy bullets bounce once off the edge and come back slower. */
   bulletsReturn?: boolean;
   maxEnemyBullets?: number;
+  /** Share of the damage a shot does before it has bounced. */
+  directShotMult?: number;
   /** Leaves out every n-th boss bullet. */
   skipEveryBossShell?: number;
   /** Rook's extra attacks, one per step of the bet. */
@@ -749,19 +753,19 @@ export interface FlightRules {
   /** The Lullaby's spring runs down. Once it is empty the boss gets faster and faster. */
   spring?: { sec: number; fullSec: number };
   /** Counts down. Bullets rolled through give a second back; at zero the hull drains. */
-  clock?: { sec: number; fullSec: number; gainCap: number };
-  /** Guns only fire for a moment after a roll. */
-  engine?: { sec: number; rate: number };
+  clock?: { sec: number; fullSec: number; gainCap: number; /** Seconds lost per hit taken. */ hitCost?: number };
+  /** Guns only fire for a moment after a roll, and for `throughSec` after a roll through a bullet. */
+  engine?: { sec: number; rate: number; throughSec?: number };
   /** Seconds a critical hit takes off the next roll, with Spring-Loaded Breech. */
   critRollSec?: number;
   /** Plate stops most damage until it carries this many stacks of acid. */
-  plate?: { stacks: number };
+  plate?: { stacks: number; /** Seconds until an opened plate grows back, bosses aside. */ regrowSec?: number };
   /** A mail barge to protect. Losing it ends the flight. */
-  barge?: { hull: number; fullHull: number; heal: number };
+  barge?: { hull: number; fullHull: number; heal: number; /** Who shoots at nothing but the barge. */ hunters?: 'heavy' | 'elite' };
   /** Enemies are this much faster until they are cold. */
-  front?: { speed: number };
+  front?: { speed: number; /** A warm gust strips everyone's Chill this often. */ gustSec?: number };
   /** Every enemy fires on one shared beat. */
-  beat?: { everySec: number; bellSec: number };
+  beat?: { /** Seconds between beats, one after the other, then from the start. */ pattern: readonly number[]; bellSec: number; shots: number };
   /** The plaque over the fight. */
   twist?: { name: string; rule: string };
 }
@@ -927,10 +931,12 @@ export interface MetaSaveState {
 
 export interface FlightRecord {
   attempts: number;
-  /** Failed attempts. Second-class delivery is offered after enough of them. */
+  /** Stages lost. */
   fails: number;
   delivered: boolean;
   gold: boolean;
+  /** The flight still under way, ready at the stage it had reached. */
+  checkpoint?: FlightState;
 }
 
 export type InCombatPickupKind = 'scrip_coin' | 'repair_rivet' | 'overcharge_cell';

@@ -95,7 +95,11 @@ export function App() {
     setScreen('combat');
     engine.startEncounter(encounter);
   };
-  const flightLog = useFlightLog({ onLand: runCtrl.landFlight, onLaunch: launchFlight });
+  const flightLog = useFlightLog({
+    onLand: runCtrl.landFlight,
+    onCheckpoint: runCtrl.keepFlight,
+    onLaunch: launchFlight,
+  });
   const { flight } = flightLog;
 
   const endFlightFight = useCallback(
@@ -426,7 +430,7 @@ export function App() {
                 onSeePages={runCtrl.seePages}
                 onFlyLog={(id) => {
                   soundEngine.unlock();
-                  flightLog.open(id, false, runCtrl.meta.flightLogs[id]?.attempts ?? 0);
+                  flightLog.open(id, runCtrl.meta.flightLogs[id]);
                   setScreen('flight_log');
                 }}
                 onFly={handleLaunchNewRun}
@@ -444,9 +448,9 @@ export function App() {
                 reward={flightLog.reward}
                 meta={runCtrl.meta}
                 onChange={flightLog.setFlight}
-                onSecondClass={(on) => flightLog.open(flight.logId, on, flight.swapped ? 1 : 0)}
                 onTakeOff={() => flightLog.launch(flight)}
-                onRestart={flightLog.restart}
+                onRetry={flightLog.retry}
+                onStartOver={flightLog.startOver}
                 onLeave={() => {
                   flightLog.leave();
                   setScreen('post');
@@ -604,7 +608,7 @@ export function App() {
                   ? () => {
                       engine.stop();
                       setPaused(false);
-                      if (!flightLog.restart()) setScreen('flight_log');
+                      if (!flightLog.retry()) setScreen('flight_log');
                     }
                   : undefined
               }
@@ -612,7 +616,7 @@ export function App() {
                 flight
                   ? {
                       label: 'Back to the Post',
-                      detail: 'This attempt counts as failed',
+                      detail: 'You keep the stages you have won',
                       onSelect: () => {
                         engine.stop();
                         flightLog.leave();

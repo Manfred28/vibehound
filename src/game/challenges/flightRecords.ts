@@ -2,12 +2,11 @@
 import { getChartPage, getPageStatus } from '../meta/chartPages';
 import { getFlightScene } from '../story/postStory';
 import type { FlightRecord, MetaSaveState } from '../types';
-import type { FlightState } from './flight';
+import { retryStage, type FlightState } from './flight';
 import { FLIGHT_LOGS, type FlightLevel, type FlightLogId } from './flightLogs';
 
 const FIRST_CLEAR_POSTMARKS: Record<FlightLevel, number> = { easy: 4, medium: 6, hard: 10 };
 export const GOLD_POSTMARKS = 3;
-const FAILS_UNTIL_SECOND_CLASS = 5;
 
 const NO_RECORD: FlightRecord = { attempts: 0, fails: 0, delivered: false, gold: false };
 
@@ -25,15 +24,6 @@ export function isFlightOpen(meta: MetaSaveState, id: FlightLogId): boolean {
   return state === 'open' || state === 'restored';
 }
 
-export function offersSecondClass(meta: MetaSaveState, id: FlightLogId): boolean {
-  const record = getFlightRecord(meta, id);
-  return (
-    FLIGHT_LOGS[id].level !== 'hard' &&
-    !record.delivered &&
-    record.fails >= FAILS_UNTIL_SECOND_CLASS
-  );
-}
-
 export interface FlightReward {
   /** The log's chart page was restored by this clear. */
   opensPage: boolean;
@@ -42,10 +32,23 @@ export interface FlightReward {
   postmarks: number;
 }
 
-/** Writes a finished attempt to the save. Giving up in the air counts as a failed one. */
+/** Keeps the flight at the stage it has reached, or forgets it when there is nothing to keep. */
+export function saveCheckpoint(meta: MetaSaveState, flight: FlightState): MetaSaveState {
+  const { checkpoint: _, ...record } = getFlightRecord(meta, flight.logId);
+  const underWay = flight.status === 'ready' && (flight.fight > 0 || flight.stageLosses > 0);
+  return {
+    ...meta,
+    flightLogs: {
+      ...meta.flightLogs,
+      [flight.logId]: underWay ? { ...record, checkpoint: flight } : record,
+    },
+  };
+}
+
+/** Writes a cleared log or a lost stage to the save. Turning back in the air loses the stage. */
 export function recordFlight(
   meta: MetaSaveState,
-  flight: Pick<FlightState, 'logId' | 'status' | 'goldInReach'>
+  flight: FlightState
 ): { nextMeta: MetaSaveState; reward: FlightReward } {
   const id = flight.logId;
   const before = getFlightRecord(meta, id);
@@ -59,6 +62,7 @@ export function recordFlight(
       (cleared && !before.delivered ? getClearReward(id) : 0) +
       (gold && !before.gold ? GOLD_POSTMARKS : 0),
   };
+  const kept = saveCheckpoint(meta, cleared ? flight : retryStage(flight)).flightLogs[id];
   return {
     reward,
     nextMeta: {
@@ -71,6 +75,7 @@ export function recordFlight(
       flightLogs: {
         ...meta.flightLogs,
         [id]: {
+          ...kept,
           attempts: before.attempts + 1,
           fails: before.fails + (cleared ? 0 : 1),
           delivered: before.delivered || cleared,

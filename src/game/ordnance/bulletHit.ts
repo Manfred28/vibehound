@@ -15,6 +15,7 @@ import {
   spawnEnemyBullet,
   spawnExplosionParticles,
 } from '../engineState';
+import { getShotDamage } from '../engine/flightSky';
 import { isActBossKind } from '../radioChatter';
 import { onRelicBulletHit } from '../relics/relicHooks';
 import {
@@ -205,7 +206,7 @@ export function applyBulletHit(
   dealEnemyDamage(
     world,
     e,
-    hitDamage,
+    getShotDamage(world, hitDamage, b.hasBounced),
     b.sourceArchetype,
     b.depth,
     b.isShrapnel ? 'secondary' : 'direct',

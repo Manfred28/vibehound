@@ -9,8 +9,11 @@ import {
   finishFight,
   getFight,
   getTakeOffProblem,
+  offersSecondClass,
   placeBet,
+  retryStage,
   SECOND_CLASS_HULL,
+  setSecondClass,
   sortModule,
   startFlight,
   takeOff,
@@ -20,13 +23,13 @@ import { FLIGHT_LOGS, type FlightLogId, type SortingRule } from '../challenges/f
 import {
   getFlightRecord,
   isFlightOpen,
-  offersSecondClass,
   recordFlight,
+  saveCheckpoint,
 } from '../challenges/flightRecords';
 import { checkSorting } from '../challenges/sorting';
 import { compileBarrelPlan } from '../chainCompiler';
 import { WinghoundEngine } from '../engine';
-import { getBossPace, getCloudEdge } from '../engine/flightSky';
+import { getBossPace, getCloudEdge, getShotDamage, holdsOwnFire } from '../engine/flightSky';
 import { dealEnemyDamage } from '../ordnance/enemyDamage';
 import { updateEnemyBullets } from '../engine/hazardsSystem';
 import { spawnEnemyBullet } from '../engineState';
@@ -44,6 +47,12 @@ const save = (patch: Partial<MetaSaveState> = {}): MetaSaveState => ({ ...create
 const won = (remainingHull: number, patch: Partial<RunStats> = {}) =>
   ({ outcome: 'clear', remainingHull, ...patch }) as RunStats;
 const LOST = { outcome: 'death', remainingHull: 0 } as RunStats;
+
+const ended = (logId: FlightLogId, status: 'cleared' | 'lost', goldInReach = false): FlightState => ({
+  ...startFlight(logId),
+  status,
+  goldInReach,
+});
 
 function launch(state: FlightState) {
   const next = takeOff(state);
@@ -69,7 +78,7 @@ describe('Flight log records', () => {
       totalWins: 2,
       postmarks: 500,
       playedBeats: ['S5', 'S9', 'S11'],
-      restoredPages: ['P08', 'C2'],
+      restoredPages: ['P08', 'P30', 'P31', 'P32', 'P33'],
       bossKills: { boss_arachne: 1, boss_purrdition: 1, boss_vault_king: 1, boss_maw_leviathan: 1 },
     });
     for (const p of pages) {
@@ -82,34 +91,70 @@ describe('Flight log records', () => {
 
   it('opens the page, pays once for the clear and once for gold', () => {
     const start = save({ totalRuns: 2 });
-    const plain = recordFlight(start, { logId: 'C10', status: 'cleared', goldInReach: false });
+    const plain = recordFlight(start, ended('C10', 'cleared'));
     expect(plain.reward).toEqual({ opensPage: true, firstClear: true, gold: false, postmarks: 4 });
     expect(getPageStatus(CHART_PAGES.find((p) => p.id === 'C10')!, plain.nextMeta).state).toBe('restored');
     expect(getRelicPool(plain.nextMeta)).toContain('palindrome_feed');
     expect(getLogbook(plain.nextMeta).map((s) => s.title)).toContain('The Sorting Room');
 
-    const gold = recordFlight(plain.nextMeta, { logId: 'C10', status: 'cleared', goldInReach: true });
+    const gold = recordFlight(plain.nextMeta, ended('C10', 'cleared', true));
     expect(gold.reward).toMatchObject({ opensPage: false, firstClear: false, gold: true, postmarks: 3 });
-    const again = recordFlight(gold.nextMeta, { logId: 'C10', status: 'cleared', goldInReach: true });
+    const again = recordFlight(gold.nextMeta, ended('C10', 'cleared', true));
     expect(again.reward.postmarks).toBe(0);
     expect(again.nextMeta.restoredPages).toEqual(['C10']);
   });
 
-  it('offers second class after five failures, never on a hard log', () => {
-    let meta = save();
-    for (let i = 0; i < 5; i += 1) {
-      expect(offersSecondClass(meta, 'C1')).toBe(false);
-      for (const logId of ['C1', 'C7'] as const) {
-        meta = recordFlight(meta, { logId, status: 'lost', goldInReach: true }).nextMeta;
-      }
+  it('keeps logs short, and says what is new at every stage', () => {
+    for (const log of Object.values(FLIGHT_LOGS)) {
+      const max = log.id === 'C12' ? 5 : log.id === 'C8' ? 4 : 3;
+      expect(log.fights.length, log.id).toBeLessThanOrEqual(max);
+      for (const f of log.fights) expect(f.sorting ?? f.rules?.twist, `${log.id} ${f.name}`).toBeTruthy();
     }
-    expect(getFlightRecord(meta, 'C1')).toEqual({ attempts: 5, fails: 5, delivered: false, gold: false });
-    expect(offersSecondClass(meta, 'C1')).toBe(true);
-    expect(offersSecondClass(meta, 'C7')).toBe(false);
-    const flight = startFlight('C1', { secondClass: true });
-    expect(flight.hull).toBe(FLIGHT_LOGS.C1.hull + SECOND_CLASS_HULL);
-    expect(flight.goldInReach).toBe(false);
-    expect(startFlight('C7', { secondClass: true }).hull).toBe(FLIGHT_LOGS.C7.hull);
+  });
+
+  it('flies only the lost stage again, with full hull and no gold', () => {
+    const second = finishFight(launch(startFlight('C2')).state, won(12, { flight: { clockLeft: 5 } } as Partial<RunStats>));
+    expect(second).toMatchObject({ fight: 1, hull: 60, clockLeft: 5, goldInReach: true, before: null });
+    const lost = finishFight(launch(second).state, LOST);
+    expect(lost).toMatchObject({ status: 'lost', fight: 1 });
+    // Two stages are left, so the clock is topped up to a fair start.
+    expect(retryStage(lost)).toMatchObject({
+      status: 'ready', fight: 1, hull: 60, clockLeft: 44, goldInReach: false, stageLosses: 1,
+    });
+    const third = finishFight(launch(retryStage(lost)).state, won(30));
+    expect(third).toMatchObject({ fight: 2, stageLosses: 0, goldInReach: false });
+  });
+
+  it('keeps the stage in the save until the log is cleared, and pays nothing for a loss', () => {
+    const second = finishFight(launch(startFlight('C1')).state, won(50));
+    const kept = saveCheckpoint(save(), second);
+    expect(getFlightRecord(kept, 'C1').checkpoint?.fight).toBe(1);
+    const { nextMeta, reward } = recordFlight(kept, finishFight(launch(second).state, LOST));
+    expect(reward.postmarks).toBe(0);
+    const reloaded = migrateMetaSave(JSON.parse(JSON.stringify(nextMeta)));
+    expect(getFlightRecord(reloaded, 'C1')).toMatchObject({ attempts: 1, fails: 1, checkpoint: { fight: 1, stageLosses: 1 } });
+    const done = recordFlight(reloaded, ended('C1', 'cleared')).nextMeta;
+    expect(getFlightRecord(done, 'C1').checkpoint).toBeUndefined();
+    expect(getFlightRecord(saveCheckpoint(kept, startFlight('C1')), 'C1').checkpoint).toBeUndefined();
+  });
+
+  it('drops a saved stage the log no longer has', () => {
+    const kept = saveCheckpoint(save(), { ...startFlight('C1'), fight: 4 });
+    expect(getFlightRecord(migrateMetaSave(kept), 'C1')).toEqual({ attempts: 0, fails: 0, delivered: false, gold: false });
+  });
+
+  it('offers second class after losing one stage three times, never on a hard log', () => {
+    for (const logId of ['C1', 'C7'] as const) {
+      let state = startFlight(logId);
+      for (let i = 0; i < 3; i += 1) {
+        expect(offersSecondClass(state)).toBe(false);
+        state = retryStage(finishFight(launch(state).state, LOST));
+      }
+      expect(offersSecondClass(state)).toBe(logId === 'C1');
+      const eased = setSecondClass(state, true);
+      expect(eased.hull).toBe(FLIGHT_LOGS[logId].hull + (logId === 'C1' ? SECOND_CLASS_HULL : 0));
+      expect(eased.goldInReach).toBe(false);
+    }
   });
 
   it('gives older version 2 saves an empty record', () => {
@@ -150,29 +195,28 @@ describe('The Sorting Room', () => {
   });
 
   it('moves modules without losing any, and keeps the jammed slot shut', () => {
-    let state = startFlight('C10');
+    let state = { ...startFlight('C10'), fight: 1 };
     const count = (s: FlightState) => s.barrel.slots.filter(Boolean).length + s.barrel.reserve.length;
     expect(count(state)).toBe(8);
-    state = sortModule(state, { place: 'slot', index: 0 }, { place: 'tray', index: 2 });
-    expect(state.barrel.slots[0]).toBeNull();
-    state = sortModule(state, { place: 'tray', index: 0 }, { place: 'slot', index: 0 });
-    expect(state.barrel.slots[0]?.archetypeId).toBe('flak_canister');
+    state = sortModule(state, { place: 'slot', index: 1 }, { place: 'tray', index: 3 });
+    expect(state.barrel.slots[1]).toBeNull();
+    state = sortModule(state, { place: 'tray', index: 0 }, { place: 'slot', index: 1 });
+    expect(state.barrel.slots[1]?.archetypeId).toBe('flak_canister');
     expect(count(state)).toBe(8);
 
-    state = finishFight(launch(state).state, won(90));
-    expect(state.fight).toBe(1);
-    expect(state.barrel.slots[0]).toBeNull();
-    expect(count(state)).toBe(8);
-    expect(sortModule(state, { place: 'tray', index: 0 }, { place: 'slot', index: 0 }).barrel).toBe(state.barrel);
+    const jammed = startFlight('C10');
+    expect(jammed.barrel.slots[0]).toBeNull();
+    expect(count(jammed)).toBe(8);
+    expect(sortModule(jammed, { place: 'tray', index: 0 }, { place: 'slot', index: 0 }).barrel).toBe(jammed.barrel);
   });
 
-  it('repairs after the second fight and keeps gold only for tidy barrels', () => {
+  it('starts every stage with full hull and keeps gold only for tidy barrels', () => {
     let state = startFlight('C10');
     expect(getTakeOffProblem(state)).toBeNull();
     expect(launch(state).state.goldInReach).toBe(false);
     for (const rule of FLIGHT_LOGS.C10.fights.map((f) => f.sorting!)) {
       state = finishFight(launch({ ...state, barrel: layouts[rule] }).state, won(50));
-      if (state.fight === 2) expect(state.hull).toBe(90);
+      if (state.status === 'ready') expect(state.hull).toBe(100);
     }
     expect(state).toMatchObject({ status: 'cleared', goldInReach: true });
   });
@@ -204,36 +248,29 @@ describe("Calloway's Ante", () => {
 });
 
 describe('Empty Chamber', () => {
-  const at = (fight: number, patch: Partial<FlightState> = {}) => ({ ...startFlight('C6'), fight, ...patch });
+  const at = (fight: number) => ({ ...startFlight('C6'), fight });
 
   it('bolts helpers in front of the guns and guns behind them, for good', () => {
-    const helper = launch(chooseOffer(at(1), 'homing_vane')).state;
+    const helper = launch(chooseOffer(at(0), 'homing_vane')).state;
     expect(helper.barrel.slots.slice(0, 3).map((m) => m?.archetypeId)).toEqual(['homing_vane', 'heavy_brass', 'rail_slug']);
-    const gun = launch(chooseOffer(at(1), 'chaff_canister')).state;
+    const gun = launch(chooseOffer(at(0), 'chaff_canister')).state;
     expect(gun.barrel.slots[2]?.archetypeId).toBe('chaff_canister');
     expect(finishFight(gun, won(100)).barrel).toBe(gun.barrel);
   });
 
   it('gets slower with every slot filled, and normal with none', () => {
-    const bare = at(1);
+    const bare = at(0);
     const plain = compileBarrelPlan(bare.barrel).blocks[0].fireIntervalSec;
     expect(compileFlightPlan(bare).blocks[0].fireIntervalSec).toBeCloseTo(plain);
     const full = compileFlightPlan(chooseOffer(bare, 'chaff_canister'));
     expect(full.blocks[0].fireIntervalSec).toBeGreaterThan(plain);
   });
 
-  it('takes the last repair back when the boss offer is taken', () => {
-    const boss = at(4, { hull: 90, hullGained: 30 });
-    expect(launch(boss).state.hull).toBe(90);
-    expect(launch(chooseOffer(boss, 'armor_shredder')).state.hull).toBe(60);
-  });
-
-  it('swaps two squads, with their offers, every other attempt', () => {
-    const odd = { ...startFlight('C6', { attempt: 1 }), fight: 1 };
+  it('swaps two squads, with their offers, every other flight', () => {
+    const odd = startFlight('C6', { attempt: 1 });
     expect(getFight(odd).name).toBe('Column');
-    expect(getFight(odd).repairAfter).toBe(30);
-    expect(getFight({ ...odd, fight: 2 }).name).toBe('Scouts');
-    expect(getFight({ ...odd, fight: 3 }).name).toBe('Snipers');
+    expect(getFight({ ...odd, fight: 1 }).name).toBe('Scouts');
+    expect(getFight({ ...odd, fight: 2 }).name).toBe('The Vault King');
   });
 });
 
@@ -393,7 +430,7 @@ describe('Flight rules in the engine', () => {
   });
 
   it('ends the wind after 45 seconds, and counts the parts that were caught', () => {
-    const engine = startEngine({ ...startFlight('C8'), fight: 4 });
+    const engine = startEngine({ ...startFlight('C8'), fight: 3 });
     const w = engine.world;
     fly(engine, 44, () => {
       const part = w.flightSky!.parts.find((f) => f.state === 'falling');
@@ -414,7 +451,7 @@ describe('Flight rules in the engine', () => {
     expect(getBossPace(w)).toBeGreaterThan(1);
     const report = { ...engine.getRunStats(), outcome: 'clear' as const, remainingHull: 50 };
     const next = finishFight({ ...startFlight('C12'), status: 'flying' }, report);
-    expect(next).toMatchObject({ clockLeft: 42, springEmpty: true, hull: 70 });
+    expect(next).toMatchObject({ clockLeft: 42, springEmpty: true, hull: 100 });
     engine.destroy();
   });
 
@@ -428,6 +465,84 @@ describe('Flight rules in the engine', () => {
     expect(w.flightSky!.barge!.hull).toBe(0);
     expect(lost.bargeHull).toBe(0);
     engine.destroy();
+  });
+
+  const HIT = { damage: 5, accuracy: 100, isHeavy: false, isBoss: false };
+
+  it('takes three seconds off the clock for a hit from the second stage of Express Delivery on', () => {
+    for (const [fight, cost] of [[0, 0], [1, 3]]) {
+      const engine = startEngine({ ...startFlight('C2'), fight });
+      const w = engine.world;
+      const before = w.flightSky!.clockLeft;
+      w.player.invulnTimer = 0;
+      spawnEnemyBullet(w, w.player.x, w.player.y, 0, 0, 6, 'crimson_orb', HIT);
+      fly(engine, 0.1);
+      expect(w.stageHitsTaken).toBe(1);
+      expect(w.flightSky!.clockLeft).toBeCloseTo(before - cost - 0.1, 1);
+      engine.destroy();
+    }
+  });
+
+  it('keeps the guns up longer after a roll through a bullet', () => {
+    const engine = startEngine({ ...startFlight('C9'), fight: 1 });
+    const w = engine.world;
+    engine.triggerDash();
+    fly(engine, 1 / 60);
+    expect(w.flightSky!.engineSec).toBeCloseTo(1.1, 1);
+    w.player.dashTimer = 0.2;
+    spawnEnemyBullet(w, w.player.x, w.player.y, 0, 0, 6, 'crimson_orb', HIT);
+    fly(engine, 1 / 60);
+    expect(w.flightSky!.engineSec).toBeCloseTo(2.4, 1);
+    engine.destroy();
+  });
+
+  it('grows an open plate back, and lets a warm gust empty every frost bar', () => {
+    // The plane still shoots, and a hit or a kill would add stacks of its own.
+    const holdFire = (w: WinghoundEngine['world']) => () => {
+      w.player.invulnTimer = 1;
+      for (const b of w.playerBullets) b.active = false;
+    };
+    const plates = startEngine({ ...startFlight('C3'), fight: 1 });
+    const keepOpen = holdFire(plates.world);
+    fly(plates, 3, keepOpen);
+    const cat = plates.world.enemies[0];
+    Object.assign(cat, { corrodedStacks: 5, corrodedTimer: 9, hp: 9999, maxHp: 9999 });
+    fly(plates, 2.5, keepOpen);
+    expect(cat.corrodedStacks).toBe(5);
+    fly(plates, 0.7, keepOpen);
+    expect(cat.corrodedStacks).toBe(0);
+    plates.destroy();
+
+    const front = startEngine({ ...startFlight('C4'), fight: 1 });
+    fly(front, 3, holdFire(front.world));
+    const cold = front.world.enemies[0];
+    Object.assign(cold, { rimeStacks: 4, rimeTimer: 9 });
+    front.world.flightSky!.gustLeft = 0.01;
+    fly(front, 0.05, holdFire(front.world));
+    expect(cold.rimeStacks).toBe(0);
+    front.destroy();
+  });
+
+  it('sends the heavies after the barge wherever the plane is', () => {
+    const engine = startEngine({ ...startFlight('C5'), fight: 1 });
+    const w = engine.world;
+    fly(engine, 4, () => (w.player.invulnTimer = 1));
+    const heavy = w.enemies.find((e) => e.kind === w.biomeRegularKinds[1])!;
+    const light = w.enemies.find((e) => e.kind === w.biomeRegularKinds[0])!;
+    Object.assign(w.player, { x: heavy.x + 5, y: heavy.y });
+    expect(holdsOwnFire(w, heavy)).toBe(true);
+    Object.assign(w.player, { x: light.x + 5, y: light.y });
+    expect(holdsOwnFire(w, light)).toBe(false);
+    engine.destroy();
+  });
+
+  it('halves a shot that has not bounced, after the first stage of Return to Sender', () => {
+    for (const [fight, direct] of [[0, 20], [1, 10]]) {
+      const engine = startEngine({ ...startFlight('C1'), fight });
+      expect(getShotDamage(engine.world, 20, false)).toBe(direct);
+      expect(getShotDamage(engine.world, 20, true)).toBe(20);
+      engine.destroy();
+    }
   });
 
   it('fires at most four plain shots, and only on the beat', () => {

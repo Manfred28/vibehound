@@ -1,5 +1,5 @@
 import type { EngineWorldState } from '../engineState';
-import { BARGE_RADIUS, BARGE_RING, FRONT_CHILL, getCloudEdge, hasClosedPlate } from '../engine/flightSky';
+import { BARGE_RADIUS, BARGE_RING, FRONT_CHILL, getBeatSec, getCloudEdge, hasClosedPlate } from '../engine/flightSky';
 
 function ring(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, from = 0, to = Math.PI * 2) {
   ctx.beginPath();
@@ -167,7 +167,7 @@ export function renderFlightMarks(ctx: CanvasRenderingContext2D, world: EngineWo
   }
 
   if (rules.engine) {
-    const left = sky.engineSec / rules.engine.sec;
+    const left = Math.min(1, sky.engineSec / (rules.engine.throughSec ?? rules.engine.sec));
     ctx.lineWidth = 4;
     ctx.strokeStyle = 'rgba(23, 14, 7, 0.6)';
     ring(ctx, p.x, p.y, 40);
@@ -179,7 +179,7 @@ export function renderFlightMarks(ctx: CanvasRenderingContext2D, world: EngineWo
 
   // The ring closes on the plane exactly when the beat falls.
   if (rules.beat && world.enemies.length > 0) {
-    const t = Math.max(0, sky.beatTimer) / rules.beat.everySec;
+    const t = Math.max(0, sky.beatTimer) / getBeatSec(world);
     const bell = sky.beatTimer <= rules.beat.bellSec;
     ctx.lineWidth = bell ? 4 : 2;
     ctx.strokeStyle = bell ? '#FDE047' : 'rgba(253, 230, 138, 0.45)';

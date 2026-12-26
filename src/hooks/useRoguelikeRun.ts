@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import { compileBarrelPlan } from '../game/chainCompiler';
 import type { FlightState } from '../game/challenges/flight';
-import { recordFlight, type FlightReward } from '../game/challenges/flightRecords';
+import { recordFlight, saveCheckpoint, type FlightReward } from '../game/challenges/flightRecords';
 import {
   buildPlainLanguageChainReadout,
   type ChainReadoutSummary,
@@ -119,6 +119,7 @@ export interface RoguelikeRunController {
   finishScene: (scene: PostScene) => void;
   /** Writes a finished flight log attempt to the save and says what it earned. */
   landFlight: (flight: FlightState) => FlightReward;
+  keepFlight: (flight: FlightState) => void;
   toggleStrength: (id: StrengthUpgradeId) => void;
   chooseRoute: (boss: BossKindId | null) => void;
   seePages: (ids: ChartPageId[]) => void;
@@ -302,6 +303,10 @@ export function useRoguelikeRun(): RoguelikeRunController {
     },
     [meta]
   );
+
+  const keepFlight = useCallback((flight: FlightState) => {
+    setMeta((prev) => saveCheckpoint(prev, flight));
+  }, []);
 
   const toggleStrength = useCallback((id: StrengthUpgradeId) => {
     setMeta((prev) => ({
@@ -1024,6 +1029,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
     restoreChartPage,
     finishScene,
     landFlight,
+    keepFlight,
     toggleStrength,
     chooseRoute,
     seePages,
