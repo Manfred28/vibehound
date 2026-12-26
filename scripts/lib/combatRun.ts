@@ -24,6 +24,7 @@ import {
   getRelicHangarRepairFraction,
   getRelicNodeClearScripBonus,
 } from '../../src/game/relics/relicHooks';
+import { moveTuneUp, rollHangarVisit } from '../../src/game/runMap/hangar';
 import { generateBazaarStock } from '../../src/game/runMap/bazaarStock';
 import {
   createSeededRng,
@@ -43,6 +44,7 @@ import type {
   BossKindId,
   CombatEncounterConfig,
   FieldTuneUp,
+  HangarStationId,
   ModuleArchetypeId,
   ModuleItem,
   RelicId,
@@ -114,23 +116,37 @@ function addRelic(r: Loadout, id: RelicId): void {
   r.hull = Math.min(after, r.hull + Math.max(0, after - before));
 }
 
-/** Takes the tune-up (and barrel slot) with the best estimated DPS, else a hull tweak. */
-function applyBestTuneUp(r: Loadout, choices: FieldTuneUp[]): void {
-  let bestBarrel: BarrelState | null = null;
+/** The barrel with the best estimated DPS, or null if none beats today's by 2%. */
+function bestUpgrade(r: Loadout, candidates: BarrelState[]): BarrelState | null {
+  let best: BarrelState | null = null;
   let bestDps = dpsOf(r) * 1.02;
+  for (const barrel of candidates) {
+    const dps = dpsOf(r, barrel);
+    if (dps > bestDps) {
+      bestDps = dps;
+      best = barrel;
+    }
+  }
+  return best;
+}
+
+/** Every way to fit one of the offered slot tune-ups. */
+function fitCandidates(r: Loadout, choices: FieldTuneUp[]): BarrelState[] {
+  const fits: BarrelState[] = [];
   for (const c of choices) {
     if (c.kind !== 'slot_enchant') continue;
     for (let slot = 0; slot < r.barrel.slotCount; slot += 1) {
       if (!r.barrel.slots[slot]) continue;
       const { kind: _kind, ...enchant } = c;
-      const barrel = { ...r.barrel, enchantments: { ...r.barrel.enchantments, [slot]: enchant } };
-      const dps = dpsOf(r, barrel);
-      if (dps > bestDps) {
-        bestDps = dps;
-        bestBarrel = barrel;
-      }
+      fits.push({ ...r.barrel, enchantments: { ...r.barrel.enchantments, [slot]: enchant } });
     }
   }
+  return fits;
+}
+
+/** Takes the tune-up (and barrel slot) with the best estimated DPS, else a hull tweak. */
+function applyBestTuneUp(r: Loadout, choices: FieldTuneUp[]): void {
+  const bestBarrel = bestUpgrade(r, fitCandidates(r, choices));
   if (bestBarrel) {
     r.barrel = bestBarrel;
     return;
@@ -199,31 +215,51 @@ function visitBazaar(r: Loadout, node: RunMapNode, rng: () => number): void {
   if (offer && addModule(r, offer.module)) r.scrip -= offer.price;
 }
 
-function visitHangar(r: Loadout, rng: () => number): void {
-  const def = defenseOf(r);
-  if (r.hull < def.maxHull * 0.7) {
-    r.hull = Math.min(def.maxHull, r.hull + Math.round(def.maxHull * getRelicHangarRepairFraction(r.relicIds)));
-    return;
-  }
-  let best: BarrelState | null = null;
-  let bestDps = dpsOf(r);
-  r.barrel.slots.forEach((item, i) => {
-    if (!item || item.upgraded) return;
+function forgeCandidates(r: Loadout): BarrelState[] {
+  return r.barrel.slots.flatMap((item, i) => {
+    if (!item || item.upgraded) return [];
     const slots = [...r.barrel.slots];
     slots[i] = upgradeModuleItem(item);
-    const barrel = { ...r.barrel, slots };
-    const dps = dpsOf(r, barrel);
-    if (dps > bestDps) {
-      bestDps = dps;
-      best = barrel;
-    }
+    return [{ ...r.barrel, slots }];
   });
+}
+
+function moveCandidates(r: Loadout): BarrelState[] {
+  return Object.keys(r.barrel.enchantments).flatMap((from) =>
+    Array.from({ length: r.barrel.slotCount }, (_, to) => moveTuneUp(r.barrel, Number(from), to))
+  );
+}
+
+/**
+ * Repairs when hurt, else does the job that adds the most estimated DPS. It never trades modules
+ * in: estimated DPS is too rough to compare different modules, and trades made on it cost the
+ * pilot about 9 points of win rate.
+ */
+function visitHangar(r: Loadout, rng: () => number): void {
+  const def = defenseOf(r);
+  const visit = rollHangarVisit({ ...r, airframeTweaks: r.tweaks }, rng);
+  const has = (station: HangarStationId) => visit.hangarStations.includes(station);
+  const forged = has('forge') ? forgeCandidates(r) : [];
+  const best =
+    r.hull < def.maxHull * 0.7
+      ? null
+      : bestUpgrade(r, [
+          ...forged,
+          ...(has('move_tune_up') ? moveCandidates(r) : []),
+          ...fitCandidates(r, visit.hangarTuneUpChoices),
+        ]);
   if (best) {
     r.barrel = best;
-    if (r.relicIds.includes('ace_mechanic')) r.hull = Math.min(def.maxHull, r.hull + 15);
-  } else {
-    applyBestTuneUp(r, rollFieldTuneUpChoices(3, r.tweaks, rng));
+    if (forged.includes(best) && r.relicIds.includes('ace_mechanic')) {
+      r.hull = Math.min(def.maxHull, r.hull + 15);
+    }
+    return;
   }
+  if (r.hull >= def.maxHull && has('tune_up')) {
+    applyBestTuneUp(r, visit.hangarTuneUpChoices);
+    return;
+  }
+  r.hull = Math.min(def.maxHull, r.hull + Math.round(def.maxHull * getRelicHangarRepairFraction(r.relicIds)));
 }
 
 function collectCombatRewards(

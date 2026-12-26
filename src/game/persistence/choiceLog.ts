@@ -5,6 +5,7 @@
  * Entries come from comparing the run before and after each change, so run actions
  * do not have to log anything themselves.
  */
+import { getTradeInOffers } from '../runMap/hangar';
 import { getActMap, getReachableNodeIds } from '../runMap/mapGenerator';
 import type {
   AscensionLevel,
@@ -42,6 +43,10 @@ export interface RunChoice {
   slot?: number;
   /** Tune-up that was overwritten in that chamber. */
   replaced?: string;
+  /** 0-based chamber a moved tune-up came from. If `replaced` is set, the two traded places. */
+  movedFrom?: number;
+  /** What a traded-in module could have been swapped for. */
+  tradeOffers?: string[];
   /** Prices of everything offered, in the order of `offered` (Bazaar only). */
   prices?: number[];
 }
@@ -144,7 +149,61 @@ function describeReward(prev: RunState, next: RunState): RunChoice[] {
   return choices;
 }
 
+/** A tune-up that is in another chamber than before, told by identity. */
+function describeMovedTuneUp(
+  prev: RunState,
+  next: RunState
+): Pick<RunChoice, 'taken' | 'slot' | 'replaced' | 'movedFrom'> | null {
+  const before = prev.barrel.enchantments;
+  const after = next.barrel.enchantments;
+  for (const from of Object.keys(before).map(Number)) {
+    const slot = Object.keys(after)
+      .map(Number)
+      .find((i) => i !== from && after[i] === before[from]);
+    if (slot === undefined) continue;
+    return {
+      taken: [`move:${before[from].id}`],
+      slot,
+      movedFrom: from,
+      ...(before[slot] ? { replaced: before[slot].id } : {}),
+    };
+  }
+  return null;
+}
+
+function describeTradeIn(
+  prev: RunState,
+  next: RunState
+): Pick<RunChoice, 'taken' | 'tradeOffers'> | null {
+  const beforeIds = new Set(ownedModules(prev.barrel).map((m) => m.uid));
+  const afterIds = new Set(ownedModules(next.barrel).map((m) => m.uid));
+  const added = ownedModules(next.barrel).find((m) => !beforeIds.has(m.uid));
+  const isGone = (m: ModuleItem | null): boolean => m !== null && !afterIds.has(m.uid);
+  if (!added) return null;
+  const slot = prev.barrel.slots.findIndex(isGone);
+  const location = slot >= 0 ? 'slot' : 'reserve';
+  const index = slot >= 0 ? slot : prev.barrel.reserve.findIndex(isGone);
+  const old = prev.barrel[slot >= 0 ? 'slots' : 'reserve'][index];
+  if (!old) return null;
+  return {
+    taken: [`trade:${old.archetypeId}>${added.archetypeId}`],
+    tradeOffers: getTradeInOffers(prev, prev.hangarTradeOrder, location, index),
+  };
+}
+
 function describeHangar(prev: RunState, next: RunState): RunChoice {
+  const offer = {
+    kind: 'hangar' as const,
+    nodeId: prev.activeHangarNodeId,
+    offered: [
+      'repair',
+      ...prev.hangarStations.flatMap((s) =>
+        s === 'tune_up' ? tuneUpIds(prev.hangarTuneUpChoices) : [s]
+      ),
+    ],
+  };
+  const swap = describeMovedTuneUp(prev, next) ?? describeTradeIn(prev, next);
+  if (swap) return { ...offer, ...swap };
   const tuneUp = describeTuneUp(prev, next);
   const forged = getUpgraded(prev, next);
   let taken: string[] = [];
@@ -152,10 +211,8 @@ function describeHangar(prev: RunState, next: RunState): RunChoice {
   else if (forged.length > 0) taken = forged.map((id) => `forge:${id}`);
   else if (next.hull > prev.hull) taken = ['repair'];
   return {
+    ...offer,
     ...tuneUp,
-    kind: 'hangar',
-    nodeId: prev.activeHangarNodeId,
-    offered: ['forge', 'repair', ...tuneUpIds(prev.hangarTuneUpChoices)],
     taken,
   };
 }

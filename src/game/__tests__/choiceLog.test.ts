@@ -4,6 +4,7 @@ import { createModuleItem, upgradeModuleItem } from '../ordnance/moduleCatalog';
 import { describeRunStep } from '../persistence/choiceLog';
 import { recordEncounterTelemetry } from '../persistence/telemetryLog';
 import { sampleWithoutRepeats } from '../random';
+import { moveTuneUp, NO_HANGAR_VISIT, tradeInModule } from '../runMap/hangar';
 import { createSeededRng, generateRunMap } from '../runMap/mapGenerator';
 import type { FieldTuneUp, NodeRewardState, RunState, RunStats } from '../types';
 import {
@@ -35,7 +36,9 @@ const makeRun = (patch: Partial<RunState> = {}): RunState => ({
   pendingReward: null,
   activeBazaar: null,
   activeHangarNodeId: null,
+  hangarStations: [],
   hangarTuneUpChoices: [],
+  hangarTradeOrder: [],
   status: 'active',
   modulePool: [],
   relicPool: [],
@@ -90,8 +93,12 @@ describe('Tune-up offers', () => {
 });
 
 describe('Run choice log', () => {
-  const hangar = makeRun({ activeHangarNodeId: 'a1_r3_c0', hangarTuneUpChoices: [CLAMP] });
-  const left = { activeHangarNodeId: null, hangarTuneUpChoices: [] };
+  const hangar = makeRun({
+    activeHangarNodeId: 'a1_r3_c0',
+    hangarStations: ['forge', 'tune_up'],
+    hangarTuneUpChoices: [CLAMP],
+  });
+  const left = { activeHangarNodeId: null, ...NO_HANGAR_VISIT };
 
   it('tells the four ways to leave a hangar apart', () => {
     const slots = hangar.barrel.slots.map((m) =>
@@ -112,10 +119,43 @@ describe('Run choice log', () => {
     const [choice] = describeRunStep(prev, { ...prev, ...left, barrel: withClamp(prev, 1) });
     expect(choice).toMatchObject({
       kind: 'hangar',
-      offered: ['forge', 'repair', 'twin_pin_clamp'],
+      offered: ['repair', 'forge', 'twin_pin_clamp'],
       taken: ['twin_pin_clamp'],
       slot: 1,
       replaced: 'twin_pin_clamp',
+    });
+  });
+
+  it('records a moved tune-up and a traded module', () => {
+    const prev: RunState = {
+      ...hangar,
+      barrel: withClamp(hangar, 1),
+      hangarStations: ['trade_in', 'move_tune_up'],
+      hangarTuneUpChoices: [],
+      hangarTradeOrder: ['flak_canister', 'rivet_bolt'],
+    };
+    const [moved] = describeRunStep(prev, {
+      ...prev,
+      ...left,
+      barrel: moveTuneUp(prev.barrel, 1, 3),
+    });
+    expect(moved).toMatchObject({
+      offered: ['repair', 'trade_in', 'move_tune_up'],
+      taken: ['move:twin_pin_clamp'],
+      movedFrom: 1,
+      slot: 3,
+    });
+
+    const index = prev.barrel.slots.findIndex((m) => m?.kind === 'projectile');
+    const old = prev.barrel.slots[index]?.archetypeId;
+    const [traded] = describeRunStep(prev, {
+      ...prev,
+      ...left,
+      barrel: tradeInModule(prev.barrel, 'slot', index, 'flak_canister'),
+    });
+    expect(traded).toMatchObject({
+      taken: [`trade:${old}>flak_canister`],
+      tradeOffers: ['flak_canister'],
     });
   });
 

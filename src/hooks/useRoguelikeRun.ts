@@ -44,6 +44,14 @@ import {
 import { markScenePlayed, type PostScene } from '../game/story/postStory';
 import { generateBazaarStock } from '../game/runMap/bazaarStock';
 import {
+  getTradeInOffers,
+  type ModuleLocation,
+  moveTuneUp,
+  NO_HANGAR_VISIT,
+  rollHangarVisit,
+  tradeInModule,
+} from '../game/runMap/hangar';
+import {
   generateRunMap,
   getActMap,
   getReachableNodeIds,
@@ -61,6 +69,7 @@ import type {
   FieldTuneUp,
   FlatDefenseProfile,
   MetaSaveState,
+  ModuleArchetypeId,
   NodeRewardState,
   RelicId,
   RetrofitId,
@@ -142,6 +151,12 @@ export interface RoguelikeRunController {
   hangarRepairHull: () => void;
   hangarUpgradeModule: (location: 'slot' | 'reserve', index: number) => void;
   hangarApplyTuneUp: (tuneUp: FieldTuneUp, targetSlotIndex?: number) => void;
+  hangarTradeIn: (
+    location: ModuleLocation,
+    index: number,
+    archetypeId: ModuleArchetypeId
+  ) => void;
+  hangarMoveTuneUp: (from: number, to: number) => void;
   leaveHangar: () => void;
 }
 
@@ -217,7 +232,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         pendingReward: null,
         activeBazaar: null,
         activeHangarNodeId: null,
-        hangarTuneUpChoices: [],
+        ...NO_HANGAR_VISIT,
         status: 'active',
         modulePool: getModulePool(landed, planeId),
         relicPool: getRelicPool(landed),
@@ -318,13 +333,12 @@ export function useRoguelikeRun(): RoguelikeRunController {
       }
 
       if (node.type === 'hangar') {
-        const tuneUps = rollFieldTuneUpChoices(3, run.airframeTweaks);
         let updated = markNodeState(run, node.id, { visited: true });
         updated = {
           ...updated,
           currentNodeId: node.id,
           activeHangarNodeId: node.id,
-          hangarTuneUpChoices: tuneUps,
+          ...rollHangarVisit(run),
           activeBazaar: null,
           pendingReward: null,
         };
@@ -884,7 +898,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         ...cleared,
         hull: Math.min(def.maxHull, prev.hull + heal),
         activeHangarNodeId: null,
-        hangarTuneUpChoices: [],
+        ...NO_HANGAR_VISIT,
       };
     });
   }, []);
@@ -916,7 +930,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
           barrel: nextBarrel,
           hull: Math.min(def.maxHull, prev.hull + aceMechanicHeal),
           activeHangarNodeId: null,
-          hangarTuneUpChoices: [],
+          ...NO_HANGAR_VISIT,
         };
       });
     },
@@ -934,18 +948,43 @@ export function useRoguelikeRun(): RoguelikeRunController {
         return {
           ...cleared,
           activeHangarNodeId: null,
-          hangarTuneUpChoices: [],
+          ...NO_HANGAR_VISIT,
         };
       });
     },
     []
   );
 
+  const finishHangarJob = (prev: RunState, barrel: BarrelState): RunState => {
+    if (barrel === prev.barrel || !prev.activeHangarNodeId) return prev;
+    const cleared = markNodeState(prev, prev.activeHangarNodeId, { cleared: true });
+    return { ...cleared, barrel, activeHangarNodeId: null, ...NO_HANGAR_VISIT };
+  };
+
+  const hangarTradeIn = useCallback(
+    (location: ModuleLocation, index: number, archetypeId: ModuleArchetypeId) => {
+      setRun((prev) => {
+        if (!prev?.hangarStations.includes('trade_in')) return prev;
+        const offers = getTradeInOffers(prev, prev.hangarTradeOrder, location, index);
+        if (!offers.includes(archetypeId)) return prev;
+        return finishHangarJob(prev, tradeInModule(prev.barrel, location, index, archetypeId));
+      });
+    },
+    []
+  );
+
+  const hangarMoveTuneUp = useCallback((from: number, to: number) => {
+    setRun((prev) => {
+      if (!prev?.hangarStations.includes('move_tune_up')) return prev;
+      return finishHangarJob(prev, moveTuneUp(prev.barrel, from, to));
+    });
+  }, []);
+
   const leaveHangar = useCallback(() => {
     setRun((prev) => {
       if (!prev?.activeHangarNodeId) return prev;
       const cleared = markNodeState(prev, prev.activeHangarNodeId, { cleared: true });
-      return { ...cleared, activeHangarNodeId: null, hangarTuneUpChoices: [] };
+      return { ...cleared, activeHangarNodeId: null, ...NO_HANGAR_VISIT };
     });
   }, []);
 
@@ -985,6 +1024,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
     hangarRepairHull,
     hangarUpgradeModule,
     hangarApplyTuneUp,
+    hangarTradeIn,
+    hangarMoveTuneUp,
     leaveHangar,
   };
 }

@@ -74,6 +74,9 @@ export function loadActiveRun(): RunState | null {
     if (!parsed || !parsed.runId || !parsed.barrel || !parsed.map) return null;
     // Runs from before Buster's Chart carry no pools and belong to a save that was reset.
     if (!parsed.modulePool || !parsed.relicPool) return null;
+    // Saved inside a Hangar from before its stations were random: keep what it had.
+    parsed.hangarStations ??= parsed.activeHangarNodeId ? ['forge', 'tune_up'] : [];
+    parsed.hangarTradeOrder ??= [];
     return parsed;
   } catch {
     return null;

@@ -28,13 +28,21 @@ interface PinnedBarrelDockProps {
   /** Optional interactive slot-picking mode (used when applying a Slot Enchantment). */
   highlightSlotsForEnchant?: boolean;
   onSelectSlotForEnchant?: (slotIdx: number) => void;
-  /** Optional upgrade-picking mode (used in Field Hangar Upgrade action). */
-  upgradePickMode?: boolean;
-  onPickModuleToUpgrade?: (location: 'slot' | 'reserve', index: number) => void;
+  /** Chambers that can be picked in that mode. Defaults to all. */
+  canSelectSlotForEnchant?: (slotIdx: number) => boolean;
+  enchantHint?: string;
+  /** Optional module-picking mode (used by the Field Hangar's anvil and trade-in bench). */
+  modulePick?: ModulePick;
   /** The last N chambers were just granted by a boss: rivet them on one by one. */
   newChamberCount?: number;
   /** Collapse into a slim 1-line brass bar by default on mobile/short screens (e.g. Sky Chart). */
   defaultCollapsedOnCompact?: boolean;
+}
+
+export interface ModulePick {
+  hint: string;
+  canPick: (item: ModuleItem, location: 'slot' | 'reserve', index: number) => boolean;
+  onPick: (location: 'slot' | 'reserve', index: number) => void;
 }
 
 type Selection =
@@ -71,8 +79,9 @@ export function PinnedBarrelDock({
   onDiscardSlot,
   highlightSlotsForEnchant = false,
   onSelectSlotForEnchant,
-  upgradePickMode = false,
-  onPickModuleToUpgrade,
+  canSelectSlotForEnchant = () => true,
+  enchantHint = 'Tap chamber for Tune-Up',
+  modulePick,
   newChamberCount = 0,
   defaultCollapsedOnCompact = false,
 }: PinnedBarrelDockProps) {
@@ -103,7 +112,7 @@ export function PinnedBarrelDock({
   };
 
   const dragProps = (at: NonNullable<Selection>, hasItem: boolean) => ({
-    draggable: hasItem && !highlightSlotsForEnchant && !upgradePickMode,
+    draggable: hasItem && !highlightSlotsForEnchant && !modulePick,
     onDragStart: (e: DragEvent) => {
       dragFrom.current = at;
       e.dataTransfer.effectAllowed = 'move';
@@ -126,23 +135,33 @@ export function PinnedBarrelDock({
     },
   });
 
-  // Never keep collapsed when the player must pick a chamber for Enchant or Upgrade+
-  const forceExpanded = highlightSlotsForEnchant || upgradePickMode;
+  // Never keep collapsed when the player must pick a chamber or module
+  const forceExpanded = highlightSlotsForEnchant || Boolean(modulePick);
   const isCollapsedOnMobile = mobileCollapsed && !forceExpanded;
 
   const unusedSet = new Set(castPlan.unusedSlotIndices);
   const unwiredSet = new Set(castPlan.unwiredTriggerIndices);
 
+  const pickModule = (
+    pick: ModulePick,
+    item: ModuleItem,
+    location: 'slot' | 'reserve',
+    index: number
+  ) => {
+    if (!pick.canPick(item, location, index)) return;
+    // The inspection slip would cover whatever the pick opens above the rack.
+    setHoveredModule(null);
+    pick.onPick(location, index);
+  };
+
   const handleSlotClick = (slotIdx: number) => {
     if (highlightSlotsForEnchant && onSelectSlotForEnchant) {
-      onSelectSlotForEnchant(slotIdx);
+      if (canSelectSlotForEnchant(slotIdx)) onSelectSlotForEnchant(slotIdx);
       return;
     }
     const item = barrel.slots[slotIdx];
-    if (upgradePickMode && onPickModuleToUpgrade) {
-      if (item && !item.upgraded) {
-        onPickModuleToUpgrade('slot', slotIdx);
-      }
+    if (modulePick) {
+      if (item) pickModule(modulePick, item, 'slot', slotIdx);
       return;
     }
 
@@ -167,10 +186,8 @@ export function PinnedBarrelDock({
 
   const handleReserveClick = (resIdx: number) => {
     const item = barrel.reserve[resIdx];
-    if (upgradePickMode && onPickModuleToUpgrade) {
-      if (item && !item.upgraded) {
-        onPickModuleToUpgrade('reserve', resIdx);
-      }
+    if (modulePick) {
+      if (item) pickModule(modulePick, item, 'reserve', resIdx);
       return;
     }
 
@@ -335,11 +352,11 @@ export function PinnedBarrelDock({
             )}
             {highlightSlotsForEnchant ? (
               <span className="text-emerald-300 font-bold whitespace-nowrap">
-                Tap chamber for Tune-Up
+                {enchantHint}
               </span>
-            ) : upgradePickMode ? (
+            ) : modulePick ? (
               <span className="text-[#FDE047] font-bold whitespace-nowrap">
-                Tap Base module to +
+                {modulePick.hint}
               </span>
             ) : selected ? (
               <span className="hidden sm:inline-flex items-center gap-1 text-[#FDE047] font-semibold">
@@ -433,8 +450,8 @@ export function PinnedBarrelDock({
                 selected?.location === 'slot' && selected.index === idx;
               const isUnused = unusedSet.has(idx);
               const isUnwired = unwiredSet.has(idx);
-              const isUpgradeTarget = upgradePickMode && Boolean(item && !item.upgraded);
-              const isEnchantTarget = highlightSlotsForEnchant;
+              const isPickTarget = Boolean(item && modulePick?.canPick(item, 'slot', idx));
+              const isEnchantTarget = highlightSlotsForEnchant && canSelectSlotForEnchant(idx);
 
               return (
                 <div
@@ -471,9 +488,9 @@ export function PinnedBarrelDock({
                       isSelected
                         ? 'ring-2 ring-[#FDE047] -translate-y-1 brightness-115'
                         : isEnchantTarget
-                          ? 'ring-2 ring-emerald-400 hover:-translate-y-0.5'
-                          : isUpgradeTarget
-                            ? 'ring-2 ring-[#F5C563] hover:-translate-y-0.5'
+                          ? 'outline-2 outline-emerald-400 hover:-translate-y-0.5'
+                          : isPickTarget
+                            ? 'outline-2 outline-[#F5C563] hover:-translate-y-0.5'
                             : isUnwired || isUnused
                               ? 'border-amber-400/80 opacity-85 hover:-translate-y-0.5'
                               : 'hover:-translate-y-0.5 hover:brightness-108'
@@ -541,8 +558,9 @@ export function PinnedBarrelDock({
               const item = barrel.reserve[resIdx] ?? null;
               const isSelected =
                 selected?.location === 'reserve' && selected.index === resIdx;
-              const isUpgradeTarget =
-                upgradePickMode && Boolean(item && !item.upgraded);
+              const isPickTarget = Boolean(
+                item && modulePick?.canPick(item, 'reserve', resIdx)
+              );
 
               return (
                 <div key={resIdx} className="relative shrink-0">
@@ -557,8 +575,8 @@ export function PinnedBarrelDock({
                     className={`wh-leather-pouch relative w-[100px] ${chamberWidth} h-[72px] sm:h-[84px] short:h-[54px] short:w-[104px] rounded-xl p-1 sm:p-1.5 flex flex-col justify-between text-left transition-transform cursor-pointer ${
                       isSelected
                         ? 'ring-2 ring-[#FDE047] -translate-y-1'
-                        : isUpgradeTarget
-                          ? 'ring-2 ring-[#F5C563]'
+                        : isPickTarget
+                          ? 'outline-2 outline-[#F5C563]'
                           : 'hover:-translate-y-0.5'
                     }`}
                   >
