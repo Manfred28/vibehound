@@ -497,24 +497,28 @@ describe('Flight rules in the engine', () => {
   });
 
   it('grows an open plate back, and lets a warm gust empty every frost bar', () => {
+    // The plane still shoots, and a hit or a kill would add stacks of its own.
+    const holdFire = (w: WinghoundEngine['world']) => () => {
+      w.player.invulnTimer = 1;
+      for (const b of w.playerBullets) b.active = false;
+    };
     const plates = startEngine({ ...startFlight('C3'), fight: 1 });
-    fly(plates, 3, () => (plates.world.player.invulnTimer = 1));
+    const keepOpen = holdFire(plates.world);
+    fly(plates, 3, keepOpen);
     const cat = plates.world.enemies[0];
-    const keepOpen = () => Object.assign(plates.world.player, { invulnTimer: 1 });
     Object.assign(cat, { corrodedStacks: 5, corrodedTimer: 9, hp: 9999, maxHp: 9999 });
     fly(plates, 2.5, keepOpen);
     expect(cat.corrodedStacks).toBe(5);
-    // Whatever lands on it afterwards starts from nothing again.
     fly(plates, 0.7, keepOpen);
-    expect(cat.corrodedStacks).toBeLessThan(5);
+    expect(cat.corrodedStacks).toBe(0);
     plates.destroy();
 
     const front = startEngine({ ...startFlight('C4'), fight: 1 });
-    fly(front, 3, () => (front.world.player.invulnTimer = 1));
+    fly(front, 3, holdFire(front.world));
     const cold = front.world.enemies[0];
     Object.assign(cold, { rimeStacks: 4, rimeTimer: 9 });
     front.world.flightSky!.gustLeft = 0.01;
-    fly(front, 0.05);
+    fly(front, 0.05, holdFire(front.world));
     expect(cold.rimeStacks).toBe(0);
     front.destroy();
   });
