@@ -1,4 +1,5 @@
 import { Flame, Maximize2, Minimize2, Pause, Volume2, VolumeX, Wind, Zap } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
 import { twinBreechSplitAt } from '../game/chainCompiler';
 import type { CastPlan, HudSnapshot, ModuleItem } from '../game/types';
@@ -6,6 +7,12 @@ import { useFullscreen } from '../hooks/useFullscreen';
 import type { ActiveRadioDisplay } from '../hooks/useRadioChatter';
 import { BarrelCylinder } from './BarrelCylinder';
 import { BrassScripIcon } from './BrassScripIcon';
+import {
+  getTopPlaqueKey,
+  getTopPlaqueVisibility,
+  nextTopPlaqueFadeState,
+  type TopPlaqueFadeState,
+} from './hudPlaqueFade';
 import { BossConversation, RadioChatterOverlay } from './RadioChatterOverlay';
 import { PilotPortraitMedallion } from './TactileChrome';
 
@@ -98,6 +105,44 @@ export function HudOverlay({
     hud.boss && hud.boss.maxHp > 0
       ? Math.max(0, Math.min(100, (hud.boss.hp / hud.boss.maxHp) * 100))
       : 0;
+
+  const activeModifier =
+    hud.waveModifier && (!hud.boss || hud.waveModifier.staysWithBoss)
+      ? hud.waveModifier
+      : null;
+  const plaqueKey = getTopPlaqueKey(activeModifier);
+  const [plaqueFade, setPlaqueFade] = useState<TopPlaqueFadeState>(() =>
+    nextTopPlaqueFadeState({ key: null, shownAtSec: 0 }, plaqueKey, hud.combatElapsedSec),
+  );
+  const resolvedPlaqueFade = nextTopPlaqueFadeState(
+    plaqueFade,
+    plaqueKey,
+    hud.combatElapsedSec,
+  );
+  useEffect(() => {
+    if (resolvedPlaqueFade !== plaqueFade) {
+      setPlaqueFade(resolvedPlaqueFade);
+    }
+  }, [plaqueFade, resolvedPlaqueFade]);
+
+  const plaqueVis = getTopPlaqueVisibility(
+    activeModifier,
+    resolvedPlaqueFade,
+    hud.combatElapsedSec,
+  );
+
+  const activeBanner = !hud.boss ? hud.waveBannerText : null;
+  const [renderedBanner, setRenderedBanner] = useState<string | null>(activeBanner);
+  const bannerFadingOut = activeBanner === null && renderedBanner !== null;
+  useEffect(() => {
+    if (activeBanner !== null) {
+      setRenderedBanner(activeBanner);
+      return;
+    }
+    if (renderedBanner === null) return;
+    const timer = window.setTimeout(() => setRenderedBanner(null), 500);
+    return () => window.clearTimeout(timer);
+  }, [activeBanner, renderedBanner]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between wh-safe-hud select-none">
@@ -305,32 +350,36 @@ export function HudOverlay({
             </div>
           )}
 
-          {hud.waveModifier && (!hud.boss || hud.waveModifier.staysWithBoss) && (
-            <div className="w-full wh-walnut-panel rounded-lg px-2.5 sm:px-3.5 py-1.5 sm:py-2 space-y-0.5 sm:space-y-1">
+          {activeModifier && !plaqueVis.hidden && (
+            <div
+              className={`w-full wh-walnut-panel rounded-lg px-2.5 sm:px-3.5 py-1.5 sm:py-2 space-y-0.5 sm:space-y-1 transition-opacity duration-700 ${
+                plaqueVis.fadingOut ? 'opacity-0' : 'opacity-100'
+              }`}
+            >
               <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
                 <span
                   className="font-display font-bold truncate"
-                  style={{ color: hud.waveModifier.accentHex ?? '#FDE092' }}
+                  style={{ color: activeModifier.accentHex ?? '#FDE092' }}
                 >
-                  {hud.waveModifier.name}
+                  {activeModifier.name}
                 </span>
-                {hud.waveModifier.statusLabel && (
+                {activeModifier.statusLabel && (
                   <span className="font-mono-tabular text-[10px] sm:text-[11px] font-bold text-[#FFF6E0] shrink-0">
-                    {hud.waveModifier.statusLabel}
+                    {activeModifier.statusLabel}
                   </span>
                 )}
               </div>
-              {hud.waveModifier.shortRule && (
+              {activeModifier.shortRule && !plaqueVis.hideRule && (
                 <div className="hidden sm:block text-[11px] text-[#E6D4B8]">
-                  {hud.waveModifier.shortRule}
+                  {activeModifier.shortRule}
                 </div>
               )}
-              {typeof hud.waveModifier.progress === 'number' && (
+              {typeof activeModifier.progress === 'number' && (
                 <div className="w-full h-1.5 rounded-xs bg-[#170E07] overflow-hidden">
                   <div
                     className="h-full bg-emerald-400 transition-[width] duration-100"
                     style={{
-                      width: `${Math.round(hud.waveModifier.progress * 100)}%`,
+                      width: `${Math.round(activeModifier.progress * 100)}%`,
                     }}
                   />
                 </div>
@@ -338,9 +387,13 @@ export function HudOverlay({
             </div>
           )}
 
-          {!hud.boss && hud.waveBannerText && (
-            <div className="wh-crimson-ribbon px-3 sm:px-5 py-0.5 sm:py-1 rounded-sm text-[11px] sm:text-xs font-display font-bold tracking-wider text-[#FFF7E2] text-center truncate max-w-full">
-              {hud.waveBannerText}
+          {!hud.boss && renderedBanner && (
+            <div
+              className={`wh-crimson-ribbon px-3 sm:px-5 py-0.5 sm:py-1 rounded-sm text-[11px] sm:text-xs font-display font-bold tracking-wider text-[#FFF7E2] text-center truncate max-w-full transition-opacity duration-500 ${
+                bannerFadingOut ? 'opacity-0' : 'opacity-100'
+              }`}
+            >
+              {renderedBanner}
             </div>
           )}
         </div>
