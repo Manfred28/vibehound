@@ -145,6 +145,7 @@ const LIGHT_KINDS = new Set([
   'magma_lynx',
   'hell_imp',
   'void_sphynx',
+  'eldritch_mawcat',
   'light_seraph_ragdoll',
   'void_mite',
   'void_locust',
@@ -156,7 +157,6 @@ const HEAVY_KINDS = new Set([
   'magma_tortie',
   'hell_gargoyle',
   'void_maine_coon',
-  'eldritch_mawcat',
   'light_bastion_shorthair',
 ]);
 

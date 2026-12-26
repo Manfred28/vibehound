@@ -9,6 +9,7 @@ import type { EnemyKind } from '../engineState';
 import type {
   ActMap,
   AscensionLevel,
+  BossKindId,
   CombatEncounterConfig,
   RunMapNode,
 } from '../types';
@@ -26,10 +27,41 @@ const ACT_ROSTERS: Record<1 | 2 | 3, [EnemyKind, EnemyKind, EnemyKind]> = {
   3: ['void_sphynx', 'light_bastion_shorthair', 'light_oracle_birman'],
 };
 
-export function getRegularKindsForAct(
-  act: 1 | 2 | 3
+/**
+ * Bosses woken at the Post who bring their own cats to the whole act; the others fly with its usual
+ * ones. `extraLight` evens out the difficulty: these light cats hit more or less often than usual.
+ */
+const BOSS_PACKS: Partial<
+  Record<BossKindId, { kinds: [EnemyKind, EnemyKind, EnemyKind]; extraLight?: 1 | -1 }>
+> = {
+  boss_arachne: { kinds: ['spider_skitter', 'spider_weaver', 'spider_fang'], extraLight: 1 },
+  boss_purrdition: { kinds: ['hell_imp', 'hell_gargoyle', 'hell_warlock'] },
+  boss_maw_leviathan: {
+    kinds: ['eldritch_mawcat', 'void_maine_coon', 'eldritch_ocular'],
+    extraLight: -1,
+  },
+  boss_solarius_light: {
+    kinds: ['light_seraph_ragdoll', 'light_bastion_shorthair', 'light_oracle_birman'],
+    extraLight: 1,
+  },
+};
+
+export function bringsOwnCats(boss: BossKindId): boolean {
+  return boss in BOSS_PACKS;
+}
+
+/** Light, heavy and sniper cat of a fight. */
+export function getRegularKinds(
+  enc: Pick<CombatEncounterConfig, 'act' | 'actBossKind' | 'flight'>
 ): [EnemyKind, EnemyKind, EnemyKind] {
-  return ACT_ROSTERS[act];
+  if (enc.flight) return ACT_ROSTERS[enc.flight.rosterAct ?? enc.act];
+  return (enc.actBossKind && BOSS_PACKS[enc.actBossKind]?.kinds) ?? ACT_ROSTERS[enc.act];
+}
+
+function getStray(enc: CombatEncounterConfig): EnemyKind {
+  const stray = STRAYS[enc.act];
+  // Where the strays already live, the locals they pushed out come back instead.
+  return getRegularKinds(enc).includes(stray) ? ACT_ROSTERS[enc.act][0] : stray;
 }
 
 export function buildCombatEncounter(
@@ -50,6 +82,7 @@ export function buildCombatEncounter(
       act: actMap.act,
       actNumber: actMap.act,
       biomeAct: actMap.biomeAct,
+      actBossKind: actMap.bossKind,
       nodeType: 'boss',
       title: actMap.bossName,
       subtitle: actMap.bossSubtitle,
@@ -70,6 +103,7 @@ export function buildCombatEncounter(
       act: actMap.act,
       actNumber: actMap.act,
       biomeAct: actMap.biomeAct,
+      actBossKind: actMap.bossKind,
       nodeType: 'elite',
       title: `Act ${actMap.act} Ace Squadron`,
       subtitle: 'High-value elite wing guarding a Relic cache.',
@@ -88,6 +122,7 @@ export function buildCombatEncounter(
       act: actMap.act,
       actNumber: actMap.act,
       biomeAct: actMap.biomeAct,
+      actBossKind: actMap.bossKind,
       nodeType: 'sky_event',
       title: 'Sky Event Sortie',
       subtitle: 'Complete the aerial challenge to earn a Field Tune-Up.',
@@ -106,6 +141,7 @@ export function buildCombatEncounter(
     act: actMap.act,
     actNumber: actMap.act,
     biomeAct: actMap.biomeAct,
+    actBossKind: actMap.bossKind,
     nodeType: 'skirmish',
     title: `${actMap.title} · ${node.label}`,
     subtitle: 'Clear incoming cat squadrons for a 1-of-3 Module Draft.',
@@ -131,19 +167,21 @@ export function buildWaveRosterForEncounter(
     AIRSPACE_FRONT_SPECS[enc.airspaceFront].addsEliteEscort &&
     waveNum === (enc.isEliteNode ? 1 : 2)
   ) {
-    roster.push({ kind: getRegularKindsForAct(enc.act)[0], count: 1, isElite: true });
+    roster.push({ kind: getRegularKinds(enc)[0], count: 1, isElite: true });
+  }
+  if (enc.actBossKind && !enc.isBossNode && !enc.flight) {
+    const light = roster.find((r) => r.kind === getRegularKinds(enc)[0] && !r.isElite);
+    if (light) light.count += BOSS_PACKS[enc.actBossKind]?.extraLight ?? 0;
   }
   if (enc.ascension < 1 || enc.isBossNode || enc.flight) return roster;
-  return [...roster, { kind: STRAYS[enc.act], count: waveNum === 1 ? 1 : 2 }];
+  return [...roster, { kind: getStray(enc), count: waveNum === 1 ? 1 : 2 }];
 }
 
 function getActRoster(
   enc: CombatEncounterConfig,
   waveNum: number
 ): WaveRosterEntry[] {
-  const [light, heavy, sniper] = getRegularKindsForAct(
-    enc.flight?.rosterAct ?? enc.act
-  );
+  const [light, heavy, sniper] = getRegularKinds(enc);
 
   const planned = enc.flight?.waves?.[waveNum - 1];
   if (planned) {

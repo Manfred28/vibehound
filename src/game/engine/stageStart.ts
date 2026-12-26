@@ -7,7 +7,7 @@ import {
   DEFAULT_ARENA_BOUNDS,
   WORLD_W,
 } from '../engineState';
-import { getRegularKindsForAct } from '../runMap/nodeEncounters';
+import { getRegularKinds } from '../runMap/nodeEncounters';
 import type {
   CastPlan,
   CombatEncounterConfig,
@@ -62,7 +62,7 @@ export function startEncounter(
     stageIndex: 1,
     areaLevel: opts.encounter.act,
   };
-  w.biomeRegularKinds = getRegularKindsForAct(opts.encounter.flight?.rosterAct ?? opts.encounter.act);
+  w.biomeRegularKinds = getRegularKinds(opts.encounter);
 
   w.castPlan = opts.castPlan;
   w.defenseProfile = opts.defenseProfile;
