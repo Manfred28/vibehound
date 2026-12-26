@@ -13,13 +13,23 @@ export interface BiomeActConfig {
   id:
     | 'twilight_airspace'
     | 'cinder_caverns'
+    | 'the_back_room'
     | 'molten_core'
     | 'ashen_sanctum'
+    | 'the_treasury'
     | 'endless_dark'
     | 'final_maw'
     | 'eternal_light';
   name: string;
-  style: 'sky' | 'cavern' | 'volcanic' | 'sanctum' | 'void' | 'celestial';
+  style:
+    | 'sky'
+    | 'cavern'
+    | 'parlor'
+    | 'volcanic'
+    | 'sanctum'
+    | 'vault'
+    | 'void'
+    | 'celestial';
   outerBleedHex: string;
   skyStops: ReadonlyArray<SkyGradientStop>;
   gridStroke: string;
@@ -28,14 +38,7 @@ export interface BiomeActConfig {
   warmCloudRgb: string;
   coolCloudRgb: string;
   bossWaveInterval: number;
-  bossKind:
-    | 'boss_zeppelin'
-    | 'boss_arachne'
-    | 'boss_ignis'
-    | 'boss_purrdition'
-    | 'boss_nyx_void'
-    | 'boss_maw_leviathan'
-    | 'boss_solarius_light';
+  bossKind: BossKindId;
   bossName: string;
   /** [light/melee, heavy/area, sniper/flank] regular roster for this biome */
   regularEnemyKinds: [EnemyKind, EnemyKind, EnemyKind];
@@ -298,11 +301,79 @@ export const ETERNAL_LIGHT_BIOME: BiomeActConfig = {
     `${bossName ?? 'Arch-Seraph Solarius'} · Lv ${bossLevel}`,
 };
 
+export const THE_BACK_ROOM_BIOME: BiomeActConfig = {
+  id: 'the_back_room',
+  name: 'The Back Room',
+  style: 'parlor',
+  outerBleedHex: '#070F0B',
+  skyStops: [
+    { offset: 0, color: '#060D09' },
+    { offset: 0.58, color: '#0A1610' },
+    { offset: 1, color: '#0E1D15' },
+  ],
+  gridStroke: 'rgba(212, 160, 72, 0.038)',
+  compassStroke: 'rgba(212, 160, 72, 0.055)',
+  borderStroke: 'rgba(212, 160, 72, 0.3)',
+  warmCloudRgb: '212, 160, 72',
+  coolCloudRgb: '28, 72, 54',
+  bossWaveInterval: 4,
+  bossKind: 'boss_rook',
+  bossName: 'Rook Calloway · The Sable Lurcher',
+  regularEnemyKinds: ['tabby_scout', 'calico_bomber', 'siamese_sniper'],
+  pickWaveEnemyKind: (waveNum, emphasisKind) =>
+    pickWithEmphasis(
+      ['tabby_scout', 'calico_bomber', 'siamese_sniper'],
+      waveNum,
+      emphasisKind
+    ),
+  getWaveBaseCount: (waveNum, _isBossStage = false) =>
+    Math.min(12, 4 + waveNum * 2),
+  getWaveBaseDelay: (waveNum, _isBossStage = false) =>
+    Math.max(0.46, 1.02 - waveNum * 0.08),
+  getBossBannerText: (_waveNum, bossLevel, bossName) =>
+    `${bossName ?? 'Rook Calloway'} · Lv ${bossLevel}`,
+};
+
+export const THE_TREASURY_BIOME: BiomeActConfig = {
+  id: 'the_treasury',
+  name: 'The Treasury',
+  style: 'vault',
+  outerBleedHex: '#080C12',
+  skyStops: [
+    { offset: 0, color: '#0A0F16' },
+    { offset: 0.58, color: '#111822' },
+    { offset: 1, color: '#18202B' },
+  ],
+  gridStroke: 'rgba(180, 196, 214, 0.036)',
+  compassStroke: 'rgba(212, 175, 95, 0.058)',
+  borderStroke: 'rgba(196, 164, 96, 0.32)',
+  warmCloudRgb: '202, 168, 92',
+  coolCloudRgb: '96, 118, 142',
+  bossWaveInterval: 4,
+  bossKind: 'boss_vault_king',
+  bossName: 'The Vault King · Grand Sovereign Bullion',
+  regularEnemyKinds: ['magma_lynx', 'magma_tortie', 'magma_caracal'],
+  pickWaveEnemyKind: (waveNum, emphasisKind) =>
+    pickWithEmphasis(
+      ['magma_lynx', 'magma_tortie', 'magma_caracal'],
+      waveNum,
+      emphasisKind
+    ),
+  getWaveBaseCount: (waveNum, _isBossStage = false) =>
+    Math.min(14, 5 + waveNum * 2),
+  getWaveBaseDelay: (waveNum, _isBossStage = false) =>
+    Math.max(0.4, 0.94 - waveNum * 0.08),
+  getBossBannerText: (_waveNum, bossLevel, bossName) =>
+    `${bossName ?? 'The Vault King'} · Lv ${bossLevel}`,
+};
+
 export const BIOME_ACT_REGISTRY: Record<BiomeActConfig['id'], BiomeActConfig> = {
   twilight_airspace: DEFAULT_BIOME_ACT,
   cinder_caverns: CINDER_CAVERNS_BIOME,
+  the_back_room: THE_BACK_ROOM_BIOME,
   molten_core: MOLTEN_CORE_BIOME,
   ashen_sanctum: ASHEN_SANCTUM_BIOME,
+  the_treasury: THE_TREASURY_BIOME,
   endless_dark: ENDLESS_DARK_BIOME,
   final_maw: FINAL_MAW_BIOME,
   eternal_light: ETERNAL_LIGHT_BIOME,
@@ -321,17 +392,14 @@ function getBiomeActConfig(biomeAct: 1 | 2 | 3 | 4): BiomeActConfig {
   }
 }
 
-/**
- * Where each boss lives. The whole act it leads is flown there.
- * The Rook and the Vault King have no painting of their own yet, so they keep the sky of their act.
- */
+/** Where each boss lives. The whole act it leads is flown there. */
 const BOSS_PLACES: Record<BossKindId, BiomeActConfig> = {
   boss_zeppelin: DEFAULT_BIOME_ACT,
-  boss_rook: DEFAULT_BIOME_ACT,
+  boss_rook: THE_BACK_ROOM_BIOME,
   boss_arachne: CINDER_CAVERNS_BIOME,
   boss_ignis: MOLTEN_CORE_BIOME,
   boss_purrdition: ASHEN_SANCTUM_BIOME,
-  boss_vault_king: MOLTEN_CORE_BIOME,
+  boss_vault_king: THE_TREASURY_BIOME,
   boss_nyx_void: ENDLESS_DARK_BIOME,
   boss_maw_leviathan: FINAL_MAW_BIOME,
   boss_solarius_light: ETERNAL_LIGHT_BIOME,

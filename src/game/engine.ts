@@ -13,7 +13,7 @@ import { emitHudSnapshot } from './engine/hudSnapshot';
 import { updateLoot } from './engine/lootSystem';
 import { damagePlayer } from './engine/playerDamage';
 import { updatePlayer } from './engine/playerUpdate';
-import type { BiomeTransitionState, EngineRuntime } from './engine/runtime';
+import type { EngineRuntime } from './engine/runtime';
 import {
   buildRunStats,
   finishBossLootWindowEarly,
@@ -96,10 +96,6 @@ export class WinghoundEngine {
     return this.rt.biome;
   }
 
-  public get biomeTransition(): BiomeTransitionState | null {
-    return this.rt.biomeTransition;
-  }
-
   private createRuntime(canvas: HTMLCanvasElement, callbacks: EngineCallbacks): EngineRuntime {
     const world = createInitialWorldState();
     let rt!: EngineRuntime;
@@ -155,7 +151,6 @@ export class WinghoundEngine {
       callbacks,
       input,
       biome: DEFAULT_BIOME_ACT,
-      biomeTransition: null,
       running: false,
       paused: false,
       enemyBehaviorCtx,
@@ -246,7 +241,7 @@ export class WinghoundEngine {
     return this.viewportCssW * 0.5 - centerX * scale;
   }
 
-  private syncPortraitCamera(): number {
+  private syncPortraitCamera(): void {
     const now = performance.now();
     const dt =
       this.lastRenderTs > 0 ? Math.min(0.05, Math.max(0.001, (now - this.lastRenderTs) / 1000)) : 1 / 60;
@@ -257,7 +252,6 @@ export class WinghoundEngine {
     const blend = 1 - Math.exp(-dt * 9.5);
     this.cameraCenterX += (targetX - this.cameraCenterX) * blend;
     this.viewport.viewOffsetX = this.computeCameraOffsetX(this.cameraCenterX, scale);
-    return dt;
   }
 
   public startEncounter(opts: StartEncounterOptions): void {
@@ -466,13 +460,7 @@ export class WinghoundEngine {
   }
 
   private render(): void {
-    const renderDt = this.syncPortraitCamera();
-    if (this.rt.biomeTransition && !this.rt.paused) {
-      this.rt.biomeTransition.elapsedSec += renderDt;
-      if (this.rt.biomeTransition.elapsedSec >= this.rt.biomeTransition.durationSec) {
-        this.rt.biomeTransition = null;
-      }
-    }
+    this.syncPortraitCamera();
     const w = this.world;
     const activeModifierHandler = w.activeWaveModifier
       ? WAVE_MODIFIER_HANDLERS[w.activeWaveModifier.id] ?? null
@@ -491,8 +479,7 @@ export class WinghoundEngine {
         running: this.rt.running,
         paused: this.rt.paused,
       },
-      activeModifierHandler,
-      this.rt.biomeTransition
+      activeModifierHandler
     );
   }
 }

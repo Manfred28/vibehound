@@ -1102,8 +1102,8 @@ export function updatePrismTripwires(
 
 /**
  * Updates Expanding Notched Halo-Mines (Oracle Birman & Arch-Seraph Solarius).
- * Expands a golden cathedral halo ring outward while maintaining a wide, readable breach notch
- * (`gapAngle ± gapHalfAngle`) that Barnaby can thread cleanly.
+ * Updates notched ring-mine hazards (`world.haloMines`): either expands outward to `maxRadius`
+ * or implodes inward to `minRadius` while maintaining a readable breach notch (`gapAngle ± gapHalfAngle`).
  */
 export function updateHaloMines(
   world: EngineWorldState,
@@ -1115,16 +1115,30 @@ export function updateHaloMines(
 
   for (let i = world.haloMines.length - 1; i >= 0; i -= 1) {
     const m = world.haloMines[i];
+    const isImploding = m.direction === 'implode';
+    const isYarn = m.visualStyle === 'yarn_snare' || m.ownerKind === 'calico_bomber';
+    const minR = m.minRadius ?? 18;
     const prevAge = m.age;
     m.age += dt;
 
     if (prevAge < m.telegraphSec && m.age >= m.telegraphSec) {
-      soundEngine.playHaloMineChime();
-      spawnBlastRing(world, m.x, m.y, m.currentRadius + 16, '#F5B041', false);
+      if (isYarn) {
+        soundEngine.playAirburstPop();
+      } else {
+        soundEngine.playHaloMineChime();
+      }
+      spawnBlastRing(
+        world,
+        m.x,
+        m.y,
+        isImploding ? m.currentRadius : m.currentRadius + 16,
+        isYarn ? '#F59E0B' : '#F5B041',
+        false
+      );
     }
 
     if (m.age >= m.telegraphSec) {
-      m.currentRadius += m.expandSpeed * dt;
+      m.currentRadius += (isImploding ? -1 : 1) * m.expandSpeed * dt;
       if (p.invulnTimer <= 0) {
         const dx = p.x - m.x;
         const dy = p.y - m.y;
@@ -1148,7 +1162,10 @@ export function updateHaloMines(
       }
     }
 
-    if (m.currentRadius >= m.maxRadius) {
+    if (isImploding ? m.currentRadius <= minR : m.currentRadius >= m.maxRadius) {
+      if (isImploding) {
+        spawnBlastRing(world, m.x, m.y, minR + 14, '#FEF08A', false);
+      }
       world.haloMines.splice(i, 1);
     }
   }

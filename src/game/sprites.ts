@@ -147,8 +147,10 @@ export function getEndlessDarkBackdropUrl(depth: number): string {
 export const BIOME_BACKGROUND_URLS: Record<BiomeActConfig['id'], string> = {
   twilight_airspace: './src/assets/images/bg_act1_twilight_1797346950941.jpg',
   cinder_caverns: './src/assets/images/bg_act2_caverns_1797346953255.jpg',
+  the_back_room: './src/assets/images/arena_back_room_1798276609556.jpg',
   molten_core: './src/assets/images/bg_act3_molten_1797346955668.jpg',
   ashen_sanctum: './src/assets/images/bg_act4_sanctum_1797346956065.jpg',
+  the_treasury: './src/assets/images/arena_treasury_1798276609592.jpg',
   endless_dark: ENDLESS_DARK_BACKDROP_URLS.open_space,
   final_maw: './src/assets/images/arena_final_maw_trench_v2_1797246820839.jpg',
   eternal_light: './src/assets/images/arena_eternal_light_cathedral_v2_1797244663388.jpg',

@@ -1,7 +1,6 @@
 import { renderFlightGround, renderFlightMarks } from './rendering/flightSkyRenderer';
 import { renderSpawnWarnings } from './rendering/spawnWarningsRenderer';
 import type { BiomeActConfig } from './biomes';
-import type { BiomeTransitionState } from './engine/runtime';
 import {
   EngineWorldState,
   ViewportMetrics,
@@ -129,39 +128,14 @@ export function renderGameWorld(
   viewport: ViewportMetrics,
   input: InputSnapshotView,
   flags: RenderRuntimeFlags,
-  activeModifierHandler: WaveModifierHandler | null,
-  biomeTransition: BiomeTransitionState | null = null
+  activeModifierHandler: WaveModifierHandler | null
 ): void {
-  const fadeProgress = biomeTransition
-    ? Math.max(
-        0,
-        Math.min(
-          1,
-          biomeTransition.elapsedSec / Math.max(0.01, biomeTransition.durationSec)
-        )
-      )
-    : 1;
-  const fadeAlpha =
-    fadeProgress < 1
-      ? fadeProgress * fadeProgress * (3 - 2 * fadeProgress)
-      : 1;
-
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-  // Outer twilight sky bleed (cross-fades smoothly during boss arrival)
-  if (biomeTransition && fadeAlpha < 1) {
-    ctx.fillStyle = biomeTransition.from.outerBleedHex;
-    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-    ctx.save();
-    ctx.globalAlpha = fadeAlpha;
-    ctx.fillStyle = biome.outerBleedHex;
-    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-    ctx.restore();
-  } else {
-    ctx.fillStyle = biome.outerBleedHex;
-    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-  }
+  // Outer twilight sky bleed
+  ctx.fillStyle = biome.outerBleedHex;
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
   // Apply DPR + viewport fit + decaying camera shake
   const applyShake = world.screenShake && world.shakeMagnitude > 0.1;
@@ -189,17 +163,7 @@ export function renderGameWorld(
   ctx.rect(clipMinX, clipMinY, clipMaxX - clipMinX, clipMaxY - clipMinY);
   ctx.clip();
 
-  if (biomeTransition && fadeAlpha < 1) {
-    renderSkyArena(ctx, world, biomeTransition.from, atlas);
-    if (fadeAlpha > 0.004) {
-      ctx.save();
-      ctx.globalAlpha = fadeAlpha;
-      renderSkyArena(ctx, world, biome, atlas);
-      ctx.restore();
-    }
-  } else {
-    renderSkyArena(ctx, world, biome, atlas);
-  }
+  renderSkyArena(ctx, world, biome, atlas);
   renderCrosswind(ctx, world);
   activeModifierHandler?.renderUnderLayer?.(world, ctx);
   renderFlightGround(ctx, world);

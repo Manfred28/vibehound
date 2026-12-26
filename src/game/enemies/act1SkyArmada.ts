@@ -404,6 +404,7 @@ function dropCalicoYarnSnare(
     ringThickness: CALICO_SNARE.ringThickness,
     gapAngle: toPlayer + e.orbitDir * CALICO_SNARE.gapOffset,
     gapHalfAngle: e.isElite ? CALICO_SNARE.gapHalfAngleElite : CALICO_SNARE.gapHalfAngle,
+    visualStyle: 'yarn_snare',
     age: 0,
     telegraphSec: CALICO_SNARE.telegraphSec,
     damage: atk.damage,

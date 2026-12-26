@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   createHeadlessCanvas,
@@ -9,15 +11,16 @@ import { FLIGHT_LOGS, type FlightLogId } from '../challenges/flightLogs';
 import { WinghoundEngine } from '../engine';
 import { ACT_BOSS_POOLS, generateRunMap } from '../runMap/mapGenerator';
 import { buildCombatEncounter } from '../runMap/nodeEncounters';
+import { BIOME_BACKGROUND_URLS } from '../sprites';
 import type { ActMap, BossKindId, RunMapNode } from '../types';
 
 const PLACES: Record<BossKindId, BiomeActConfig['id']> = {
   boss_zeppelin: 'twilight_airspace',
-  boss_rook: 'twilight_airspace',
+  boss_rook: 'the_back_room',
   boss_arachne: 'cinder_caverns',
   boss_ignis: 'molten_core',
   boss_purrdition: 'ashen_sanctum',
-  boss_vault_king: 'molten_core',
+  boss_vault_king: 'the_treasury',
   boss_nyx_void: 'endless_dark',
   boss_maw_leviathan: 'final_maw',
   boss_solarius_light: 'eternal_light',
@@ -25,11 +28,17 @@ const PLACES: Record<BossKindId, BiomeActConfig['id']> = {
 const FIGHTS: RunMapNode['type'][] = ['skirmish', 'elite', 'sky_event', 'boss'];
 
 describe('the place a fight is flown in', () => {
-  it('gives every fight of an act the place of its boss', () => {
+  it('gives every fight of an act the place of its boss, each with its own painted backdrop', () => {
+    const seenPlaces = new Set<string>();
     for (const act of [1, 2, 3] as const) {
       for (const boss of ACT_BOSS_POOLS[act]) {
         const actMap: ActMap = { ...generateRunMap(7).acts[act - 1], bossKind: boss.kind };
-        expect(getBossPlace(boss.kind).id, boss.kind).toBe(PLACES[boss.kind]);
+        const place = getBossPlace(boss.kind);
+        expect(place.id, boss.kind).toBe(PLACES[boss.kind]);
+        expect(seenPlaces.has(place.id), `duplicate place for ${boss.kind}`).toBe(false);
+        seenPlaces.add(place.id);
+        const bgUrl = BIOME_BACKGROUND_URLS[place.id];
+        expect(existsSync(resolve(process.cwd(), bgUrl.replace(/^\.\//, ''))), bgUrl).toBe(true);
         for (const type of FIGHTS) {
           const enc = buildCombatEncounter(actMap, { ...actMap.nodes[0], type }, 0);
           expect(getFightPlace(enc).id, `${boss.kind} ${type}`).toBe(PLACES[boss.kind]);

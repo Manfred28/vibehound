@@ -261,6 +261,7 @@ function fireAceSignatureManeuver(
           ringThickness: 11,
           gapAngle: toPlayer - e.orbitDir * 0.65,
           gapHalfAngle: (26 * Math.PI) / 180,
+          visualStyle: 'yarn_snare',
           age: 0,
           telegraphSec: 0.65,
           damage: atk.damage,

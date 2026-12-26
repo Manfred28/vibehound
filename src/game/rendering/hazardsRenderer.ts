@@ -1577,8 +1577,12 @@ export function renderPrismTripwires(
 }
 
 /**
- * Renders Oracle Birman & Arch-Seraph Solarius's Expanding Notched Halo-Mines.
- * Uses crisp golden ring geometry + explicit emerald-gold walkable breach notch chevrons.
+ * Renders notched ring-mine hazards (`world.haloMines`):
+ * - `yarn_snare` (Calico Bomber): warm braided amber-orange yarn rope with dark contrast outline,
+ *   twisted cream/rust stitch dashes, and yarn-ball knot caps at the notch ends.
+ * - `halo` (Oracle Birman / Solarius / Bastion): crisp golden cathedral halo geometry.
+ * - `direction: 'implode'` (Oracle Birman): spawns wide around Barnaby with inward-sliding collapse
+ *   arrows and a trailing outer afterglow so the inward crush is unmistakable from expanding rings.
  */
 export function renderHaloMines(
   ctx: CanvasRenderingContext2D,
@@ -1587,11 +1591,16 @@ export function renderHaloMines(
   if (world.haloMines.length === 0) return;
 
   for (const mine of world.haloMines) {
-    const isExpanding = mine.age >= mine.telegraphSec;
+    const isActive = mine.age >= mine.telegraphSec;
+    const isImploding = mine.direction === 'implode';
+    const isYarn = mine.visualStyle === 'yarn_snare' || mine.ownerKind === 'calico_bomber';
     const tTele = Math.max(0, Math.min(1, mine.age / Math.max(0.08, mine.telegraphSec)));
     const curRadius = mine.currentRadius;
-    const tExp = isExpanding
-      ? Math.max(0, Math.min(1, curRadius / Math.max(1, mine.maxRadius)))
+    const minR = mine.minRadius ?? 18;
+    const tProgress = isActive
+      ? isImploding
+        ? Math.max(0, Math.min(1, 1 - (curRadius - minR) / Math.max(1, mine.maxRadius - minR)))
+        : Math.max(0, Math.min(1, curRadius / Math.max(1, mine.maxRadius)))
       : 0;
 
     const wallStart = mine.gapAngle + mine.gapHalfAngle;
@@ -1602,56 +1611,128 @@ export function renderHaloMines(
 
     const centerSafeR = mine.centerSafeRadius ?? 0;
 
-    if (!isExpanding) {
-      // Subtle telegraph preview of final reach + explicit walkable notch marker
-      ctx.strokeStyle = `rgba(245, 198, 92, ${(0.25 + tTele * 0.35).toFixed(2)})`;
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([7, 6]);
-      ctx.beginPath();
-      ctx.arc(0, 0, mine.maxRadius, wallStart, wallEnd);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      if (centerSafeR > 0) {
-        // Arming halo ring annulus outside the safe center eye
-        ctx.fillStyle = 'rgba(253, 224, 71, 0.14)';
+    if (!isActive) {
+      if (isImploding) {
+        // Imploding Halo telegraph: wide outer dashed perimeter + countdown arc + inward-sliding collapse chevrons
+        ctx.strokeStyle = `rgba(245, 198, 92, ${(0.28 + tTele * 0.42).toFixed(2)})`;
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([9, 6]);
         ctx.beginPath();
-        ctx.arc(0, 0, curRadius, 0, Math.PI * 2);
-        ctx.arc(0, 0, Math.min(centerSafeR, curRadius), 0, Math.PI * 2, true);
-        ctx.fill();
+        ctx.arc(0, 0, curRadius, wallStart, wallEnd);
+        ctx.stroke();
+        ctx.setLineDash([]);
 
-        // Crisp small emerald safe zone in the very middle (calm solid safe-pocket rim)
-        ctx.fillStyle = 'rgba(110, 231, 183, 0.16)';
+        // Faint inner collapse target point so player sees where the ring will close to
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(0.18 + tTele * 0.25).toFixed(2)})`;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 4]);
         ctx.beginPath();
-        ctx.arc(0, 0, centerSafeR, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(0, 0, minR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
 
-        drawSafePocketArc(ctx, centerSafeR, 0, Math.PI * 2, 'rgba(110, 231, 183, 0.85)', 1.8);
-
-        ctx.fillStyle = 'rgba(110, 231, 183, 0.6)';
+        // Countdown arc filling along the solid wall perimeter
+        const wallSpan = wallEnd - wallStart;
         ctx.beginPath();
-        ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(0, 0, curRadius, wallStart, wallStart + wallSpan * tTele);
+        strokeContrastBacking(ctx, 5.2, 0.58);
+        ctx.strokeStyle = tTele > 0.72 ? '#FEF08A' : '#F5C65C';
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+
+        // 4 inward-pointing collapse chevrons gently sliding inward along the solid wall
+        const slideOffset = 8 + tTele * 18;
+        for (let ci = 0; ci < 4; ci += 1) {
+          const frac = (ci + 0.5) / 4;
+          const a = wallStart + wallSpan * frac;
+          const cr = Math.max(minR + 12, curRadius - slideOffset);
+          ctx.save();
+          ctx.translate(Math.cos(a) * cr, Math.sin(a) * cr);
+          ctx.rotate(a + Math.PI); // point inward toward center
+          ctx.strokeStyle = `rgba(254, 240, 138, ${(0.45 + tTele * 0.45).toFixed(2)})`;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(-4, -5);
+          ctx.lineTo(4, 0);
+          ctx.lineTo(-4, 5);
+          ctx.stroke();
+          ctx.restore();
+        }
       } else {
-        // Inner pulsing halo seed
-        ctx.fillStyle = 'rgba(253, 224, 71, 0.16)';
+        // Expanding ring telegraph: dashed preview of final reach + arming seed/eye
+        ctx.strokeStyle = isYarn
+          ? `rgba(217, 119, 6, ${(0.28 + tTele * 0.34).toFixed(2)})`
+          : `rgba(245, 198, 92, ${(0.25 + tTele * 0.35).toFixed(2)})`;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([7, 6]);
         ctx.beginPath();
-        ctx.arc(0, 0, curRadius, 0, Math.PI * 2);
-        ctx.fill();
-      }
+        ctx.arc(0, 0, mine.maxRadius, wallStart, wallEnd);
+        ctx.stroke();
+        ctx.setLineDash([]);
 
-      ctx.beginPath();
-      ctx.arc(0, 0, curRadius, -Math.PI / 2, -Math.PI / 2 + tTele * Math.PI * 2);
-      strokeContrastBacking(ctx, 5.0, 0.58);
-      ctx.strokeStyle = tTele > 0.72 ? '#FEF08A' : '#F5C65C';
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
+        if (centerSafeR > 0) {
+          // Arming annulus outside the safe center eye
+          ctx.fillStyle = isYarn ? 'rgba(245, 158, 11, 0.16)' : 'rgba(253, 224, 71, 0.14)';
+          ctx.beginPath();
+          ctx.arc(0, 0, curRadius, 0, Math.PI * 2);
+          ctx.arc(0, 0, Math.min(centerSafeR, curRadius), 0, Math.PI * 2, true);
+          ctx.fill();
+
+          // Crisp small emerald safe zone in the very middle (calm solid safe-pocket rim)
+          ctx.fillStyle = 'rgba(110, 231, 183, 0.16)';
+          ctx.beginPath();
+          ctx.arc(0, 0, centerSafeR, 0, Math.PI * 2);
+          ctx.fill();
+
+          drawSafePocketArc(ctx, centerSafeR, 0, Math.PI * 2, 'rgba(110, 231, 183, 0.85)', 1.8);
+
+          ctx.fillStyle = 'rgba(110, 231, 183, 0.6)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Inner pulsing halo seed
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.16)';
+          ctx.beginPath();
+          ctx.arc(0, 0, curRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(0, 0, curRadius, -Math.PI / 2, -Math.PI / 2 + tTele * Math.PI * 2);
+        strokeContrastBacking(ctx, 5.0, 0.58);
+        ctx.strokeStyle = isYarn
+          ? tTele > 0.72
+            ? '#FBBF24'
+            : '#D97706'
+          : tTele > 0.72
+            ? '#FEF08A'
+            : '#F5C65C';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        // Small yarn-knot preview beads at the notch endpoints during arming
+        if (isYarn) {
+          for (const endAng of [wallStart, wallEnd]) {
+            const kx = Math.cos(endAng) * curRadius;
+            const ky = Math.sin(endAng) * curRadius;
+            ctx.fillStyle = '#1C1917';
+            ctx.beginPath();
+            ctx.arc(kx, ky, 4.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#F59E0B';
+            ctx.beginPath();
+            ctx.arc(kx, ky, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
     } else {
-      const fadeOut = Math.max(0.15, 1 - Math.max(0, tExp - 0.78) / 0.22);
+      const fadeOut = Math.max(0.15, 1 - Math.max(0, tProgress - 0.78) / 0.22);
 
       // Softly retain the center safe zone indicator during early expansion, then fade out cleanly
-      if (centerSafeR > 0 && tExp < 0.72) {
-        const centerFade = Math.max(0, 1 - Math.max(0, tExp - 0.32) / 0.4);
+      if (centerSafeR > 0 && !isImploding && tProgress < 0.72) {
+        const centerFade = Math.max(0, 1 - Math.max(0, tProgress - 0.32) / 0.4);
         ctx.fillStyle = `rgba(110, 231, 183, ${(0.14 * centerFade).toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(0, 0, centerSafeR, 0, Math.PI * 2);
@@ -1667,31 +1748,100 @@ export function renderHaloMines(
         );
       }
 
-      // Outer golden halo corona
-      ctx.strokeStyle = `rgba(245, 158, 11, ${(0.38 * fadeOut).toFixed(2)})`;
-      ctx.lineWidth = mine.ringThickness * 1.9;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(0, 0, curRadius, wallStart, wallEnd);
-      ctx.stroke();
+      if (isYarn) {
+        // Calico Braided Yarn-Snare Ring: dark rope outline + warm amber yarn body + twisted stitch dashes + knot caps
+        ctx.lineCap = 'round';
 
-      // Solid dangerous halo arc (truthful ringThickness)
-      ctx.strokeStyle = `rgba(254, 240, 138, ${(0.94 * fadeOut).toFixed(2)})`;
-      ctx.lineWidth = mine.ringThickness;
-      ctx.beginPath();
-      ctx.arc(0, 0, curRadius, wallStart, wallEnd);
-      ctx.stroke();
+        // 1. Dark contrast backing so the rope pops against Act 1 clouds
+        ctx.strokeStyle = `rgba(28, 25, 23, ${(0.82 * fadeOut).toFixed(2)})`;
+        ctx.lineWidth = mine.ringThickness + 3.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, curRadius, wallStart, wallEnd);
+        ctx.stroke();
 
-      // Crisp inner highlight rim for 60-30-10 legibility
-      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.9 * fadeOut).toFixed(2)})`;
-      ctx.lineWidth = Math.max(2, mine.ringThickness * 0.36);
-      ctx.beginPath();
-      ctx.arc(0, 0, curRadius, wallStart, wallEnd);
-      ctx.stroke();
+        // 2. Warm amber-orange yarn rope core (truthful ringThickness)
+        ctx.strokeStyle = `rgba(217, 119, 6, ${(0.96 * fadeOut).toFixed(2)})`;
+        ctx.lineWidth = mine.ringThickness;
+        ctx.beginPath();
+        ctx.arc(0, 0, curRadius, wallStart, wallEnd);
+        ctx.stroke();
+
+        // 3. Braided golden-amber strand twist
+        ctx.strokeStyle = `rgba(251, 191, 36, ${(0.92 * fadeOut).toFixed(2)})`;
+        ctx.lineWidth = Math.max(3, mine.ringThickness * 0.56);
+        ctx.setLineDash([7, 7]);
+        ctx.lineDashOffset = -mine.age * 18;
+        ctx.beginPath();
+        ctx.arc(0, 0, curRadius, wallStart, wallEnd);
+        ctx.stroke();
+
+        // 4. Crisp cream highlight plies offset half a stitch to read as braided yarn
+        ctx.strokeStyle = `rgba(255, 251, 235, ${(0.88 * fadeOut).toFixed(2)})`;
+        ctx.lineWidth = Math.max(1.8, mine.ringThickness * 0.24);
+        ctx.setLineDash([4, 10]);
+        ctx.lineDashOffset = -mine.age * 18 + 7;
+        ctx.beginPath();
+        ctx.arc(0, 0, curRadius, wallStart, wallEnd);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineDashOffset = 0;
+
+        // 5. Yarn-ball knot caps at the two open ends of the braided loop
+        const knotR = mine.ringThickness * 0.68;
+        for (const endAng of [wallStart, wallEnd]) {
+          const kx = Math.cos(endAng) * curRadius;
+          const ky = Math.sin(endAng) * curRadius;
+          ctx.fillStyle = `rgba(28, 25, 23, ${(0.88 * fadeOut).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(kx, ky, knotR + 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(245, 158, 11, ${(0.96 * fadeOut).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(kx, ky, knotR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(254, 243, 199, ${(0.85 * fadeOut).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(kx - knotR * 0.25, ky - knotR * 0.25, knotR * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // Golden cathedral halo (expanding or imploding)
+        ctx.lineCap = 'round';
+
+        // Subtle outer wake trail on imploding halos to reinforce inward motion
+        if (isImploding) {
+          ctx.strokeStyle = `rgba(251, 191, 36, ${(0.22 * fadeOut).toFixed(2)})`;
+          ctx.lineWidth = mine.ringThickness * 0.7;
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.min(mine.maxRadius, curRadius + 11), wallStart, wallEnd);
+          ctx.stroke();
+        }
+
+        // Outer golden halo corona
+        ctx.strokeStyle = `rgba(245, 158, 11, ${(0.38 * fadeOut).toFixed(2)})`;
+        ctx.lineWidth = mine.ringThickness * 1.9;
+        ctx.beginPath();
+        ctx.arc(0, 0, curRadius, wallStart, wallEnd);
+        ctx.stroke();
+
+        // Solid dangerous halo arc (truthful ringThickness)
+        ctx.strokeStyle = `rgba(254, 240, 138, ${(0.94 * fadeOut).toFixed(2)})`;
+        ctx.lineWidth = mine.ringThickness;
+        ctx.beginPath();
+        ctx.arc(0, 0, curRadius, wallStart, wallEnd);
+        ctx.stroke();
+
+        // Crisp inner highlight rim for 60-30-10 legibility
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.9 * fadeOut).toFixed(2)})`;
+        ctx.lineWidth = Math.max(2, mine.ringThickness * 0.36);
+        ctx.beginPath();
+        ctx.arc(0, 0, curRadius, wallStart, wallEnd);
+        ctx.stroke();
+      }
     }
 
-    // Explicit emerald-gold walkable breach gap chevrons (non-hue-only affordance)
-    const gapR = isExpanding ? curRadius : curRadius + 10;
+    // Explicit emerald walkable breach gap chevron (points outward along gapAngle — escape direction!)
+    const gapR = isActive ? curRadius : isImploding ? curRadius + 8 : curRadius + 10;
     const gx = Math.cos(mine.gapAngle) * gapR;
     const gy = Math.sin(mine.gapAngle) * gapR;
     ctx.save();
