@@ -123,7 +123,6 @@ export function getEligibleDraftArchetypeIds(
   pool: readonly ModuleArchetypeId[] = ALL_MODULE_ARCHETYPE_IDS
 ): ModuleArchetypeId[] {
   const ownedModules = getAllOwnedModules(barrel);
-  const projectileCount = ownedModules.filter((m) => m.kind === 'projectile').length;
   const upgradedOwnedIds = new Set(
     ownedModules.filter((m) => m.upgraded).map((m) => m.archetypeId)
   );
@@ -134,10 +133,6 @@ export function getEligibleDraftArchetypeIds(
     // A payoff may come before its element, as long as this run can still find that element.
     const missing = getMissingElement(id, barrel, relicIds);
     if (missing && !poolHasTag(pool, `${missing}_enabler`)) return false;
-    // Draft safety: gate non-fusion triggers until barrel owns >= 2 projectiles
-    if (bp.kind === 'trigger' && projectileCount < 2 && !findFusionTarget(barrel, id)) {
-      return false;
-    }
     if (upgradedOwnedIds.has(id)) return false;
     return true;
   });
@@ -155,12 +150,26 @@ const ELEMENTAL_TAGS = new Set([
 
 export const DRAFT_CHOICES = 3;
 
+/** Two guns taking turns and no trigger to link them: the moment an On-Hit Relay teaches the game. */
+function isReadyForTriggerLesson(barrel: BarrelState): boolean {
+  const owned = getAllOwnedModules(barrel);
+  return (
+    owned.filter((m) => m.kind === 'projectile').length >= 2 &&
+    !owned.some((m) => m.kind === 'trigger')
+  );
+}
+
 export interface RollDraftOptions {
   barrel: BarrelState;
   relicIds: readonly RelicId[];
   /** What this run may draft. Defaults to every module. */
   pool?: readonly ModuleArchetypeId[];
   isFirstDraft?: boolean;
+  /**
+   * The player has never flown a linked trigger: deal an On-Hit Relay once two guns take turns.
+   * Simulations leave this off, because balance is not measured on a first run.
+   */
+  teachTriggers?: boolean;
   skirmishIntel?: SkirmishIntelId;
   guaranteeUpgraded?: boolean;
   count?: number;
@@ -184,6 +193,10 @@ export function rollModuleDraftChoices(opts: RollDraftOptions): ModuleItem[] {
     picked.push(chosen);
     return chosen;
   };
+
+  if (opts.teachTriggers && isReadyForTriggerLesson(opts.barrel)) {
+    pickFrom(eligible.filter((id) => id === 'on_hit_trigger'));
+  }
 
   // Room 1 Draft Safety: guarantee >= 1 Projectile and >= 1 Modifier/Multicast
   if (opts.isFirstDraft) {

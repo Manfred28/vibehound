@@ -427,5 +427,9 @@ describe('Save version 2', () => {
     const mine = save({ totalRuns: 4, postmarks: 11, restoredPages: ['P02'], playedBeats: ['S1'] });
     expect(migrateMetaSave(JSON.parse(JSON.stringify(mine)))).toEqual(mine);
     expect(migrateMetaSave({ ...mine, lastPlaneId: 'moth' }).lastPlaneId).toBe('terrier');
+    // Saves from before the trigger lesson: only pilots who never won a run still get it.
+    const { triggerLinked: _, ...older } = mine;
+    expect(migrateMetaSave({ ...older, totalWins: 0 }).triggerLinked).toBe(false);
+    expect(migrateMetaSave({ ...older, totalWins: 1 }).triggerLinked).toBe(true);
   });
 });

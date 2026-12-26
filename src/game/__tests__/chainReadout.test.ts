@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { compileBarrelPlan } from '../chainCompiler';
-import { buildPlainLanguageChainReadout, previewRetrofitOnBarrel } from '../chainReadout';
+import {
+  buildPlainLanguageChainReadout,
+  findTriggerLink,
+  getBarrelChains,
+  previewRetrofitOnBarrel,
+} from '../chainReadout';
 import { createModuleItem } from '../ordnance/moduleCatalog';
+import { buildFirstLinkChatter } from '../pilotRadio';
+import type { ModuleArchetypeId, RetrofitId } from '../types';
 
 describe('plain-language chain readout', () => {
   it('describes a chained trigger barrel in plain English with zero warnings', () => {
@@ -104,5 +111,63 @@ describe('plain-language chain readout', () => {
     const echo = previewRetrofitOnBarrel(barrel, 'echo_breech');
     expect(echo.changesChain).toBe(false);
     expect(echo.newWarnings).toEqual([]);
+  });
+});
+
+describe('barrel chains', () => {
+  const read = (modules: (ModuleArchetypeId | null)[], retrofits: RetrofitId[] = []) => {
+    const barrel = {
+      ...createStarterBarrel('terrier'),
+      slotCount: modules.length,
+      slots: modules.map((id) => (id ? createModuleItem(id, false) : null)),
+      retrofits,
+    };
+    const plan = compileBarrelPlan(barrel);
+    return {
+      spans: getBarrelChains(plan).map((c) => [c.start, c.end]),
+      hint: buildPlainLanguageChainReadout(plan, barrel).hint,
+      link: findTriggerLink(plan, barrel),
+    };
+  };
+
+  it('breaks between guns that take turns, and says how to link them', () => {
+    const { spans, hint, link } = read(['twin_barrel', 'rivet_bolt', 'flak_canister', null]);
+    expect(spans).toEqual([[0, 1], [2, 2]]);
+    expect(hint).toBe(
+      'Rivet Bolt and Flak Canister take turns. Put a trigger between them to fire both.'
+    );
+    expect(link).toBeNull();
+  });
+
+  it('runs through a trigger link, also across an empty chamber', () => {
+    const { spans, hint, link } = read(['rivet_bolt', null, 'on_hit_trigger', 'flak_canister']);
+    expect(spans).toEqual([[0, 3]]);
+    expect(hint).toBeNull();
+    expect(buildFirstLinkChatter(link!, 'swift').lines).toEqual([
+      { speaker: 'pippa_spark', text: 'Guns are linked! Now every Rivet Bolt hit fires Flak Canister too.' },
+    ]);
+  });
+
+  it('names the end of one chain and the start of the next', () => {
+    const { spans, hint } = read(['rivet_bolt', 'on_hit_trigger', 'flak_canister', 'rail_slug']);
+    expect(spans).toEqual([[0, 2], [3, 3]]);
+    expect(hint).toContain('Flak Canister and Rail Slug take turns');
+  });
+
+  it('is not fooled by retrofits that share, wrap, weld or split the barrel', () => {
+    expect(read(['rivet_bolt', 'flak_canister', 'heavy_brass'], ['looping_feed']).spans).toEqual([
+      [0, 0],
+      [1, 1],
+    ]);
+    expect(read(['heavy_brass', 'rivet_bolt', 'flak_canister'], ['master_chamber']).spans).toEqual([
+      [0, 1],
+      [2, 2],
+    ]);
+    const welded = read(['twin_barrel', 'rivet_bolt', 'flak_canister'], ['welded_free_relay']);
+    expect(welded.spans).toEqual([[0, 2]]);
+    expect(welded.link).toBeNull();
+    const split = read(['twin_barrel', 'rivet_bolt', 'flak_canister', null], ['twin_breech_split']);
+    expect(split.spans).toEqual([[0, 1], [2, 2]]);
+    expect(split.hint).toBeNull();
   });
 });

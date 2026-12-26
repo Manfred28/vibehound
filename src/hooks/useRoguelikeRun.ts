@@ -6,6 +6,7 @@ import { recordFlight, type FlightReward } from '../game/challenges/flightRecord
 import {
   buildPlainLanguageChainReadout,
   type ChainReadoutSummary,
+  findTriggerLink,
 } from '../game/chainReadout';
 import { getBossRecovery, getHangarSupply } from '../game/ascension';
 import { compileRunDefense } from '../game/flight/defense';
@@ -368,9 +369,12 @@ export function useRoguelikeRun(): RoguelikeRunController {
         { visited: true }
       );
       setRun(updated);
+      if (!meta.triggerLinked && castPlan && findTriggerLink(castPlan, run.barrel)) {
+        setMeta((prev) => ({ ...prev, triggerLinked: true }));
+      }
       return { kind: 'combat' as const, encounter, nextRun: updated };
     },
-    [run, meta]
+    [run, meta, castPlan]
   );
 
   const resolveCombatOutcome = useCallback(
@@ -487,6 +491,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
             relicIds: run.relicIds,
             pool: run.modulePool,
             isFirstDraft: run.nodesCleared === 0,
+            teachTriggers: !meta.triggerLinked,
             skirmishIntel: clearedNode?.skirmishIntel,
             guaranteeUpgraded: frontSpec?.upgradesDraftCard,
           });
@@ -669,12 +674,13 @@ export function useRoguelikeRun(): RoguelikeRunController {
           relicIds: run.relicIds,
           pool: run.modulePool,
           isFirstDraft: run.nodesCleared === 1,
+          teachTriggers: !meta.triggerLinked,
           skirmishIntel: rewardNode?.skirmishIntel,
           count: run.pendingReward.moduleChoices.length,
         }),
       },
     });
-  }, [run]);
+  }, [run, meta.triggerLinked]);
 
   const skipRewardModule = useCallback(() => {
     setRun((prev) => {

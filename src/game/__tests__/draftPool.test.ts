@@ -39,8 +39,7 @@ describe('Draft Safety, Tag-Gated Payoffs, Duplicate Fusion & Slot Expansion', (
     expect(eligible()).toEqual(expect.arrayContaining(['thermal_overpressure', 'alkahest_catalyst']));
     expect(eligible(['alkahest_catalyst', 'rivet_bolt'])).toEqual(['rivet_bolt']);
     expect(eligible(['alkahest_catalyst', 'vitriol_ampoule'])).toContain('alkahest_catalyst');
-    // A trigger still waits for a second projectile.
-    expect(eligible()).not.toContain('on_shatter_trigger');
+    expect(eligible()).toContain('on_shatter_trigger');
 
     expect(getMissingElement('alkahest_catalyst', barrel, [])).toBe('acid');
     expect(getMissingElement('thermal_overpressure', barrel, ['afterburn_trail'])).toBeNull();
@@ -123,5 +122,34 @@ describe('Draft Safety, Tag-Gated Payoffs, Duplicate Fusion & Slot Expansion', (
     expect(
       addOrFuseModuleInBarrel(enchanted, createModuleItem('pierce_choke', false)).targetSlot
     ).toBe(2);
+  });
+
+  it('offers triggers from the first gun on', () => {
+    expect(getEligibleDraftArchetypeIds(createStarterBarrel('terrier'), [])).toContain(
+      'on_hit_trigger'
+    );
+  });
+
+  it('deals an On-Hit Relay to a player who has two guns and has never linked them', () => {
+    const starter = createStarterBarrel('terrier');
+    const twoGuns = addOrFuseModuleInBarrel(starter, createModuleItem('flak_canister', false)).barrel;
+    const linked = addOrFuseModuleInBarrel(twoGuns, createModuleItem('on_kill_trigger', false)).barrel;
+    const rng = createSeededRng(7);
+    const share = (barrel: typeof starter, teachTriggers?: boolean) => {
+      let hits = 0;
+      for (let i = 0; i < 60; i += 1) {
+        const crate = rollModuleDraftChoices({ barrel, relicIds: [], teachTriggers, rng });
+        expect(crate).toHaveLength(3);
+        if (crate.some((m) => m.archetypeId === 'on_hit_trigger')) hits += 1;
+      }
+      return hits / 60;
+    };
+    expect(share(twoGuns, true)).toBe(1);
+    expect(share(twoGuns)).toBeLessThan(0.5);
+    expect(share(starter, true)).toBeLessThan(0.5);
+    expect(share(linked, true)).toBeLessThan(0.5);
+
+    const taught = addOrFuseModuleInBarrel(twoGuns, createModuleItem('on_hit_trigger', false)).barrel;
+    expect(ids(taught)).toEqual(['twin_barrel', 'rivet_bolt', 'on_hit_trigger', 'flak_canister']);
   });
 });

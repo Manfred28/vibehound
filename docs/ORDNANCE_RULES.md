@@ -11,7 +11,9 @@
    - Room 1 draft guarantees at least 1 Projectile and 1 Modifier/Multicast.
    - A crate always holds 3 modules. In a Storm Front one of them arrives as a `+`.
    - `fire_payoff`, `frost_payoff`, and `acid_payoff` modules may be offered before the element is owned, as long as the run's module pool holds an enabler for it. The card says which element is missing (`getMissingElement`).
-   - Non-fusion `trigger` modules stay gated until the player owns at least 2 Projectiles.
+   - `trigger` modules may be offered from the first crate, even with a single gun (decision `0025`).
+   - **Trigger lesson** (decision `0025`): until a player has flown a linked trigger, any crate opened with 2 or more Projectiles and no trigger owned holds an On-Hit Relay. Simulations leave this off.
+   - **Taking turns**: the barrel rack draws one pipe per chain, broken between guns that take turns, and says how to link them (`getBarrelChains`, `ChainReadoutSummary.hint`).
 7. **Elemental Identities** (decision `0019`; keep these distinct when tuning):
    - **Fire** burns steadily and hits burning targets harder.
    - **Acid** is patient: Corrosion keeps melting while the player dodges, eats Armor and spreads on death. Early Boil and faster ticks belong to Alkahest Catalyst alone.

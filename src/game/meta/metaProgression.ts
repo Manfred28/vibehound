@@ -33,6 +33,7 @@ export function createDefaultMetaSave(): MetaSaveState {
     playedBeats: [],
     landingsByPlane: {},
     firstRunWon: false,
+    triggerLinked: false,
     disabledUpgrades: [],
     seenPages: [],
     knownRoute: null,

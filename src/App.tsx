@@ -18,13 +18,14 @@ import { SettingsProvider } from './contexts/SettingsContext';
 import { soundEngine } from './game/audio';
 import { getStarterPlane } from './game/airframes/starterPlanes';
 import { compileBarrelPlan } from './game/chainCompiler';
+import { findTriggerLink } from './game/chainReadout';
 import { compileFlightPlan, getFight, getLog } from './game/challenges/flight';
 import { getFiringBarrel } from './game/challenges/sorting';
 import type { StartEncounterOptions } from './game/engine';
 import { compileRunDefense } from './game/flight/defense';
 import { musicEngine } from './game/musicEngine';
 import { recordEncounterTelemetry } from './game/persistence/telemetryLog';
-import { seenByPilot, seenIdForPilot, voiceForPilot } from './game/pilotRadio';
+import { buildFirstLinkChatter, seenByPilot, seenIdForPilot, voiceForPilot } from './game/pilotRadio';
 import {
   getBossDefeatChatter,
   getBossIntroChatter,
@@ -290,6 +291,8 @@ export function App() {
           def.spreadReductionMult
         );
         radio.clearChatter();
+        const link = runCtrl.meta.triggerLinked ? null : findTriggerLink(plan, nextRun.barrel);
+        if (link) radio.enqueueChatter(buildFirstLinkChatter(link, nextRun.planeId));
         setPaused(false);
         setScreen('combat');
         engine.startEncounter({

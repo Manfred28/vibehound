@@ -45,6 +45,8 @@ export function migrateMetaSave(raw: unknown): MetaSaveState {
     seenPages: asStrings(obj.seenPages),
     disabledUpgrades: asStrings(obj.disabledUpgrades),
     knownRoute: obj.knownRoute ?? null,
+    // Saves from before the trigger lesson: anyone who has won a run does not need it.
+    triggerLinked: obj.triggerLinked ?? asCount(obj.totalWins) > 0,
     bossKills: obj.bossKills ?? {},
     bossLosses: obj.bossLosses ?? {},
     flightLogs: obj.flightLogs ?? {},
