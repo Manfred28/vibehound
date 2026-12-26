@@ -11,6 +11,7 @@ import {
   type EnemyUnit,
   type EngineActBossKind,
 } from '../engineState';
+import { getEnemyHandler } from '../enemyRegistry';
 import { onRelicEnemyKilled } from '../relics/relicHooks';
 import { noteFlightKill } from './flightSky';
 import { spawnDropForEnemyDeath } from './lootSystem';
@@ -39,6 +40,9 @@ export function handleEnemyDeath(rt: EngineRuntime, enemy: EnemyUnit): void {
   }
   soundEngine.playExplosion(isBoss || enemy.isElite);
 
+  if (enemy.kind === 'treasure_cat') {
+    getEnemyHandler(enemy.kind).onDeath?.(enemy, rt.enemyBehaviorCtx);
+  }
   noteFlightKill(w);
   burstStrayRelic(w, enemy);
   onRelicEnemyKilled(w, enemy);

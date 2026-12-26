@@ -412,6 +412,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
           if (!stats) return 'stall';
           if (stats.outcome === 'death') return 'death';
           result.scripEarned += collectCombatRewards(r, node, stats, act, nodesCleared === 0, rng);
+          if (stats.baronDefeated) visitBazaar(r, node, rng);
           nodesCleared += 1;
         }
       }

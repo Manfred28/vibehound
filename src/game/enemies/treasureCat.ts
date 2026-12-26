@@ -107,7 +107,6 @@ export const treasureCatHandler: EnemyArchetypeHandler = {
       world.treasureTracker.status = 'defeated';
     }
 
-    ctx.onBaronDefeated?.(e.x, e.y, e.level);
     world.waveClearGraceSec = Math.max(world.waveClearGraceSec, 2.5);
     return true;
   },

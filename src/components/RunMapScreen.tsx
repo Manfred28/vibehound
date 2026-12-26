@@ -9,6 +9,7 @@ import {
   AIRSPACE_FRONT_SPECS,
   SKIRMISH_INTEL_SPECS,
   SKY_EVENT_MAP_COPY,
+  type AirspaceFrontSpec,
 } from '../game/runMap/routeFeatures';
 import type {
   CastPlan,
@@ -45,13 +46,21 @@ interface RunMapScreenProps {
   onDiscardSlot: (slotIdx: number) => void;
 }
 
-const NODE_COPY: Record<RunNodeType, { name: string; reward: string }> = {
-  skirmish: { name: 'Skirmish', reward: 'Module + Scrip' },
-  elite: { name: 'Ace Elite', reward: 'Relic + Module' },
-  sky_event: { name: 'Sky Event', reward: 'Module + Tune-Up' },
-  bazaar: { name: 'Bazaar', reward: 'Spend Scrip' },
-  hangar: { name: 'Hangar', reward: 'Repair or upgrade' },
-  boss: { name: 'Act Boss', reward: '+2 Chambers' },
+interface NodeCopy {
+  name: string;
+  shortName?: string;
+  reward: string;
+  shortReward: string;
+  weather?: string;
+}
+
+const NODE_COPY: Record<RunNodeType, NodeCopy> = {
+  skirmish: { name: 'Skirmish', reward: 'Module + Scrip', shortReward: 'Module' },
+  elite: { name: 'Ace Elite', reward: 'Relic + Module', shortReward: 'Relic' },
+  sky_event: { name: 'Sky Event', reward: 'Module + Tune-Up', shortReward: 'Tune-Up' },
+  bazaar: { name: 'Bazaar', reward: 'Spend Scrip', shortReward: 'Shop' },
+  hangar: { name: 'Hangar', reward: 'Repair or upgrade', shortReward: 'Repair' },
+  boss: { name: 'Act Boss', reward: '+2 Chambers', shortReward: '+2 Chambers' },
 };
 
 /** Ascension 3: a skirmish says what the weather is before you fly into it. */
@@ -60,9 +69,9 @@ const BAD_WEATHER: Partial<Record<WaveModifierId, string>> = {
   high_altitude_crosswind: 'in crosswind',
 };
 
-function getNodeCopy(node: RunMapNode, bossName: string): { name: string; reward: string; weather?: string } {
+function getNodeCopy(node: RunMapNode, bossName: string): NodeCopy {
   if (node.type === 'boss') {
-    return { name: bossName, reward: NODE_COPY.boss.reward };
+    return { ...NODE_COPY.boss, name: bossName };
   }
   if (node.type === 'sky_event' && node.skyEventModifier) {
     const ev = SKY_EVENT_MAP_COPY[node.skyEventModifier];
@@ -71,7 +80,7 @@ function getNodeCopy(node: RunMapNode, bossName: string): { name: string; reward
   if (node.type === 'skirmish' && node.skirmishIntel) {
     const intel = SKIRMISH_INTEL_SPECS[node.skirmishIntel];
     const weather = node.skyEventModifier && BAD_WEATHER[node.skyEventModifier];
-    return { name: intel.name, reward: intel.rewardLine, weather };
+    return { name: intel.name, shortName: intel.shortName, reward: intel.rewardLine, shortReward: intel.shortTag, weather };
   }
   return NODE_COPY[node.type];
 }
@@ -83,6 +92,23 @@ const SKY_BY_BIOME: Record<ActMap['biomeAct'], string> = {
   3: moltenSkyUrl,
   4: sanctumSkyUrl,
 };
+
+function FrontPill({ front }: { front: AirspaceFrontSpec }) {
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 rounded-full bg-black/55 border px-2.5 py-0.5 short:py-0 text-[11px] font-sans font-semibold text-[#FFF4DC]"
+      style={{ borderColor: `${front.accentHex}88` }}
+    >
+      <span
+        aria-hidden="true"
+        className="inline-block w-2 h-2 rounded-full"
+        style={{ backgroundColor: front.accentHex }}
+      />
+      <span style={{ color: front.accentHex }}>{front.name}</span>
+      <span className="text-[#E6D4B8]">· {front.shortRule}</span>
+    </span>
+  );
+}
 
 function FlightHint() {
   return (
@@ -129,6 +155,8 @@ export function RunMapScreen({
     : null;
   const bossId = actMap.nodes.find((n) => n.type === 'boss')?.id;
   const planeSize = layout ? Math.round(layout.tokenSize * 0.95) : 0;
+  // Stops in a row sit side by side with little room for their names.
+  const tightRow = layout !== null && layout.heading === 'east' && !layout.roomyLabels;
   const showFlightHint = run.nodesCleared < 2;
   const pickOrder = actMap.nodes.filter((n) => reachableNodeIds.has(n.id)).map((n) => n.id);
   const flight = useChartFlight({
@@ -180,24 +208,7 @@ export function RunMapScreen({
                   ? 'Where to next?'
                   : 'Pick your first fight'}
             </p>
-            {actMap.airspaceFront && (
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full bg-black/55 border px-2.5 py-0.5 text-[11px] font-sans font-semibold text-[#FFF4DC]"
-                style={{ borderColor: `${AIRSPACE_FRONT_SPECS[actMap.airspaceFront].accentHex}88` }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="inline-block w-2 h-2 rounded-full"
-                  style={{ backgroundColor: AIRSPACE_FRONT_SPECS[actMap.airspaceFront].accentHex }}
-                />
-                <span style={{ color: AIRSPACE_FRONT_SPECS[actMap.airspaceFront].accentHex }}>
-                  {AIRSPACE_FRONT_SPECS[actMap.airspaceFront].name}
-                </span>
-                <span className="text-[#E6D4B8]">
-                  · {AIRSPACE_FRONT_SPECS[actMap.airspaceFront].shortRule}
-                </span>
-              </span>
-            )}
+            {actMap.airspaceFront && <FrontPill front={AIRSPACE_FRONT_SPECS[actMap.airspaceFront]} />}
           </div>
           {showFlightHint && (
             <p className="text-xs sm:text-sm text-[#FFF1CE] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
@@ -205,6 +216,12 @@ export function RunMapScreen({
             </p>
           )}
         </div>
+
+        {actMap.airspaceFront && (
+          <div className="hidden short:flex shrink-0 justify-center pt-0.5">
+            <FrontPill front={AIRSPACE_FRONT_SPECS[actMap.airspaceFront]} />
+          </div>
+        )}
 
         <div
           ref={chartRef}
@@ -327,7 +344,11 @@ export function RunMapScreen({
                     data-hotkey={reachable ? hotkey : undefined}
                     onClick={() => flight.flyTo(node.id)}
                     aria-label={`${copy.name}${copy.weather ? ` ${copy.weather}` : ''}${front ? ` (${front.name})` : ''}. ${
-                      reachable ? copy.reward : node.visited ? 'Cleared' : 'Not reachable yet'
+                      reachable
+                        ? copy.reward
+                        : node.visited
+                          ? 'Cleared'
+                          : `${copy.reward}. Not reachable yet`
                     }`}
                     className={`map-node group absolute -translate-x-1/2 -translate-y-1/2 ${
                       reachable ? 'cursor-pointer z-10' : 'cursor-default'
@@ -357,9 +378,11 @@ export function RunMapScreen({
                       </svg>
                     )}
                     <span
-                      className={`absolute left-1/2 -translate-x-1/2 top-full whitespace-nowrap text-center leading-tight font-display ${
+                      className={`absolute left-1/2 -translate-x-1/2 top-full text-center leading-tight font-display ${
                         reachable ? 'map-tag' : 'map-label'
-                      } ${node.visited && !reachable ? 'opacity-70' : ''}`}
+                      } ${node.visited && !reachable ? 'opacity-70' : ''} ${
+                        isBoss && tightRow ? 'w-28' : 'whitespace-nowrap'
+                      }`}
                     >
                       <span className="block text-xs sm:text-[13px] font-bold">
                         {reachable && pickOrder.length > 1 && (
@@ -374,12 +397,16 @@ export function RunMapScreen({
                             style={{ backgroundColor: front.accentHex }}
                           />
                         )}
-                        {copy.name}
+                        {(tightRow && copy.shortName) || copy.name}
                         {copy.weather && <span className="block text-[10.5px]">{copy.weather}</span>}
                       </span>
-                      {reachable && (
-                        <span className="block short:hidden text-[10.5px] font-sans font-semibold text-[#6B3A12]">
-                          {copy.reward}
+                      {!node.visited && (
+                        <span
+                          className={`block text-[10.5px] font-sans font-semibold ${
+                            reachable ? 'text-[#6B3A12]' : ''
+                          }`}
+                        >
+                          {layout.roomyLabels ? copy.reward : copy.shortReward}
                         </span>
                       )}
                     </span>

@@ -11,6 +11,8 @@ export interface SkyChartLayout {
   /** Edge of a normal node token, in CSS pixels. Never below the 44px touch minimum. */
   tokenSize: number;
   bossSize: number;
+  /** Neighbouring stops are far enough apart for the full reward line. */
+  roomyLabels: boolean;
   /** Where the plane waits before the first sortie of an Act. */
   launchPoint: ChartPoint;
   positions: Map<string, ChartPoint>;
@@ -20,6 +22,9 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 
 /** Height of the name + reward tag drawn under a token. */
 export const NODE_TAG_HEIGHT = 32;
+
+/** Side-to-side gap between stops that fits the longest full reward line. */
+const ROOMY_LABEL_GAP = 132;
 
 /**
  * Lays the Act's nodes out in real pixels for the measured chart area. Working in pixels
@@ -67,6 +72,7 @@ export function layoutSkyChart(
     heading,
     tokenSize,
     bossSize,
+    roomyLabels: (heading === 'east' ? span / steps : width / lanes) >= ROOMY_LABEL_GAP,
     launchPoint:
       heading === 'east'
         ? { x: tokenSize * 0.32, y: height * 0.5 }

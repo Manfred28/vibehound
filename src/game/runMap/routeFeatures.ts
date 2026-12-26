@@ -10,6 +10,9 @@ import type { AirspaceFrontId, SkirmishIntelId, WaveModifierId } from '../types'
 export interface SkirmishIntelSpec {
   id: SkirmishIntelId;
   name: string;
+  /** `name` for phones held sideways, where stops sit close together. */
+  shortName: string;
+  /** `rewardLine` for charts with no room for it. */
   shortTag: string;
   rewardLine: string;
   /** Multiplier applied to base node clear Scrip. */
@@ -22,6 +25,7 @@ export const SKIRMISH_INTEL_SPECS: Record<SkirmishIntelId, SkirmishIntelSpec> = 
   supply_convoy: {
     id: 'supply_convoy',
     name: 'Supply Convoy',
+    shortName: 'Convoy',
     shortTag: '+60% Scrip',
     rewardLine: 'Module · +60% Scrip',
     scripMult: 1.6,
@@ -30,6 +34,7 @@ export const SKIRMISH_INTEL_SPECS: Record<SkirmishIntelId, SkirmishIntelSpec> = 
   ordnance_patrol: {
     id: 'ordnance_patrol',
     name: 'Ordnance Patrol',
+    shortName: 'Patrol',
     shortTag: 'Mod / Trigger',
     rewardLine: 'Mod/Trigger + Scrip',
     scripMult: 1.0,
@@ -38,6 +43,7 @@ export const SKIRMISH_INTEL_SPECS: Record<SkirmishIntelId, SkirmishIntelSpec> = 
   armored_escort: {
     id: 'armored_escort',
     name: 'Armored Escort',
+    shortName: 'Escort',
     shortTag: '+ Module',
     rewardLine: 'Elite · +Module Draft',
     scripMult: 1.15,
@@ -46,6 +52,7 @@ export const SKIRMISH_INTEL_SPECS: Record<SkirmishIntelId, SkirmishIntelSpec> = 
   elemental_wing: {
     id: 'elemental_wing',
     name: 'Elemental Wing',
+    shortName: 'Wing',
     shortTag: 'Elemental',
     rewardLine: 'Elemental Mod + Scrip',
     scripMult: 1.0,
@@ -126,12 +133,12 @@ export const ALL_AIRSPACE_FRONT_IDS: readonly AirspaceFrontId[] = [
 ];
 
 export const SKY_EVENT_MAP_COPY: Partial<
-  Record<WaveModifierId, { name: string; reward: string }>
+  Record<WaveModifierId, { name: string; reward: string; shortReward: string }>
 > = {
-  hold_the_line: { name: 'Hold the Line', reward: 'Beacon · Tune-Up' },
-  treasure_cat: { name: 'Gilded Baron', reward: 'Scrip · Bazaar' },
-  flak_barrage: { name: 'Flak Barrage', reward: 'Flak · Tune-Up' },
-  high_altitude_crosswind: { name: 'Crosswind', reward: 'Gale · Tune-Up' },
+  hold_the_line: { name: 'Hold the Line', reward: 'Beacon · Tune-Up', shortReward: 'Tune-Up' },
+  treasure_cat: { name: 'Gilded Baron', reward: 'Catch him: Bazaar', shortReward: 'Bazaar' },
+  flak_barrage: { name: 'Flak Barrage', reward: 'Flak · Tune-Up', shortReward: 'Tune-Up' },
+  high_altitude_crosswind: { name: 'Crosswind', reward: 'Gale · Tune-Up', shortReward: 'Tune-Up' },
 };
 
 export function getNodeScripMultiplier(

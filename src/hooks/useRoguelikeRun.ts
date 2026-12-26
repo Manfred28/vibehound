@@ -54,6 +54,7 @@ import {
 } from '../game/runMap/routeFeatures';
 import type {
   AscensionLevel,
+  BazaarStock,
   BossKindId,
   BarrelState,
   CastPlan,
@@ -145,6 +146,18 @@ export interface RoguelikeRunController {
   hangarUpgradeModule: (location: 'slot' | 'reserve', index: number) => void;
   hangarApplyTuneUp: (tuneUp: FieldTuneUp, targetSlotIndex?: number) => void;
   leaveHangar: () => void;
+}
+
+function rollBazaarStock(run: RunState, nodeId: string): BazaarStock {
+  return generateBazaarStock({
+    nodeId,
+    barrel: run.barrel,
+    relicIds: run.relicIds,
+    maxHull: compileRunDefense(run).maxHull,
+    modulePool: run.modulePool,
+    relicPool: run.relicPool,
+    ascension: run.ascension,
+  });
 }
 
 export function useRoguelikeRun(): RoguelikeRunController {
@@ -300,21 +313,11 @@ export function useRoguelikeRun(): RoguelikeRunController {
       if (!node) return null;
 
       if (node.type === 'bazaar') {
-        const def = compileRunDefense(run);
-        const stock = generateBazaarStock({
-          nodeId: node.id,
-          barrel: run.barrel,
-          relicIds: run.relicIds,
-          maxHull: def.maxHull,
-          modulePool: run.modulePool,
-          relicPool: run.relicPool,
-          ascension: run.ascension,
-        });
         let updated = markNodeState(run, node.id, { visited: true });
         updated = {
           ...updated,
           currentNodeId: node.id,
-          activeBazaar: stock,
+          activeBazaar: rollBazaarStock(run, node.id),
           activeHangarNodeId: null,
           pendingReward: null,
         };
@@ -509,6 +512,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         retrofitPicked: retrofitChoices.length === 0,
         slotsGranted,
         hullRecovered: totalHeal,
+        opensBazaar: stats.baronDefeated,
       };
 
       let clearedRun = markNodeState(run, stats.nodeId, { cleared: true });
@@ -783,6 +787,12 @@ export function useRoguelikeRun(): RoguelikeRunController {
   }, []);
 
   const finishRewardAndContinue = useCallback(() => {
+    if (run?.pendingReward?.opensBazaar) {
+      // Stocked now, so it knows about the module just drafted.
+      const activeBazaar = rollBazaarStock(run, run.pendingReward.nodeId);
+      setRun({ ...run, pendingReward: null, activeBazaar });
+      return;
+    }
     setRun((prev) => {
       if (!prev) return prev;
       const wasBoss = prev.pendingReward?.nodeType === 'boss';
@@ -799,7 +809,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         pendingReward: null,
       };
     });
-  }, []);
+  }, [run]);
 
   // --- Bazaar Actions ---
   const buyBazaarModule = useCallback(
