@@ -650,6 +650,15 @@
     0 6px 18px rgba(0, 0, 0, 0.65);
 }
 
+.wh-ace-ribbon {
+  background: linear-gradient(180deg, #4b2d12 0%, #2d1a0b 58%, #1c1006 100%);
+  border-top: 2px solid #f7d57f;
+  border-bottom: 2px solid #d9932c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 241, 198, 0.35),
+    0 6px 18px rgba(0, 0, 0, 0.68);
+}
+
 /* Embossed metallic/wax medallion seal */
 .wh-wax-gold {
   background: radial-gradient(circle at 35% 30%, #fff0a8 0%, #f2bd48 45%, #b57718 88%, #7a4b09 100%);

@@ -170,6 +170,15 @@ export interface EnemyUnit {
   isElite: boolean;
   isMiniboss?: boolean;
   minibossName?: string;
+  minibossSubtitle?: string;
+  /** Countdown to next telegraphed Ace Miniboss signature maneuver. */
+  aceSpecialCooldown?: number;
+  /** Remaining wind-up time (seconds) for an active Ace Miniboss signature telegraph. */
+  aceSpecialTelegraph?: number;
+  /** Locked aim angle for the active Ace Miniboss signature maneuver. */
+  aceSpecialAngle?: number;
+  /** True once the Ace Miniboss has triggered its Phase 2 wingman scramble. */
+  aceReinforcementsCalled?: boolean;
   bossEvolutionTier?: 1 | 2 | 3 | 4 | 5;
   escortRespawnTimer?: number;
   dashState?:
