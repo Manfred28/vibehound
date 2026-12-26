@@ -183,11 +183,18 @@ export function HudOverlay({
               </svg>
 
               <div className="flex-1 min-w-0 wh-crimson-ribbon rounded-md px-2.5 sm:px-4 py-1 sm:py-1.5 space-y-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-display text-xs sm:text-base font-bold tracking-wide text-[#FFF7E2] drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] truncate">
-                    {hud.boss.name}
-                  </span>
-                  <span className="font-mono-tabular text-[10px] sm:text-[11px] font-bold text-[#FDE092] shrink-0">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-display text-xs sm:text-base font-bold tracking-wide text-[#FFF7E2] leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] truncate">
+                      {hud.boss.name}
+                    </div>
+                    {hud.boss.arenaName && (
+                      <div className="font-display italic text-[10px] sm:text-xs tracking-wide text-[#F3D89A]/90 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] truncate">
+                        {hud.boss.arenaName}
+                      </div>
+                    )}
+                  </div>
+                  <span className="font-mono-tabular text-[10px] sm:text-[11px] font-bold text-[#FDE092] shrink-0 pt-0.5">
                     Phase {hud.boss.phase}
                   </span>
                 </div>

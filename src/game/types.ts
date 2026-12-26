@@ -673,6 +673,7 @@ export interface CombatEncounterConfig {
   id: string;
   nodeId: string;
   act: 1 | 2 | 3;
+  /** The sky of a flight log fight without a boss. Otherwise the boss decides (`getFightPlace`). */
   biomeAct: 1 | 2 | 3 | 4;
   nodeType: 'skirmish' | 'elite' | 'sky_event' | 'boss';
   title: string;
@@ -682,7 +683,7 @@ export interface CombatEncounterConfig {
   isEliteNode: boolean;
   bossKind?: BossKindId;
   bossName?: string;
-  /** The boss at the end of this act. It decides which cats fly here. */
+  /** The boss at the end of this act. It decides which cats fly here, and where. */
   actBossKind?: BossKindId;
   skyEventModifier?: WaveModifierId;
   skirmishIntel?: SkirmishIntelId;
@@ -913,6 +914,7 @@ export interface BossHudInfo {
   id: number;
   name: string;
   subtitle: string;
+  arenaName: string;
   hp: number;
   maxHp: number;
   phase: 1 | 2 | 3;

@@ -1,8 +1,5 @@
 import { useMemo } from 'react';
-import twilightSkyUrl from '../assets/images/bg_act1_twilight_1797346950941.jpg';
-import cavernsSkyUrl from '../assets/images/bg_act2_caverns_1797346953255.jpg';
-import moltenSkyUrl from '../assets/images/bg_act3_molten_1797346955668.jpg';
-import sanctumSkyUrl from '../assets/images/bg_act4_sanctum_1797346956065.jpg';
+import { getBossPlace } from '../game/biomes';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { getActMap, getUnfinishedNode } from '../game/runMap/mapGenerator';
 import {
@@ -11,10 +8,10 @@ import {
   SKY_EVENT_MAP_COPY,
   type AirspaceFrontSpec,
 } from '../game/runMap/routeFeatures';
+import { BIOME_BACKGROUND_URLS } from '../game/sprites';
 import type {
   CastPlan,
   FlatDefenseProfile,
-  ActMap,
   RunMapNode,
   RunNodeType,
   RunState,
@@ -84,14 +81,6 @@ function getNodeCopy(node: RunMapNode, bossName: string): NodeCopy {
   }
   return NODE_COPY[node.type];
 }
-
-/** The chart is painted with the same sky the Act is fought in. */
-const SKY_BY_BIOME: Record<ActMap['biomeAct'], string> = {
-  1: twilightSkyUrl,
-  2: cavernsSkyUrl,
-  3: moltenSkyUrl,
-  4: sanctumSkyUrl,
-};
 
 function FrontPill({ front }: { front: AirspaceFrontSpec }) {
   return (
@@ -179,7 +168,7 @@ export function RunMapScreen({
       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         <img
           ref={flight.skyRef}
-          src={SKY_BY_BIOME[actMap.biomeAct]}
+          src={BIOME_BACKGROUND_URLS[getBossPlace(actMap.bossKind).id]}
           alt=""
           className="map-sky w-full h-full object-cover object-center"
         />
