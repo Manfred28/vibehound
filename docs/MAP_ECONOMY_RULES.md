@@ -4,6 +4,7 @@
    - **Act 1 (Twilight Frontier)**: 5 rows -> Boss from `{boss_zeppelin, boss_rook, boss_arachne}`.
    - **Act 2 (Molten & Ashen Skies)**: 6 rows -> Boss from `{boss_ignis, boss_purrdition, boss_vault_king}`.
    - **Act 3 (Abyssal & Solar Crown)**: 6 rows -> Boss from `{boss_nyx_void, boss_maw_leviathan, boss_solarius_light}`.
+   - The boss decides where its whole act is flown and what the chart is painted with (`getBossPlace` in `biomes.ts`): Baron twilight sky, Arachne Cinder Caverns, Ignis Molten Core, Purrdition Ashen Sanctum, Nyx Endless Dark, the Maw Final Maw, Solarius Eternal Light. The Rook and the Vault King have no painting yet and keep the sky of their act. Boss fights in flight logs follow the same table.
    - These are the full pools. A new player meets only `boss_zeppelin`, `boss_ignis` and `boss_nyx_void`; the other six are woken by chart pages (`docs/META_RULES.md`). A woken boss that has never been beaten is always the boss of its act; after that the act picks at random among its unlocked bosses.
 2. **Graph Guarantees & Corridors**:
    - Row 0 is always 3 distinct Skirmishes (each carrying a distinct `skirmishIntel` specialization); final row is always the Act Boss; penultimate row places a Field Hangar on the Supply lane and an Elite or Bazaar on the Risk lane. Every Act has at least one Elite and one Bazaar; Act 1's guaranteed Elite is either in Row 2 or right before the Boss.
