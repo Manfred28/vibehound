@@ -3,8 +3,10 @@
  * `sketch` is a still grey silhouette, `live` is in colour and flying, `cleared` is a stamp.
  */
 import type { CSSProperties } from 'react';
+import backRoomUrl from '../assets/images/arena_back_room_1798276609556.jpg';
 import eternalLightUrl from '../assets/images/arena_eternal_light_cathedral_v2_1797244663388.jpg';
 import finalMawUrl from '../assets/images/arena_final_maw_trench_v2_1797246820839.jpg';
+import treasuryUrl from '../assets/images/arena_treasury_1798276609592.jpg';
 import baronBargeUrl from '../assets/images/baron_cracked_barge_1796303223276.jpg';
 import twilightUrl from '../assets/images/bg_act1_twilight_1797346950941.jpg';
 import cavernsUrl from '../assets/images/bg_act2_caverns_1797346953255.jpg';
@@ -31,8 +33,10 @@ export type MapTokenState = 'sketch' | 'live' | 'cleared';
 const ARENA_PREVIEW_BY_BIOME: Record<BiomeActConfig['id'], string> = {
   twilight_airspace: twilightUrl,
   cinder_caverns: cavernsUrl,
+  the_back_room: backRoomUrl,
   molten_core: moltenUrl,
   ashen_sanctum: sanctumUrl,
+  the_treasury: treasuryUrl,
   endless_dark: endlessDarkUrl,
   final_maw: finalMawUrl,
   eternal_light: eternalLightUrl,
