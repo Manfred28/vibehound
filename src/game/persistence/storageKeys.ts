@@ -8,6 +8,7 @@ export const STORAGE_KEYS = {
   PROGRESS: 'winghound_progress_v1',
   SEEN_CHATTER: 'winghound_seen_chatter_v1',
   TELEMETRY_LOG: 'winghound_telemetry_log_v1',
+  TELEMETRY_CHOICES: 'winghound_telemetry_choices_v1',
 } as const;
 
 export const ROGUELIKE_SAVE_VERSION = 1 as const;

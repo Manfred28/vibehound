@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
+import { clearChoiceLog, loadChoiceLog } from '../game/persistence/choiceLog';
 import {
   clearTelemetryLog,
   formatTelemetrySummaryText,
@@ -59,6 +60,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
         version: VERSION_COMPACT,
         summary: telemetrySummary,
         encounters: telemetryEntries,
+        choices: loadChoiceLog(),
       },
       null,
       2
@@ -87,6 +89,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
 
   const handleClearTelemetry = () => {
     clearTelemetryLog();
+    clearChoiceLog();
     setTelemetryEntries([]);
     setCopiedTelemetry(false);
   };
@@ -301,7 +304,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                 </div>
               ) : (
                 <p className="text-xs text-[#C7B08A] leading-relaxed">
-                  Automatically records each completed combat node locally (duration, hull lost, barrel chain, damage breakdown) for playtest tuning. Fly a fight to log your first entry.
+                  Automatically records each completed combat node locally (duration, hull lost, barrel chain, damage breakdown) and what you picked in between, for playtest tuning. Fly a fight to log your first entry.
                 </p>
               )}
 

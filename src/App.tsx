@@ -512,6 +512,8 @@ export function App() {
                     onRepairHull={runCtrl.hangarRepairHull}
                     onUpgradeModule={runCtrl.hangarUpgradeModule}
                     onApplyTuneUp={runCtrl.hangarApplyTuneUp}
+                    onTradeIn={runCtrl.hangarTradeIn}
+                    onMoveTuneUp={runCtrl.hangarMoveTuneUp}
                     onLeave={runCtrl.leaveHangar}
                     onSwapSlots={runCtrl.swapBarrelSlots}
                     onMoveSlotToReserve={runCtrl.moveSlotToReserve}
