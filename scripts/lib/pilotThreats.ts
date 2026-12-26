@@ -6,6 +6,7 @@
 import { ENEMY_BULLET_SPEED_MULT } from '../../src/game/world/enemyBullets';
 import type { EnemyUnit } from '../../src/game/world/enemyTypes';
 import type { EngineWorldState } from '../../src/game/world/worldTypes';
+import { readTrick } from './trickThreats';
 
 /** Times are seconds from now. `damage` is what the shape deals if it connects. */
 export type Threat =
@@ -281,6 +282,7 @@ export const HAZARD_READERS: Record<string, HazardReader> = {
   empSqualls: notInRuns,
   twinLinkConduits: notInRuns,
   mawVortexes: notInRuns,
+  trick: readTrick,
 };
 
 /** Contact radius the engine uses: enemy radius x 0.85 (`engine/enemyUpdate.ts`). */

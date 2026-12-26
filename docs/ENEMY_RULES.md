@@ -13,3 +13,8 @@
    - **Boss packs**: Arachne, Purrdition, the Maw and Solarius bring their own cats, which replace the act's usual pack in every fight of an act they lead (`BOSS_PACKS` in `src/game/runMap/nodeEncounters.ts`). The other five fly with the usual pack. Flight logs keep their own roster.
 5. **Engine-Owned Enemy Clocks**: `updateEnemies` (`src/game/engine/enemyUpdate.ts`) advances `stateTimer` (slowed by Chill on non-bosses, paused while frozen) and counts down `invulnTimer`, `phaseShiftTimer`, `recoilTimer`, `staggerTimer`, `spawnWardTimer` and `spawnAnimTimer`. Handlers set and read these but never tick them. It also steers `bossAimAxis` and runs the close-quarters pulse for every boss except Rook, who steers his own axis.
 6. **Rook's Card Table**: Rook must spend part of every phase parked inside the arena and open to fire (`table` mode, 6.5–7.5s). Card rings always leave one `0.95 rad` gap; the first faces the player and each next gap shifts `0.6 rad`.
+7. **New Tricks** (Ascension 6, `src/game/tricks/`): each regular cat has one second attack.
+   - It must need a **different dodge** from the cat's first attack, not more bullets. It may not depend on which cat the player shoots, since auto-aim picks the nearest.
+   - Only one is in the air at a time, then a rest of `TRICK_REST_SEC`. The same cat never does two in a row. Never in boss fights or flight logs.
+   - Every one has its own wind-up in the cat's normal colours, with no tint. Aces warn 15% shorter and add nothing else. It ends when its cat dies.
+   - Damage goes through `hurt`, under the source `<kind>.trick`, so reports can tell which one hurts most. Each needs a reader in `scripts/lib/trickThreats.ts`, or the test pilot cannot see it.

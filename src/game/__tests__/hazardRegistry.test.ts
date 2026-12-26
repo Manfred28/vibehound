@@ -3,9 +3,9 @@ import { createInitialWorldState } from '../engineState';
 import { HAZARD_REGISTRY, resetWorldHazards } from '../engine/hazardRegistry';
 
 describe('hazardRegistry', () => {
-  it('registers all 20 arena hazards with unique keys', () => {
+  it('registers all 21 arena hazards with unique keys', () => {
     const keys = HAZARD_REGISTRY.map((h) => h.key);
-    expect(keys.length).toBe(20);
+    expect(keys.length).toBe(21);
     expect(new Set(keys).size).toBe(keys.length);
   });
 
@@ -43,6 +43,7 @@ describe('hazardRegistry', () => {
     world.webSlowZones.push({} as never);
     world.activeHooks.push({} as never);
     world.bossBeams.push({} as never);
+    world.trick = {} as never;
     world.player.webSlowed = true;
     world.player.webSlowMult = 0.5;
 
@@ -68,6 +69,7 @@ describe('hazardRegistry', () => {
     expect(world.webSlowZones).toHaveLength(0);
     expect(world.activeHooks).toHaveLength(0);
     expect(world.bossBeams).toHaveLength(0);
+    expect(world.trick).toBeNull();
     expect(world.player.webSlowed).toBe(false);
     expect(world.player.webSlowMult).toBe(1);
   });
