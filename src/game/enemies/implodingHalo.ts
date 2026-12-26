@@ -1,4 +1,4 @@
-/** The Act 3 halo that opens wide around the player and closes in (Oracle Birman and Preceptor Aurelia). */
+/** The Act 3 halo that opens wide around the player and closes in (Oracle Birman, Preceptor Aurelia and Solarius). */
 import type { EngineWorldState } from '../world/worldTypes';
 import type { EnemyUnit } from '../world/enemyTypes';
 
@@ -7,6 +7,8 @@ interface ImplodingHaloSpec {
   /** Pixels per second it closes by. */
   speed: number;
   telegraphSec: number;
+  /** Half the width of the notch, in degrees. */
+  gapHalfDeg?: number;
   damage: number;
   accuracy: number;
   isBoss: boolean;
@@ -31,7 +33,7 @@ export function spawnImplodingHalo(world: EngineWorldState, e: EnemyUnit, spec: 
     expandSpeed: spec.speed,
     ringThickness: 12,
     gapAngle: towardCenter + e.orbitDir * 0.72,
-    gapHalfAngle: (28 * Math.PI) / 180,
+    gapHalfAngle: ((spec.gapHalfDeg ?? 28) * Math.PI) / 180,
     age: 0,
     telegraphSec: spec.telegraphSec,
     damage: spec.damage,
