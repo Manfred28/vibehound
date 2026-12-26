@@ -1,6 +1,7 @@
 /**
  * Enemy Spawner wired to Flat Roguelike HP/Armor Scaling (docs/ENEMY_RULES.md).
  */
+import { getEnemyHullMult } from '../ascension';
 import { soundEngine } from '../audio';
 import { getCanonicalEnemyArmor, getCanonicalEnemyHp } from '../enemies/scaling';
 import { getEnemyHandler } from '../enemyRegistry';
@@ -34,7 +35,7 @@ export function spawnEnemy(
     anchorBearing: squadBearing,
   });
 
-  const canonicalHp = getCanonicalEnemyHp(kind, act, isElite, isMiniboss);
+  const canonicalHp = getCanonicalEnemyHp(kind, act, isElite, isMiniboss) * getEnemyHullMult(enc?.ascension ?? 0);
   const isLight = kind === w.biomeRegularKinds[0] && !isElite && !isMiniboss;
   const lightMult = isLight ? (enc?.flight?.lightHullMult ?? 1) : 1;
   const maxHp =

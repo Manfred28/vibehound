@@ -13,7 +13,7 @@ export const SOLAR_CROWN_ASCENSIONS: Record<AscensionLevel, { title: string; sum
     summary: 'Aces carry a stray relic: a shield, or a burst when they fall. Bosses give back 25% Hull, not 40%.',
   },
   3: { title: 'Bad Weather', summary: 'One skirmish per act has flak or crosswind. Every hit costs 2 more Hull.' },
-  4: { title: 'Short Supply', summary: 'Bazaar prices are up 15%, hangars repair 30% less, and the spare ones are shut.' },
+  4: { title: 'Short Supply', summary: 'Bazaar prices are up 15%, hangars repair 30% less, and the spare ones are shut. The parts went to the cats: they have 12% more Hull.' },
   5: { title: 'The Music Stops', summary: 'Every boss has one more attack at the end. Every hit costs 4 more Hull.' },
 };
 
@@ -34,6 +34,14 @@ export function getBazaarMarkup(rank: AscensionLevel): number {
 /** Share of the usual hangar repair. */
 export function getHangarSupply(rank: AscensionLevel): number {
   return rank >= 4 ? 0.7 : 1;
+}
+
+/**
+ * Rank 4: hull of every enemy, bosses too. Supply alone never cost the test pilot a win,
+ * even with repairs halved, so the rank also has to bite inside the fights.
+ */
+export function getEnemyHullMult(rank: AscensionLevel): number {
+  return rank >= 4 ? 1.12 : 1;
 }
 
 /** Rank 1: who strays into each act. None of them fly there otherwise. */

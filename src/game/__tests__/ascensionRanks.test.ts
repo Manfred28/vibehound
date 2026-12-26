@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createHeadlessCanvas, installHeadlessBrowserGlobals } from '../../../scripts/lib/headlessEngine';
 import { STRAYS } from '../ascension';
 import { compileBarrelPlan } from '../chainCompiler';
+import { getCanonicalEnemyHp } from '../enemies/scaling';
 import { WinghoundEngine } from '../engine';
 import { FINAL_VERSES } from '../engine/finalVerse';
 import { damagePlayer, SAFE_RETURN_HULL } from '../engine/playerDamage';
@@ -71,6 +72,18 @@ describe('Ascension ranks', () => {
         const hangars = (nodes: typeof act.nodes) => nodes.filter((n) => n.type === 'hangar').length;
         expect(hangars(now.nodes)).toBe(Math.max(1, hangars(act.nodes) - 1));
       });
+    }
+  });
+
+  it('4: every enemy has 12% more hull, bosses too', () => {
+    for (const type of ['skirmish', 'boss'] as const) {
+      for (const [rank, mult] of [[3, 1], [4, 1.12]] as const) {
+        const { engine } = start(type, 1, rank, { boss: 'boss_zeppelin' });
+        for (let i = 0; i < 60 * 8 && engine.world.enemies.length === 0; i += 1) engine.step(1 / 60);
+        const e = engine.world.enemies[0];
+        expect(e.maxHp).toBe(Math.round(getCanonicalEnemyHp(e.kind, 1, e.isElite, e.isMiniboss) * mult));
+        engine.destroy();
+      }
     }
   });
 
