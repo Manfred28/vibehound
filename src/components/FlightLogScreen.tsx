@@ -1,6 +1,6 @@
 import { Check, X } from 'lucide-react';
 import { useState } from 'react';
-import deskUrl from '../assets/images/post_desk_backdrop_1798250000000.jpg';
+import deskUrl from '../assets/images/post_desk_backdrop_1798241410391.jpg';
 import {
   getFight,
   getLog,

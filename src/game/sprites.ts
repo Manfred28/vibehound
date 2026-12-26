@@ -190,11 +190,11 @@ interface UnitSpriteManifestSpec {
 
 const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   player_barnaby: {
-    src: './src/assets/images/plane_barnaby_terrier_1798203000000.jpg',
+    src: './src/assets/images/plane_barnaby_terrier_1798241414699.jpg',
     articulatedKind: 'bank_roll',
     maxDim: 272,
     pivotX: 0.5,
-    pivotY: 0.44,
+    pivotY: 0.48,
   },
   player_broadhead: {
     src: './src/assets/images/plane_iron_broadhead_1798125436656.jpg',
