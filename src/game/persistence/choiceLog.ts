@@ -47,7 +47,7 @@ export interface RunChoice {
   movedFrom?: number;
   /** What a traded-in module could have been swapped for. */
   tradeOffers?: string[];
-  /** Prices of everything offered, in the order of `offered` (Bazaar only). */
+  /** Bazaar: prices of everything offered, in the order of `offered`. Reroll: the one price paid, 0 if free. */
   prices?: number[];
 }
 
@@ -108,8 +108,10 @@ function describeReward(prev: RunState, next: RunState): RunChoice[] {
   const choices: RunChoice[] = [];
   const moduleIds = reward.moduleChoices.map((m) => m.archetypeId);
 
-  if (after && next.rerollsLeft < prev.rerollsLeft) {
-    choices.push({ kind: 'reroll', nodeId, offered: moduleIds, taken: [] });
+  const paidReroll = (after?.paidRerolls ?? 0) > (reward.paidRerolls ?? 0);
+  if (after && (paidReroll || next.rerollsLeft < prev.rerollsLeft)) {
+    const prices = [prev.brassScrip - next.brassScrip];
+    choices.push({ kind: 'reroll', nodeId, offered: moduleIds, taken: [], prices });
   }
   // Leaving with something unpicked counts as skipping it.
   if (!reward.modulePicked && (!after || after.modulePicked)) {

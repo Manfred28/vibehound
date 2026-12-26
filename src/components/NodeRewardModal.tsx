@@ -3,6 +3,7 @@ import workbenchBg from '../assets/images/ui_bg_workbench_spoils_1798115711013.j
 import { soundEngine } from '../game/audio';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { findFusionTarget, getMissingElement } from '../game/ordnance/draftPool';
+import { getDraftRerollCost } from '../game/runMap/draftReroll';
 import type { CastPlan, FieldTuneUp, NodeRewardState, RelicId, RunState } from '../game/types';
 import { prefersReducedMotion } from '../ui/motion';
 import { BrassScripIcon } from './BrassScripIcon';
@@ -20,7 +21,7 @@ interface NodeRewardModalProps {
   chainReadout: ChainReadoutSummary;
   onDraftModule: (uid: string) => 'fused' | 'slotted' | 'reserved' | 'full';
   onSkipModule: () => void;
-  /** Second Look: swaps the crate for a new one, once per run. */
+  /** Swaps the crate for a new one: free with Second Look, else for scrip. */
   onRerollModules: () => void;
   onClaimRelic: (id: RelicId) => void;
   onPickTuneUp: (tuneUp: FieldTuneUp, targetSlotIndex?: number) => void;
@@ -99,6 +100,8 @@ export function NodeRewardModal({
     setPendingSlotEnchant(null);
   });
 
+  const rerollCost = getDraftRerollCost(run.rerollsLeft, reward.paidRerolls);
+
   const showTuneUps = reward.tuneUpChoices.length > 0 && !reward.tuneUpPicked;
 
   return (
@@ -138,6 +141,7 @@ export function NodeRewardModal({
                 <span className="inline-flex items-center gap-1.5 text-[#FFD873]">
                   <BrassScripIcon size={20} />+{reward.scripEarned} Scrip
                 </span>
+                <span className="text-[#EBDCC0]">{run.brassScrip} in hand</span>
                 {reward.hullRecovered > 0 && (
                   <span className="text-emerald-200">+{reward.hullRecovered} Hull</span>
                 )}
@@ -195,14 +199,25 @@ export function NodeRewardModal({
                 Take one from the crate
               </h3>
               <div className="flex flex-wrap justify-end gap-2">
-                {run.rerollsLeft > 0 && (
+                {rerollCost !== null && (
                   <button
                     type="button"
-                    disabled={slammingUid !== null}
-                    onClick={onRerollModules}
-                    className="wh-btn-brass min-h-[42px] px-4 rounded-lg text-sm font-bold cursor-pointer whitespace-nowrap"
+                    disabled={slammingUid !== null || run.brassScrip < rerollCost}
+                    onClick={() => {
+                      setFullNotice(false);
+                      onRerollModules();
+                    }}
+                    className="wh-btn-brass min-h-[42px] px-4 rounded-lg text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Second look
+                    {rerollCost === 0 ? (
+                      'Second look'
+                    ) : (
+                      <>
+                        New crate
+                        <BrassScripIcon size={16} />
+                        {rerollCost}
+                      </>
+                    )}
                   </button>
                 )}
                 <button
