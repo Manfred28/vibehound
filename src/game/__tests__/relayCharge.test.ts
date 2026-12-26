@@ -4,7 +4,7 @@ import { clearWorldPools, createInitialWorldState, type EngineWorldState } from 
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { fireTriggerPayload } from '../ordnance/emitCast';
 import { createModuleItem } from '../ordnance/moduleCatalog';
-import { ON_HIT_MIN_POWER, onHitRechargeSec } from '../ordnance/relayCharge';
+import { RELAY_MIN_POWER, relayRechargeSec } from '../ordnance/relayCharge';
 import type { BarrelState, ModuleArchetypeId, TriggerBinding } from '../types';
 
 function linkedBy(trigger: ModuleArchetypeId, ...before: ModuleArchetypeId[]) {
@@ -20,7 +20,7 @@ function linkedBy(trigger: ModuleArchetypeId, ...before: ModuleArchetypeId[]) {
   return { plan, trig: plan.blocks[0].rootNodes[0].triggers[0] };
 }
 
-describe('On-Hit relay charge', () => {
+describe('On-Hit and On-Expire relay charge', () => {
   let world: EngineWorldState;
   beforeEach(() => {
     world = createInitialWorldState();
@@ -35,13 +35,13 @@ describe('On-Hit relay charge', () => {
     return { damage: shot.damage, visualPower: shot.visualPower };
   }
 
-  it('fires every hit, at the power recharged since the last one', () => {
-    const { trig } = linkedBy('on_hit_trigger');
-    const recharge = onHitRechargeSec(trig.payload.fireIntervalSec);
+  it.each(['on_hit_trigger', 'on_expire_trigger'] as const)('%s fires every time, at the power recharged since the last one', (id) => {
+    const { trig } = linkedBy(id);
+    const recharge = relayRechargeSec(trig.payload.fireIntervalSec);
     const full = hit(trig);
     expect(full).toEqual({ damage: Math.round(trig.payload.damage), visualPower: 1 });
 
-    expect(hit(trig).visualPower).toBe(ON_HIT_MIN_POWER);
+    expect(hit(trig).visualPower).toBe(RELAY_MIN_POWER);
 
     world.totalTime += recharge / 2;
     const half = hit(trig);
@@ -67,9 +67,9 @@ describe('On-Hit relay charge', () => {
     expect(hit(trig).visualPower).toBe(1);
   });
 
-  it('estimates that a faster carrier no longer multiplies the payload', () => {
-    const slow = linkedBy('on_hit_trigger');
-    const fast = linkedBy('on_hit_trigger', 'rapid_breech');
+  it.each(['on_hit_trigger', 'on_expire_trigger'] as const)('estimates that a faster carrier no longer multiplies an %s payload', (id) => {
+    const slow = linkedBy(id);
+    const fast = linkedBy(id, 'rapid_breech');
     const root = (p: typeof slow) => p.plan.blocks[0];
     const carrierGain = root(slow).fireIntervalSec / root(fast).fireIntervalSec;
     expect(carrierGain).toBeGreaterThan(1.2);

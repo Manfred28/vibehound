@@ -4,7 +4,7 @@
  */
 
 import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
-import { ON_HIT_MIN_POWER, onHitRechargeSec } from './ordnance/relayCharge';
+import { isRechargingTrigger, RELAY_MIN_POWER, relayRechargeSec } from './ordnance/relayCharge';
 import type {
   BarrelState,
   CastBlock,
@@ -614,7 +614,8 @@ const CORRODED_MAX_STACKS = 5;
 
 /**
  * Expected damage over one barrel cycle of `cycleSec`. `casts` is how often the node fires in it, and
- * `power` the summed power of those casts: On-Hit payloads fire on every hit but share one recharge.
+ * `power` the summed power of those casts: On-Hit and On-Expire
+ * payloads fire for every shot but share one recharge.
  */
 function estimateNodeCycleDamage(
   node: CastNode,
@@ -628,10 +629,10 @@ function estimateNodeCycleDamage(
   if (depth >= MAX_CHAIN_DEPTH || node.triggers.length === 0) return direct;
   let childSum = 0;
   for (const t of node.triggers) {
-    if (t.type === 'on_hit') {
-      const hits = casts * node.count * node.burstRepeats * 0.85;
-      const recharged = cycleSec / onHitRechargeSec(t.payload.fireIntervalSec);
-      const hitPower = Math.min(hits, Math.max(hits * ON_HIT_MIN_POWER, recharged));
+    if (isRechargingTrigger(t.type)) {
+      const hits = casts * node.count * node.burstRepeats * (t.type === 'on_hit' ? 0.85 : 0.7);
+      const recharged = cycleSec / relayRechargeSec(t.payload.fireIntervalSec);
+      const hitPower = Math.min(hits, Math.max(hits * RELAY_MIN_POWER, recharged));
       childSum += estimateNodeCycleDamage(t.payload, cycleSec, hits, hitPower, depth + 1);
       continue;
     }

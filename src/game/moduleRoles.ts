@@ -67,6 +67,6 @@ export const MODULE_ROLES: Record<ModuleArchetypeId, ModuleRoleRecord> = {
   on_kill_trigger: { id: 'on_kill_trigger', kind: 'trigger', niche: 'High-power kill explosion link', ruleNotes: '+ version double-fires payload' },
   on_crit_trigger: { id: 'on_crit_trigger', kind: 'trigger', niche: 'Crit-scaled payload link', ruleNotes: 'Grants carrier bonus Crit Chance' },
   on_bounce_trigger: { id: 'on_bounce_trigger', kind: 'trigger', niche: 'Wall-ricochet payload link', ruleNotes: 'Grants carrier free bounces' },
-  on_expire_trigger: { id: 'on_expire_trigger', kind: 'trigger', niche: 'End-of-flight fuse detonation', ruleNotes: '+ version double-fires payload' },
+  on_expire_trigger: { id: 'on_expire_trigger', kind: 'trigger', niche: 'End-of-flight fuse detonation', ruleNotes: 'Shares the On-Hit partial charge' },
   on_shatter_trigger: { id: 'on_shatter_trigger', kind: 'trigger', niche: 'Pack 1 Freeze-shatter link', ruleNotes: 'Tag-gated by frost_enabler' },
 };
