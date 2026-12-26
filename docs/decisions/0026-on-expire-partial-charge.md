@@ -1,10 +1,10 @@
-# 0026 — On-Expire Shares the On-Hit Partial Charge
+# 0026 — On-Expire Shares the On-Hit Partial Charge, Act 3 Halos Close In
 
 ## Metadata
 - **Date**: `2026-12-26`
 - **Game/Balance Version**: `1.18.19`
 - **Status**: `Accepted`
-- **Affected Files**: `src/game/ordnance/relayCharge.ts`, `src/game/chainCompiler.ts`, `src/game/ordnance/moduleCatalog.ts`, `src/game/moduleRoles.ts`
+- **Affected Files**: `src/game/ordnance/relayCharge.ts`, `src/game/chainCompiler.ts`, `src/game/ordnance/moduleCatalog.ts`, `src/game/moduleRoles.ts`, `src/game/enemies/implodingHalo.ts`, `src/game/engine/aceMiniboss.ts`, `src/game/rendering/hazardsRenderer.ts`, `src/game/challenges/flightLogs.ts`, `scripts/lib/simPilot.ts`
 
 ## Context & Observed Data
 - A shot with no pierce left expires on the hit, so On-Expire fires at the same pace as On-Hit, and on misses as well.
@@ -12,8 +12,11 @@
 
 ## Decision
 - On-Expire payloads fire at the power recharged since the last one, by the same rule and numbers as On-Hit (`0022`): full after half the payload's own reload, never below 10%, full when a fight starts.
-- The `+` card said it double-fires the payload. The game never did that, and under a shared recharge a second shot would add only 10%. The card now states 115% power, which is what it always fired at.
+- The `+` cards of On-Expire, On-Kill and On-Shatter said they double-fire the payload. The game never did that. The cards now state the power they always fired at (115%, 130%, 145%), and `estimatedDps` no longer counts the extra shot.
 - `estimatedDps` counts every expiring shot of a volley and their shared recharge.
+- **Preceptor Aurelia** (the Act 3 ace) uses the same closing halo as Oracle Birman, larger and faster (`spawnImplodingHalo`). Solarius keeps his expanding halos.
+- **Act 3 halos** are drawn as the cathedral's round window: pale glass in iron and brass, with finials pointing the way they travel. Before, they were gold like Calico's amber yarn.
+- **Flight log C8**: enemy hull 2.55 → 2.25, because its barrel is On-Expire.
 
 ## Reasoning & Trade-offs
 - On-Expire keeps its higher power (105% / 115% against 80% / 105%) and still fires on misses. It gets little from carriers that pierce, which leave the screen first.
@@ -33,6 +36,7 @@ Median boss kill time at Ascension 6, 8 fights each, `+` mods throughout. Rivet 
 | Twin Flak → Rail Slug | 40s / 24s | 19s / 7s | 38s / 22s |
 | Brass Nova → Rail Slug | 54s / 36s | 39s / 24s | 49s / 32s |
 
-- Flight log C8 uses On-Expire. Its first three fights take about as long as before (34 / 34 / 38s → 36 / 36 / 39s). The pilot clears 0 of 40 with and without this change: C8 fell from 50% to 0% when PR 26 merged, in its fourth fight. The 60% for C8 in `0022` was measured before that merge.
-- `run-sim --runs 20 --asc 0`: fresh chart 47/60 before and after; the pilot rarely builds On-Expire chains.
+- Flight log C8, 100 flights: 64% before, 42% with the On-Expire change, 62% with the lower hull. C11 and C12 (30 flights each) did not change.
+- The pilot cleared C8 0% of the time after PR 26, because it read every halo as expanding and flew into the closing ones. It now reads the direction. Pilot results for Act 3 fights between PR 26 and this change are too low.
+- `run-sim --runs 20 --asc 0`, both with the fixed pilot: fresh chart 52/60 before, 53/60 after; Act 3 elite fights 31 of 33 before, 30 of 33 after. The pilot rarely builds On-Expire chains.
 - **Revisit Triggers**: On-Expire is picked far less than On-Hit, or a barrel with it beats the same barrel with On-Hit by more than a quarter.

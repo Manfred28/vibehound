@@ -27,6 +27,16 @@ describe('run-sim pilot', () => {
     expect(Math.abs(escape.moveX) + Math.abs(escape.moveY)).toBeGreaterThan(0);
   });
 
+  it('sees which way a halo travels', () => {
+    const world = createInitialWorldState();
+    const halo = {
+      ownerEnemyId: 1, x: 640, y: 432, currentRadius: 195, maxRadius: 195, minRadius: 18, expandSpeed: 135,
+      ringThickness: 12, gapAngle: 0, gapHalfAngle: 0.49, age: 0, telegraphSec: 0.56, damage: 10, accuracy: 100,
+    };
+    world.haloMines = [{ ...halo, direction: 'implode' }, halo];
+    expect(readThreats(world)).toMatchObject([{ speed: -135, minR: 18 }, { speed: 135 }]);
+  });
+
   it('replays the same run from the same seed', () => {
     const first = runCombatRun('terrier', 0, 1000);
     expect(first.hadNaN).toBe(false);

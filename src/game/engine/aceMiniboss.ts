@@ -5,6 +5,7 @@
  * Phase 2 escalation (armor reforge + wingman scramble + faster tempo), and a readable,
  * telegraphed archetype-specific signature maneuver so Aces function as true minibosses.
  */
+import { spawnImplodingHalo } from '../enemies/implodingHalo';
 import { soundEngine } from '../audio';
 import { getScaledEnemyAttack } from '../enemies/scaling';
 import {
@@ -432,7 +433,7 @@ function fireAceSignatureManeuver(
     }
 
     case 'light_bastion_shorthair': {
-      // Cathedral Ricochet Halo: wall-bouncing Solar Disc cross + notched Halo Mine
+      // Cathedral Ricochet Halo: wall-bouncing Solar Disc cross + a notched halo closing in on the player
       const discCount = isP2 ? 6 : 4;
       for (let i = 0; i < discCount; i += 1) {
         const a = aim + (i / discCount) * Math.PI * 2 + Math.PI / 4;
@@ -453,22 +454,10 @@ function fireAceSignatureManeuver(
           { bouncesRemaining: 1 }
         );
       }
-      const mx = Math.max(130, Math.min(WORLD_W - 130, w.player.x + w.player.vx * 0.3));
-      const my = Math.max(165, Math.min(WORLD_H - 125, w.player.y - 84));
-      const toPlayer = Math.atan2(w.player.y - my, w.player.x - mx);
-      w.haloMines.push({
-        ownerEnemyId: e.id,
-        ownerKind: 'light_bastion_shorthair',
-        x: mx,
-        y: my,
-        currentRadius: 26,
-        maxRadius: isP2 ? 265 : 230,
-        expandSpeed: isP2 ? 162 : 146,
-        ringThickness: 12,
-        gapAngle: toPlayer + e.orbitDir * 0.58,
-        gapHalfAngle: (26 * Math.PI) / 180,
-        age: 0,
-        telegraphSec: 0.48,
+      spawnImplodingHalo(w, e, {
+        startRadius: isP2 ? 255 : 230,
+        speed: isP2 ? 162 : 146,
+        telegraphSec: 0.56,
         damage: atk.damage,
         accuracy: atk.accuracy,
         isBoss: true,

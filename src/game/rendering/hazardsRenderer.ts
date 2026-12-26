@@ -1576,13 +1576,145 @@ export function renderPrismTripwires(
   }
 }
 
+const ROSE_PANES = 15;
+const MOON_GLASS = '#A9C4F5';
+const SUN_GLASS = '#EFE3BC';
+const WINDOW_IRON = '#14121F';
+const WINDOW_BRASS = '#C9A24E';
+
+/** Sun and crescent moon from the cathedral windows, set at the two ends of the opening. */
+function drawWindowMedallion(ctx: CanvasRenderingContext2D, x: number, y: number, isSun: boolean): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = WINDOW_IRON;
+  ctx.strokeStyle = WINDOW_BRASS;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(0, 0, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = isSun ? SUN_GLASS : MOON_GLASS;
+  ctx.beginPath();
+  if (isSun) {
+    for (let k = 0; k < 16; k += 1) {
+      const a = (k / 16) * Math.PI * 2;
+      const rr = k % 2 === 0 ? 7.6 : 4;
+      ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+  } else {
+    ctx.arc(0, 0, 6.6, 0.5, Math.PI * 2 - 0.5);
+    ctx.arc(3, 0, 4.8, Math.PI * 2 - 0.75, 0.75, true);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * The Act 3 halo is a small copy of the cathedral's round window: moonlit and sunlit panes in iron and
+ * brass, pointed tracery on the trailing side and spear finials on the side it travels toward.
+ * The glass band is the part that hurts.
+ */
+function drawRoseWindowRing(
+  ctx: CanvasRenderingContext2D,
+  mine: EngineWorldState['haloMines'][number],
+  wallStart: number,
+  wallEnd: number,
+  alpha: number
+): void {
+  const r = mine.currentRadius;
+  const half = mine.ringThickness * 0.5;
+  const dir = mine.direction === 'implode' ? -1 : 1;
+  const step = (wallEnd - wallStart) / ROSE_PANES;
+  // Ornament shrinks with the ring so it stays readable at the very end.
+  const scale = Math.max(0.3, Math.min(1, r / 90));
+  const at = (a: number, rr: number): [number, number] => [Math.cos(a) * rr, Math.sin(a) * rr];
+  const ring = (rr: number, from: number, to: number, width: number, style: string) => {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1, rr), from, to);
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.lineCap = 'butt';
+  ctx.lineJoin = 'miter';
+
+  // Moonlight through the glass
+  ring(r, wallStart, wallEnd, mine.ringThickness * 2.6, 'rgba(169, 196, 245, 0.16)');
+
+  // Trailing side: a pointed arch over each pane
+  const base = r - dir * (half + 1);
+  const peak = base - dir * 13 * scale;
+  ctx.beginPath();
+  for (let i = 0; i < ROSE_PANES; i += 1) {
+    const a = wallStart + i * step;
+    ctx.moveTo(...at(a, base));
+    ctx.quadraticCurveTo(...at(a + step * 0.08, (base + peak * 2) / 3), ...at(a + step * 0.5, peak));
+    ctx.quadraticCurveTo(...at(a + step * 0.92, (base + peak * 2) / 3), ...at(a + step, base));
+  }
+  ctx.strokeStyle = WINDOW_IRON;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(201, 162, 78, 0.75)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Iron frame, panes and brass rims
+  ring(r, wallStart, wallEnd, mine.ringThickness + 5, WINDOW_IRON);
+  for (let i = 0; i < ROSE_PANES; i += 1) {
+    const isSunPane = i % 3 === 1;
+    const a = wallStart + i * step;
+    ring(r, a + step * 0.06, a + step * 0.94, mine.ringThickness - 3, isSunPane ? SUN_GLASS : MOON_GLASS);
+    // Diamond quarry in the middle of the pane
+    const mid = a + step * 0.5;
+    const w = Math.min(step * 0.16, 4 / Math.max(1, r));
+    ctx.fillStyle = isSunPane ? '#B07A2A' : '#3E5C9E';
+    ctx.beginPath();
+    ctx.moveTo(...at(mid - w, r));
+    ctx.lineTo(...at(mid, r + half - 2));
+    ctx.lineTo(...at(mid + w, r));
+    ctx.lineTo(...at(mid, r - half + 2));
+    ctx.fill();
+  }
+  ring(r - half, wallStart, wallEnd, 1.8, WINDOW_BRASS);
+  ring(r + half, wallStart, wallEnd, 1.8, WINDOW_BRASS);
+
+  // Leading side: spear finials between the panes, every third one long like the arena frame's
+  const edge = r + dir * half;
+  for (let i = 1; i < ROSE_PANES; i += 1) {
+    const a = wallStart + i * step;
+    const len = (i % 3 === 0 ? 15 : 8) * scale;
+    const w = ((i % 3 === 0 ? 4.4 : 3) * scale) / Math.max(1, edge);
+    ctx.beginPath();
+    ctx.moveTo(...at(a - w * 0.4, edge));
+    ctx.lineTo(...at(a - w, edge + dir * len * 0.4));
+    ctx.lineTo(...at(a, edge + dir * len));
+    ctx.lineTo(...at(a + w, edge + dir * len * 0.4));
+    ctx.lineTo(...at(a + w * 0.4, edge));
+    ctx.closePath();
+    ctx.strokeStyle = WINDOW_IRON;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.fillStyle = '#F7EED2';
+    ctx.fill();
+  }
+
+  if (r > 40) {
+    drawWindowMedallion(ctx, ...at(wallStart, r), true);
+    drawWindowMedallion(ctx, ...at(wallEnd, r), false);
+  }
+  ctx.restore();
+}
+
 /**
  * Renders notched ring-mine hazards (`world.haloMines`):
  * - `yarn_snare` (Calico Bomber): warm braided amber-orange yarn rope with dark contrast outline,
  *   twisted cream/rust stitch dashes, and yarn-ball knot caps at the notch ends.
- * - `halo` (Oracle Birman / Solarius / Bastion): crisp golden cathedral halo geometry.
- * - `direction: 'implode'` (Oracle Birman): spawns wide around Barnaby with inward-sliding collapse
- *   arrows and a trailing outer afterglow so the inward crush is unmistakable from expanding rings.
+ * - `halo` (Oracle Birman / Preceptor Aurelia / Solarius): the cathedral's round window.
+ * - `direction: 'implode'` (Oracle Birman / Preceptor Aurelia): opens wide around the player, with
+ *   arrows and finials pointing inward.
  */
 export function renderHaloMines(
   ctx: CanvasRenderingContext2D,
@@ -1614,7 +1746,7 @@ export function renderHaloMines(
     if (!isActive) {
       if (isImploding) {
         // Imploding Halo telegraph: wide outer dashed perimeter + countdown arc + inward-sliding collapse chevrons
-        ctx.strokeStyle = `rgba(245, 198, 92, ${(0.28 + tTele * 0.42).toFixed(2)})`;
+        ctx.strokeStyle = `rgba(169, 196, 245, ${(0.28 + tTele * 0.42).toFixed(2)})`;
         ctx.lineWidth = 2.0;
         ctx.setLineDash([9, 6]);
         ctx.beginPath();
@@ -1623,7 +1755,7 @@ export function renderHaloMines(
         ctx.setLineDash([]);
 
         // Faint inner collapse target point so player sees where the ring will close to
-        ctx.strokeStyle = `rgba(253, 224, 71, ${(0.18 + tTele * 0.25).toFixed(2)})`;
+        ctx.strokeStyle = `rgba(239, 227, 188, ${(0.18 + tTele * 0.25).toFixed(2)})`;
         ctx.lineWidth = 1.4;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
@@ -1636,7 +1768,7 @@ export function renderHaloMines(
         ctx.beginPath();
         ctx.arc(0, 0, curRadius, wallStart, wallStart + wallSpan * tTele);
         strokeContrastBacking(ctx, 5.2, 0.58);
-        ctx.strokeStyle = tTele > 0.72 ? '#FEF08A' : '#F5C65C';
+        ctx.strokeStyle = tTele > 0.72 ? '#EFE3BC' : '#A9C4F5';
         ctx.lineWidth = 2.8;
         ctx.stroke();
 
@@ -1649,7 +1781,7 @@ export function renderHaloMines(
           ctx.save();
           ctx.translate(Math.cos(a) * cr, Math.sin(a) * cr);
           ctx.rotate(a + Math.PI); // point inward toward center
-          ctx.strokeStyle = `rgba(254, 240, 138, ${(0.45 + tTele * 0.45).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(255, 251, 235, ${(0.45 + tTele * 0.45).toFixed(2)})`;
           ctx.lineWidth = 2.0;
           ctx.beginPath();
           ctx.moveTo(-4, -5);
@@ -1662,7 +1794,7 @@ export function renderHaloMines(
         // Expanding ring telegraph: dashed preview of final reach + arming seed/eye
         ctx.strokeStyle = isYarn
           ? `rgba(217, 119, 6, ${(0.28 + tTele * 0.34).toFixed(2)})`
-          : `rgba(245, 198, 92, ${(0.25 + tTele * 0.35).toFixed(2)})`;
+          : `rgba(169, 196, 245, ${(0.25 + tTele * 0.35).toFixed(2)})`;
         ctx.lineWidth = 1.5;
         ctx.setLineDash([7, 6]);
         ctx.beginPath();
@@ -1672,7 +1804,7 @@ export function renderHaloMines(
 
         if (centerSafeR > 0) {
           // Arming annulus outside the safe center eye
-          ctx.fillStyle = isYarn ? 'rgba(245, 158, 11, 0.16)' : 'rgba(253, 224, 71, 0.14)';
+          ctx.fillStyle = isYarn ? 'rgba(245, 158, 11, 0.16)' : 'rgba(239, 227, 188, 0.14)';
           ctx.beginPath();
           ctx.arc(0, 0, curRadius, 0, Math.PI * 2);
           ctx.arc(0, 0, Math.min(centerSafeR, curRadius), 0, Math.PI * 2, true);
@@ -1692,7 +1824,7 @@ export function renderHaloMines(
           ctx.fill();
         } else {
           // Inner pulsing halo seed
-          ctx.fillStyle = 'rgba(253, 224, 71, 0.16)';
+          ctx.fillStyle = 'rgba(239, 227, 188, 0.16)';
           ctx.beginPath();
           ctx.arc(0, 0, curRadius, 0, Math.PI * 2);
           ctx.fill();
@@ -1706,8 +1838,8 @@ export function renderHaloMines(
             ? '#FBBF24'
             : '#D97706'
           : tTele > 0.72
-            ? '#FEF08A'
-            : '#F5C65C';
+            ? '#EFE3BC'
+            : '#A9C4F5';
         ctx.lineWidth = 2.6;
         ctx.stroke();
 
@@ -1805,38 +1937,7 @@ export function renderHaloMines(
           ctx.fill();
         }
       } else {
-        // Golden cathedral halo (expanding or imploding)
-        ctx.lineCap = 'round';
-
-        // Subtle outer wake trail on imploding halos to reinforce inward motion
-        if (isImploding) {
-          ctx.strokeStyle = `rgba(251, 191, 36, ${(0.22 * fadeOut).toFixed(2)})`;
-          ctx.lineWidth = mine.ringThickness * 0.7;
-          ctx.beginPath();
-          ctx.arc(0, 0, Math.min(mine.maxRadius, curRadius + 11), wallStart, wallEnd);
-          ctx.stroke();
-        }
-
-        // Outer golden halo corona
-        ctx.strokeStyle = `rgba(245, 158, 11, ${(0.38 * fadeOut).toFixed(2)})`;
-        ctx.lineWidth = mine.ringThickness * 1.9;
-        ctx.beginPath();
-        ctx.arc(0, 0, curRadius, wallStart, wallEnd);
-        ctx.stroke();
-
-        // Solid dangerous halo arc (truthful ringThickness)
-        ctx.strokeStyle = `rgba(254, 240, 138, ${(0.94 * fadeOut).toFixed(2)})`;
-        ctx.lineWidth = mine.ringThickness;
-        ctx.beginPath();
-        ctx.arc(0, 0, curRadius, wallStart, wallEnd);
-        ctx.stroke();
-
-        // Crisp inner highlight rim for 60-30-10 legibility
-        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.9 * fadeOut).toFixed(2)})`;
-        ctx.lineWidth = Math.max(2, mine.ringThickness * 0.36);
-        ctx.beginPath();
-        ctx.arc(0, 0, curRadius, wallStart, wallEnd);
-        ctx.stroke();
+        drawRoseWindowRing(ctx, mine, wallStart, wallEnd, fadeOut);
       }
     }
 

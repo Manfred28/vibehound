@@ -153,7 +153,7 @@ const LAST_FLIGHT: Partial<FlightRules> = {
     [5, 2, 3],
   ],
   damageMult: 2,
-  enemyHullMult: 2.55,
+  enemyHullMult: 2.25,
   enemyPace: 1.7,
   twist: { name: "Buster's Last Flight", rule: 'Stay below the cloud.' },
 };

@@ -1,3 +1,4 @@
+import { spawnImplodingHalo } from './implodingHalo';
 import { soundEngine } from '../audio';
 import {
   ENEMY_BULLET_RADII,
@@ -433,37 +434,9 @@ export const lightOracleBirmanHandler: EnemyArchetypeHandler = {
     if (step === 0) {
       // Deploy an Imploding Notched Halo-Mine wide around Barnaby's flight vector, collapsing inward!
       const haloAtk = getScaledEnemyAttack('light_halo_mine', e.level, e.isElite || e.isMiniboss);
-      const ab = world.arenaBounds;
-      const mx = Math.max(
-        ab.minX + 120,
-        Math.min(ab.maxX - 120, world.player.x + world.player.vx * 0.28)
-      );
-      const my = Math.max(
-        ab.minY + 110,
-        Math.min(ab.maxY - 110, world.player.y + world.player.vy * 0.28)
-      );
-      // Bias the escape notch toward open arena center so it never funnels Barnaby into a wall.
-      const centerX = (ab.minX + ab.maxX) * 0.5;
-      const centerY = (ab.minY + ab.maxY) * 0.5;
-      const towardCenter = Math.atan2(centerY - my, centerX - mx);
-      const gapAngle = towardCenter + e.orbitDir * 0.72;
-      const startRadius = e.isMiniboss ? 230 : 195;
-
-      world.haloMines.push({
-        ownerEnemyId: e.id,
-        ownerKind: 'light_oracle_birman',
-        x: mx,
-        y: my,
-        currentRadius: startRadius,
-        maxRadius: startRadius,
-        minRadius: 18,
-        direction: 'implode',
-        visualStyle: 'halo',
-        expandSpeed: (e.isMiniboss ? 155 : 135) * cadence,
-        ringThickness: 12,
-        gapAngle,
-        gapHalfAngle: (28 * Math.PI) / 180, // 56° crisp walkable escape notch
-        age: 0,
+      spawnImplodingHalo(world, e, {
+        startRadius: e.isMiniboss ? 230 : 195,
+        speed: (e.isMiniboss ? 155 : 135) * cadence,
         telegraphSec: 0.56,
         damage: haloAtk.damage,
         accuracy: haloAtk.accuracy,

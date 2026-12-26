@@ -455,7 +455,6 @@ function compileSequence(
     slotIndex: number;
     type: TriggerType;
     powerMult: number;
-    doubleFire: boolean;
     carrierCritBonus: number;
     carrierBounceBonus: number;
   } | null = null;
@@ -492,7 +491,6 @@ function compileSequence(
         slotIndex,
         type: bp.triggerType ?? 'on_hit',
         powerMult,
-        doubleFire: Boolean(up && bp.triggerDoubleFireOnUpgraded),
         carrierCritBonus:
           item.archetypeId === 'on_crit_trigger' ? (up ? 0.15 : 0.08) : 0,
         carrierBounceBonus:
@@ -527,7 +525,6 @@ function compileSequence(
         sourceSlotIndex: 1,
         payload: node,
         powerMult: relics.has('shrapnel_fuse') ? 1.2 : 1.0,
-        doubleFire: false,
       };
       activeCarrier.triggers.push(binding);
       currentBlockSlots.push(...pendingMods.slotIndices, slotIndex);
@@ -563,7 +560,6 @@ function compileSequence(
         sourceSlotIndex: pendingTrigger.slotIndex,
         payload: payloadNode,
         powerMult: pendingTrigger.powerMult,
-        doubleFire: pendingTrigger.doubleFire,
       };
       activeCarrier.triggers.push(binding);
       currentBlockSlots.push(...pendingMods.slotIndices, slotIndex);
@@ -644,12 +640,11 @@ function estimateNodeCycleDamage(
         : t.type === 'on_bounce'
         ? 0.65
         : 0.7;
-    const mult = t.doubleFire ? 1.8 : 1.0;
     childSum += estimateNodeCycleDamage(
       t.payload,
       cycleSec,
-      casts * procChance * mult,
-      casts * procChance * mult,
+      casts * procChance,
+      casts * procChance,
       depth + 1
     );
   }

@@ -702,11 +702,10 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     tags: [],
     price: 60,
     baseSummary: 'Fires the next projectile at 120% power whenever the carrier scores a kill.',
-    upgradedSummary: 'On-Kill Relay+: Double-fires the payload at 130% power on kill!',
+    upgradedSummary: 'On-Kill Relay+: Fires payload at 130% power on kill.',
     triggerType: 'on_kill',
     triggerPowerMult: 1.2,
     upgradedTriggerPowerMult: 1.3,
-    triggerDoubleFireOnUpgraded: true,
   },
   on_crit_trigger: {
     id: 'on_crit_trigger',
@@ -759,11 +758,10 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     tags: ['frost_payoff'],
     price: 65,
     baseSummary: 'Fires the next projectile at 135% power when you hit or Shatter a Frozen or Frostbound foe.',
-    upgradedSummary: 'On-Shatter Relay+: Double-fires the payload at 145% power on every icy hit!',
+    upgradedSummary: 'On-Shatter Relay+: Fires payload at 145% power on every icy hit.',
     triggerType: 'on_shatter',
     triggerPowerMult: 1.35,
     upgradedTriggerPowerMult: 1.45,
-    triggerDoubleFireOnUpgraded: true,
   },
 };
 

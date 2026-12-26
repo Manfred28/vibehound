@@ -121,8 +121,7 @@ function describeNode(node: CastNode, depth = 0): string {
 
   if (depth < 3 && node.triggers.length > 0) {
     const chainParts = node.triggers.map((t) => {
-      const doubleStr = t.doubleFire ? '2x ' : '';
-      return `${TRIGGER_LABELS[t.type]} → fires ${doubleStr}${describeNode(t.payload, depth + 1)}`;
+      return `${TRIGGER_LABELS[t.type]} → fires ${describeNode(t.payload, depth + 1)}`;
     });
     phrase += ` — ${chainParts.join('; ')}`;
   }
