@@ -277,7 +277,7 @@ export interface PrismTripwireHazard {
   firedSound?: boolean;
 }
 
-/** Oracle Birman & Solarius signature hazard: Expanding Notched Halo-Mine with a walkable angular breach gap. */
+/** Oracle Birman, Solarius, and Calico ring-mine hazard: Expanding or Imploding Notched Ring with a walkable breach gap. */
 export interface HaloMineHazard {
   ownerEnemyId: number;
   ownerKind?: EnemyKind;
@@ -295,6 +295,12 @@ export interface HaloMineHazard {
   gapHalfAngle: number;
   /** Optional small safe zone radius in the very middle of the ring ("eye of the snare"). */
   centerSafeRadius?: number;
+  /** Direction of radial travel: 'expand' (default) grows outward to maxRadius; 'implode' collapses inward to minRadius. */
+  direction?: 'expand' | 'implode';
+  /** Collapse termination radius when `direction === 'implode'` (defaults to 18). */
+  minRadius?: number;
+  /** Visual & audio treatment: 'halo' (default golden cathedral ring) or 'yarn_snare' (Calico's braided amber yarn). */
+  visualStyle?: 'halo' | 'yarn_snare';
   damage: number;
   accuracy: number;
   isBoss?: boolean;

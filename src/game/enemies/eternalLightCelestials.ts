@@ -381,12 +381,13 @@ export const lightBastionShorthairHandler: EnemyArchetypeHandler = {
 };
 
 /**
- * 3. Oracle Birman (`light_oracle_birman`) — Notched Halo-Mine & Curving Solar Sickle Caster.
+ * 3. Oracle Birman (`light_oracle_birman`) — Imploding Notched Halo-Mine & Curving Solar Sickle Caster.
  *
  * Uniqueness contract:
  * - Hovers in graceful vertical figure-eights at mid-upper airspace.
- * - Casts Expanding Notched Halo-Mines (`world.haloMines`) with a bright emerald-marked 52°
- *   walkable breach gap offset from Barnaby's straight strafe line.
+ * - Casts Imploding Notched Halo-Mines (`world.haloMines`, `direction: 'implode'`) that spawn wide
+ *   around Barnaby and collapse inward, with a bright emerald-marked 56° escape notch biased toward
+ *   open arena airspace.
  * - Fires Velocity-Ramping Solar Sickles (`style: 'solar_sickle'`) that launch slowly,
  *   brake mid-lane, then curve sharply at high velocity.
  */
@@ -430,30 +431,40 @@ export const lightOracleBirmanHandler: EnemyArchetypeHandler = {
     e.bossStepIndex = step + 1;
 
     if (step === 0) {
-      // Deploy an Expanding Notched Halo-Mine slightly ahead of Barnaby's flight vector!
+      // Deploy an Imploding Notched Halo-Mine wide around Barnaby's flight vector, collapsing inward!
       const haloAtk = getScaledEnemyAttack('light_halo_mine', e.level, e.isElite || e.isMiniboss);
+      const ab = world.arenaBounds;
       const mx = Math.max(
-        130,
-        Math.min(WORLD_W - 130, world.player.x + world.player.vx * 0.36 + e.orbitDir * 36)
+        ab.minX + 120,
+        Math.min(ab.maxX - 120, world.player.x + world.player.vx * 0.28)
       );
-      const my = Math.max(170, Math.min(WORLD_H - 130, world.player.y - 96));
-      const toPlayer = Math.atan2(world.player.y - my, world.player.x - mx);
-      // Offset the walkable notch ~34° off Barnaby's straight line so standing AFK gets clipped while stepping into the notch is crisp & fair!
-      const gapAngle = toPlayer + e.orbitDir * 0.6;
+      const my = Math.max(
+        ab.minY + 110,
+        Math.min(ab.maxY - 110, world.player.y + world.player.vy * 0.28)
+      );
+      // Bias the escape notch toward open arena center so it never funnels Barnaby into a wall.
+      const centerX = (ab.minX + ab.maxX) * 0.5;
+      const centerY = (ab.minY + ab.maxY) * 0.5;
+      const towardCenter = Math.atan2(centerY - my, centerX - mx);
+      const gapAngle = towardCenter + e.orbitDir * 0.72;
+      const startRadius = e.isMiniboss ? 230 : 195;
 
       world.haloMines.push({
         ownerEnemyId: e.id,
         ownerKind: 'light_oracle_birman',
         x: mx,
         y: my,
-        currentRadius: 26,
-        maxRadius: e.isMiniboss ? 255 : 210,
-        expandSpeed: (e.isMiniboss ? 158 : 138) * cadence,
+        currentRadius: startRadius,
+        maxRadius: startRadius,
+        minRadius: 18,
+        direction: 'implode',
+        visualStyle: 'halo',
+        expandSpeed: (e.isMiniboss ? 155 : 135) * cadence,
         ringThickness: 12,
         gapAngle,
-        gapHalfAngle: (26 * Math.PI) / 180, // 52° crisp walkable notch
+        gapHalfAngle: (28 * Math.PI) / 180, // 56° crisp walkable escape notch
         age: 0,
-        telegraphSec: 0.44,
+        telegraphSec: 0.56,
         damage: haloAtk.damage,
         accuracy: haloAtk.accuracy,
         isBoss: Boolean(e.isMiniboss),
