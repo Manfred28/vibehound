@@ -1,3 +1,4 @@
+import { spawnImplodingHalo } from './implodingHalo';
 import { soundEngine } from '../audio';
 import {
   clearEnemyBulletsNear,
@@ -257,49 +258,27 @@ function castCrossNaveLanceVolley(
 }
 
 /**
- * Phase 2 Opener & Signature (and Phase 3 Climax) — Expanding Notched Halo-Mine Convergence + Opening Choir Arc.
+ * Phase 2 Opener & Signature (and Phase 3 Climax) — Closing Halo + Opening Choir Arc.
+ * Only one halo at a time: it holds the player in place while the choir fires, so a second one is unfair.
  */
-function castHaloMineConvergence(
+function castClosingHalo(
   e: EnemyUnit,
   world: EngineWorldState,
   ctx: EnemyBehaviorContext,
-  px: number,
-  py: number,
   angleToPlayer: number,
   cadence: number,
-  mineCount: number,
   withChoirArc: boolean
 ): void {
   const haloAtk = getScaledEnemyAttack('light_halo_mine', e.level, true);
-  const teleSec = Math.max(0.4, 0.48 / cadence);
-
-  for (let mi = 0; mi < mineCount; mi += 1) {
-    const offsetSide =
-      mi === 0 ? (px > WORLD_W * 0.5 ? -1 : 1) : px > WORLD_W * 0.5 ? 1 : -1;
-    const mx = Math.max(145, Math.min(WORLD_W - 145, px + offsetSide * (mi === 0 ? 52 : 205)));
-    const my = Math.max(195, Math.min(WORLD_H - 145, py - (mi === 0 ? 108 : 152)));
-    const toPlayer = Math.atan2(py - my, px - mx);
-    // Offset the 50° emerald breach notch ~32° off static player line so threading rewards crisp movement
-    const gapAngle = toPlayer + offsetSide * 0.56;
-
-    world.haloMines.push({
-      ownerEnemyId: e.id,
-      ownerKind: 'boss_solarius_light',
-      x: mx,
-      y: my,
-      currentRadius: 28,
-      maxRadius: e.phase === 3 ? 290 : 258,
-      expandSpeed: (e.phase === 3 ? 176 : 158) * cadence,
-      ringThickness: 13,
-      gapAngle,
-      gapHalfAngle: (25 * Math.PI) / 180,
-      age: 0,
-      telegraphSec: teleSec,
-      damage: haloAtk.damage,
-      accuracy: haloAtk.accuracy,
-      isBoss: true,
-    });
-  }
+  spawnImplodingHalo(world, e, {
+    startRadius: e.phase === 3 ? 255 : 240,
+    speed: (e.phase === 3 ? 150 : 140) * cadence,
+    telegraphSec: Math.max(0.5, 0.56 / cadence),
+    gapHalfDeg: 36,
+    damage: haloAtk.damage,
+    accuracy: haloAtk.accuracy,
+    isBoss: true,
+  });
 
   if (withChoirArc) {
     const pendAtk = getScaledEnemyAttack('solarius_pendulum', e.level);
@@ -607,18 +586,8 @@ export const bossSolariusLightHandler: EnemyArchetypeHandler = {
       spawnExplosionParticles(world, e.x, e.y, '#F5B041', e.phase === 3 ? 28 : 22);
 
       if (e.phase === 2) {
-        // Immediate Phase 2 Opener: Unfurl stained-glass choir wings -> instant Notched Halo-Mine Convergence + Choir Arc!
-        castHaloMineConvergence(
-          e,
-          world,
-          ctx,
-          px,
-          py,
-          angleToPlayer,
-          cadence,
-          isApex ? 2 : 1,
-          true
-        );
+        // Immediate Phase 2 Opener: Unfurl stained-glass choir wings -> instant Closing Halo + Choir Arc!
+        castClosingHalo(e, world, ctx, angleToPlayer, cadence, true);
         spawnFloatingText(
           world,
           e.x,
@@ -720,17 +689,7 @@ export const bossSolariusLightHandler: EnemyArchetypeHandler = {
       const step = (e.bossStepIndex ?? 0) % 3;
       e.bossStepIndex = step + 1;
       if (step === 0) {
-        castHaloMineConvergence(
-          e,
-          world,
-          ctx,
-          px,
-          py,
-          angleToPlayer,
-          cadence,
-          isApex || crown >= 3 ? 2 : 1,
-          true
-        );
+        castClosingHalo(e, world, ctx, angleToPlayer, cadence, true);
         e.bossLullTimer = Math.max(1.14, 1.44 / cadence);
       } else if (step === 1) {
         castPendulumCurtain(e, world, ctx, angleToPlayer, cadence, true);
@@ -755,8 +714,8 @@ export const bossSolariusLightHandler: EnemyArchetypeHandler = {
         castPendulumCurtain(e, world, ctx, angleToPlayer, cadence, false);
         e.bossLullTimer = Math.max(1.2, 1.54 / cadence);
       } else if (step === 2) {
-        // Overlap C: Twin Notched Halo-Mine Convergence + Curving Solar Sickle Choir
-        castHaloMineConvergence(e, world, ctx, px, py, angleToPlayer, cadence, 2, false);
+        // Overlap C: Closing Halo + Curving Solar Sickle Choir
+        castClosingHalo(e, world, ctx, angleToPlayer, cadence, false);
         castSolarSickleChoir(e, world, angleToPlayer, cadence, 2);
         e.bossLullTimer = Math.max(1.24, 1.6 / cadence);
       } else {

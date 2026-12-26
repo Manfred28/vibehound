@@ -73,7 +73,8 @@ describe('Arch-Seraph Solarius rework', () => {
     expect(boss.phase).toBe(2);
     expect(boss.fireCooldown).toBe(0);
     expect(boss.staggerTimer ?? 0).toBe(0);
-    expect(world.haloMines.length).toBeGreaterThanOrEqual(1);
+    // One halo, closing in on the player like every other Act 3 halo
+    expect(world.haloMines).toMatchObject([{ direction: 'implode', ownerKind: 'boss_solarius_light' }]);
     expect(world.enemyBullets.some((b) => b.active)).toBe(true);
 
     // Trigger Phase 2 -> 3 crossing 34% HP

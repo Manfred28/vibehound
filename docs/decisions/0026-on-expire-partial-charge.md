@@ -14,7 +14,7 @@
 - On-Expire payloads fire at the power recharged since the last one, by the same rule and numbers as On-Hit (`0022`): full after half the payload's own reload, never below 10%, full when a fight starts.
 - The `+` cards of On-Expire, On-Kill and On-Shatter said they double-fire the payload. The game never did that. The cards now state the power they always fired at (115%, 130%, 145%), and `estimatedDps` no longer counts the extra shot.
 - `estimatedDps` counts every expiring shot of a volley and their shared recharge.
-- **Preceptor Aurelia** (the Act 3 ace) uses the same closing halo as Oracle Birman, larger and faster (`spawnImplodingHalo`). Solarius keeps his expanding halos.
+- **Preceptor Aurelia** (the Act 3 ace) uses the same closing halo as Oracle Birman, larger and faster (`spawnImplodingHalo`). Solarius follows in `0027`.
 - **Act 3 halos** are drawn as the cathedral's round window: pale glass in iron and brass, with finials pointing the way they travel. Before, they were gold like Calico's amber yarn.
 - **Flight log C8**: enemy hull 2.55 → 2.25, because its barrel is On-Expire.
 
