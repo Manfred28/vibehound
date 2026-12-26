@@ -9,12 +9,15 @@
 
 import type {
   ActMap,
+  AirspaceFrontId,
   BossKindId,
   RunMapGraph,
   RunMapNode,
   RunNodeType,
+  SkirmishIntelId,
   WaveModifierId,
 } from '../types';
+import { SKIRMISH_INTEL_SPECS, SKY_EVENT_MAP_COPY } from './routeFeatures';
 
 export function createSeededRng(seed: number): () => number {
   let s = seed >>> 0 || 1;
@@ -81,43 +84,125 @@ const SKY_EVENT_POOL: readonly WaveModifierId[] = [
   'high_altitude_crosswind',
 ];
 
-function labelForNodeType(type: RunNodeType, bossName?: string): string {
+type LaneRole = 'risk' | 'mixed' | 'supply';
+
+function getLaneRole(col: number, cols: number, riskAtTop: boolean): LaneRole {
+  if (cols <= 1) return 'mixed';
+  const riskCol = riskAtTop ? 0 : cols - 1;
+  const supplyCol = riskAtTop ? cols - 1 : 0;
+  if (col === riskCol) return 'risk';
+  if (col === supplyCol) return 'supply';
+  return 'mixed';
+}
+
+function labelForNode(
+  type: RunNodeType,
+  opts?: {
+    bossName?: string;
+    skirmishIntel?: SkirmishIntelId;
+    skyEventModifier?: WaveModifierId;
+  }
+): string {
   switch (type) {
     case 'skirmish':
-      return 'Dogfight Skirmish';
+      return opts?.skirmishIntel
+        ? SKIRMISH_INTEL_SPECS[opts.skirmishIntel].name
+        : 'Dogfight Skirmish';
     case 'elite':
       return 'Ace Squadron Elite';
     case 'sky_event':
-      return 'Sky Event';
+      return (
+        (opts?.skyEventModifier && SKY_EVENT_MAP_COPY[opts.skyEventModifier]?.name) ||
+        'Sky Event'
+      );
     case 'bazaar':
       return 'Sky Bazaar';
     case 'hangar':
       return 'Field Hangar';
     case 'boss':
-      return bossName ?? 'Act Boss';
+      return opts?.bossName ?? 'Act Boss';
   }
 }
 
-function pickMiddleNodeType(row: number, rows: number, rng: () => number): RunNodeType {
+function pickSkirmishIntelForLane(lane: LaneRole, rng: () => number): SkirmishIntelId {
+  const r = rng();
+  if (lane === 'supply') {
+    if (r < 0.55) return 'supply_convoy';
+    if (r < 0.85) return 'ordnance_patrol';
+    return 'elemental_wing';
+  }
+  if (lane === 'risk') {
+    if (r < 0.5) return 'armored_escort';
+    if (r < 0.85) return 'elemental_wing';
+    return 'ordnance_patrol';
+  }
+  if (r < 0.35) return 'ordnance_patrol';
+  if (r < 0.65) return 'elemental_wing';
+  if (r < 0.85) return 'supply_convoy';
+  return 'armored_escort';
+}
+
+function pickMiddleNodeType(
+  row: number,
+  rows: number,
+  lane: LaneRole,
+  rng: () => number
+): RunNodeType {
   if (row === 1) {
     const r = rng();
-    if (r < 0.55) return 'skirmish';
-    if (r < 0.8) return 'sky_event';
+    if (lane === 'risk') {
+      if (r < 0.45) return 'sky_event';
+      return 'skirmish';
+    }
+    if (lane === 'supply') {
+      if (r < 0.4) return 'bazaar';
+      if (r < 0.8) return 'skirmish';
+      return 'sky_event';
+    }
+    if (r < 0.5) return 'skirmish';
+    if (r < 0.82) return 'sky_event';
     return 'bazaar';
   }
+
   if (row === rows - 2) {
-    // Penultimate row favors Hangars & Bazaars before Boss
+    // Penultimate row: real tradeoff — Supply lane gets Hangar, Risk lane gets Elite/Bazaar.
+    if (lane === 'supply') return 'hangar';
     const r = rng();
-    if (r < 0.55) return 'hangar';
-    if (r < 0.8) return 'bazaar';
+    if (lane === 'risk') {
+      return r < 0.6 ? 'elite' : 'bazaar';
+    }
+    return r < 0.55 ? 'bazaar' : 'sky_event';
+  }
+
+  const r = rng();
+  if (lane === 'risk') {
+    if (r < 0.42) return 'elite';
+    if (r < 0.72) return 'sky_event';
     return 'skirmish';
   }
-  const r = rng();
-  if (r < 0.34) return 'skirmish';
-  if (r < 0.56) return 'elite';
+  if (lane === 'supply') {
+    if (r < 0.36) return 'skirmish';
+    if (r < 0.66) return 'bazaar';
+    if (r < 0.88) return 'hangar';
+    return 'sky_event';
+  }
+  if (r < 0.32) return 'skirmish';
+  if (r < 0.52) return 'elite';
   if (r < 0.74) return 'sky_event';
   if (r < 0.88) return 'bazaar';
   return 'hangar';
+}
+
+function downgradeToSkirmish(
+  target: RunMapNode,
+  lane: LaneRole,
+  rng: () => number
+): void {
+  const intel = pickSkirmishIntelForLane(lane, rng);
+  target.type = 'skirmish';
+  target.skyEventModifier = undefined;
+  target.skirmishIntel = intel;
+  target.label = labelForNode('skirmish', { skirmishIntel: intel });
 }
 
 /** Which bosses each act may roll. Acts left out use the full pool. */
@@ -131,28 +216,37 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
     : ACT_BOSS_POOLS[act];
   const boss = bossPool[Math.floor(rng() * bossPool.length)];
   const rows = meta.rows;
+  const riskAtTop = rng() < 0.5;
   const nodesByRow: RunMapNode[][] = [];
   const allNodes: RunMapNode[] = [];
+
+  // Row 0 gets 3 distinct Skirmish Intel tags aligned to the 3 starting lanes.
+  const row0IntelPool: SkirmishIntelId[] =
+    rng() < 0.5
+      ? ['armored_escort', 'ordnance_patrol', 'supply_convoy']
+      : ['elemental_wing', 'ordnance_patrol', 'supply_convoy'];
+  if (!riskAtTop) row0IntelPool.reverse();
 
   for (let r = 0; r < rows; r += 1) {
     const isFirst = r === 0;
     const isBoss = r === rows - 1;
-    const cols = isBoss ? 1 : isFirst ? 3 : rng() < 0.5 ? 3 : 2;
+    const cols = isBoss ? 1 : isFirst ? 3 : rng() < 0.55 ? 3 : 2;
     const rowNodes: RunMapNode[] = [];
 
     for (let c = 0; c < cols; c += 1) {
+      const lane = getLaneRole(c, cols, riskAtTop);
       let type: RunNodeType = isBoss
         ? 'boss'
         : isFirst
           ? 'skirmish'
-          : pickMiddleNodeType(r, rows, rng);
+          : pickMiddleNodeType(r, rows, lane, rng);
 
-      // Guarantee at least one Field Hangar on the penultimate row
-      if (r === rows - 2 && c === 0) {
+      // Guarantee at least one Field Hangar on the penultimate row (supply side).
+      if (r === rows - 2 && lane === 'supply') {
         type = 'hangar';
       }
-      // Guarantee at least one Ace Elite in middle rows
-      if (r === 2 && c === cols - 1 && type !== 'elite') {
+      // Guarantee at least one Ace Elite in row 2 on the risk side.
+      if (r === 2 && lane === 'risk' && type !== 'elite') {
         type = 'elite';
       }
 
@@ -160,6 +254,12 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
       const skyEventModifier =
         type === 'sky_event'
           ? SKY_EVENT_POOL[Math.floor(rng() * SKY_EVENT_POOL.length)]
+          : undefined;
+      const skirmishIntel =
+        type === 'skirmish'
+          ? isFirst
+            ? row0IntelPool[c]
+            : pickSkirmishIntelForLane(lane, rng)
           : undefined;
 
       const node: RunMapNode = {
@@ -169,11 +269,16 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
         col: c,
         xNorm,
         type,
-        label: labelForNodeType(type, isBoss ? boss.name : undefined),
+        label: labelForNode(type, {
+          bossName: isBoss ? boss.name : undefined,
+          skirmishIntel,
+          skyEventModifier,
+        }),
         nextIds: [],
         visited: false,
         cleared: false,
         skyEventModifier,
+        skirmishIntel,
       };
       rowNodes.push(node);
       allNodes.push(node);
@@ -182,7 +287,24 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
     nodesByRow.push(rowNodes);
   }
 
-  // Wire forward edges cleanly without crossed chaos
+  // Ensure every Act has at least one Sky Bazaar so Scrip routing always pays off.
+  const middleNodes = allNodes.filter((n) => n.row >= 1 && n.row <= rows - 2);
+  if (!middleNodes.some((n) => n.type === 'bazaar')) {
+    const candidate =
+      nodesByRow[rows - 2].find(
+        (n) => getLaneRole(n.col, nodesByRow[rows - 2].length, riskAtTop) !== 'supply'
+      ) ?? nodesByRow[1][riskAtTop ? nodesByRow[1].length - 1 : 0];
+    if (candidate && candidate.type !== 'hangar') {
+      candidate.type = 'bazaar';
+      candidate.skirmishIntel = undefined;
+      candidate.skyEventModifier = undefined;
+      candidate.label = labelForNode('bazaar');
+    }
+  }
+
+  // Carve distinct corridors with deliberate junction rows (1 in Act 1, 2 in Acts 2-3).
+  const junctionRows = new Set<number>(rows <= 5 ? [1] : [1, 3]);
+
   for (let r = 0; r < rows - 1; r += 1) {
     const curr = nodesByRow[r];
     const next = nodesByRow[r + 1];
@@ -194,30 +316,56 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
       continue;
     }
 
+    const isJunction = junctionRows.has(r);
     const incoming = new Set<string>();
-    for (let i = 0; i < curr.length; i += 1) {
-      const node = curr[i];
-      const mapped = Math.round((i / Math.max(1, curr.length - 1)) * (next.length - 1));
-      const candidates = new Set<number>([mapped]);
-      if (mapped > 0 && rng() < 0.45) candidates.add(mapped - 1);
-      if (mapped < next.length - 1 && rng() < 0.45) candidates.add(mapped + 1);
+    const edgePairs: Array<[number, number]> = [];
 
-      for (const targetIdx of candidates) {
-        const target = next[targetIdx];
-        if (!target) continue;
-        if (
-          (node.type === 'elite' && target.type === 'elite') ||
-          (node.type === 'bazaar' && target.type === 'bazaar')
-        ) {
-          target.type = 'skirmish';
-          target.label = labelForNodeType('skirmish');
-        }
-        node.nextIds.push(target.id);
-        incoming.add(target.id);
+    for (let i = 0; i < curr.length; i += 1) {
+      const mapped = Math.round((i / Math.max(1, curr.length - 1)) * (next.length - 1));
+      edgePairs.push([i, mapped]);
+    }
+
+    // Add 1-2 clean non-crossing crossover bridges on junction rows.
+    if (isJunction) {
+      const bridgeRowIdx = Math.floor(rng() * curr.length);
+      const mapped = Math.round(
+        (bridgeRowIdx / Math.max(1, curr.length - 1)) * (next.length - 1)
+      );
+      const dir =
+        mapped === 0
+          ? 1
+          : mapped === next.length - 1
+            ? -1
+            : rng() < 0.5
+              ? -1
+              : 1;
+      const crossTarget = mapped + dir;
+      if (crossTarget >= 0 && crossTarget < next.length) {
+        edgePairs.push([bridgeRowIdx, crossTarget]);
+      }
+      // Optional second bridge from the opposite side if 3 lanes wide.
+      if (curr.length === 3 && next.length === 3 && rng() < 0.55) {
+        const otherIdx = bridgeRowIdx === 0 ? 2 : bridgeRowIdx === 2 ? 0 : 1;
+        const otherTarget = otherIdx === 1 ? (dir > 0 ? 0 : 2) : 1;
+        edgePairs.push([otherIdx, otherTarget]);
       }
     }
 
-    // Guarantee every node in next row is reachable without violating back-to-back rule
+    for (const [i, targetIdx] of edgePairs) {
+      const node = curr[i];
+      const target = next[targetIdx];
+      if (!node || !target || node.nextIds.includes(target.id)) continue;
+      if (
+        (node.type === 'elite' && target.type === 'elite') ||
+        (node.type === 'bazaar' && target.type === 'bazaar')
+      ) {
+        downgradeToSkirmish(target, getLaneRole(target.col, next.length, riskAtTop), rng);
+      }
+      node.nextIds.push(target.id);
+      incoming.add(target.id);
+    }
+
+    // Guarantee every node in next row is reachable without violating back-to-back rules.
     for (let j = 0; j < next.length; j += 1) {
       const target = next[j];
       if (!incoming.has(target.id)) {
@@ -231,13 +379,39 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
             (donor.type === 'elite' && target.type === 'elite') ||
             (donor.type === 'bazaar' && target.type === 'bazaar')
           ) {
-            target.type = 'skirmish';
-            target.label = labelForNodeType('skirmish');
+            downgradeToSkirmish(target, getLaneRole(target.col, next.length, riskAtTop), rng);
           }
           donor.nextIds.push(target.id);
         }
       }
     }
+  }
+
+  // Assign a connected Airspace Front corridor spanning Row 1 .. Row (rows - 2).
+  const frontOnRiskSide = rng() < 0.55;
+  const actFront: AirspaceFrontId = frontOnRiskSide
+    ? rng() < 0.6
+      ? 'storm_front'
+      : 'tailwind'
+    : rng() < 0.6
+      ? 'quiet_thermals'
+      : 'tailwind';
+  const targetNorm = frontOnRiskSide ? (riskAtTop ? 0 : 1) : riskAtTop ? 1 : 0;
+  const byId = new Map(allNodes.map((n) => [n.id, n]));
+
+  let frontCursor: RunMapNode | undefined = nodesByRow[1]?.reduce((best, n) =>
+    Math.abs(n.xNorm - targetNorm) < Math.abs(best.xNorm - targetNorm) ? n : best
+  );
+  while (frontCursor && frontCursor.row <= rows - 2) {
+    frontCursor.airspaceFront = actFront;
+    if (frontCursor.row === rows - 2) break;
+    const nextCandidates: RunMapNode[] = frontCursor.nextIds
+      .map((id) => byId.get(id))
+      .filter((n): n is RunMapNode => Boolean(n && n.row <= rows - 2));
+    if (nextCandidates.length === 0) break;
+    frontCursor = nextCandidates.reduce((best, n) =>
+      Math.abs(n.xNorm - targetNorm) < Math.abs(best.xNorm - targetNorm) ? n : best
+    );
   }
 
   return {
@@ -250,6 +424,7 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
     bossSubtitle: boss.subtitle,
     rows,
     nodes: allNodes,
+    airspaceFront: actFront,
   };
 }
 

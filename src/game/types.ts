@@ -622,6 +622,14 @@ export type BossKindId =
   | 'boss_solarius_light'
   | 'boss_vault_king';
 
+export type SkirmishIntelId =
+  | 'supply_convoy'
+  | 'ordnance_patrol'
+  | 'armored_escort'
+  | 'elemental_wing';
+
+export type AirspaceFrontId = 'tailwind' | 'storm_front' | 'quiet_thermals';
+
 export interface RunMapNode {
   id: string;
   act: 1 | 2 | 3;
@@ -634,6 +642,8 @@ export interface RunMapNode {
   visited: boolean;
   cleared: boolean;
   skyEventModifier?: WaveModifierId;
+  skirmishIntel?: SkirmishIntelId;
+  airspaceFront?: AirspaceFrontId;
 }
 
 export interface ActMap {
@@ -646,6 +656,8 @@ export interface ActMap {
   bossSubtitle: string;
   rows: number;
   nodes: RunMapNode[];
+  /** Primary weather/airspace corridor active in this Act, if any. */
+  airspaceFront?: AirspaceFrontId;
 }
 
 export interface RunMapGraph {
@@ -669,6 +681,8 @@ export interface CombatEncounterConfig {
   bossKind?: BossKindId;
   bossName?: string;
   skyEventModifier?: WaveModifierId;
+  skirmishIntel?: SkirmishIntelId;
+  airspaceFront?: AirspaceFrontId;
   ascension: AscensionLevel;
   actNumber: 1 | 2 | 3;
   /** Newcomer help (docs/META_RULES.md): below 1 the boss starts with less hull. */
