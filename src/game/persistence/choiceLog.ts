@@ -261,6 +261,15 @@ export function describeRunStep(prev: RunState | null, next: RunState | null): R
   if (!next || next.runId !== prev.runId) return [end('quit')];
 
   const choices = describeReward(prev, next);
+  const bossRelic = prev.pendingReward ? null : next.pendingReward?.bossRelic;
+  if (bossRelic) {
+    choices.push({
+      kind: 'relic',
+      nodeId: next.pendingReward?.nodeId ?? null,
+      offered: [bossRelic.id],
+      taken: [bossRelic.id],
+    });
+  }
   if (prev.activeHangarNodeId && !next.activeHangarNodeId) {
     choices.push(describeHangar(prev, next));
   }

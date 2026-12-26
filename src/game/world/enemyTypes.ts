@@ -142,6 +142,9 @@ export interface EnemyUnit {
   chargeStacks?: number;
   chargeTimer?: number;
   corrodedStacks?: number;
+  /** Boss relics (`relics/bossRelics.ts`): Silk Spinneret's web, and the wait for the next Noon Prism burst. */
+  webbedTimer?: number;
+  prismRest?: number;
   /** Flight log plates: open state, thirds passed, and how long a new one is sealed. */
   plateOpen?: boolean;
   plateIndex?: number;

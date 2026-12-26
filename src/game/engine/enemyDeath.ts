@@ -12,6 +12,7 @@ import {
   type EngineActBossKind,
 } from '../engineState';
 import { getEnemyHandler } from '../enemyRegistry';
+import { onBossRelicKill } from '../relics/bossRelics';
 import { onRelicEnemyKilled } from '../relics/relicHooks';
 import { noteFlightKill } from './flightSky';
 import { spawnDropForEnemyDeath } from './lootSystem';
@@ -46,6 +47,7 @@ export function handleEnemyDeath(rt: EngineRuntime, enemy: EnemyUnit): void {
   noteFlightKill(w);
   burstStrayRelic(w, enemy);
   onRelicEnemyKilled(w, enemy);
+  onBossRelicKill(w, enemy);
   spawnDropForEnemyDeath(rt, enemy);
 
   // Release any squad fire token held by this enemy

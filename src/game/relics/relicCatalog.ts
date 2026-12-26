@@ -1,10 +1,10 @@
 /**
- * 34 Roguelike Relics across 6 Buckets (docs/RELIC_RULES.md).
+ * 44 Roguelike Relics across 7 Buckets (docs/RELIC_RULES.md).
  * Every relic changes how you fly, Barrel-Roll, order barrel slots, trigger elements,
  * sustain flat Hull/Shield, or route the 3-Act Sky Chart.
  */
 
-import type { RelicDef, RelicId } from '../types';
+import type { BossKindId, RelicDef, RelicId } from '../types';
 
 export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
   // --- STARTER RELICS (4) ---
@@ -302,12 +302,100 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     accentColor: '#F59E0B',
     price: 95,
   },
+  // --- BOSS (9): never in caches or Bazaars ---
+  yarn_ball_cannon: {
+    id: 'yarn_ball_cannon',
+    name: 'Yarn-Ball Cannon',
+    bucket: 'boss',
+    summary: 'A Barrel-Roll fires a giant yarn ball that ploughs through everything in its way (4s rest).',
+    accentColor: '#F59E0B',
+    boss: 'boss_zeppelin',
+    price: 0,
+  },
+  ante_up: {
+    id: 'ante_up',
+    name: 'Ante Up',
+    bucket: 'boss',
+    summary: 'Each wave or boss phase you clear unhurt adds +15% damage for the fight. One hit loses it all.',
+    accentColor: '#F43F5E',
+    boss: 'boss_rook',
+    price: 0,
+  },
+  silk_spinneret: {
+    id: 'silk_spinneret',
+    name: 'Silk Spinneret',
+    bucket: 'boss',
+    summary: 'Rolling past foes webs them for 3s: half speed and +25% damage taken. Bosses are not slowed.',
+    accentColor: '#C084FC',
+    boss: 'boss_arachne',
+    price: 0,
+  },
+  crucible_heart: {
+    id: 'crucible_heart',
+    name: 'Crucible Heart',
+    bucket: 'boss',
+    summary: 'Fallen foes leave burning pools, and bosses shed one every 5s. Unlocks Fire Payoffs.',
+    accentColor: '#FB923C',
+    boss: 'boss_ignis',
+    price: 0,
+  },
+  cracked_bell: {
+    id: 'cracked_bell',
+    name: 'Cracked Bell',
+    bucket: 'boss',
+    summary: 'A bell hurts every foe each 10s. It runs three times as fast while bullets pass close to you.',
+    accentColor: '#FDE68A',
+    boss: 'boss_purrdition',
+    price: 0,
+  },
+  vault_key: {
+    id: 'vault_key',
+    name: 'Vault Key',
+    bucket: 'boss',
+    summary: '+1% damage for every 6 Scrip you have not spent, up to +20%.',
+    accentColor: '#FBBF24',
+    boss: 'boss_vault_king',
+    price: 0,
+  },
+  phase_echo: {
+    id: 'phase_echo',
+    name: 'Phase Echo',
+    bucket: 'boss',
+    summary: 'A Barrel-Roll leaves an echo behind that fires your last volley twice (4s rest).',
+    accentColor: '#A78BFA',
+    boss: 'boss_nyx_void',
+    price: 0,
+  },
+  angler_lantern: {
+    id: 'angler_lantern',
+    name: 'Angler Lantern',
+    bucket: 'boss',
+    summary: 'Rolling drops a lantern. For 2s regular foes aim at it instead of you, then it bursts. 3s rest.',
+    accentColor: '#5EEAD4',
+    boss: 'boss_maw_leviathan',
+    price: 0,
+  },
+  noon_prism: {
+    id: 'noon_prism',
+    name: 'Noon Prism',
+    bucket: 'boss',
+    summary: 'A foe under two different elements bursts with light, hurting all around it (2.5s rest).',
+    accentColor: '#FEF9C3',
+    boss: 'boss_solarius_light',
+    price: 0,
+  },
 };
 
 export const NORMAL_RELIC_IDS: readonly RelicId[] = (
   Object.keys(RELIC_CATALOG) as RelicId[]
-).filter((id) => !RELIC_CATALOG[id].isStarter);
+).filter((id) => !RELIC_CATALOG[id].isStarter && !RELIC_CATALOG[id].boss);
 
 export function getRelicDef(id: RelicId): RelicDef {
   return RELIC_CATALOG[id];
+}
+
+export function getBossRelic(boss: BossKindId): RelicDef {
+  const relic = Object.values(RELIC_CATALOG).find((r) => r.boss === boss);
+  if (!relic) throw new Error(`No relic for ${boss}`);
+  return relic;
 }

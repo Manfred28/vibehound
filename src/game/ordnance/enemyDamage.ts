@@ -21,6 +21,7 @@ import {
 } from '../enemies/scaling';
 import { getPlateMult, noteFlightHit } from '../engine/flightSky';
 import { isActBossKind } from '../radioChatter';
+import { getBossRelicDamageMult } from '../relics/bossRelics';
 import type { ProjectileArchetype } from '../types';
 
 /** Deep Endless Dark (D-15+) spawn-in ward DR so elites/bosses survive to fire their opening volley. */
@@ -153,6 +154,7 @@ export function dealEnemyDamage(
     corrodedVulnMult *
     acidReservoirMult *
     brittleMult *
+    getBossRelicDamageMult(world, enemy) *
     getPlateMult(world, enemy);
   const scaledDmg =
     combinedMult !== 1 ? Math.max(1, Math.round(dmg * combinedMult)) : dmg;

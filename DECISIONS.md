@@ -9,6 +9,7 @@
 - **Decision**: One evolving barrel per run with deterministic left-to-right forward compilation. Modules exist only as Base or `+` (Upgraded via Duplicate Fusion or Field Hangar). A 2-slot Wing Reserve replaces cargo stash.
 
 ## ADR-003: Draft Safety & Tag-Gated Status Payoffs
+- **Status**: The opening draft and trigger rules stand. Locking payoffs until an enabler is owned is replaced by `docs/decisions/0021`.
 - **Context**: Unwirable triggers or orphan status payoffs can brick Act 1 builds.
 - **Decision**: Room 1 drafts guarantee at least 1 Projectile and 1 Modifier/Multicast. Fire, Frost, and Acid payoff modules stay locked out of the draft pool until a matching enabler is owned. Non-fusion Triggers stay gated until the barrel owns at least 2 Projectiles.
 

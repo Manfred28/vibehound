@@ -23,6 +23,7 @@ import { setDialogueHold, tickDialogueHold } from './engine/dialogueHold';
 import { type StartEncounterOptions, startEncounter } from './engine/stageStart';
 import { tickVictoryExit } from './engine/victoryExit';
 import { updateWaveSpawner } from './engine/waveSpawner';
+import { tickBossRelics } from './relics/bossRelics';
 import {
   type EngineCallbacks,
   type EngineWorldState,
@@ -126,7 +127,9 @@ export class WinghoundEngine {
       world,
       spawnEnemy: (kind, isElite, edge, forcedPos, isMiniboss) =>
         spawnEnemy(rt, kind, edge ?? 'top', Boolean(isElite), Boolean(isMiniboss), forcedPos),
-      damagePlayer: damagePlayerBound,
+      damagePlayer: (...hit) => {
+        if (!world.bossRelics.isLuring) damagePlayerBound(...hit);
+      },
       onEnemyDeath,
       onBossPhaseChange: (bossKind, phase) => {
         if (isActBossKind(bossKind)) {
@@ -439,6 +442,7 @@ export class WinghoundEngine {
     // 5. Enemies & post-enemy hazards
     updateEnemies(this.rt, dt);
     updateWorldHazards(w, 'postEnemies', dt, this.rt.damagePlayer);
+    tickBossRelics(this.rt, dt);
 
     // 6. Player ordnance, statuses, siren drops (ticked in updatePlayerBullets)
     updatePlayerBullets(w, dt, this.rt.onEnemyDeath);

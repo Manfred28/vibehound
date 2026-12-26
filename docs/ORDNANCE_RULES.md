@@ -5,9 +5,10 @@
 3. **2-Slot Wing Reserve**: Replaces ARPG cargo stash. Holds up to 2 spare modules (3 with `extra_wing_clamp`) so players can bank combo pieces until they unlock slots or partners.
 4. **Forward Chain Compiler**: Deterministic left-to-right compilation. Modifiers/Multicasts attach to the next Projectile; Triggers link the preceding carrier Projectile to the following payload Projectile (max depth `3`). A drafted or bought Modifier, Multicast or Trigger that would be dead in the first open chamber is seated before the nearest Projectile that makes it live; enchanted chambers are never shifted.
 5. **60fps Overcharge Compression**: Preserved as the frame-budget safety guardrail when huge trigger chains exceed active projectile budgets — folds excess spawns into boosted Overcharged shots rather than imposing harsh ARPG DPS ceilings.
-6. **Draft Safety & Tag-Gated Payoffs**:
+6. **Draft Safety & Elemental Payoffs**:
    - Room 1 draft guarantees at least 1 Projectile and 1 Modifier/Multicast.
-   - `fire_payoff`, `frost_payoff`, and `acid_payoff` modules never enter the draft pool until a matching enabler is owned.
+   - A crate holds 2 modules, 3 in the opening draft and in a Storm Front.
+   - `fire_payoff`, `frost_payoff`, and `acid_payoff` modules may be offered before the element is owned, as long as the run's module pool holds an enabler for it. The card says which element is missing (`getMissingElement`).
    - Non-fusion `trigger` modules stay gated until the player owns at least 2 Projectiles.
 7. **Elemental Identities** (decision `0019`; keep these distinct when tuning):
    - **Fire** burns steadily and hits burning targets harder.

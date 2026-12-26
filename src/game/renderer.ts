@@ -35,6 +35,7 @@ import {
   renderLootDrops,
   renderPlayer,
 } from './rendering/entitiesRenderer';
+import { renderBossRelics } from './rendering/bossRelicsRenderer';
 import { renderWorldHazards } from './engine/hazardRegistry';
 import {
   renderEnemyBullets,
@@ -215,6 +216,7 @@ export function renderGameWorld(
   renderMawEchoPhantom(ctx, world, atlas);
   renderEnemies(ctx, world, atlas, input.usedTouchInput || input.autoAimEnabled);
   renderWorldHazards(ctx, world, 'aboveEnemies');
+  renderBossRelics(ctx, world);
   renderPlayer(ctx, world, atlas);
   renderFlightMarks(ctx, world);
   renderWorldHazards(ctx, world, 'abovePlayer');

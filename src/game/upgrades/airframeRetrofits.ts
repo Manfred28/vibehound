@@ -54,9 +54,11 @@ export const ALL_RETROFIT_IDS: readonly RetrofitId[] = Object.keys(
   AIRFRAME_RETROFITS
 ) as RetrofitId[];
 
+export const RETROFIT_CHOICES = 2;
+
 export function rollAirframeRetrofitChoices(
   ownedRetrofits: readonly RetrofitId[],
-  count = 3,
+  count = RETROFIT_CHOICES,
   rng: () => number = Math.random
 ): AirframeRetrofitDef[] {
   const available = ALL_RETROFIT_IDS.filter(

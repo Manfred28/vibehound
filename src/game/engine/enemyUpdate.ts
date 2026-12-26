@@ -9,6 +9,7 @@ import {
   rebuildEnemySpatialGrid,
   type EnemyUnit,
 } from '../engineState';
+import { getWebPace, thinkAboutLantern } from '../relics/bossRelics';
 import { isPerforming, tickTricks } from '../tricks/tricks';
 import { tickFinalVerse } from './finalVerse';
 import { getBossPace, getFrontSpeed, holdsOwnFire } from './flightSky';
@@ -96,10 +97,9 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
     // Behaviour clock: drives patrol paths and attack rhythm, slowed by Chill and paused while frozen
     const behaviorDt = isBoss
       ? dt * getBossPace(w)
-      : dt * (getFrontSpeed(w, e) ?? getChillSlowMult(e) * (w.activeEncounter?.flight?.enemyPace ?? 1));
+      : dt * (getFrontSpeed(w, e) ?? getChillSlowMult(e) * getWebPace(e) * (w.activeEncounter?.flight?.enemyPace ?? 1));
     e.stateTimer += behaviorDt;
 
-    const angleToPlayer = Math.atan2(p.y - e.y, p.x - e.x);
     let canFire = !suppressFiring && !holdsOwnFire(w, e);
     if (canFire && !isBoss && !e.isElite && !e.isMiniboss) {
       if (e.fireCooldown <= dt) {
@@ -127,7 +127,9 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
     const handler = getEnemyHandler(e.kind);
     const outcome = isPerforming(w, e)
       ? 'keep'
-      : handler.update(e, rt.enemyBehaviorCtx, behaviorDt, angleToPlayer, canFire);
+      : thinkAboutLantern(w, e, () =>
+          handler.update(e, rt.enemyBehaviorCtx, behaviorDt, Math.atan2(p.y - e.y, p.x - e.x), canFire)
+        );
     w.activeEnemyUpdateKind = null;
     if (isBoss) tickFinalVerse(w, e, dt, canFire);
     if (outcome === 'remove') {

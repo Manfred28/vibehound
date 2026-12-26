@@ -300,6 +300,7 @@ export function App() {
           defenseProfile: def,
           relicIds: nextRun.relicIds,
           safeReturn: nextRun.safeReturnLeft,
+          scrip: nextRun.brassScrip,
         });
       }
     },

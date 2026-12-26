@@ -20,6 +20,7 @@ import {
   type EngineWorldState,
 } from '../engineState';
 import { emitCastNode } from '../ordnance/emitCast';
+import { onBossRelicRoll } from '../relics/bossRelics';
 import { dealEnemyDamage } from '../ordnance/enemyDamage';
 
 export const BASE_DASH_DURATION_SEC = 0.22;
@@ -108,6 +109,8 @@ export function tryStartBarrelRoll(
       spawnFloatingText(world, p.x, p.y - 24, `DEFLECT x${cleared}`, '#FBBF24', 0.7);
     }
   }
+
+  onBossRelicRoll(world);
 
   // Afterburn Trail relic: drop a burning wake behind the plane
   if (world.ownedRelicIds.has('afterburn_trail')) {

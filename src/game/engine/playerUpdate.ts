@@ -105,6 +105,7 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
 
   const isFirstVolley = !w.firstVolleyFired;
   w.firstVolleyFired = true;
+  w.bossRelics.lastVolley = block.rootNodes;
   const firstStrikeDoubled =
     isFirstVolley && w.ownedRelicIds.has('first_strike_primer');
   const isMetronomeVolley =

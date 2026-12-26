@@ -54,6 +54,12 @@ export const ACT_BOSS_POOLS: Record<1 | 2 | 3, readonly BossEntry[]> = {
   ],
 };
 
+export function getBossEntry(kind: BossKindId): BossEntry {
+  return Object.values(ACT_BOSS_POOLS)
+    .flat()
+    .find((b) => b.kind === kind)!;
+}
+
 const ACT_META: Record<
   1 | 2 | 3,
   { title: string; subtitle: string; biomeAct: 1 | 2 | 3 | 4; rows: number }
