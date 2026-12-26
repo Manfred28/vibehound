@@ -2,13 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { createHeadlessCanvas, installHeadlessBrowserGlobals } from '../../../scripts/lib/headlessEngine';
 import { STRAYS } from '../ascension';
 import { compileBarrelPlan } from '../chainCompiler';
+import { getCanonicalEnemyHp } from '../enemies/scaling';
 import { WinghoundEngine } from '../engine';
 import { FINAL_VERSES } from '../engine/finalVerse';
 import { damagePlayer, SAFE_RETURN_HULL } from '../engine/playerDamage';
 import { compileFlatDefenseProfile } from '../flight/defense';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { ACT_BOSS_POOLS, generateRunMap, getActMap } from '../runMap/mapGenerator';
-import { buildCombatEncounter, buildWaveRosterForEncounter } from '../runMap/nodeEncounters';
+import { bringsOwnCats, buildCombatEncounter, buildWaveRosterForEncounter, getRegularKinds } from '../runMap/nodeEncounters';
 import type { AscensionLevel, BossKindId, RunNodeType, RunStats } from '../types';
 
 installHeadlessBrowserGlobals();
@@ -35,6 +36,41 @@ function start(type: RunNodeType, act: 1 | 2 | 3, rank: AscensionLevel, opts: { 
   });
   return { engine, ended };
 }
+
+describe('Boss packs', () => {
+  const fights = (boss: BossKindId, act: 1 | 2 | 3, rank: AscensionLevel) => {
+    const map = getActMap(generateRunMap(3, { [act]: [boss] }, rank), act);
+    return map.nodes
+      .filter((n) => ['skirmish', 'elite', 'sky_event'].includes(n.type))
+      .map((n) => buildCombatEncounter(map, n, rank));
+  };
+
+  it('a boss with their own cats fills every fight of the act with them, and leaves no wave empty', () => {
+    for (const act of [1, 2, 3] as const) {
+      for (const boss of ACT_BOSS_POOLS[act].map((b) => b.kind).filter(bringsOwnCats)) {
+        for (const enc of fights(boss, act, 0)) {
+          const own = getRegularKinds(enc);
+          for (let wave = 1; wave <= enc.totalWaves; wave += 1) {
+            const roster = buildWaveRosterForEncounter(enc, wave);
+            expect(roster.every((r) => own.includes(r.kind) && r.count > 0)).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('the bosses of a new chart keep the usual cats', () => {
+    for (const boss of ['boss_zeppelin', 'boss_ignis', 'boss_nyx_void'] as const) {
+      expect(bringsOwnCats(boss)).toBe(false);
+    }
+  });
+
+  it('a stray is never one of the pack', () => {
+    const [enc] = fights('boss_arachne', 1, 1);
+    const stray = buildWaveRosterForEncounter(enc, 1).at(-1)!;
+    expect(getRegularKinds(enc)).not.toContain(stray.kind);
+  });
+});
 
 describe('Ascension ranks', () => {
   it('1: a stray joins every squad, and no boss', () => {
@@ -71,6 +107,18 @@ describe('Ascension ranks', () => {
         const hangars = (nodes: typeof act.nodes) => nodes.filter((n) => n.type === 'hangar').length;
         expect(hangars(now.nodes)).toBe(Math.max(1, hangars(act.nodes) - 1));
       });
+    }
+  });
+
+  it('4: every enemy has 12% more hull, bosses too', () => {
+    for (const type of ['skirmish', 'boss'] as const) {
+      for (const [rank, mult] of [[3, 1], [4, 1.12]] as const) {
+        const { engine } = start(type, 1, rank, { boss: 'boss_zeppelin' });
+        for (let i = 0; i < 60 * 8 && engine.world.enemies.length === 0; i += 1) engine.step(1 / 60);
+        const e = engine.world.enemies[0];
+        expect(e.maxHp).toBe(Math.round(getCanonicalEnemyHp(e.kind, 1, e.isElite, e.isMiniboss) * mult));
+        engine.destroy();
+      }
     }
   });
 

@@ -85,7 +85,7 @@ In the story, each rank is the music slipping further. Ranks add up: rank 3 incl
 | 1 | Restless Sky | One enemy type from another region joins each act's squads | Small: uses enemies already in the code |
 | 2 | Loose Parts | Elites carry a stray relic power, such as a shield or a burst on death. Boss recovery drops from 40% to 25%. | Medium |
 | 3 | Bad Weather | One skirmish per act has crosswind, flak or bouncing bullets. +2 enemy damage. | Medium |
-| 4 | Short Supply | Bazaar prices +15%, and one less Field Hangar per act where the map has a spare | Small |
+| 4 | Short Supply | Bazaar prices +15%, and one less Field Hangar per act where the map has a spare. As built, enemies also have 12% more hull: supply alone cost no wins | Small |
 | 5 | The Music Stops | Every boss gains one new final-phase attack. +4 enemy damage in total. | Large: nine bosses |
 
 **Target**: with the upgrades a player should own by then, each rank lowers the win rate by about 5–8 points. If a rank does not get harder for a fully upgraded save, the rank is wrong, not the upgrade.

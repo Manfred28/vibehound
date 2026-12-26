@@ -682,6 +682,8 @@ export interface CombatEncounterConfig {
   isEliteNode: boolean;
   bossKind?: BossKindId;
   bossName?: string;
+  /** The boss at the end of this act. It decides which cats fly here. */
+  actBossKind?: BossKindId;
   skyEventModifier?: WaveModifierId;
   skirmishIntel?: SkirmishIntelId;
   airspaceFront?: AirspaceFrontId;

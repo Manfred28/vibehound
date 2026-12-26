@@ -3,6 +3,7 @@ import { Fragment, useEffect, useState } from 'react';
 import deskUrl from '../assets/images/post_desk_backdrop_1798241410391.jpg';
 import chartUrl from '../assets/images/ui_bg_warroom_chart_1798115715862.jpg';
 import { FLIGHT_LOGS, getFlightLog, type FlightLogId } from '../game/challenges/flightLogs';
+import { bringsOwnCats } from '../game/runMap/nodeEncounters';
 import { getClearReward, getFlightRecord, GOLD_POSTMARKS } from '../game/challenges/flightRecords';
 import { STARTER_PLANES } from '../game/airframes/starterPlanes';
 import {
@@ -494,7 +495,7 @@ function PageDetail({
           <PersonRow
             speakerId={getBossSpeakerId(page.wakes)}
             title={`Also wakes ${getBossName(page.wakes)}`}
-            text={`The boss of Act ${getBossAct(page.wakes)} until you win. After that, one of its bosses.`}
+            text={`The boss of Act ${getBossAct(page.wakes)} until you win. After that, one of its bosses.${bringsOwnCats(page.wakes) ? ' Brings their own cats.' : ''}`}
           />
         </ul>
       )}
