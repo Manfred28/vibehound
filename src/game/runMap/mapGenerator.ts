@@ -127,7 +127,11 @@ function labelForNode(
   }
 }
 
-function pickSkirmishIntelForLane(lane: LaneRole, rng: () => number): SkirmishIntelId {
+function pickSkirmishIntelForLane(
+  lane: LaneRole,
+  act: 1 | 2 | 3,
+  rng: () => number
+): SkirmishIntelId {
   const r = rng();
   if (lane === 'supply') {
     if (r < 0.55) return 'supply_convoy';
@@ -135,9 +139,17 @@ function pickSkirmishIntelForLane(lane: LaneRole, rng: () => number): SkirmishIn
     return 'elemental_wing';
   }
   if (lane === 'risk') {
+    if (act === 1) {
+      return r < 0.5 ? 'elemental_wing' : 'ordnance_patrol';
+    }
     if (r < 0.5) return 'armored_escort';
     if (r < 0.85) return 'elemental_wing';
     return 'ordnance_patrol';
+  }
+  if (act === 1) {
+    if (r < 0.4) return 'ordnance_patrol';
+    if (r < 0.75) return 'elemental_wing';
+    return 'supply_convoy';
   }
   if (r < 0.35) return 'ordnance_patrol';
   if (r < 0.65) return 'elemental_wing';
@@ -213,9 +225,10 @@ function getOnlyLine(start: RunMapNode, nodesByRow: RunMapNode[][]): RunMapNode[
 function downgradeToSkirmish(
   target: RunMapNode,
   lane: LaneRole,
+  act: 1 | 2 | 3,
   rng: () => number
 ): void {
-  const intel = pickSkirmishIntelForLane(lane, rng);
+  const intel = pickSkirmishIntelForLane(lane, act, rng);
   target.type = 'skirmish';
   target.skyEventModifier = undefined;
   target.skirmishIntel = intel;
@@ -229,6 +242,7 @@ function downgradeToSkirmish(
 function forkEveryStart(
   nodesByRow: RunMapNode[][],
   riskAtTop: boolean,
+  act: 1 | 2 | 3,
   rng: () => number
 ): void {
   for (const start of nodesByRow[0]) {
@@ -253,7 +267,7 @@ function forkEveryStart(
     });
     const { from, to } = forks.reduce((best, f) => (f.cost < best.cost ? f : best));
     if (breaksBackToBackRule(from, to)) {
-      downgradeToSkirmish(to, getLaneRole(to.col, nodesByRow[to.row].length, riskAtTop), rng);
+      downgradeToSkirmish(to, getLaneRole(to.col, nodesByRow[to.row].length, riskAtTop), act, rng);
     }
     from.nextIds.push(to.id);
   }
@@ -277,8 +291,9 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
   const allNodes: RunMapNode[] = [];
 
   // Row 0 gets 3 distinct Skirmish Intel tags aligned to the 3 starting lanes.
+  // Armored Escort is an all-Elite fight and only appears from Act 2 onward.
   const row0IntelPool: SkirmishIntelId[] =
-    rng() < 0.5
+    act > 1 && rng() < 0.5
       ? ['armored_escort', 'ordnance_patrol', 'supply_convoy']
       : ['elemental_wing', 'ordnance_patrol', 'supply_convoy'];
   if (!riskAtTop) row0IntelPool.reverse();
@@ -317,7 +332,7 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
         type === 'skirmish'
           ? isFirst
             ? row0IntelPool[c]
-            : pickSkirmishIntelForLane(lane, rng)
+            : pickSkirmishIntelForLane(lane, act, rng)
           : undefined;
 
       const node: RunMapNode = {
@@ -415,7 +430,7 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
       const target = next[targetIdx];
       if (!node || !target || node.nextIds.includes(target.id)) continue;
       if (breaksBackToBackRule(node, target)) {
-        downgradeToSkirmish(target, getLaneRole(target.col, next.length, riskAtTop), rng);
+        downgradeToSkirmish(target, getLaneRole(target.col, next.length, riskAtTop), act, rng);
       }
       node.nextIds.push(target.id);
       incoming.add(target.id);
@@ -432,7 +447,7 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
         const donor = curr[donorIdx];
         if (donor && !donor.nextIds.includes(target.id)) {
           if (breaksBackToBackRule(donor, target)) {
-            downgradeToSkirmish(target, getLaneRole(target.col, next.length, riskAtTop), rng);
+            downgradeToSkirmish(target, getLaneRole(target.col, next.length, riskAtTop), act, rng);
           }
           donor.nextIds.push(target.id);
         }
@@ -440,7 +455,7 @@ function generateActMap(act: 1 | 2 | 3, rng: () => number, bossPools: BossPools)
     }
   }
 
-  forkEveryStart(nodesByRow, riskAtTop, rng);
+  forkEveryStart(nodesByRow, riskAtTop, act, rng);
 
   // Assign a connected Airspace Front corridor spanning Row 1 .. Row (rows - 2).
   const frontOnRiskSide = rng() < 0.55;
@@ -491,7 +506,7 @@ function applyRank(actMap: ActMap, seed: number, rank: AscensionLevel): ActMap {
   if (rank >= 4) {
     // The hangar before the boss always stays open.
     const spare = nodes.find((n) => n.type === 'hangar' && n.row !== rows - 2);
-    if (spare) downgradeToSkirmish(spare, 'supply', rng);
+    if (spare) downgradeToSkirmish(spare, 'supply', act, rng);
   }
   if (rank >= 3) {
     const skirmishes = nodes.filter((n) => n.type === 'skirmish');

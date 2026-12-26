@@ -149,7 +149,10 @@ export function buildCombatEncounter(
     actBossKind: actMap.bossKind,
     nodeType: 'skirmish',
     title: `${actMap.title} · ${node.label}`,
-    subtitle: 'Clear incoming cat squadrons for a Module Draft.',
+    subtitle:
+      node.skirmishIntel === 'armored_escort'
+        ? 'All-Elite escort — clear for a guaranteed Upgraded Module.'
+        : 'Clear incoming cat squadrons for a Module Draft.',
     totalWaves: 3,
     isBossNode: false,
     isEliteNode: false,
