@@ -89,27 +89,29 @@ const SHORT = [
 const PALE_SKY: Partial<FlightRules> = {
   bulletsReturn: true,
   maxEnemyBullets: 60,
-  enemyHullMult: 0.75,
+  enemyHullMult: 0.62,
   twist: { name: 'Return to Sender', rule: 'Every bullet bounces once. Pale ones are on their way back.' },
 };
 
 /** A six-slot barrel is far stronger than usual for Act 1, so the cats are tougher. */
-const SORTING_FIGHT: Partial<FlightRules> = { enemyHullMult: 1.7 };
+const SORTING_FIGHT: Partial<FlightRules> = { enemyHullMult: 1.4 };
 
 const TABLE_TWIST = { name: "Calloway's Ante", rule: 'Win the duel and the table pays double.' };
 
 const ESCORT: Partial<FlightRules> = {
   barge: { hull: 400, fullHull: 400, heal: 25 },
-  enemyHullMult: 1.2,
+  enemyHullMult: 0.88,
   twist: { name: 'Escort Duty', rule: 'Lose the barge and the flight is over.' },
 };
 
 const EXPRESS: Partial<FlightRules> = {
+  enemyHullMult: 0.9,
   clock: { sec: 130, fullSec: 130, gainCap: 15 },
   twist: { name: 'Express Delivery', rule: 'Roll through bullets to win back time.' },
 };
 
 const DEAD_STICK: Partial<FlightRules> = {
+  enemyHullMult: 0.9,
   engine: { sec: 1.6, rate: 1.6 },
   critRollSec: 0.3,
   twist: { name: 'Dead Stick', rule: 'Roll to wake the guns.' },
@@ -117,7 +119,7 @@ const DEAD_STICK: Partial<FlightRules> = {
 
 const beatOf = (everySec: number): Partial<FlightRules> => ({
   rosterAct: 3,
-  enemyHullMult: 1.6,
+  enemyHullMult: 1.35,
   damageMult: 1.5,
   beat: { everySec, bellSec: 0.4 },
   twist: { name: 'Keeping Time', rule: 'They fire together. Roll when the ring closes.' },
@@ -138,6 +140,7 @@ const PLATED: Partial<FlightRules> = {
 };
 
 const EMPTY_CHAMBER: Partial<FlightRules> = {
+  enemyHullMult: 0.85,
   damageMult: 1.3,
   twist: { name: 'Empty Chamber', rule: 'Every empty slot makes the gun faster.' },
 };
@@ -150,7 +153,7 @@ const LAST_FLIGHT: Partial<FlightRules> = {
     [5, 2, 3],
   ],
   damageMult: 2,
-  enemyHullMult: 2.8,
+  enemyHullMult: 2.55,
   enemyPace: 1.7,
   twist: { name: "Buster's Last Flight", rule: 'Stay below the cloud.' },
 };
@@ -236,7 +239,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       {
         name: 'Baron von Whiskers',
         kind: 'boss',
-        boss: { kind: 'boss_zeppelin', name: 'Baron von Whiskers', hullMult: 0.75 },
+        boss: { kind: 'boss_zeppelin', name: 'Baron von Whiskers', hullMult: 0.62 },
         rules: { ...PALE_SKY, skipEveryBossShell: 4 },
       },
     ],
@@ -273,7 +276,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       'flak_canister',
     ],
     prep: 'betting',
-    fights: [1, 1.1, 1.2].map((hullMult, i) => ({
+    fights: [0.87, 0.96, 1.04].map((hullMult, i) => ({
       name: ['First hand', 'Second hand', 'Last hand'][i],
       kind: 'boss',
       boss: { kind: 'boss_rook', name: 'Rook Calloway', hullMult },
@@ -424,7 +427,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       {
         name: 'Lord Purrdition',
         kind: 'boss',
-        boss: { kind: 'boss_purrdition', name: 'Lord Purrdition', hullMult: 2.2 },
+        boss: { kind: 'boss_purrdition', name: 'Lord Purrdition', hullMult: 2 },
         rules: {
           ...COLD_FRONT,
           damageMult: 1.8,
@@ -462,7 +465,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       {
         name: 'Ignis',
         kind: 'boss',
-        boss: { kind: 'boss_ignis', name: 'Ignis', hullMult: 1.8 },
+        boss: { kind: 'boss_ignis', name: 'Ignis', hullMult: 1.7 },
         rules: {
           ...PLATED,
           damageMult: 1.8,
@@ -532,7 +535,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       {
         name: 'The Vault King',
         kind: 'boss',
-        boss: { kind: 'boss_vault_king', name: 'The Vault King', hullMult: 1.25 },
+        boss: { kind: 'boss_vault_king', name: 'The Vault King', hullMult: 1.06 },
         rules: { ...EMPTY_CHAMBER, damageMult: 1.45, enemyPace: 1.1 },
         offers: {
           squad: 'The Vault King, in plate',
@@ -622,22 +625,22 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       terrier: {
         relics: ['lucky_aviator_scarf'],
         modules: ['twin_barrel', 'rivet_bolt', 'on_hit_trigger', 'heavy_brass', 'flak_canister'],
-        bossHull: 1.12,
+        bossHull: 0.8,
       },
       broadhead: {
         relics: ['riveted_cowling'],
         modules: ['heavy_brass', 'flak_canister', 'on_hit_trigger', 'armor_shredder', 'brass_nova'],
-        bossHull: 1.32,
+        bossHull: 0.78,
       },
       swift: {
         relics: ['slipstream_coil'],
         modules: ['deadeye_lens', 'arc_spark', 'on_crit_trigger', 'voltaic_choke', 'rail_slug'],
-        bossHull: 0.47,
+        bossHull: 0.42,
       },
       moth: {
         relics: ['alchemical_condenser'],
         modules: ['rapid_breech', 'alkahest_catalyst', 'vitriol_ampoule', 'on_hit_trigger', 'blight_wasp'],
-        bossHull: 0.68,
+        bossHull: 0.65,
       },
     },
     spring: { sec: 60, windSec: 42 },

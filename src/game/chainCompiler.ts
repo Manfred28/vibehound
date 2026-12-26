@@ -4,6 +4,7 @@
  */
 
 import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
+import { ON_HIT_MIN_POWER, onHitRechargeSec } from './ordnance/relayCharge';
 import type {
   BarrelState,
   CastBlock,
@@ -584,16 +585,31 @@ function compileSequence(
 const LONE_TARGET_ARC_MULT = 0.45;
 const CORRODED_MAX_STACKS = 5;
 
-function estimateNodeVolleyDamage(node: CastNode, depth = 0): number {
+/**
+ * Expected damage over one barrel cycle of `cycleSec`. `casts` is how often the node fires in it, and
+ * `power` the summed power of those casts: On-Hit payloads fire on every hit but share one recharge.
+ */
+function estimateNodeCycleDamage(
+  node: CastNode,
+  cycleSec: number,
+  casts = 1,
+  power = casts,
+  depth = 0
+): number {
   const critFactor = 1 + node.critChance * (node.critMult - 1);
-  const direct = node.damage * node.count * node.burstRepeats * critFactor;
+  const direct = node.damage * node.count * node.burstRepeats * critFactor * power;
   if (depth >= MAX_CHAIN_DEPTH || node.triggers.length === 0) return direct;
   let childSum = 0;
   for (const t of node.triggers) {
+    if (t.type === 'on_hit') {
+      const hits = casts * node.count * node.burstRepeats * 0.85;
+      const recharged = cycleSec / onHitRechargeSec(t.payload.fireIntervalSec);
+      const hitPower = Math.min(hits, Math.max(hits * ON_HIT_MIN_POWER, recharged));
+      childSum += estimateNodeCycleDamage(t.payload, cycleSec, hits, hitPower, depth + 1);
+      continue;
+    }
     const procChance =
-      t.type === 'on_hit'
-        ? 0.85
-        : t.type === 'on_crit'
+      t.type === 'on_crit'
         ? Math.min(0.85, node.critChance * Math.min(3, node.count))
         : t.type === 'on_kill'
         ? 0.35
@@ -601,7 +617,13 @@ function estimateNodeVolleyDamage(node: CastNode, depth = 0): number {
         ? 0.65
         : 0.7;
     const mult = t.doubleFire ? 1.8 : 1.0;
-    childSum += estimateNodeVolleyDamage(t.payload, depth + 1) * procChance * mult;
+    childSum += estimateNodeCycleDamage(
+      t.payload,
+      cycleSec,
+      casts * procChance * mult,
+      casts * procChance * mult,
+      depth + 1
+    );
   }
   return direct + childSum;
 }
@@ -722,11 +744,9 @@ export function compileBarrelPlan(
   if (blocks.length > 0) {
     let totalVolleyDmg = 0;
     let totalCycleSec = 0;
+    for (const b of blocks) totalCycleSec += b.fireIntervalSec;
     for (const b of blocks) {
-      for (const r of b.rootNodes) {
-        totalVolleyDmg += estimateNodeVolleyDamage(r);
-      }
-      totalCycleSec += b.fireIntervalSec;
+      for (const r of b.rootNodes) totalVolleyDmg += estimateNodeCycleDamage(r, totalCycleSec);
     }
     estimatedDps = totalCycleSec > 0 ? totalVolleyDmg / totalCycleSec : 0;
   }

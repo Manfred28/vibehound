@@ -11,7 +11,7 @@
    - Offered 1-of-3 after defeating Act 1 and Act 2 Bosses alongside `+2` Barrel Slots. Each card previews the player's current barrel with that retrofit and warns about modules it would disconnect:
      - `looping_feed`: Trailing modifiers wrap onto Slot 1.
      - `twin_breech_split`: Slots 1–3 and 4–6 fire simultaneously as twin branches.
-     - `welded_free_relay`: Slot 2 automatically fires Slot 3 on hit without spending a Trigger slot.
+     - `welded_free_relay`: Slot 2 automatically fires Slot 3 on hit without spending a Trigger slot (partial charge applies, see `ORDNANCE_RULES.md`).
      - `overclocked_barrel`: `+25%` global fire rate, `-15` Max Hull.
      - `capacitor_breech`: Every 3rd volley gains `+35%` crit chance.
      - `echo_breech`: Every 3rd volley echoes Slot 1 at `65%` power.

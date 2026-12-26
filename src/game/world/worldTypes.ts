@@ -385,6 +385,8 @@ export interface EngineWorldState {
   hudEmitAccum: number;
   totalTime: number;
   nextRootShotId: number;
+  /** `totalTime` at which each On-Hit link (by its slot) last fired its payload. */
+  onHitRelayFiredAt: Map<number, number>;
   metrics: {
     rootShotsFired: number;
     childVolleysByRootShot: Map<number, number>;

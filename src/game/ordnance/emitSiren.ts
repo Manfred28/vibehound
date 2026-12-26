@@ -73,6 +73,7 @@ export function emitSirenDrops(world: EngineWorldState, cast: ResolvedCast): voi
       ty += (Math.random() - 0.5) * 38;
     }
     sd.active = true;
+    sd.visualPower = cast.relayPower;
     sd.targetX = Math.max(44, Math.min(WORLD_W - 44, tx));
     sd.targetY = Math.max(44, Math.min(WORLD_H - 44, ty));
     sd.age = 0;
