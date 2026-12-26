@@ -157,6 +157,32 @@ describe('Playtest regression fixes', () => {
     expect(snareDist).toBeLessThan(200);
   });
 
+  it('keeps the Calico ace volley at 11 yarns, one of them on its aim line', () => {
+    const world = createInitialWorldState();
+    const mob = makeDummyEnemy(202, WORLD_W * 0.5, 160, 1250);
+    mob.kind = 'calico_bomber';
+    mob.isMiniboss = true;
+    mob.fireCooldown = 0;
+    world.enemies.push(mob);
+    world.player.x = WORLD_W * 0.5;
+    world.player.y = 480;
+    world.player.vx = 0;
+    world.player.vy = 0;
+    const ctx: EnemyBehaviorContext = {
+      world,
+      spawnEnemy: () => undefined,
+      spawnPhysicalLoot: () => {},
+    };
+
+    calicoBomberHandler.update(mob, ctx, 1 / 60, Math.PI / 2, true);
+
+    const yarns = world.enemyBullets.filter((b) => b.active);
+    expect(yarns).toHaveLength(11);
+    expect(
+      Math.min(...yarns.map((b) => Math.abs(Math.atan2(b.vy, b.vx) - Math.PI / 2)))
+    ).toBeLessThan(0.05);
+  });
+
   it('caps in-combat Repair Rivet drops per encounter and uses reduced base heal', () => {
     expect(REPAIR_RIVET_BASE_HEAL).toBe(6);
 

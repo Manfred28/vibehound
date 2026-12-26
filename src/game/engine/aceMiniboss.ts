@@ -206,9 +206,9 @@ function fireAceSignatureManeuver(
 
   switch (e.kind) {
     case 'calico_bomber': {
-      // Broadside Flak Curtain: twin staggered fans with clean weave spacing + flanking Yarn Snare in P2
-      const fastCount = isP2 ? 7 : 5;
-      const slowCount = isP2 ? 6 : 4;
+      // Broadside Flak Curtain: twin staggered fans with clean weave spacing. P2 adds a Yarn Snare, not more yarn
+      const fastCount = 5;
+      const slowCount = 4;
       for (let i = 0; i < fastCount; i += 1) {
         const off = (i - (fastCount - 1) * 0.5) * 0.16;
         spawnEnemyBullet(
