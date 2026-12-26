@@ -16,8 +16,6 @@ import {
   addOrFuseModuleInBarrel,
   createStarterBarrel,
   expandBarrelSlots,
-  DRAFT_CHOICES,
-  FIRST_DRAFT_CHOICES,
   rollModuleDraftChoices,
 } from '../../src/game/ordnance/draftPool';
 import { upgradeModuleItem } from '../../src/game/ordnance/moduleCatalog';
@@ -328,7 +326,7 @@ function collectCombatRewards(
     pool: r.modulePool,
     isFirstDraft: firstNode,
     skirmishIntel: node.skirmishIntel,
-    count: (firstNode ? FIRST_DRAFT_CHOICES : DRAFT_CHOICES) + (frontSpec?.bonusDraftChoices ?? 0),
+    guaranteeUpgraded: frontSpec?.upgradesDraftCard,
     rng,
   });
   const pick = pickBestDraftChoice(r.barrel, choices, r.relicIds, spread);

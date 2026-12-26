@@ -248,7 +248,11 @@ export type RetrofitId =
   | 'welded_free_relay'
   | 'overclocked_barrel'
   | 'capacitor_breech'
-  | 'echo_breech';
+  | 'echo_breech'
+  | 'master_chamber'
+  | 'wing_guns'
+  | 'tail_gun'
+  | 'long_breech';
 
 export interface AirframeRetrofitDef {
   id: RetrofitId;
@@ -560,6 +564,9 @@ export interface CastPlan {
   hasCapacitorBreech: boolean;
   hasEchoBreech: boolean;
   hasTwinBreechSplit: boolean;
+  hasTailGun: boolean;
+  /** Projectiles in the Wing Reserve that fire every 3rd volley (Wing Guns retrofit). */
+  wingNodes: CastNode[];
   /** Optional emitter compatibility metadata */
   overchargeBonus?: number;
   weaponMythicAspectId?: string;

@@ -8,7 +8,6 @@ import { compileFlatDefenseProfile } from '../flight/defense';
 import {
   createStarterBarrel,
   DRAFT_CHOICES,
-  FIRST_DRAFT_CHOICES,
   getMissingElement,
   rollModuleDraftChoices,
 } from '../ordnance/draftPool';
@@ -18,6 +17,7 @@ import { getBossRelic, NORMAL_RELIC_IDS, RELIC_CATALOG } from '../relics/relicCa
 import { getActBossRelic, rollEliteRelics, rollRelicOffer } from '../relics/relicOffers';
 import { ACT_BOSS_POOLS, createSeededRng, generateRunMap, getActMap } from '../runMap/mapGenerator';
 import { buildCombatEncounter } from '../runMap/nodeEncounters';
+import { AIRSPACE_FRONT_SPECS } from '../runMap/routeFeatures';
 import type { RelicId } from '../types';
 
 installHeadlessBrowserGlobals();
@@ -217,10 +217,17 @@ describe('Boss relics in the air', () => {
   });
 });
 
-describe('Smaller crates', () => {
-  it('holds three modules once, then two', () => {
-    expect(rollModuleDraftChoices({ barrel, relicIds: [], isFirstDraft: true })).toHaveLength(FIRST_DRAFT_CHOICES);
-    expect(rollModuleDraftChoices({ barrel, relicIds: [] })).toHaveLength(DRAFT_CHOICES);
+describe('Module crates', () => {
+  it('hold three modules, and one arrives as a + in a Storm Front', () => {
+    expect(DRAFT_CHOICES).toBe(3);
+    expect(rollModuleDraftChoices({ barrel, relicIds: [], isFirstDraft: true })).toHaveLength(3);
+    const storm = rollModuleDraftChoices({
+      barrel,
+      relicIds: [],
+      guaranteeUpgraded: AIRSPACE_FRONT_SPECS.storm_front.upgradesDraftCard,
+    });
+    expect(storm).toHaveLength(3);
+    expect(storm.filter((m) => m.upgraded)).toHaveLength(1);
   });
 
   it('keeps the promise of the first skirmish', () => {

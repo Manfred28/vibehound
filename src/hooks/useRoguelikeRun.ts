@@ -25,8 +25,6 @@ import {
   addOrFuseModuleInBarrel,
   createStarterBarrel,
   expandBarrelSlots,
-  DRAFT_CHOICES,
-  FIRST_DRAFT_CHOICES,
   rollModuleDraftChoices,
 } from '../game/ordnance/draftPool';
 import { upgradeModuleItem } from '../game/ordnance/moduleCatalog';
@@ -496,18 +494,15 @@ export function useRoguelikeRun(): RoguelikeRunController {
         nextBarrel = expanded;
       }
 
-      const isFirstDraft = run.nodesCleared === 0;
-      const draftCount =
-        (isFirstDraft ? FIRST_DRAFT_CHOICES : DRAFT_CHOICES) + (frontSpec?.bonusDraftChoices ?? 0);
       const moduleChoices = isBoss
         ? []
         : rollModuleDraftChoices({
             barrel: nextBarrel,
             relicIds: run.relicIds,
             pool: run.modulePool,
-            isFirstDraft,
+            isFirstDraft: run.nodesCleared === 0,
             skirmishIntel: clearedNode?.skirmishIntel,
-            count: draftCount,
+            guaranteeUpgraded: frontSpec?.upgradesDraftCard,
           });
 
       const [relicChoice = null, otherRelicChoice = null] = isElite

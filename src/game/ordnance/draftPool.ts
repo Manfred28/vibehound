@@ -153,9 +153,7 @@ const ELEMENTAL_TAGS = new Set([
   'lightning_enabler',
 ]);
 
-export const DRAFT_CHOICES = 2;
-/** The first crate promises a projectile and a modifier, and still needs room for its intel. */
-export const FIRST_DRAFT_CHOICES = 3;
+export const DRAFT_CHOICES = 3;
 
 export interface RollDraftOptions {
   barrel: BarrelState;
@@ -170,7 +168,7 @@ export interface RollDraftOptions {
 }
 
 export function rollModuleDraftChoices(opts: RollDraftOptions): ModuleItem[] {
-  const count = opts.count ?? (opts.isFirstDraft ? FIRST_DRAFT_CHOICES : DRAFT_CHOICES);
+  const count = opts.count ?? DRAFT_CHOICES;
   const rng = opts.rng ?? Math.random;
   const eligible = getEligibleDraftArchetypeIds(
     opts.barrel,

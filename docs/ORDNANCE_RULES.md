@@ -7,7 +7,7 @@
 5. **60fps Overcharge Compression**: Preserved as the frame-budget safety guardrail when huge trigger chains exceed active projectile budgets — folds excess spawns into boosted Overcharged shots rather than imposing harsh ARPG DPS ceilings.
 6. **Draft Safety & Elemental Payoffs**:
    - Room 1 draft guarantees at least 1 Projectile and 1 Modifier/Multicast.
-   - A crate holds 2 modules, 3 in the opening draft and in a Storm Front.
+   - A crate always holds 3 modules. In a Storm Front one of them arrives as a `+`.
    - `fire_payoff`, `frost_payoff`, and `acid_payoff` modules may be offered before the element is owned, as long as the run's module pool holds an enabler for it. The card says which element is missing (`getMissingElement`).
    - Non-fusion `trigger` modules stay gated until the player owns at least 2 Projectiles.
 7. **Elemental Identities** (decision `0019`; keep these distinct when tuning):

@@ -229,11 +229,7 @@ export function NodeRewardModal({
             )}
 
             <div
-              className={`grid grid-cols-1 gap-3 sm:gap-5 short:gap-3 pt-1 ${
-                reward.moduleChoices.length === 2
-                  ? 'sm:grid-cols-2 w-full max-w-[700px] mx-auto'
-                  : 'sm:grid-cols-3'
-              }`}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5 short:gap-3 pt-1"
             >
               {reward.moduleChoices.map((mod, i) => {
                 const fusion = findFusionTarget(run.barrel, mod.archetypeId);

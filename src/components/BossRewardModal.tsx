@@ -153,7 +153,7 @@ export function BossRewardModal({
           <h3 className="font-display text-lg sm:text-2xl short:text-base font-bold text-[#FFF6E0] text-center drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)]">
             {reward.retrofitPicked ? 'Rewire your barrel, then climb' : 'Pick a permanent refit'}
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 short:gap-3 w-full max-w-[760px] mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5 short:gap-3">
             {reward.retrofitChoices.map((ret, i) => {
               const isInstalled = run.barrel.retrofits.includes(ret.id);
               const preview = reward.retrofitPicked

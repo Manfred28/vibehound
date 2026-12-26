@@ -2,6 +2,7 @@
  * Player flight, Barrel-Roll dash, aiming, and evolving-barrel auto-fire
  * (docs/FLIGHT_RULES.md, docs/ORDNANCE_RULES.md, docs/RELIC_RULES.md).
  */
+import { WING_GUNS_EVERY } from '../chainCompiler';
 import { spawnBlastRing, spawnFloatingText } from '../engineState';
 import { tickBarrelRoll, tryStartBarrelRoll } from '../flight/barrelRoll';
 import { OVERCHARGE_CELL_FIRE_RATE_MULT } from '../flight/inCombatDrops';
@@ -11,6 +12,7 @@ import { getGunRate } from './flightSky';
 import type { EngineRuntime } from './runtime';
 
 const BASE_CRUISE_SPEED = 310;
+const TAIL_GUN_POWER = 0.5;
 
 export function updatePlayer(rt: EngineRuntime, dt: number): void {
   const w = rt.world;
@@ -163,6 +165,21 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
 
   for (let i = 0; i < block.rootNodes.length; i += 1) {
     emitWithRelicAugments(block.rootNodes[i], dmgScale, firstStrikeDoubled ? 2 : 1);
+  }
+
+  if (plan.wingNodes.length > 0 && w.volleyCount % WING_GUNS_EVERY === 0) {
+    for (const node of plan.wingNodes) emitWithRelicAugments(node, dmgScale);
+  }
+
+  if (plan.hasTailGun) {
+    const tailX = p.x - Math.cos(p.aimAngle) * 20;
+    const tailY = p.y - Math.sin(p.aimAngle) * 20;
+    for (const node of block.rootNodes) {
+      emitCastNode(w, node, tailX, tailY, p.aimAngle + Math.PI, 1.0, -1, rt.onEnemyDeath, {
+        damageScale: TAIL_GUN_POWER * dmgScale,
+        suppressTriggers: true,
+      });
+    }
   }
 
   // Echo Breech Boss Retrofit: every 3rd volley echoes Slot 1 at 65% power
