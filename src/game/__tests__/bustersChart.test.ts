@@ -19,6 +19,7 @@ import {
   getSuggestion,
   hasStrength,
   isPilotUnlocked,
+  isTabComplete,
   restorePage,
   STARTING_MODULES,
   STARTING_RELICS,
@@ -402,6 +403,16 @@ describe('Tabs at the Post', () => {
     const seen = { ...won, seenPages: getNewPages(won).map((p) => p.id) };
     expect(getNewPages(seen)).toEqual([]);
     expect(getOpeningTab(seen)).toBe(getPageTab(page(getSuggestion(seen).pageId!)));
+  });
+
+  it('reports a tab complete only once every page on that tab is restored', () => {
+    const sheet2Ids = CHART_PAGES.filter((p) => getPageTab(p) === 2).map((p) => p.id);
+    const logIds = CHART_PAGES.filter((p) => getPageTab(p) === 'logs').map((p) => p.id);
+    expect(isTabComplete(2, save())).toBe(false);
+    expect(isTabComplete(2, save({ restoredPages: sheet2Ids.slice(0, -1) }))).toBe(false);
+    expect(isTabComplete(2, save({ restoredPages: sheet2Ids }))).toBe(true);
+    expect(isTabComplete('logs', save({ restoredPages: logIds.slice(0, -1) }))).toBe(false);
+    expect(isTabComplete('logs', save({ restoredPages: logIds }))).toBe(true);
   });
 });
 
