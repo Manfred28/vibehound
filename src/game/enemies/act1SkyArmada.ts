@@ -466,23 +466,23 @@ export const calicoBomberHandler: EnemyArchetypeHandler = {
         dropCalicoYarnSnare(e, ctx.world, atk);
 
         if (e.isMiniboss) {
-          // Ironclad Calico Heavy: 7-yarn predictive fan + offset 8-way radial ring (plus the snare above)
+          // Ironclad Calico Heavy: 5-yarn predictive fan + offset 6-way radial ring (plus the snare above)
           e.spiralAngle += 1;
-          for (let k = -3; k <= 3; k += 1) {
+          for (let k = -2; k <= 2; k += 1) {
             spawnEnemyBullet(
               ctx.world,
               e.x + Math.cos(base) * 18 + k * 6,
               e.y + Math.sin(base) * 18,
-              base + k * 0.14,
+              base + k * 0.17,
               spd,
               ENEMY_BULLET_RADII.amber_yarn,
               'amber_yarn',
               atk
             );
           }
-          const ringOffset = Math.floor(e.spiralAngle) % 2 === 0 ? 0.2 : 0.59;
-          for (let s = 0; s < 8; s += 1) {
-            const a = base + (s / 8) * Math.PI * 2 + ringOffset;
+          const ringOffset = Math.floor(e.spiralAngle) % 2 === 0 ? 0.26 : 0.78;
+          for (let s = 0; s < 6; s += 1) {
+            const a = base + (s / 6) * Math.PI * 2 + ringOffset;
             spawnEnemyBullet(
               ctx.world,
               e.x,
