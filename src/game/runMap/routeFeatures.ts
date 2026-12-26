@@ -76,8 +76,8 @@ export interface AirspaceFrontSpec {
   scripMult: number;
   /** Fraction of Max Hull repaired on combat clear in this front. */
   clearHullHealFrac: number;
-  /** Extra module choices offered in combat draft crates in this front. */
-  bonusDraftChoices: number;
+  /** Whether one card in this front's draft crates arrives as a +. */
+  upgradesDraftCard: boolean;
   /** Whether combat stops in this front get an extra Elite escort. */
   addsEliteEscort: boolean;
   /** Accent stroke/badge color on the Sky Chart. */
@@ -94,7 +94,7 @@ export const AIRSPACE_FRONT_SPECS: Record<AirspaceFrontId, AirspaceFrontSpec> = 
     spawnDelayMult: 0.8,
     scripMult: 1.35,
     clearHullHealFrac: 0,
-    bonusDraftChoices: 0,
+    upgradesDraftCard: false,
     addsEliteEscort: false,
     accentHex: '#F5B041',
     bandRgba: 'rgba(245, 176, 65, 0.22)',
@@ -102,11 +102,11 @@ export const AIRSPACE_FRONT_SPECS: Record<AirspaceFrontId, AirspaceFrontSpec> = 
   storm_front: {
     id: 'storm_front',
     name: 'Storm Front',
-    shortRule: '+Elite escort · 4-card crate',
+    shortRule: '+Elite escort · One + module per crate',
     spawnDelayMult: 0.95,
     scripMult: 1.0,
     clearHullHealFrac: 0,
-    bonusDraftChoices: 1,
+    upgradesDraftCard: true,
     addsEliteEscort: true,
     accentHex: '#C084FC',
     bandRgba: 'rgba(168, 85, 247, 0.24)',
@@ -118,7 +118,7 @@ export const AIRSPACE_FRONT_SPECS: Record<AirspaceFrontId, AirspaceFrontSpec> = 
     spawnDelayMult: 1.12,
     scripMult: 0.8,
     clearHullHealFrac: 0.1,
-    bonusDraftChoices: 0,
+    upgradesDraftCard: false,
     addsEliteEscort: false,
     accentHex: '#34D399',
     bandRgba: 'rgba(52, 211, 153, 0.20)',

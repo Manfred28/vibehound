@@ -51,10 +51,15 @@ const ARCHETYPE_TO_PROJECTILE_TYPE: Record<ProjectileModuleId, ProjectileArchety
   blight_wasp: 'blight_wasp',
 };
 
+const LONG_BREECH_DAMAGE_MULT = 1.4;
+const LONG_BREECH_RATE_MULT = 0.8;
+/** Wing Guns fire on every volley that is a multiple of this. */
+export const WING_GUNS_EVERY = 3;
+
 interface PendingMods {
-  /** Damage bonuses add up (+60% and +32% give +92%); penalties of multicasts multiply. */
+  /** Damage bonuses of modifiers add up (+60% and +32% give +92%); multicast penalties and Long Breech multiply. */
   damageBonus: number;
-  damagePenaltyMult: number;
+  damageMult: number;
   fireRateMult: number;
   extraProjectiles: number;
   extraPierce: number;
@@ -79,7 +84,7 @@ interface PendingMods {
 function createEmptyMods(): PendingMods {
   return {
     damageBonus: 0,
-    damagePenaltyMult: 1,
+    damageMult: 1,
     fireRateMult: 1,
     extraProjectiles: 0,
     extraPierce: 0,
@@ -102,6 +107,13 @@ function createEmptyMods(): PendingMods {
   };
 }
 
+/** Mods every projectile in the barrel starts from. */
+function createBarrelMods(retrofits: readonly string[]): PendingMods {
+  const mods = createEmptyMods();
+  if (retrofits.includes('long_breech')) mods.damageMult = LONG_BREECH_DAMAGE_MULT;
+  return mods;
+}
+
 function accumulateModifier(
   mods: PendingMods,
   item: ModuleItem,
@@ -114,7 +126,7 @@ function accumulateModifier(
     ? (bp.upgradedFireRateMult ?? bp.fireRateMult ?? 1)
     : (bp.fireRateMult ?? 1);
   if (dmgMult > 1) mods.damageBonus += dmgMult - 1;
-  else mods.damagePenaltyMult *= dmgMult;
+  else mods.damageMult *= dmgMult;
   mods.fireRateMult *= rateMult;
   mods.extraProjectiles += up
     ? (bp.upgradedExtraProjectiles ?? bp.extraProjectiles ?? 0)
@@ -191,7 +203,7 @@ function buildCastNode(
   const baseRime = up ? (bp.upgradedRime ?? bp.appliesRime ?? 0) : (bp.appliesRime ?? 0);
   const baseAcid = up ? (bp.upgradedAcid ?? bp.appliesAcid ?? 0) : (bp.appliesAcid ?? 0);
 
-  let damage = baseDmg * (1 + mods.damageBonus) * mods.damagePenaltyMult;
+  let damage = baseDmg * (1 + mods.damageBonus) * mods.damageMult;
   let fireRateMult = mods.fireRateMult * globalFireRateMult;
   let count = baseCount + mods.extraProjectiles;
   let spreadDeg = Math.max(0, (bp.spreadDeg ?? 4) + mods.spreadDegDelta);
@@ -413,9 +425,19 @@ function compileSequence(
   const unusedSlotIndices: number[] = [];
   const unwiredTriggerIndices: number[] = [];
 
+  // Master Chamber retrofit: the Modifier in Slot 1 is part of every projectile's mods
+  const master = retrofits.includes('master_chamber')
+    ? entries.find((e) => e.slotIndex === 0 && e.item.kind === 'modifier')
+    : undefined;
+  const createMods = (): PendingMods => {
+    const mods = createBarrelMods(retrofits);
+    if (master) accumulateModifier(mods, master.item, master.slotIndex);
+    return mods;
+  };
+
   // Looping Feed retrofit: wrap trailing modifiers/multicasts onto Slot 1
-  let workingEntries = [...entries];
-  const wrappedMods = createEmptyMods();
+  let workingEntries = entries.filter((e) => e !== master);
+  const wrappedMods = createMods();
   if (retrofits.includes('looping_feed') && workingEntries.length >= 2) {
     while (
       workingEntries.length > 0 &&
@@ -510,7 +532,7 @@ function compileSequence(
       activeCarrier.triggers.push(binding);
       currentBlockSlots.push(...pendingMods.slotIndices, slotIndex);
       activeCarrier = node;
-      pendingMods = createEmptyMods();
+      pendingMods = createMods();
       continue;
     }
 
@@ -547,7 +569,7 @@ function compileSequence(
       currentBlockSlots.push(...pendingMods.slotIndices, slotIndex);
       activeCarrier = payloadNode;
       pendingTrigger = null;
-      pendingMods = createEmptyMods();
+      pendingMods = createMods();
       continue;
     }
 
@@ -571,7 +593,7 @@ function compileSequence(
     });
     currentBlockSlots = blockSlotIndices;
     activeCarrier = rootNode;
-    pendingMods = createEmptyMods();
+    pendingMods = createMods();
   }
 
   // Flag trailing unwired trigger or trailing unused modifiers
@@ -579,6 +601,7 @@ function compileSequence(
     unwiredTriggerIndices.push(pendingTrigger.slotIndex);
   }
   for (const idx of pendingMods.slotIndices) {
+    if (idx === master?.slotIndex && blocks.length > 0) continue;
     unusedSlotIndices.push(idx);
   }
 
@@ -662,6 +685,9 @@ export function compileBarrelPlan(
   if (barrel.retrofits.includes('overclocked_barrel')) {
     globalFireRateMult *= 1.25;
   }
+  if (barrel.retrofits.includes('long_breech')) {
+    globalFireRateMult *= LONG_BREECH_RATE_MULT;
+  }
 
   const hasTwinBreechSplit = barrel.retrofits.includes('twin_breech_split');
   let blocks: CastBlock[] = [];
@@ -744,6 +770,26 @@ export function compileBarrelPlan(
     reversedBlocks = reversed.blocks;
   }
 
+  // Wing Guns retrofit: reserve projectiles, bare of the barrel's modifiers and enchantments
+  const wingNodes = barrel.retrofits.includes('wing_guns')
+    ? barrel.reserve.flatMap((item, i) =>
+        item.kind === 'projectile'
+          ? [
+              buildCastNode(
+                item,
+                barrel.slotCount + i,
+                createBarrelMods(barrel.retrofits),
+                undefined,
+                relics,
+                globalFireRateMult,
+                spreadReductionMult,
+                0
+              ),
+            ]
+          : []
+      )
+    : [];
+
   let estimatedDps = 0;
   if (blocks.length > 0) {
     let totalVolleyDmg = 0;
@@ -751,6 +797,9 @@ export function compileBarrelPlan(
     for (const b of blocks) totalCycleSec += b.fireIntervalSec;
     for (const b of blocks) {
       for (const r of b.rootNodes) totalVolleyDmg += estimateNodeCycleDamage(r, totalCycleSec);
+    }
+    for (const n of wingNodes) {
+      totalVolleyDmg += estimateNodeCycleDamage(n, totalCycleSec, blocks.length / WING_GUNS_EVERY);
     }
     estimatedDps = totalCycleSec > 0 ? totalVolleyDmg / totalCycleSec : 0;
   }
@@ -764,5 +813,7 @@ export function compileBarrelPlan(
     hasCapacitorBreech: barrel.retrofits.includes('capacitor_breech'),
     hasEchoBreech: barrel.retrofits.includes('echo_breech'),
     hasTwinBreechSplit,
+    hasTailGun: barrel.retrofits.includes('tail_gun'),
+    wingNodes,
   };
 }

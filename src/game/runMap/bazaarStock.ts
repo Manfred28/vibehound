@@ -42,6 +42,7 @@ export function generateBazaarStock(opts: GenerateBazaarOptions): BazaarStock {
     ownedRelicIds: opts.relicIds,
     barrel: opts.barrel,
     pool: opts.relicPool,
+    modulePool: opts.modulePool,
     rng,
   });
   const repairAmount = Math.round(opts.maxHull * 0.35);

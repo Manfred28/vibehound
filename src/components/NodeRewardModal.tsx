@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import workbenchBg from '../assets/images/ui_bg_workbench_spoils_1798115711013.jpg';
 import { soundEngine } from '../game/audio';
 import type { ChainReadoutSummary } from '../game/chainReadout';
-import { findFusionTarget } from '../game/ordnance/draftPool';
+import { findFusionTarget, getMissingElement } from '../game/ordnance/draftPool';
 import type { CastPlan, FieldTuneUp, NodeRewardState, RelicId, RunState } from '../game/types';
 import { prefersReducedMotion } from '../ui/motion';
 import { BrassScripIcon } from './BrassScripIcon';
@@ -229,11 +229,7 @@ export function NodeRewardModal({
             )}
 
             <div
-              className={`grid grid-cols-1 gap-3 sm:gap-5 short:gap-3 pt-1 ${
-                reward.moduleChoices.length >= 4
-                  ? 'sm:grid-cols-2 lg:grid-cols-4'
-                  : 'sm:grid-cols-3'
-              }`}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5 short:gap-3 pt-1"
             >
               {reward.moduleChoices.map((mod, i) => {
                 const fusion = findFusionTarget(run.barrel, mod.archetypeId);
@@ -249,6 +245,7 @@ export function NodeRewardModal({
                         ? `Upgrades ${fusion.location === 'slot' ? 'chamber' : 'pouch'} ${fusion.index + 1}`
                         : undefined
                     }
+                    missingElement={getMissingElement(mod.archetypeId, run.barrel, run.relicIds)}
                     slamming={slammingUid === mod.uid}
                     dimmed={slammingUid !== null && slammingUid !== mod.uid}
                     onClick={() => draft(mod.uid)}

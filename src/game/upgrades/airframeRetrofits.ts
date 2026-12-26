@@ -48,15 +48,45 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     description: 'Every 3rd volley echoes Slot 1 a second time at 65% power with full modifiers.',
     accentColor: '#C084FC',
   },
+  master_chamber: {
+    id: 'master_chamber',
+    name: 'Master Chamber',
+    shortTag: 'S1 MOD → ALL',
+    description: 'A Modifier in Slot 1 boosts every Projectile in its barrel, not just the next one.',
+    accentColor: '#2DD4BF',
+  },
+  wing_guns: {
+    id: 'wing_guns',
+    name: 'Wing Guns',
+    shortTag: 'POUCHES FIRE',
+    description: 'Every 3rd volley also fires each Projectile in your Wing Reserve.',
+    accentColor: '#A3E635',
+  },
+  tail_gun: {
+    id: 'tail_gun',
+    name: 'Tail Gun',
+    shortTag: 'FIRES BACK',
+    description: 'Every volley also fires behind you at 50% power, without setting off Triggers.',
+    accentColor: '#FB7185',
+  },
+  long_breech: {
+    id: 'long_breech',
+    name: 'Long Breech',
+    shortTag: '+40% DMG / -20% RATE',
+    description: 'Every shot deals +40% damage, but the barrel fires 20% slower.',
+    accentColor: '#F97316',
+  },
 };
 
 export const ALL_RETROFIT_IDS: readonly RetrofitId[] = Object.keys(
   AIRFRAME_RETROFITS
 ) as RetrofitId[];
 
+export const RETROFIT_CHOICES = 3;
+
 export function rollAirframeRetrofitChoices(
   ownedRetrofits: readonly RetrofitId[],
-  count = 3,
+  count = RETROFIT_CHOICES,
   rng: () => number = Math.random
 ): AirframeRetrofitDef[] {
   const available = ALL_RETROFIT_IDS.filter(

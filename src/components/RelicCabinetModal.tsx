@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { RELIC_CATALOG } from '../game/relics/relicCatalog';
+import { getBossEntry } from '../game/runMap/mapGenerator';
 import { RELIC_LORE } from '../game/story/relicLore';
 import type { RelicBucket, RelicDef, RelicId } from '../game/types';
 import { BrassScripIcon } from './BrassScripIcon';
@@ -23,6 +24,7 @@ const BUCKET_ORDER: readonly RelicBucket[] = [
   'elemental_crit',
   'sustain',
   'map_economy',
+  'boss',
 ];
 
 const BUCKET_LABELS: Record<RelicBucket, string> = {
@@ -32,6 +34,7 @@ const BUCKET_LABELS: Record<RelicBucket, string> = {
   elemental_crit: 'Elemental',
   sustain: 'Sustain',
   map_economy: 'Economy',
+  boss: 'Boss',
 };
 
 const SCALE_CLASSES: Record<PreviewScale, string> = {
@@ -133,6 +136,8 @@ export function RelicCabinetModal({ onClose, showsLore }: RelicCabinetModalProps
                 <span aria-hidden="true">·</span>
                 {selectedRelic.isStarter ? (
                   <span>Starter Airframe Charm</span>
+                ) : selectedRelic.boss ? (
+                  <span>Carried by {getBossEntry(selectedRelic.boss).name}</span>
                 ) : (
                   <span className="inline-flex items-center gap-1 font-mono-tabular">
                     <BrassScripIcon size={13} />

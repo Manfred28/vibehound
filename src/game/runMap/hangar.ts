@@ -77,7 +77,7 @@ export function getTradeInOffers(
   const item = getModuleAt(run.barrel, location, index);
   if (!item) return [];
   const owned = new Set(getAllOwnedModules(run.barrel).map((m) => m.archetypeId));
-  // Judged without the traded module, so its own fire, frost or acid does not count.
+  // Judged without the traded module, so a trigger needs two other projectiles.
   const rest = replaceModuleAt(run.barrel, location, index, null);
   return getEligibleDraftArchetypeIds(rest, run.relicIds, tradeOrder)
     .filter((id) => !owned.has(id) && MODULE_BLUEPRINTS[id].kind === item.kind)

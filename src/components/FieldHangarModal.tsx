@@ -9,6 +9,7 @@ import {
   canMoveTuneUpTo,
   getModuleAt,
   getTradeInOffers,
+  tradeInModule,
   type ModuleLocation,
 } from '../game/runMap/hangar';
 import type {
@@ -21,6 +22,7 @@ import type {
 } from '../game/types';
 import { type ModulePick, PinnedBarrelDock } from './PinnedBarrelDock';
 import { ModuleCard, SceneShell } from './SceneShell';
+import { getMissingElement } from '../game/ordnance/draftPool';
 import { PlaneFigure } from './PlaneFigure';
 import { useTuneUpFitting } from './TuneUpOverwriteDialog';
 import { TuneUpSheets } from './TuneUpSheets';
@@ -395,6 +397,11 @@ export function FieldHangarModal({
                   hotkey={i + 1}
                   dealIndex={i}
                   sfx="none"
+                  missingElement={getMissingElement(
+                    mod.archetypeId,
+                    tradeInModule(run.barrel, tradeFrom.location, tradeFrom.index, mod.archetypeId),
+                    run.relicIds
+                  )}
                   onClick={() => {
                     soundEngine.playCraftOrbStrike();
                     onTradeIn(tradeFrom.location, tradeFrom.index, mod.archetypeId);

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import bazaarBackdropUrl from '../assets/images/baron_bazaar_backdrop_1796303224782.jpg';
 import { soundEngine } from '../game/audio';
 import type { ChainReadoutSummary } from '../game/chainReadout';
-import { findFusionTarget } from '../game/ordnance/draftPool';
+import { findFusionTarget, getMissingElement } from '../game/ordnance/draftPool';
 import type {
   BazaarStock,
   CastPlan,
@@ -224,6 +224,11 @@ export function RunBazaarModal({
                   fusion && !offer.purchased
                     ? `Upgrades ${fusion.location === 'slot' ? 'chamber' : 'pouch'} ${fusion.index + 1}`
                     : undefined
+                }
+                missingElement={
+                  offer.purchased
+                    ? null
+                    : getMissingElement(offer.module.archetypeId, run.barrel, run.relicIds)
                 }
                 disabled={offer.purchased}
                 dimmed={offer.purchased}

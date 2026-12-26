@@ -1,5 +1,5 @@
 /**
- * Bespoke 1930s aviation brass-and-enamel medallions for all 35 Winghound relics.
+ * Bespoke 1930s aviation brass-and-enamel medallions for all 44 Winghound relics.
  * Every relic has its own silhouette and cloisonne palette so charms read at a glance
  * from the 32px Flight Strip up to 56px reward plaques.
  */
@@ -25,6 +25,7 @@ const BUCKET_WELL: Record<RelicBucket, { mid: string; edge: string }> = {
   elemental_crit: { mid: '#2B1624', edge: '#120810' },
   sustain: { mid: '#132D22', edge: '#081510' },
   map_economy: { mid: '#34240D', edge: '#160E04' },
+  boss: { mid: '#3A0F18', edge: '#170509' },
 };
 
 /** Subtle engraved rim markings on the brass bezel to signal each relic family. */
@@ -117,11 +118,22 @@ function BucketRimDetail({ bucket }: { bucket: RelicBucket }) {
           ))}
         </g>
       );
+    case 'boss':
+      // A three-point crown over crimson enamel
+      return (
+        <path
+          d="M14.6 4.6L13.8 0.4L17.4 2.4L20 -0.8L22.6 2.4L26.2 0.4L25.4 4.6Z"
+          fill={BRASS_HI}
+          stroke={INK}
+          strokeWidth="0.8"
+          strokeLinejoin="round"
+        />
+      );
   }
 }
 
 /**
- * 35 unique bespoke relic illustrations on a centered 32x32 artboard
+ * 44 unique bespoke relic illustrations on a centered 32x32 artboard
  * (safe drawing zone: roughly x/y in 4..28 so circular bezel never clips).
  */
 export const RELIC_ART: Record<RelicId, ReactNode> = {
@@ -1119,6 +1131,99 @@ export const RELIC_ART: Record<RelicId, ReactNode> = {
       <path d="M20.1 10.4C22.6 13.4 24 14.6 24 16.6C24 18.8 21.4 19.2 20.7 17.8L21.6 21H18.6L19.5 17.8C18.8 19.2 16.2 18.8 16.2 16.6C16.2 14.6 17.6 13.4 20.1 10.4Z" fill={INK} />
       {/* The bent, brass-marked corner */}
       <path d="M26 6.4V11.4L21 6.4Z" fill={BRASS_HI} stroke={INK} strokeWidth="1" />
+    </g>
+  ),
+
+  // ===========================================================================
+  // BOSS RELICS (9)
+  // ===========================================================================
+  yarn_ball_cannon: (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4.6 21.4L13.4 14.6L18 20.4L9.2 27.2Z" fill={BRASS} stroke={INK} strokeWidth="1.3" />
+      <path d="M7.4 20.6L13 16.2" stroke={BRASS_HI} strokeWidth="1.1" />
+      <circle cx="19.8" cy="12.4" r="7.6" fill="#F59E0B" stroke={INK} strokeWidth="1.3" />
+      <path d="M13.6 10.4C17.4 7.4 22.4 7.4 26 10.4M12.8 14C17.2 10.4 22.6 10.6 26.8 14.2M15 17.8C18.4 14.8 22 14.8 24.8 17.4" fill="none" stroke="#7C2D12" strokeWidth="1.1" />
+      <path d="M25.6 17.2C28.4 20.4 24.4 22.4 26.8 25.4" fill="none" stroke="#FCD34D" strokeWidth="1.4" />
+    </g>
+  ),
+
+  ante_up: (
+    <g>
+      {[22.6, 18.6, 14.6, 10.6].map((cy, i) => (
+        <g key={cy}>
+          <path d={`M6.4 ${cy}V${cy + 2.8}A9.6 3.6 0 0 0 25.6 ${cy + 2.8}V${cy}Z`} fill={i % 2 ? IVORY : '#9F1239'} stroke={INK} strokeWidth="1.1" />
+          <ellipse cx="16" cy={cy} rx="9.6" ry="3.6" fill={i % 2 ? IVORY : '#E11D48'} stroke={INK} strokeWidth="1.1" />
+        </g>
+      ))}
+      <path d="M16 8.6L18.6 10.6L16 12.6L13.4 10.6Z" fill="#9F1239" />
+    </g>
+  ),
+
+  silk_spinneret: (
+    <g fill="none" strokeLinecap="round">
+      <path d="M16 4.6V27.4M6 10.4L26 21.6M26 10.4L6 21.6" stroke="#E9D5FF" strokeWidth="1.1" />
+      <path d="M16 8.4L22.6 12.2V19.8L16 23.6L9.4 19.8V12.2Z" stroke="#E9D5FF" strokeWidth="1.1" />
+      <path d="M16 12.4L19.2 14.2V17.8L16 19.6L12.8 17.8V14.2Z" fill="#7E22CE" stroke={IVORY} strokeWidth="1.1" />
+      <circle cx="16" cy="16" r="1.5" fill="#F5D0FE" stroke={INK} strokeWidth="0.7" />
+    </g>
+  ),
+
+  crucible_heart: (
+    <g strokeLinejoin="round">
+      <path d="M6 14H26L23.4 24.6A3 3 0 0 1 20.4 27H11.6A3 3 0 0 1 8.6 24.6Z" fill={STEEL_LO} stroke={INK} strokeWidth="1.3" />
+      <ellipse cx="16" cy="14" rx="10" ry="3" fill="#F97316" stroke={INK} strokeWidth="1.2" />
+      <path d="M16 24.4C11.8 21.6 11 19.8 12 18.4C13.2 17 15.2 17.4 16 19C16.8 17.4 18.8 17 20 18.4C21 19.8 20.2 21.6 16 24.4Z" fill="#FB923C" stroke={INK} strokeWidth="0.9" />
+      <path d="M12 12.8C10.6 9.6 13.6 8.8 13 5.4C16.4 7.2 15.8 9.4 17.2 9.8C18.4 9.4 18 7.8 18.6 7C21.2 9.6 21 11.4 19.8 13Z" fill="#FDE047" stroke="#C2410C" strokeWidth="1" />
+    </g>
+  ),
+
+  cracked_bell: (
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <circle cx="16" cy="6.4" r="2" fill="none" stroke={BRASS_HI} strokeWidth="1.5" />
+      <path d="M16 8C21 8 22.4 12.4 22.6 17C22.8 20 24.2 21.4 25.6 22.8H6.4C7.8 21.4 9.2 20 9.4 17C9.6 12.4 11 8 16 8Z" fill={BRASS} stroke={INK} strokeWidth="1.3" />
+      <path d="M12.4 12C11.6 14 11.6 16.4 11.4 18.6" fill="none" stroke={BRASS_HI} strokeWidth="1.3" />
+      <circle cx="16" cy="25" r="2.2" fill={BRASS_LO} stroke={INK} strokeWidth="1" />
+      <path d="M20 22.6L18.2 19L20.4 17L18.6 13.6" fill="none" stroke={INK} strokeWidth="1.5" />
+    </g>
+  ),
+
+  vault_key: (
+    <g strokeLinejoin="round">
+      <path d="M14.4 13.4H17.6V27H14.4Z" fill={BRASS} stroke={INK} strokeWidth="1.2" />
+      <path d="M17.6 19.4H22V22H20V23.4H22.6V26.4H17.6Z" fill={BRASS_HI} stroke={INK} strokeWidth="1.1" />
+      <circle cx="16" cy="10" r="6" fill={BRASS_HI} stroke={INK} strokeWidth="1.3" />
+      <circle cx="16" cy="10" r="3" fill="#7F1D1D" stroke={INK} strokeWidth="1" />
+      <path d="M16 8.2V11.8M14.2 10H17.8" stroke={BRASS_HI} strokeWidth="1" />
+    </g>
+  ),
+
+  phase_echo: (
+    <g strokeLinejoin="round">
+      <path d="M8 6.4L12 15.4L8 13.8L4 15.4Z" transform="translate(1 10)" fill="#4C1D95" stroke="#C4B5FD" strokeWidth="0.9" strokeDasharray="1.6 1.2" />
+      <path d="M8 6.4L12 15.4L8 13.8L4 15.4Z" transform="translate(6.4 5)" fill="#7C3AED" stroke="#DDD6FE" strokeWidth="0.9" />
+      <path d="M21 4.6L26.4 16.4L21 14.2L15.6 16.4Z" fill={IVORY} stroke={INK} strokeWidth="1.2" />
+    </g>
+  ),
+
+  angler_lantern: (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5.4 24C5.4 11 11 5 19.6 6.6" fill="none" stroke={STEEL_HI} strokeWidth="2" />
+      <path d="M19.6 6.6V10" stroke={STEEL_HI} strokeWidth="1.4" />
+      <circle cx="19.6" cy="17" r="7.2" fill="#5EEAD4" fillOpacity="0.3" />
+      <path d="M15.6 12H23.6L24.4 21H14.8Z" fill="#99F6E4" stroke={INK} strokeWidth="1.2" />
+      <path d="M14.8 10H24.4V12.4H14.8ZM14 21H25.2V23.6H14Z" fill={BRASS} stroke={INK} strokeWidth="1.1" />
+      <circle cx="19.6" cy="16.8" r="2.3" fill={IVORY} stroke="#0F766E" strokeWidth="0.8" />
+    </g>
+  ),
+
+  noon_prism: (
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M4.4 18.6L12 16" stroke={IVORY} strokeWidth="1.8" />
+      <path d="M20 15L27.6 11.6" stroke="#FB923C" strokeWidth="1.6" />
+      <path d="M21 17H28" stroke="#A3E635" strokeWidth="1.6" />
+      <path d="M22 19L27.6 22.4" stroke="#7DD3FC" strokeWidth="1.6" />
+      <path d="M16 6.4L25 23.4H7Z" fill="#FEF9C3" fillOpacity="0.92" stroke={INK} strokeWidth="1.3" />
+      <path d="M16 6.4L17.6 18.4L7 23.4M17.6 18.4L25 23.4" fill="none" stroke="#CA8A04" strokeWidth="0.9" />
     </g>
   ),
 };

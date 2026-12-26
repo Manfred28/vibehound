@@ -8,7 +8,7 @@
  * Part 1 walks 200 draft-only runs across all 4 Starter Planes to verify:
  *  - Act 1 DeadDraft@N3 rate (< 5% target)
  *  - Clean 4 -> 6 -> 8 barrel slot progression
- *  - Tag-gated payoff safety (no orphaned payoffs without matching enablers)
+ *  - How often a payoff is offered before its element (allowed, but it should stay a minority)
  *  - Module & Boss pool diversity across runs
  */
 
@@ -19,9 +19,7 @@ import {
   addOrFuseModuleInBarrel,
   createStarterBarrel,
   expandBarrelSlots,
-  hasAcidEnabler,
-  hasFireEnabler,
-  hasFrostEnabler,
+  getMissingElement,
   rollModuleDraftChoices,
 } from '../src/game/ordnance/draftPool';
 import { rollRelicOffer } from '../src/game/relics/relicOffers';
@@ -46,7 +44,8 @@ if (!Number.isInteger(combatRunsPerSetup) || combatRunsPerSetup < 1) {
 }
 
 let deadDraftAtN3Count = 0;
-let orphanedPayoffCount = 0;
+let waitingPayoffCount = 0;
+let cardsOffered = 0;
 let slotExpansionViolations = 0;
 const bossesSeen = new Set<string>();
 const modulesDrafted = new Map<string, number>();
@@ -81,21 +80,13 @@ for (let i = 0; i < TOTAL_RUNS; i += 1) {
           barrel,
           relicIds,
           isFirstDraft: draftsCompleted === 0,
-          count: 3,
           rng,
         });
+        cardsOffered += choices.length;
 
-        // Verify tag-gated payoffs never appear without matching enablers
         for (const c of choices) {
-          if (c.tags.includes('fire_payoff') && !hasFireEnabler(barrel, relicIds)) {
-            orphanedPayoffCount += 1;
-          }
-          if (c.tags.includes('frost_payoff') && !hasFrostEnabler(barrel)) {
-            orphanedPayoffCount += 1;
-          }
-          if (c.tags.includes('acid_payoff') && !hasAcidEnabler(barrel)) {
-            orphanedPayoffCount += 1;
-          }
+          const missing = getMissingElement(c.archetypeId, barrel, relicIds);
+          if (missing) waitingPayoffCount += 1;
         }
 
         const pick = pickBestDraftChoice(barrel, choices, relicIds, def.spreadReductionMult);
@@ -144,7 +135,7 @@ const deadDraftPct = (deadDraftAtN3Count / TOTAL_RUNS) * 100;
 console.log('=== Winghound Roguelike 200-Run Simulator ===');
 console.log(`Runs simulated:           ${TOTAL_RUNS}`);
 console.log(`Act 1 DeadDraft@N3:       ${deadDraftAtN3Count}/${TOTAL_RUNS} (${deadDraftPct.toFixed(2)}%)`);
-console.log(`Orphaned status payoffs:  ${orphanedPayoffCount}`);
+console.log(`Payoffs without element:  ${waitingPayoffCount}/${cardsOffered} cards (${((waitingPayoffCount / cardsOffered) * 100).toFixed(1)}%)`);
 console.log(`Slot expansion errors:    ${slotExpansionViolations}`);
 console.log(`Unique Bosses seen:       ${bossesSeen.size}/9`);
 console.log(`Unique Modules drafted:   ${modulesDrafted.size}`);
@@ -153,8 +144,8 @@ if (deadDraftPct >= 5) {
   console.error(`FAIL: Act 1 DeadDraft@N3 (${deadDraftPct.toFixed(2)}%) exceeded 5% guardrail.`);
   process.exit(1);
 }
-if (orphanedPayoffCount > 0 || slotExpansionViolations > 0) {
-  console.error('FAIL: Draft safety or slot expansion invariant violated.');
+if (slotExpansionViolations > 0) {
+  console.error('FAIL: Slot expansion invariant violated.');
   process.exit(1);
 }
 console.log('PASS: All roguelike run invariants satisfied.');

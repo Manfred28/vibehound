@@ -19,6 +19,7 @@ import { createFlightSky } from './flightSky';
 import { resetWorldHazards } from './hazardRegistry';
 import { emitHudSnapshot } from './hudSnapshot';
 import { PLAYER_START_Y } from './dialogueHold';
+import { createBossRelicState } from '../relics/bossRelics';
 import type { EngineRuntime } from './runtime';
 import { queueWaveForCurrentEncounter } from './waveSpawner';
 
@@ -31,6 +32,8 @@ export interface StartEncounterOptions {
   relicIds: readonly RelicId[];
   /** Crew Ledger: one killing blow this run is survived. */
   safeReturn?: boolean;
+  /** Unspent Scrip, for the Vault Key. */
+  scrip?: number;
 }
 
 export function startEncounter(
@@ -67,6 +70,7 @@ export function startEncounter(
   w.castPlan = opts.castPlan;
   w.defenseProfile = opts.defenseProfile;
   w.ownedRelicIds = new Set(opts.relicIds);
+  w.bossRelics = createBossRelicState(opts.scrip);
 
   const p = w.player;
   p.x = WORLD_W * 0.5;

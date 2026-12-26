@@ -248,7 +248,11 @@ export type RetrofitId =
   | 'welded_free_relay'
   | 'overclocked_barrel'
   | 'capacitor_breech'
-  | 'echo_breech';
+  | 'echo_breech'
+  | 'master_chamber'
+  | 'wing_guns'
+  | 'tail_gun'
+  | 'long_breech';
 
 export interface AirframeRetrofitDef {
   id: RetrofitId;
@@ -282,7 +286,8 @@ export type RelicBucket =
   | 'barrel_order'
   | 'elemental_crit'
   | 'sustain'
-  | 'map_economy';
+  | 'map_economy'
+  | 'boss';
 
 export type RelicId =
   // Starter Relics (4)
@@ -325,7 +330,17 @@ export type RelicId =
   | 'ace_mechanic'
   | 'warrant_hunter'
   | 'golden_compass'
-  | 'marked_card';
+  | 'marked_card'
+  // Boss (9)
+  | 'yarn_ball_cannon'
+  | 'ante_up'
+  | 'silk_spinneret'
+  | 'crucible_heart'
+  | 'cracked_bell'
+  | 'vault_key'
+  | 'phase_echo'
+  | 'angler_lantern'
+  | 'noon_prism';
 
 export interface RelicDef {
   id: RelicId;
@@ -334,6 +349,8 @@ export interface RelicDef {
   summary: string;
   accentColor: string;
   isStarter?: boolean;
+  /** Only this boss, or in Act 3 its first ace, carries it. */
+  boss?: BossKindId;
   price: number;
 }
 
@@ -547,6 +564,9 @@ export interface CastPlan {
   hasCapacitorBreech: boolean;
   hasEchoBreech: boolean;
   hasTwinBreechSplit: boolean;
+  hasTailGun: boolean;
+  /** Projectiles in the Wing Reserve that fire every 3rd volley (Wing Guns retrofit). */
+  wingNodes: CastNode[];
   /** Optional emitter compatibility metadata */
   overchargeBonus?: number;
   weaponMythicAspectId?: string;
@@ -799,6 +819,8 @@ export interface NodeRewardState {
   /** Marked Card: the other relic on the table. Taking one leaves the other. */
   otherRelicChoice?: RelicDef | null;
   relicClaimed: boolean;
+  /** Taken from the boss that just fell. Already in the run's relics. */
+  bossRelic?: RelicDef | null;
   tuneUpChoices: FieldTuneUp[];
   tuneUpPicked: boolean;
   retrofitChoices: AirframeRetrofitDef[];
@@ -849,6 +871,8 @@ export interface RunState {
   bossRecoveryBonus?: number;
   safeReturnLeft?: boolean;
   bossesBeaten: BossKindId[];
+  /** The Act 3 boss was beaten in an earlier run, so its first ace carries its relic. */
+  finalBossRelicOut?: boolean;
 }
 
 export type RunEndOutcome = 'won' | 'lost' | 'quit';

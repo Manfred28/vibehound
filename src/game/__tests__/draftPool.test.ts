@@ -6,6 +6,7 @@ import {
   createStarterBarrel,
   expandBarrelSlots,
   getEligibleDraftArchetypeIds,
+  getMissingElement,
   rollModuleDraftChoices,
 } from '../ordnance/draftPool';
 import { createModuleItem, MODULE_BLUEPRINTS } from '../ordnance/moduleCatalog';
@@ -31,33 +32,20 @@ describe('Draft Safety, Tag-Gated Payoffs, Duplicate Fusion & Slot Expansion', (
     }
   });
 
-  it('gates status payoffs until matching status enablers are owned', () => {
+  it('offers a payoff before its element, but only if this run can still find that element', () => {
     const barrel = createStarterBarrel('terrier');
-    const eligibleBefore = getEligibleDraftArchetypeIds(
-      barrel,
-      ['lucky_aviator_scarf']
-    );
-    expect(eligibleBefore).not.toContain('thermal_overpressure');
-    expect(eligibleBefore).not.toContain('on_shatter_trigger');
-    expect(eligibleBefore).not.toContain('alkahest_catalyst');
+    const eligible = (pool?: Parameters<typeof getEligibleDraftArchetypeIds>[2]) =>
+      getEligibleDraftArchetypeIds(barrel, [], pool);
+    expect(eligible()).toEqual(expect.arrayContaining(['thermal_overpressure', 'alkahest_catalyst']));
+    expect(eligible(['alkahest_catalyst', 'rivet_bolt'])).toEqual(['rivet_bolt']);
+    expect(eligible(['alkahest_catalyst', 'vitriol_ampoule'])).toContain('alkahest_catalyst');
+    // A trigger still waits for a second projectile.
+    expect(eligible()).not.toContain('on_shatter_trigger');
 
-    // Afterburn Trail relic unlocks Fire payoffs
-    const eligibleWithFireRelic = getEligibleDraftArchetypeIds(
-      barrel,
-      ['lucky_aviator_scarf', 'afterburn_trail']
-    );
-    expect(eligibleWithFireRelic).toContain('thermal_overpressure');
-
-    // Frost enabler + 2nd projectile unlocks On-Shatter trigger
-    const withFrost = addOrFuseModuleInBarrel(
-      barrel,
-      createModuleItem('hoarfrost_needle', false)
-    ).barrel;
-    const eligibleWithFrost = getEligibleDraftArchetypeIds(
-      withFrost,
-      ['lucky_aviator_scarf']
-    );
-    expect(eligibleWithFrost).toContain('on_shatter_trigger');
+    expect(getMissingElement('alkahest_catalyst', barrel, [])).toBe('acid');
+    expect(getMissingElement('thermal_overpressure', barrel, ['afterburn_trail'])).toBeNull();
+    // Glacial Pincer chills by itself.
+    expect(getMissingElement('glacial_pincer', barrel, [])).toBeNull();
   });
 
   it('fuses duplicate Base modules into + and respects 2-slot Wing Reserve + 4->6->8 expansion', () => {

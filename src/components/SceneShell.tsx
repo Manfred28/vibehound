@@ -47,6 +47,7 @@ export function SceneShell({
 export function ModuleCard({
   module: mod,
   fuseNote,
+  missingElement,
   upgraded = false,
   hotkey,
   dealIndex,
@@ -61,6 +62,8 @@ export function ModuleCard({
   module: ModuleItem;
   /** Set when picking this fuses with an owned copy, e.g. "Upgrades Chamber 2". */
   fuseNote?: string;
+  /** The element this payoff still waits for. */
+  missingElement?: string | null;
   /** Show the + version's text. */
   upgraded?: boolean;
   hotkey?: number;
@@ -137,6 +140,11 @@ export function ModuleCard({
           {upgraded ? bp.upgradedSummary : mod.summary}
         </span>
         {fuseNote && <span className="text-xs font-bold text-[#7A4A08]">{fuseNote}</span>}
+        {missingElement && (
+          <span className="text-xs font-bold text-[#9F1239]">
+            You have no {missingElement[0].toUpperCase() + missingElement.slice(1)} yet
+          </span>
+        )}
         {footer && <span className="mt-auto pt-1">{footer}</span>}
       </button>
     </div>

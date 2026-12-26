@@ -1,6 +1,7 @@
 /**
  * `EngineWorldState` and player, input, pickup, and callback types for Winghound Roguelike.
  */
+import type { BossRelicState } from '../relics/bossRelics';
 import type { TrickState } from '../tricks/trickTypes';
 import type { FlightSky } from '../engine/flightSky';
 import type {
@@ -177,6 +178,7 @@ export interface EngineWorldState {
   castPlan: CastPlan | null;
   defenseProfile: FlatDefenseProfile;
   ownedRelicIds: Set<RelicId>;
+  bossRelics: BossRelicState;
 
   // Pre-allocated zero-GC pools
   playerBullets: PlayerBullet[];

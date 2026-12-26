@@ -1,6 +1,7 @@
 /**
  * Which relic a cache or Bazaar offers (docs/MAP_ECONOMY_RULES.md).
- * A relic that needs something is only offered when the run already has it.
+ * An ace's only relic always works with what the run has. Where there is something else to take,
+ * an elemental relic may come before its element.
  */
 import { compileBarrelPlan } from '../chainCompiler';
 import {
@@ -8,9 +9,11 @@ import {
   hasAcidEnabler,
   hasFireEnabler,
   hasFrostEnabler,
+  poolHasTag,
 } from '../ordnance/draftPool';
-import type { BarrelState, RelicDef, RelicId } from '../types';
-import { NORMAL_RELIC_IDS, RELIC_CATALOG } from './relicCatalog';
+import { getActMap } from '../runMap/mapGenerator';
+import type { BarrelState, ModuleArchetypeId, RelicDef, RelicId, RunState } from '../types';
+import { getBossRelic, NORMAL_RELIC_IDS, RELIC_CATALOG } from './relicCatalog';
 
 /** Palindrome Feed fires the barrel backwards, which ruins most barrels. */
 const MIN_REVERSED_DAMAGE_SHARE = 0.9;
@@ -61,24 +64,72 @@ export function isRelicUsable(
   }
 }
 
+/** Whether an elemental relic would work with modules this run may still find. */
+function isRelicReachable(
+  id: RelicId,
+  barrel: BarrelState,
+  relicIds: readonly RelicId[],
+  modulePool: readonly ModuleArchetypeId[]
+): boolean {
+  const canHave = {
+    fire: hasFireEnabler(barrel, relicIds) || poolHasTag(modulePool, 'fire_enabler'),
+    frost: hasFrostEnabler(barrel) || poolHasTag(modulePool, 'frost_enabler'),
+    acid: hasAcidEnabler(barrel) || poolHasTag(modulePool, 'acid_enabler'),
+    lightning: poolHasTag(modulePool, 'lightning_enabler'),
+  };
+  switch (id) {
+    case 'conductive_coupling':
+    case 'static_siphon':
+      return canHave.lightning;
+    case 'cryo_prism':
+      return canHave.frost;
+    case 'acid_reservoir':
+      return canHave.acid;
+    case 'thermal_shock':
+      return canHave.fire && (canHave.lightning || canHave.frost);
+    default:
+      return false;
+  }
+}
+
 export function rollRelicOffer(opts: {
   ownedRelicIds: readonly RelicId[];
   barrel: BarrelState;
   /** What this run may be offered. Defaults to every relic. */
   pool?: readonly RelicId[];
+  /** Set to also offer elemental relics whose element is only in this pool so far. */
+  modulePool?: readonly ModuleArchetypeId[];
   rng?: () => number;
 }): RelicDef | null {
-  const { ownedRelicIds, barrel, pool = NORMAL_RELIC_IDS, rng = Math.random } = opts;
+  const { ownedRelicIds, barrel, pool = NORMAL_RELIC_IDS, modulePool, rng = Math.random } = opts;
   const eligible = pool.filter(
-    (id) => !ownedRelicIds.includes(id) && isRelicUsable(id, barrel, ownedRelicIds)
+    (id) =>
+      !ownedRelicIds.includes(id) &&
+      (isRelicUsable(id, barrel, ownedRelicIds) ||
+        (modulePool !== undefined && isRelicReachable(id, barrel, ownedRelicIds, modulePool)))
   );
   if (eligible.length === 0) return null;
   return RELIC_CATALOG[eligible[Math.floor(rng() * eligible.length)]];
 }
 
-/** The relics an elite leaves behind: one, or a choice of two with Marked Card. */
-export function rollEliteRelics(opts: Parameters<typeof rollRelicOffer>[0]): RelicDef[] {
-  const first = rollRelicOffer(opts);
+/** The relic only this act's boss has, or null once the run owns it. */
+export function getActBossRelic(
+  run: Pick<RunState, 'map' | 'act' | 'relicIds' | 'finalBossRelicOut'>
+): RelicDef | null {
+  // Beating the Act 3 boss ends the run, so that relic comes from an ace instead.
+  if (run.act === 3 && !run.finalBossRelicOut) return null;
+  const relic = getBossRelic(getActMap(run.map, run.act).bossKind);
+  return run.relicIds.includes(relic.id) ? null : relic;
+}
+
+/**
+ * The relics an elite leaves behind: one, or a choice of two with Marked Card. An ace that
+ * carries the boss's relic drops that one first.
+ */
+export function rollEliteRelics(
+  opts: Parameters<typeof rollRelicOffer>[0] & { bossRelic?: RelicDef | null }
+): RelicDef[] {
+  const first = opts.bossRelic ?? rollRelicOffer({ ...opts, modulePool: undefined });
   if (!first) return [];
   if (!opts.ownedRelicIds.includes('marked_card')) return [first];
   const second = rollRelicOffer({ ...opts, ownedRelicIds: [...opts.ownedRelicIds, first.id] });
