@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
 import { clearChoiceLog, loadChoiceLog } from '../game/persistence/choiceLog';
+import { buildTelemetryExport, RECENT_RUNS_EXPORTED } from '../game/persistence/telemetryExport';
 import {
   clearTelemetryLog,
   formatTelemetrySummaryText,
@@ -56,15 +57,9 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
 
   const telemetrySummary = summarizeTelemetryLog(telemetryEntries);
 
-  const handleDownloadTelemetry = () => {
+  const handleDownloadTelemetry = (latestRuns?: number) => {
     const payload = JSON.stringify(
-      {
-        exportedAt: new Date().toISOString(),
-        version: VERSION_COMPACT,
-        summary: telemetrySummary,
-        encounters: telemetryEntries,
-        choices: loadChoiceLog(),
-      },
+      buildTelemetryExport(telemetryEntries, loadChoiceLog(), latestRuns),
       null,
       2
     );
@@ -72,7 +67,8 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `winghound-telemetry-${new Date().toISOString().slice(0, 10)}.json`;
+    const scope = latestRuns === undefined ? '' : `last-${latestRuns}-runs-`;
+    a.download = `winghound-telemetry-${scope}${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -393,11 +389,20 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                 <button
                   type="button"
                   disabled={telemetryEntries.length === 0}
-                  onClick={handleDownloadTelemetry}
+                  onClick={() => handleDownloadTelemetry(RECENT_RUNS_EXPORTED)}
                   className="wh-btn-steel min-h-[40px] px-3.5 py-1.5 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Download className="w-3.5 h-3.5 text-[#F5C563]" />
-                  <span>Export JSON</span>
+                  <span>Export Last {RECENT_RUNS_EXPORTED} Runs</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={telemetryEntries.length === 0}
+                  onClick={() => handleDownloadTelemetry()}
+                  className="wh-btn-steel min-h-[40px] px-3.5 py-1.5 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#F5C563]" />
+                  <span>Export All</span>
                 </button>
                 <button
                   type="button"
