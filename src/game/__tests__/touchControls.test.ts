@@ -120,4 +120,189 @@ describe('InputController mobile touch movement', () => {
       (globalThis as { window?: unknown }).window = prevWindow;
     }
   });
+
+  it('triggers Barrel-Roll on quick double-tap when enabled, and ignores drags or disabled setting', () => {
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    const fakeWindow = createFakeWindow();
+    (globalThis as { window: unknown }).window = fakeWindow;
+
+    try {
+      const canvas = createFakeCanvas(390, 720);
+      const ctrl = new InputController(
+        canvas as unknown as HTMLCanvasElement,
+        () => ({ viewScale: 0.5, viewOffsetX: 0, viewOffsetY: 0, dpr: 2 }),
+        () => true,
+        () => 0
+      );
+
+      // Quick tap 1 -> tap 2 within 320ms and 72px triggers dash.
+      canvas.dispatch('pointerdown', {
+        pointerType: 'touch',
+        pointerId: 1,
+        clientX: 200,
+        clientY: 400,
+        timeStamp: 1000,
+        preventDefault: () => {},
+      });
+      fakeWindow.dispatch('pointerup', {
+        type: 'pointerup',
+        pointerType: 'touch',
+        pointerId: 1,
+        clientX: 202,
+        clientY: 401,
+        timeStamp: 1070,
+      });
+      expect(ctrl.consumeDashPressed()).toBe(false);
+
+      canvas.dispatch('pointerdown', {
+        pointerType: 'touch',
+        pointerId: 2,
+        clientX: 210,
+        clientY: 405,
+        timeStamp: 1200,
+        preventDefault: () => {},
+      });
+      expect(ctrl.consumeDashPressed()).toBe(true);
+
+      // Third quick tap right after should NOT double-fire without a fresh tap pair.
+      fakeWindow.dispatch('pointerup', {
+        type: 'pointerup',
+        pointerType: 'touch',
+        pointerId: 2,
+        clientX: 210,
+        clientY: 405,
+        timeStamp: 1260,
+      });
+      canvas.dispatch('pointerdown', {
+        pointerType: 'touch',
+        pointerId: 3,
+        clientX: 212,
+        clientY: 406,
+        timeStamp: 1350,
+        preventDefault: () => {},
+      });
+      expect(ctrl.consumeDashPressed()).toBe(false);
+
+      // Disabling double-tap suppresses the gesture.
+      ctrl.setTouchDodgeOptions({ doubleTap: false, swipe: false });
+      fakeWindow.dispatch('pointerup', {
+        type: 'pointerup',
+        pointerType: 'touch',
+        pointerId: 3,
+        clientX: 212,
+        clientY: 406,
+        timeStamp: 1400,
+      });
+      canvas.dispatch('pointerdown', {
+        pointerType: 'touch',
+        pointerId: 4,
+        clientX: 212,
+        clientY: 406,
+        timeStamp: 1500,
+        preventDefault: () => {},
+      });
+      expect(ctrl.consumeDashPressed()).toBe(false);
+
+      ctrl.destroy();
+    } finally {
+      (globalThis as { window?: unknown }).window = prevWindow;
+    }
+  });
+
+  it('triggers directional Barrel-Roll on a quick swipe when swipe dodge is enabled', () => {
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    const fakeWindow = createFakeWindow();
+    (globalThis as { window: unknown }).window = fakeWindow;
+
+    try {
+      const canvas = createFakeCanvas(390, 720);
+      const ctrl = new InputController(
+        canvas as unknown as HTMLCanvasElement,
+        () => ({ viewScale: 0.5, viewOffsetX: 0, viewOffsetY: 0, dpr: 2 }),
+        () => true,
+        () => 0
+      );
+
+      // Off by default: fast flick should not dash.
+      canvas.dispatch('pointerdown', {
+        pointerType: 'touch',
+        pointerId: 1,
+        clientX: 150,
+        clientY: 400,
+        timeStamp: 1000,
+        preventDefault: () => {},
+      });
+      fakeWindow.dispatch('pointermove', {
+        pointerType: 'touch',
+        pointerId: 1,
+        clientX: 220,
+        clientY: 400,
+        timeStamp: 1060,
+        preventDefault: () => {},
+      });
+      expect(ctrl.consumeDashInput().pressed).toBe(false);
+      fakeWindow.dispatch('pointerup', {
+        type: 'pointerup',
+        pointerType: 'touch',
+        pointerId: 1,
+        clientX: 220,
+        clientY: 400,
+        timeStamp: 1080,
+      });
+
+      // Enabled: fast upward flick dashes straight up with normalized direction.
+      ctrl.setTouchDodgeOptions({ doubleTap: false, swipe: true });
+      canvas.dispatch('pointerdown', {
+        pointerType: 'touch',
+        pointerId: 2,
+        clientX: 150,
+        clientY: 400,
+        timeStamp: 2000,
+        preventDefault: () => {},
+      });
+      fakeWindow.dispatch('pointermove', {
+        pointerType: 'touch',
+        pointerId: 2,
+        clientX: 150,
+        clientY: 330,
+        timeStamp: 2070,
+        preventDefault: () => {},
+      });
+      const dash = ctrl.consumeDashInput();
+      expect(dash.pressed).toBe(true);
+      expect(Math.abs(dash.dirX ?? 1)).toBeLessThan(0.05);
+      expect(dash.dirY).toBeLessThan(-0.95);
+
+      // Slow steering drag should NOT trigger swipe dodge.
+      fakeWindow.dispatch('pointerup', {
+        type: 'pointerup',
+        pointerType: 'touch',
+        pointerId: 2,
+        clientX: 150,
+        clientY: 330,
+        timeStamp: 2100,
+      });
+      canvas.dispatch('pointerdown', {
+        pointerType: 'touch',
+        pointerId: 3,
+        clientX: 150,
+        clientY: 400,
+        timeStamp: 3000,
+        preventDefault: () => {},
+      });
+      fakeWindow.dispatch('pointermove', {
+        pointerType: 'touch',
+        pointerId: 3,
+        clientX: 210,
+        clientY: 400,
+        timeStamp: 3350,
+        preventDefault: () => {},
+      });
+      expect(ctrl.consumeDashInput().pressed).toBe(false);
+
+      ctrl.destroy();
+    } finally {
+      (globalThis as { window?: unknown }).window = prevWindow;
+    }
+  });
 });

@@ -4,6 +4,15 @@ import { musicEngine } from '../game/musicEngine';
 import { STORAGE_KEYS } from '../game/persistence/storageKeys';
 import type { VisualSettings } from '../game/types';
 
+export type TouchDodgeButtonMode = 'auto' | 'right' | 'left' | 'off';
+
+const VALID_TOUCH_DODGE_BUTTON_MODES = new Set<TouchDodgeButtonMode>([
+  'auto',
+  'right',
+  'left',
+  'off',
+]);
+
 export interface SavedUserSettings {
   muted: boolean;
   musicMuted: boolean;
@@ -17,6 +26,12 @@ export interface SavedUserSettings {
   reducedFlash: boolean;
   /** Ask before a tune-up replaces the one already on that chamber. */
   confirmTuneUpOverwrite: boolean;
+  /** On-screen touch dodge button placement: auto (touch devices, right), right, left, or off. */
+  touchDodgeButton: TouchDodgeButtonMode;
+  /** Double-tap anywhere on the arena to trigger a Barrel-Roll dodge. */
+  touchDoubleTapDodge: boolean;
+  /** Quick swipe/flick on touchscreens to trigger a Barrel-Roll dodge in that direction. */
+  touchSwipeDodge: boolean;
 }
 
 const DEFAULT_SETTINGS: SavedUserSettings = {
@@ -31,6 +46,9 @@ const DEFAULT_SETTINGS: SavedUserSettings = {
   screenShake: true,
   reducedFlash: false,
   confirmTuneUpOverwrite: true,
+  touchDodgeButton: 'auto',
+  touchDoubleTapDodge: true,
+  touchSwipeDodge: false,
 };
 
 function loadSettings(): SavedUserSettings {
@@ -38,6 +56,11 @@ function loadSettings(): SavedUserSettings {
     const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<SavedUserSettings>;
+    const rawButtonMode = parsed.touchDodgeButton;
+    const touchDodgeButton: TouchDodgeButtonMode =
+      rawButtonMode && VALID_TOUCH_DODGE_BUTTON_MODES.has(rawButtonMode)
+        ? rawButtonMode
+        : DEFAULT_SETTINGS.touchDodgeButton;
     return {
       muted: Boolean(parsed.muted ?? DEFAULT_SETTINGS.muted),
       musicMuted: Boolean(parsed.musicMuted ?? DEFAULT_SETTINGS.musicMuted),
@@ -60,6 +83,12 @@ function loadSettings(): SavedUserSettings {
       reducedFlash: Boolean(parsed.reducedFlash ?? DEFAULT_SETTINGS.reducedFlash),
       confirmTuneUpOverwrite:
         parsed.confirmTuneUpOverwrite ?? DEFAULT_SETTINGS.confirmTuneUpOverwrite,
+      touchDodgeButton,
+      touchDoubleTapDodge:
+        parsed.touchDoubleTapDodge ?? DEFAULT_SETTINGS.touchDoubleTapDodge,
+      touchSwipeDodge: Boolean(
+        parsed.touchSwipeDodge ?? DEFAULT_SETTINGS.touchSwipeDodge
+      ),
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -80,6 +109,9 @@ export interface SavedProgressState {
   toggleScreenShake: () => void;
   toggleReducedFlash: () => void;
   toggleConfirmTuneUpOverwrite: () => void;
+  setTouchDodgeButton: (mode: TouchDodgeButtonMode) => void;
+  toggleTouchDoubleTapDodge: () => void;
+  toggleTouchSwipeDodge: () => void;
 }
 
 export function useSavedProgress(): SavedProgressState {
@@ -175,6 +207,33 @@ export function useSavedProgress(): SavedProgressState {
     []
   );
 
+  const setTouchDodgeButton = useCallback(
+    (mode: TouchDodgeButtonMode) =>
+      setSaved((prev) => ({
+        ...prev,
+        touchDodgeButton: mode,
+      })),
+    []
+  );
+
+  const toggleTouchDoubleTapDodge = useCallback(
+    () =>
+      setSaved((prev) => ({
+        ...prev,
+        touchDoubleTapDodge: !prev.touchDoubleTapDodge,
+      })),
+    []
+  );
+
+  const toggleTouchSwipeDodge = useCallback(
+    () =>
+      setSaved((prev) => ({
+        ...prev,
+        touchSwipeDodge: !prev.touchSwipeDodge,
+      })),
+    []
+  );
+
   return {
     saved,
     visualSettings,
@@ -189,5 +248,8 @@ export function useSavedProgress(): SavedProgressState {
     toggleScreenShake,
     toggleReducedFlash,
     toggleConfirmTuneUpOverwrite,
+    setTouchDodgeButton,
+    toggleTouchDoubleTapDodge,
+    toggleTouchSwipeDodge,
   };
 }
