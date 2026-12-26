@@ -45,6 +45,7 @@ import {
 } from '../game/relics/relicHooks';
 import { markScenePlayed, type PostScene } from '../game/story/postStory';
 import { generateBazaarStock } from '../game/runMap/bazaarStock';
+import { payForDraftReroll } from '../game/runMap/draftReroll';
 import {
   getTradeInOffers,
   type ModuleLocation,
@@ -665,15 +666,16 @@ export function useRoguelikeRun(): RoguelikeRunController {
   );
 
   const rerollRewardModules = useCallback(() => {
-    if (!run?.pendingReward || run.pendingReward.modulePicked || run.rerollsLeft <= 0) return;
-    const rewardNode = getActMap(run.map, run.act).nodes.find(
-      (n) => n.id === run.pendingReward?.nodeId
-    );
+    if (!run) return;
+    const paid = payForDraftReroll(run);
+    if (!paid?.pendingReward) return;
+    const { pendingReward } = paid;
+    const rewardNode = getActMap(run.map, run.act).nodes.find((n) => n.id === pendingReward.nodeId);
+    const front = rewardNode?.airspaceFront;
     setRun({
-      ...run,
-      rerollsLeft: run.rerollsLeft - 1,
+      ...paid,
       pendingReward: {
-        ...run.pendingReward,
+        ...pendingReward,
         moduleChoices: rollModuleDraftChoices({
           barrel: run.barrel,
           relicIds: run.relicIds,
@@ -681,7 +683,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
           isFirstDraft: run.nodesCleared === 1,
           teachTriggers: !meta.triggerLinked,
           skirmishIntel: rewardNode?.skirmishIntel,
-          count: run.pendingReward.moduleChoices.length,
+          guaranteeUpgraded: front && AIRSPACE_FRONT_SPECS[front].upgradesDraftCard,
+          count: pendingReward.moduleChoices.length,
         }),
       },
     });

@@ -817,6 +817,8 @@ export interface NodeRewardState {
   skipScripBonus: number;
   moduleChoices: ModuleItem[];
   modulePicked: boolean;
+  /** Times this crate was swapped for scrip (`runMap/draftReroll.ts`). */
+  paidRerolls?: number;
   relicChoice: RelicDef | null;
   /** Marked Card: the other relic on the table. Taking one leaves the other. */
   otherRelicChoice?: RelicDef | null;
