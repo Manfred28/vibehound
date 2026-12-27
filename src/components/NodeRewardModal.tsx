@@ -90,14 +90,23 @@ export function NodeRewardModal({
   };
 
   const pickTuneUp = (tu: FieldTuneUp) => {
-    if (tu.kind === 'slot_enchant') setPendingSlotEnchant(tu);
-    else onPickTuneUp(tu);
+    if (tu.kind === 'slot_enchant') {
+      setPendingSlotEnchant(tu);
+    } else {
+      // Another sheet may still be armed from an earlier tap.
+      setPendingSlotEnchant(null);
+      onPickTuneUp(tu);
+    }
   };
 
-  const fitting = useTuneUpFitting(run.barrel, (tuneUp, slotIdx) => {
-    onPickTuneUp(tuneUp, slotIdx);
-    setPendingSlotEnchant(null);
-  });
+  const fitting = useTuneUpFitting(
+    run.barrel,
+    (tuneUp, slotIdx) => {
+      onPickTuneUp(tuneUp, slotIdx);
+      setPendingSlotEnchant(null);
+    },
+    () => setPendingSlotEnchant(null)
+  );
 
   const rerollCost = getDraftRerollCost(run.rerollsLeft, reward.paidRerolls);
 
