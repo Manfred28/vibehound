@@ -494,6 +494,13 @@ export function createInitialWorldState(): EngineWorldState {
     pincerClapHits: new Set<string>(),
     alternatorBonus: 0,
     alternatorResetTimer: 0,
+    wingmanX: 0,
+    wingmanY: 0,
+    wingmanAngle: 0,
+    wingmanFireTimer: 0,
+    prismaticVolleyIndex: 0,
+    lastRollAt: -999,
+    lastRollDumpAt: -999,
     metrics: {
       rootShotsFired: 0,
       childVolleysByRootShot: new Map<number, number>(),
@@ -548,6 +555,10 @@ export function clearWorldPools(world: EngineWorldState): void {
   world.pincerClapHits.clear();
   world.alternatorBonus = 0;
   world.alternatorResetTimer = 0;
+  world.wingmanFireTimer = 0;
+  world.prismaticVolleyIndex = 0;
+  world.lastRollAt = -999;
+  world.lastRollDumpAt = -999;
   world.metrics.rootShotsFired = 0;
   world.metrics.childVolleysByRootShot.clear();
   world.metrics.statusAppsTotal = 0;

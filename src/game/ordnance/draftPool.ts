@@ -34,6 +34,7 @@ export function createStarterBarrel(planeId: StarterPlaneId): BarrelState {
     reserveCapacity: 2,
     reserve: [],
     retrofits: [],
+    retrofitSlots: {},
   };
 }
 
@@ -53,6 +54,7 @@ export function hasFireEnabler(
   barrel: BarrelState,
   relicIds: readonly RelicId[]
 ): boolean {
+  if (barrel.retrofits.includes('prismatic_chamber')) return true;
   if (relicIds.includes('afterburn_trail') || relicIds.includes('crucible_heart')) return true;
   if (Object.values(barrel.enchantments).some((e) => e.id === 'phosphor_sleeve')) {
     return true;
@@ -61,10 +63,12 @@ export function hasFireEnabler(
 }
 
 export function hasFrostEnabler(barrel: BarrelState): boolean {
+  if (barrel.retrofits.includes('prismatic_chamber')) return true;
   return getAllOwnedModules(barrel).some((m) => m.tags.includes('frost_enabler'));
 }
 
 export function hasAcidEnabler(barrel: BarrelState): boolean {
+  if (barrel.retrofits.includes('prismatic_chamber')) return true;
   return getAllOwnedModules(barrel).some((m) => m.tags.includes('acid_enabler'));
 }
 

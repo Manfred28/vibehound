@@ -67,8 +67,12 @@ export function tryStartBarrelRoll(
   if (!input.pressedDash) return false;
   const p = world.player;
   if (p.dashTimer > 0 || p.dashCharges <= 0) return false;
+  if (world.castPlan?.hasRollDump && world.totalTime - world.lastRollAt < 0.6) {
+    return false;
+  }
 
   const def = world.defenseProfile;
+  world.lastRollAt = world.totalTime;
   p.dashCharges -= 1;
   if (p.dashCooldownTimer <= 0) {
     p.dashCooldownTimer = def.dashCooldownSec;
@@ -90,6 +94,22 @@ export function tryStartBarrelRoll(
 
   soundEngine.playBarrelRoll();
   spawnBlastRing(world, p.x, p.y, 44, '#FEF08A', true);
+
+  // Roll-Dump boss retrofit: fire all blocks at once (at most once per 0.6s, only with enemies in arena)
+  if (
+    world.castPlan?.hasRollDump &&
+    world.enemies.length > 0 &&
+    world.totalTime - world.lastRollDumpAt >= 0.6
+  ) {
+    world.lastRollDumpAt = world.totalTime;
+    const muzzleX = p.x + Math.cos(p.aimAngle) * 20;
+    const muzzleY = p.y + Math.sin(p.aimAngle) * 20;
+    for (const block of world.castPlan.blocks) {
+      for (const node of block.rootNodes) {
+        emitCastNode(world, node, muzzleX, muzzleY, p.aimAngle, 1.0, -1, onEnemyDeath);
+      }
+    }
+  }
 
   // Iron Broadhead Heavy Roll: ORD-R2 capped bullet clear (max 3 enemy bullets)
   if (def.heavyRoll) {

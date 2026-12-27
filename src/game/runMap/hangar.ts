@@ -96,25 +96,46 @@ export function tradeInModule(
   return replaceModuleAt(barrel, location, index, createModuleItem(archetypeId, item.upgraded));
 }
 
-/** Chambers a fitted tune-up can move to: any other one that does not already hold the same. */
-export function canMoveTuneUpTo(barrel: BarrelState, from: number, to: number): boolean {
-  const moving = barrel.enchantments[from];
-  return (
-    Boolean(moving) &&
-    from !== to &&
-    to >= 0 &&
-    to < barrel.slotCount &&
-    barrel.enchantments[to]?.id !== moving.id
-  );
+function findRetrofitCollarAt(barrel: BarrelState, slotIdx: number): [string, number] | null {
+  const slots = barrel.retrofitSlots ?? {};
+  for (const [id, idx] of Object.entries(slots)) {
+    if (idx === slotIdx) return [id, idx];
+  }
+  return null;
 }
 
-/** Moves a tune-up. If the target chamber has one too, the two trade places. */
+/** Chambers a fitted tune-up or retrofit collar can move to. */
+export function canMoveTuneUpTo(barrel: BarrelState, from: number, to: number): boolean {
+  const moving = barrel.enchantments[from];
+  const movingCollar = findRetrofitCollarAt(barrel, from);
+  if (!moving && !movingCollar) return false;
+  if (from === to || to < 0 || to >= barrel.slotCount) return false;
+  if (moving && !movingCollar && barrel.enchantments[to]?.id === moving.id) return false;
+  return true;
+}
+
+/** Moves a tune-up and/or gold retrofit collar. If the target chamber has one too, they trade places. */
 export function moveTuneUp(barrel: BarrelState, from: number, to: number): BarrelState {
   if (!canMoveTuneUpTo(barrel, from, to)) return barrel;
   const { [from]: moving, [to]: displaced, ...others } = barrel.enchantments;
+  const nextEnchantments = moving || displaced
+    ? {
+        ...others,
+        ...(moving ? { [to]: moving } : {}),
+        ...(displaced ? { [from]: displaced } : {}),
+      }
+    : barrel.enchantments;
+
+  const nextRetrofitSlots = { ...(barrel.retrofitSlots ?? {}) };
+  const fromCollar = findRetrofitCollarAt(barrel, from);
+  const toCollar = findRetrofitCollarAt(barrel, to);
+  if (fromCollar) nextRetrofitSlots[fromCollar[0] as keyof typeof nextRetrofitSlots] = to;
+  if (toCollar) nextRetrofitSlots[toCollar[0] as keyof typeof nextRetrofitSlots] = from;
+
   return {
     ...barrel,
-    enchantments: { ...others, [to]: moving, ...(displaced ? { [from]: displaced } : {}) },
+    enchantments: nextEnchantments,
+    retrofitSlots: nextRetrofitSlots,
   };
 }
 
@@ -129,8 +150,11 @@ function getPossibleStations(
     barrel.slots.some((_, i) => getTradeInOffers(run, tradeOrder, 'slot', i).length > 0) ||
     barrel.reserve.some((_, i) => getTradeInOffers(run, tradeOrder, 'reserve', i).length > 0);
   if (canTrade) possible.push('trade_in');
-  // New tune-ups only while no chamber has one. Airframe tweaks cannot move, so they do not count.
-  possible.push(Object.keys(barrel.enchantments).length === 0 ? 'tune_up' : 'move_tune_up');
+  // New tune-ups only while no chamber has one (or a movable gold collar).
+  const hasMovable =
+    Object.keys(barrel.enchantments).length > 0 ||
+    Object.keys(barrel.retrofitSlots ?? {}).length > 0;
+  possible.push(hasMovable ? 'move_tune_up' : 'tune_up');
   return possible;
 }
 

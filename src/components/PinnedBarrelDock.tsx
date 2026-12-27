@@ -665,6 +665,14 @@ export function PinnedBarrelDock({
                             ×1.5
                           </span>
                         )}
+                        {Object.entries(barrel.retrofitSlots ?? {}).some(([, s]) => s === idx) && (
+                          <span
+                            title="Gold Retrofit Collar fitted on this chamber"
+                            className="px-1 py-0.5 rounded border border-[#FDE047] bg-[#B45309] text-[#FEF9C3] font-black leading-none"
+                          >
+                            ★
+                          </span>
+                        )}
                         {item?.upgraded && (
                           <span className="px-1 py-0.5 rounded bg-[#F5C563] text-[#1D1104] font-black leading-none">
                             +

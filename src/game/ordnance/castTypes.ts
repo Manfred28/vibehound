@@ -15,6 +15,8 @@ export interface EmitCastOptions {
   rootShotId?: number;
   /** The shot an Orbit Gimbal payload circles. */
   orbitCarrier?: PlayerBullet;
+  /** Prevents Double-Stamped gun echoes from recursing. */
+  skipDoubleStamp?: boolean;
 }
 
 /** A `CastNode` with player state (stillness, relics, aspects) and volley options already applied. */

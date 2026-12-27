@@ -280,7 +280,17 @@ export type RetrofitId =
   | 'master_chamber'
   | 'wing_guns'
   | 'tail_gun'
-  | 'long_breech';
+  | 'long_breech'
+  | 'full_salvo'
+  | 'forked_trigger'
+  | 'clockwork_wingman'
+  | 'sympathetic_breech'
+  | 'two_way_manifold'
+  | 'wing_rack'
+  | 'prismatic_chamber'
+  | 'double_stamped'
+  | 'roll_dump'
+  | 'pinball_breech';
 
 export interface AirframeRetrofitDef {
   id: RetrofitId;
@@ -288,6 +298,8 @@ export interface AirframeRetrofitDef {
   shortTag: string;
   description: string;
   accentColor: string;
+  /** True when fitted onto a specific barrel chamber (gold collar). */
+  slotBased?: boolean;
 }
 
 export type StarterPlaneId = 'terrier' | 'broadhead' | 'swift' | 'moth';
@@ -394,6 +406,8 @@ export interface BarrelState {
   reserve: ModuleItem[];
   /** Boss-only structural Airframe Retrofits. */
   retrofits: RetrofitId[];
+  /** Chamber index (0-based) for slot-based retrofits (gold collars). */
+  retrofitSlots?: Partial<Record<RetrofitId, number>>;
 }
 
 export interface TriggerBinding {
@@ -405,6 +419,8 @@ export interface TriggerBinding {
   powerMult: number;
   /** Hand-Me-Down link card: bonus damage per remaining pierce/bounce (cap 8). */
   handMeDownBonusPerSpare?: number;
+  /** Double-Stamped retrofit on this trigger: fires payload a second time at 60% power sharing charge. */
+  doubleStampedTrigger?: boolean;
   timerIntervalSec?: number;
   zonePulseIntervalSec?: number;
   maxPulses?: number;
@@ -571,6 +587,10 @@ export interface CastNode {
   rimeStacksOnHit: number;
   accentColor: string;
   triggers: TriggerBinding[];
+  /** Prismatic Chamber boss retrofit: cycles fire, frost, acid, lightning each volley. */
+  isPrismatic?: boolean;
+  /** Double-Stamped boss retrofit on this gun: echoes 0.12s later at 70% power. */
+  doubleStampedEcho?: boolean;
 }
 
 export interface CastBlock {
@@ -598,6 +618,12 @@ export interface CastPlan {
   wingNodes: CastNode[];
   /** Chamber index doubled by Lone Wolf relic, if active. */
   doubledSlotIndex?: number;
+  /** Clockwork Wingman boss retrofit drone root node. */
+  wingmanNode?: CastNode;
+  /** Roll-Dump boss retrofit active. */
+  hasRollDump?: boolean;
+  /** Pinball Breech boss retrofit active. */
+  hasPinballBreech?: boolean;
   /** Optional emitter compatibility metadata */
   overchargeBonus?: number;
   weaponMythicAspectId?: string;
