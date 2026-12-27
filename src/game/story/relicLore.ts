@@ -14,6 +14,7 @@ export const RELIC_LORE: Record<RelicId, string> = {
   hairpin_capacitor: 'There are eight gaps in it. They look deliberate.',
   shrapnel_fuse: 'The thread fits nothing in the Post workshop.',
   palindrome_feed: 'A cylinder that plays the same both ways.',
+  lone_wolf: 'One barrel, one hound, no second opinion.',
   first_strike_primer: 'The first note is always the loudest.',
   brass_metronome: 'Keeps better time than it has any right to.',
   deadeye_hover: 'A spirit level. Whatever it sat on had to be perfectly flat.',

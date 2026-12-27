@@ -112,6 +112,14 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     accentColor: '#C084FC',
     price: 105,
   },
+  lone_wolf: {
+    id: 'lone_wolf',
+    name: 'Lone Wolf',
+    bucket: 'barrel_order',
+    summary: 'With only one gun in the barrel, the module right before it applies half again.',
+    accentColor: '#F59E0B',
+    price: 110,
+  },
   first_strike_primer: {
     id: 'first_strike_primer',
     name: 'First-Strike Primer',

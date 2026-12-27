@@ -645,14 +645,24 @@ export function PinnedBarrelDock({
                       <span className="px-1 py-0.5 rounded bg-[#181009]/85 text-[#E8C782] font-bold">
                         {idx + 1}
                       </span>
-                      {item?.upgraded && (
-                        <span className="px-1 py-0.5 rounded bg-[#F5C563] text-[#1D1104] font-black leading-none">
-                          +
-                        </span>
-                      )}
-                      {!item?.upgraded && enchant && (
-                        <Sparkles className="w-3 h-3 text-emerald-300" />
-                      )}
+                      <div className="flex items-center gap-1">
+                        {castPlan.doubledSlotIndex === idx && (
+                          <span
+                            title="Lone Wolf: applies half again"
+                            className="px-1 py-0.5 rounded bg-[#F59E0B] text-[#1D1104] font-black leading-none"
+                          >
+                            ×1.5
+                          </span>
+                        )}
+                        {item?.upgraded && (
+                          <span className="px-1 py-0.5 rounded bg-[#F5C563] text-[#1D1104] font-black leading-none">
+                            +
+                          </span>
+                        )}
+                        {!item?.upgraded && enchant && (
+                          <Sparkles className="w-3 h-3 text-emerald-300" />
+                        )}
+                      </div>
                     </div>
 
                     {/* Recessed Bore Content */}

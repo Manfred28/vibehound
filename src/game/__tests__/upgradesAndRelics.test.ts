@@ -17,9 +17,9 @@ import { applyRimeAndShatter } from '../ordnance/cryoStatus';
 import { dealEnemyDamage } from '../ordnance/enemyDamage';
 import { getRelicHangarRepairFraction } from '../relics/relicHooks';
 
-describe('Three-Tier Upgrades, 44 Relics & Horizontal Meta Progression', () => {
-  it('ships all 44 relics with clean helper hook effects', () => {
-    expect(Object.keys(RELIC_CATALOG)).toHaveLength(44);
+describe('Three-Tier Upgrades, 45 Relics & Horizontal Meta Progression', () => {
+  it('ships all 45 relics with clean helper hook effects', () => {
+    expect(Object.keys(RELIC_CATALOG)).toHaveLength(45);
     expect(getRelicEncounterClearHullHeal(['lucky_aviator_scarf'])).toBe(10);
     expect(getRelicSkipDraftScripBonus(['scavengers_habit'])).toBe(35);
     expect(getRelicSkipDraftScripBonus([])).toBe(20);

@@ -135,7 +135,9 @@ function createBarrelMods(retrofits: readonly string[]): PendingMods {
 function accumulateModifier(
   mods: PendingMods,
   item: ModuleItem,
-  slotIndex: number
+  slotIndex: number,
+  recordSlot = true,
+  scale = 1
 ): void {
   const bp = MODULE_BLUEPRINTS[item.archetypeId];
   const up = item.upgraded;
@@ -143,59 +145,59 @@ function accumulateModifier(
   const rateMult = up
     ? (bp.upgradedFireRateMult ?? bp.fireRateMult ?? 1)
     : (bp.fireRateMult ?? 1);
-  if (dmgMult > 1) mods.damageBonus += dmgMult - 1;
-  else mods.damageMult *= dmgMult;
-  mods.fireRateMult *= rateMult;
-  mods.extraProjectiles += up
+  if (dmgMult > 1) mods.damageBonus += (dmgMult - 1) * scale;
+  else mods.damageMult *= scale === 1 ? dmgMult : Math.pow(dmgMult, scale);
+  mods.fireRateMult *= scale === 1 ? rateMult : Math.pow(rateMult, scale);
+  const extraProj = up
     ? (bp.upgradedExtraProjectiles ?? bp.extraProjectiles ?? 0)
     : (bp.extraProjectiles ?? 0);
-  mods.extraPierce += up
+  mods.extraProjectiles += scale === 1 ? extraProj : Math.round(extraProj * scale);
+  const extraPierce = up
     ? (bp.upgradedExtraPierce ?? bp.extraPierce ?? 0)
     : (bp.extraPierce ?? 0);
-  mods.extraBounces += up
+  mods.extraPierce += scale === 1 ? extraPierce : Math.round(extraPierce * scale);
+  const extraBounces = up
     ? (bp.upgradedExtraBounces ?? bp.extraBounces ?? 0)
     : (bp.extraBounces ?? 0);
-  mods.critChanceBonus += up
-    ? (bp.upgradedCritChanceBonus ?? bp.critChanceBonus ?? 0)
-    : (bp.critChanceBonus ?? 0);
-  mods.critMultBonus += up
-    ? (bp.upgradedCritMultBonus ?? bp.critMultBonus ?? 0)
-    : (bp.critMultBonus ?? 0);
-  mods.homingBonus += up
-    ? (bp.upgradedHomingBonus ?? bp.homingBonus ?? 0)
-    : (bp.homingBonus ?? 0);
-  mods.armorShredBonus += up
-    ? (bp.upgradedArmorShredBonus ?? bp.armorShredBonus ?? 0)
-    : (bp.armorShredBonus ?? 0);
-  mods.spreadDegDelta += bp.spreadDegDelta ?? 0;
+  mods.extraBounces += scale === 1 ? extraBounces : Math.round(extraBounces * scale);
+  mods.critChanceBonus +=
+    (up ? (bp.upgradedCritChanceBonus ?? bp.critChanceBonus ?? 0) : (bp.critChanceBonus ?? 0)) *
+    scale;
+  mods.critMultBonus +=
+    (up ? (bp.upgradedCritMultBonus ?? bp.critMultBonus ?? 0) : (bp.critMultBonus ?? 0)) * scale;
+  mods.homingBonus +=
+    (up ? (bp.upgradedHomingBonus ?? bp.homingBonus ?? 0) : (bp.homingBonus ?? 0)) * scale;
+  mods.armorShredBonus +=
+    (up ? (bp.upgradedArmorShredBonus ?? bp.armorShredBonus ?? 0) : (bp.armorShredBonus ?? 0)) *
+    scale;
+  mods.spreadDegDelta += (bp.spreadDegDelta ?? 0) * scale;
   if (bp.ringVolley) mods.ringVolley = true;
   const repeats = up ? (bp.upgradedBurstRepeats ?? bp.burstRepeats ?? 1) : (bp.burstRepeats ?? 1);
-  if (repeats > 1) mods.burstRepeats = Math.max(mods.burstRepeats, repeats);
-  mods.bonusVsBurning += up
-    ? (bp.upgradedBonusVsBurning ?? bp.bonusVsBurning ?? 0)
-    : (bp.bonusVsBurning ?? 0);
-  mods.bonusVsAcid += up
-    ? (bp.upgradedBonusVsAcid ?? bp.bonusVsAcid ?? 0)
-    : (bp.bonusVsAcid ?? 0);
+  if (repeats > 1) {
+    mods.burstRepeats += scale === 1 ? repeats - 1 : Math.round((repeats - 1) * scale);
+  }
+  mods.bonusVsBurning +=
+    (up ? (bp.upgradedBonusVsBurning ?? bp.bonusVsBurning ?? 0) : (bp.bonusVsBurning ?? 0)) * scale;
+  mods.bonusVsAcid +=
+    (up ? (bp.upgradedBonusVsAcid ?? bp.bonusVsAcid ?? 0) : (bp.bonusVsAcid ?? 0)) * scale;
   if (up && item.archetypeId === 'thermal_overpressure') {
     mods.appliesIgnite = true;
   }
   if (bp.appliesCharge) mods.appliesCharge = true;
-  mods.extraChainTargets += up
+  const extraChain = up
     ? (bp.upgradedChainTargets ?? bp.chainTargets ?? 0)
     : (bp.chainTargets ?? 0);
-  mods.extraRime += up
-    ? (bp.upgradedRime ?? bp.appliesRime ?? 0)
-    : (bp.appliesRime ?? 0);
-  mods.extraAcid += up
-    ? (bp.upgradedAcid ?? bp.appliesAcid ?? 0)
-    : (bp.appliesAcid ?? 0);
+  mods.extraChainTargets += scale === 1 ? extraChain : Math.round(extraChain * scale);
+  const extraRime = up ? (bp.upgradedRime ?? bp.appliesRime ?? 0) : (bp.appliesRime ?? 0);
+  mods.extraRime += scale === 1 ? extraRime : Math.round(extraRime * scale);
+  const extraAcid = up ? (bp.upgradedAcid ?? bp.appliesAcid ?? 0) : (bp.appliesAcid ?? 0);
+  mods.extraAcid += scale === 1 ? extraAcid : Math.round(extraAcid * scale);
   if (bp.orbits) mods.orbits = true;
   mods.boomerangTurns = Math.max(
     mods.boomerangTurns,
     up ? (bp.upgradedBoomerangTurns ?? bp.boomerangTurns ?? 0) : (bp.boomerangTurns ?? 0)
   );
-  mods.slotIndices.push(slotIndex);
+  if (recordSlot) mods.slotIndices.push(slotIndex);
 }
 
 function buildCastNode(
@@ -437,11 +439,13 @@ function compileSequence(
   relics: Set<RelicId>,
   retrofits: readonly string[],
   globalFireRateMult: number,
-  spreadReductionMult: number
+  spreadReductionMult: number,
+  allowLoneWolf = true
 ): {
   blocks: CastBlock[];
   unusedSlotIndices: number[];
   unwiredTriggerIndices: number[];
+  doubledSlotIndex?: number;
 } {
   const blocks: CastBlock[] = [];
   const unusedSlotIndices: number[] = [];
@@ -489,6 +493,25 @@ function compileSequence(
   let currentBlockSlots: number[] = [];
 
   const weldedRelayActive = retrofits.includes('welded_free_relay');
+
+  // Lone Wolf: with only one gun in the barrel, the nearest filled modifier/multicast before it counts twice.
+  let loneWolfSlot: number | undefined;
+  if (allowLoneWolf && relics.has('lone_wolf')) {
+    const gunIndices = workingEntries
+      .map((e, idx) => (e.item.kind === 'projectile' ? idx : -1))
+      .filter((idx) => idx >= 0);
+    if (gunIndices.length === 1 && gunIndices[0] > 0) {
+      const prev = workingEntries[gunIndices[0] - 1];
+      const gun = workingEntries[gunIndices[0]];
+      if (
+        (prev.item.kind === 'modifier' || prev.item.kind === 'multicast') &&
+        !MODULE_BLUEPRINTS[prev.item.archetypeId]?.link &&
+        modifierFitsGun(prev.item.archetypeId, gun.item.archetypeId)
+      ) {
+        loneWolfSlot = prev.slotIndex;
+      }
+    }
+  }
 
   const flushGapEffectsToUnused = (): void => {
     for (const g of gapEffects) unusedSlotIndices.push(g.slotIndex);
@@ -540,6 +563,9 @@ function compileSequence(
         continue;
       }
       accumulateModifier(pendingMods, item, slotIndex);
+      if (slotIndex === loneWolfSlot) {
+        accumulateModifier(pendingMods, item, slotIndex, false, 0.5);
+      }
       continue;
     }
 
@@ -703,7 +729,7 @@ function compileSequence(
     unusedSlotIndices.push(idx);
   }
 
-  return { blocks, unusedSlotIndices, unwiredTriggerIndices };
+  return { blocks, unusedSlotIndices, unwiredTriggerIndices, doubledSlotIndex: loneWolfSlot };
 }
 
 /** Share of a chaining shot's hit that arcs back into the target when no second enemy is in range. */
@@ -905,9 +931,12 @@ export function compileBarrelPlan(
   }
 
   const hasTwinBreechSplit = barrel.retrofits.includes('twin_breech_split');
+  const totalBarrelGuns = entries.filter((e) => e.item.kind === 'projectile').length;
+  const allowLoneWolf = totalBarrelGuns === 1;
   let blocks: CastBlock[] = [];
   let unusedSlotIndices: number[] = [];
   let unwiredTriggerIndices: number[] = [];
+  let doubledSlotIndex: number | undefined;
 
   if (hasTwinBreechSplit) {
     const mid = twinBreechSplitAt(barrel.slotCount);
@@ -919,7 +948,8 @@ export function compileBarrelPlan(
       relics,
       barrel.retrofits,
       globalFireRateMult,
-      spreadReductionMult
+      spreadReductionMult,
+      allowLoneWolf
     );
     const right = compileSequence(
       rightEntries,
@@ -927,8 +957,10 @@ export function compileBarrelPlan(
       relics,
       barrel.retrofits,
       globalFireRateMult,
-      spreadReductionMult
+      spreadReductionMult,
+      allowLoneWolf
     );
+    doubledSlotIndex = left.doubledSlotIndex ?? right.doubledSlotIndex;
     const maxLen = Math.max(left.blocks.length, right.blocks.length);
     for (let i = 0; i < maxLen; i += 1) {
       const lb = left.blocks[i];
@@ -964,11 +996,13 @@ export function compileBarrelPlan(
       relics,
       barrel.retrofits,
       globalFireRateMult,
-      spreadReductionMult
+      spreadReductionMult,
+      allowLoneWolf
     );
     blocks = compiled.blocks;
     unusedSlotIndices = compiled.unusedSlotIndices;
     unwiredTriggerIndices = compiled.unwiredTriggerIndices;
+    doubledSlotIndex = compiled.doubledSlotIndex;
   }
 
   // Palindrome Feed precompiled reversed blocks
@@ -980,7 +1014,8 @@ export function compileBarrelPlan(
       relics,
       barrel.retrofits,
       globalFireRateMult,
-      spreadReductionMult
+      spreadReductionMult,
+      allowLoneWolf
     );
     reversedBlocks = reversed.blocks;
   }
@@ -1030,5 +1065,6 @@ export function compileBarrelPlan(
     hasTwinBreechSplit,
     hasTailGun: barrel.retrofits.includes('tail_gun'),
     wingNodes,
+    doubledSlotIndex,
   };
 }

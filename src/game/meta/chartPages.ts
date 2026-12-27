@@ -106,6 +106,7 @@ export const STARTING_RELICS: readonly RelicId[] = [
   'gilded_plating',
   'field_canteen',
   'golden_compass',
+  'lone_wolf',
 ];
 
 const STARTING_BOSS_BY_ACT = {
