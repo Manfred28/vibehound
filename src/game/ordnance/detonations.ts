@@ -14,6 +14,7 @@ import {
   spawnVortexZone,
 } from '../engineState';
 import type { TriggerBinding } from '../types';
+import { blastEnemies } from './blastHit';
 import { acquirePlayerBullet } from './bulletPool';
 import { fireZoneExpireTriggers } from './bulletTriggers';
 import { applyCorrosiveStatus } from './corrosiveStatus';
@@ -361,58 +362,21 @@ export function detonateSkyMine(
   world: EngineWorldState,
   b: PlayerBullet,
   directHitEnemyId: number,
-  onEnemyDeath: (e: EnemyUnit) => void
+  onEnemyDeath: (e: EnemyUnit) => void,
+  trippedBy?: EnemyUnit
 ): void {
   const rad = Math.max(54, b.explosionRadius);
-  const blastDmg = Math.max(4, Math.round(b.damage));
-
-  const mineTargets = world.enemies; // safe: enemy removal is deferred to compactEnemies()
-  for (let i = mineTargets.length - 1; i >= 0; i -= 1) {
-    const other = mineTargets[i];
-    if (!other || other.id === directHitEnemyId || other.hp <= 0) continue;
-    const dx = other.x - b.x;
-    const dy = other.y - b.y;
-    const effR = rad + other.radius * 0.48;
-    if (dx * dx + dy * dy <= effR * effR) {
-      dealEnemyDamage(world, other, blastDmg, b.sourceArchetype, b.depth, 'secondary', true);
-      other.hitFlash = 0.08;
-      if (b.rimeStacksOnHit > 0) {
-        applyRimeAndShatter(
-          world,
-          other,
-          blastDmg,
-          false,
-          b.rimeStacksOnHit,
-          b.shatterBonusMult,
-          b.shatterSplintersAdd,
-          false,
-          1,
-          b.sourceArchetype,
-          b.depth,
-          b.triggers,
-          b.angle,
-          onEnemyDeath
-        );
-      }
-      if (b.corrosiveStacksOnHit > 0 && other.hp > 0) {
-        applyCorrosiveStatus(
-          world,
-          other,
-          blastDmg,
-          b.corrosiveStacksOnHit,
-          b.corrosiveDpsMult,
-          b.corrosiveTickSpeedMult,
-          b.corrosiveBoilMult,
-          b.sourceArchetype,
-          b.depth,
-          onEnemyDeath
-        );
-      }
-      if (other.hp <= 0) {
-        onEnemyDeath(other);
-      }
-    }
-  }
+  blastEnemies(world, b, {
+    x: b.x,
+    y: b.y,
+    radius: rad,
+    reach: 0.48,
+    damage: Math.max(4, Math.round(b.damage)),
+    directHitEnemyId,
+    trippedBy,
+    firesLinks: true,
+    onEnemyDeath,
+  });
 
   spawnBlastRing(world, b.x, b.y, rad, '#F59E0B', true, 'mine', undefined, b.visualPower);
   spawnExplosionParticles(world, b.x, b.y, '#FBBF24', 13);
@@ -425,31 +389,16 @@ export function deployMagnetoVortex(
   directHitEnemyId: number,
   onEnemyDeath: (e: EnemyUnit) => void
 ): void {
-  const popRad = Math.max(28, b.vortexRadius * 0.52);
-  const popDmg = Math.max(2, Math.round(b.damage * 0.55));
-
-  const vortexTargets = world.enemies; // safe: enemy removal is deferred to compactEnemies()
-  for (let i = vortexTargets.length - 1; i >= 0; i -= 1) {
-    const other = vortexTargets[i];
-    if (
-      !other ||
-      other.id === directHitEnemyId ||
-      other.hp <= 0 ||
-      b.hitEnemyIds.includes(other.id)
-    ) {
-      continue;
-    }
-    const dx = other.x - b.x;
-    const dy = other.y - b.y;
-    const effR = popRad + other.radius * 0.4;
-    if (dx * dx + dy * dy <= effR * effR) {
-      dealEnemyDamage(world, other, popDmg, b.sourceArchetype, b.depth, 'secondary', true);
-      other.hitFlash = 0.06;
-      if (other.hp <= 0) {
-        onEnemyDeath(other);
-      }
-    }
-  }
+  // The burst reaches as far as the well, so everything caught gets the gun's crits and statuses once
+  blastEnemies(world, b, {
+    x: b.x,
+    y: b.y,
+    radius: b.vortexRadius,
+    reach: 0.4,
+    damage: Math.max(2, Math.round(b.damage * 0.55)),
+    directHitEnemyId,
+    onEnemyDeath,
+  });
 
   const vortexDps = Math.max(4, b.damage * Math.max(0.5, b.vortexDpsMult));
   // Transfer On-Expire, On-Hit, On-Crit, and Pulse Relay triggers to the Gravity Well

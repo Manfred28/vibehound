@@ -314,6 +314,10 @@ export interface SirenDrop {
   staticChainRange: number;
   staticChainDamageMult: number;
   chargeOnHit: number;
+  chainJumps: number;
+  chainRange: number;
+  chainFalloff: number;
+  loneBonusMult: number;
   rimeStacksOnHit: number;
   shatterBonusMult: number;
   shatterSplintersAdd: number;

@@ -10,6 +10,7 @@ import {
   spawnBlastRing,
   spawnExplosionParticles,
 } from '../engineState';
+import { fireArcChain } from './arcChain';
 import { applyChargeStatus, triggerChargeDischarge, triggerStaticCoilArcs } from './chargeStatus';
 import { applyCorrosiveStatus } from './corrosiveStatus';
 import { applyRimeAndShatter } from './cryoStatus';
@@ -30,6 +31,7 @@ export function updateSirenDrops(
     sd.active = false;
     let triggerEmitted = false;
     let killsTriggered = 0;
+    let chained = false;
 
     const sirenTargets = world.enemies; // safe: enemy removal is deferred to compactEnemies()
     for (let ei = sirenTargets.length - 1; ei >= 0; ei -= 1) {
@@ -70,6 +72,11 @@ export function updateSirenDrops(
       }
       if (isCrit && e.hp > 0) {
         triggerChargeDischarge(world, e, hitDmg, 'siren', sd.depth, sd.overcharged, onEnemyDeath);
+      }
+
+      if (!chained) {
+        chained = true;
+        fireArcChain(world, sd, e, hitDmg, onEnemyDeath);
       }
 
       // Cryo Chill & Corrosive support application on Dive-Siren Shell

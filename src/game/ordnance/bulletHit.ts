@@ -8,7 +8,6 @@ import {
   EnemyUnit,
   EngineWorldState,
   PlayerBullet,
-  spawnArcBolt,
   spawnBlastRing,
   spawnCorrosiveSplashParticles,
   spawnCryoShatterParticles,
@@ -18,6 +17,7 @@ import {
 import { getShotDamage } from '../engine/flightSky';
 import { isActBossKind } from '../radioChatter';
 import { onRelicBulletHit } from '../relics/relicHooks';
+import { arcChainOf, fireArcChain } from './arcChain';
 import { isBoomerangFlying } from './boomerangFlight';
 import {
   fireExpireTriggers,
@@ -25,6 +25,7 @@ import {
   spawnSoulWisps,
   triggerBulletOnKill,
 } from './bulletTriggers';
+import { blastEnemies } from './blastHit';
 import { applyChargeStatus, triggerChargeDischarge, triggerStaticCoilArcs } from './chargeStatus';
 import { applyCorrosiveStatus } from './corrosiveStatus';
 import { applyRimeAndShatter, spawnCryoSplinters } from './cryoStatus';
@@ -38,63 +39,8 @@ import {
 import { fireTriggerPayload } from './emitCast';
 import { applyConcussiveVulnBonus, dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
 
-function performArcChainLightning(
-  world: EngineWorldState,
-  b: PlayerBullet,
-  primary: EnemyUnit,
-  baseHitDmg: number,
-  onEnemyDeath: (e: EnemyUnit) => void
-): number {
-  const visited = new Set<number>([primary.id]);
-  let fromX = primary.x;
-  let fromY = primary.y;
-  let currentDmg = baseHitDmg;
-  const range2 = b.chainRange * b.chainRange;
-  let jumpsDone = 0;
-
-  for (let j = 0; j < b.chainJumps; j += 1) {
-    let best: EnemyUnit | null = null;
-    let bestD2 = range2;
-    for (let i = 0; i < world.enemies.length; i += 1) {
-      const cand = world.enemies[i];
-      if (cand.hp <= 0 || visited.has(cand.id)) continue;
-      const dx = cand.x - fromX;
-      const dy = cand.y - fromY;
-      const d2 = dx * dx + dy * dy;
-      if (d2 <= bestD2) {
-        bestD2 = d2;
-        best = cand;
-      }
-    }
-    if (!best) break;
-
-    visited.add(best.id);
-    currentDmg = Math.max(2, Math.round(currentDmg * b.chainFalloff));
-    const sunderAmp = best.sunderTimer > 0 ? 1 + best.sunderBonus : 1;
-    dealEnemyDamage(
-      world,
-      best,
-      Math.max(2, Math.round(currentDmg * sunderAmp)),
-      b.sourceArchetype,
-      b.depth,
-      'secondary',
-      true
-    );
-    best.hitFlash = 0.08;
-    spawnArcBolt(world, fromX, fromY, best.x, best.y, b.overchargeLevel > 0);
-    spawnExplosionParticles(world, best.x, best.y, '#38BDF8', 4);
-
-    fromX = best.x;
-    fromY = best.y;
-    jumpsDone += 1;
-
-    if (best.hp <= 0) {
-      onEnemyDeath(best);
-    }
-  }
-
-  return jumpsDone;
-}
+/** Share of the flask's damage its acid splash deals. */
+const VITRIOL_SPLASH_POWER = 0.35;
 
 export function applyBulletHit(
   world: EngineWorldState,
@@ -324,41 +270,7 @@ export function applyBulletHit(
   }
 
   // 4. Arc Spark: True Chain Lightning Jumps (or Static Overload back into a lone target)
-  if (!b.isShrapnel && b.chainJumps > 0 && b.chainRange > 0) {
-    const jumped = performArcChainLightning(world, b, e, hitDamage, handleBulletKill);
-    if (jumped === 0) {
-      const isOvercharged = b.overchargeLevel > 0;
-      if (b.loneBonusMult > 0 && e.hp > 0) {
-        const overload = Math.max(1, Math.round(hitDamage * b.loneBonusMult));
-        dealEnemyDamage(world, e, overload, b.sourceArchetype, b.depth, 'secondary', false);
-      }
-      // Visible lone-target lightning crackle (2 crisp arcs + ring + sparks) so point-blank
-      // On-Hit -> Arc Spark procs read unmistakably even without a second enemy in chainRange.
-      const baseAngle = Math.random() * Math.PI * 2;
-      const span = Math.max(38, e.radius + 26);
-      for (let k = 0; k < 2; k += 1) {
-        const a1 = baseAngle + k * (Math.PI * 0.52);
-        const a2 = a1 + Math.PI * (0.78 + Math.random() * 0.44);
-        spawnArcBolt(
-          world,
-          e.x + Math.cos(a1) * (span * 0.55),
-          e.y + Math.sin(a1) * (span * 0.55),
-          e.x + Math.cos(a2) * span,
-          e.y + Math.sin(a2) * span,
-          isOvercharged
-        );
-      }
-      spawnBlastRing(
-        world,
-        e.x,
-        e.y,
-        Math.max(26, e.radius + 16),
-        isOvercharged ? '#6EE7B7' : '#38BDF8',
-        true
-      );
-      spawnExplosionParticles(world, e.x, e.y, '#7DD3FC', 8);
-    }
-  }
+  if (!b.isShrapnel) fireArcChain(world, arcChainOf(b), e, hitDamage, handleBulletKill);
 
   // 4b. Conductive Coil modifier: non-triggering static jumps from direct hits
   if (!b.isShrapnel && b.staticChainJumps > 0 && b.staticChainRange > 0) {
@@ -452,34 +364,18 @@ export function applyBulletHit(
     );
     if (b.corrosiveSplashRadius > 0) {
       const sRad = b.corrosiveSplashRadius;
-      const splashDmg = Math.max(2, Math.round(hitDamage * 0.35));
-      const corrSplashTargets = world.enemies; // safe: enemy removal is deferred to compactEnemies()
-      for (let i = corrSplashTargets.length - 1; i >= 0; i -= 1) {
-        const other = corrSplashTargets[i];
-        if (!other || other.id === e.id || other.hp <= 0) continue;
-        const dx = other.x - e.x;
-        const dy = other.y - e.y;
-        const effR = sRad + other.radius * 0.4;
-        if (dx * dx + dy * dy <= effR * effR) {
-          dealEnemyDamage(world, other, splashDmg, b.sourceArchetype, b.depth, 'secondary', false, 1.45);
-          other.hitFlash = 0.06;
-          applyCorrosiveStatus(
-            world,
-            other,
-            hitDamage,
-            1,
-            b.corrosiveDpsMult,
-            b.corrosiveTickSpeedMult,
-            b.corrosiveBoilMult,
-            b.sourceArchetype,
-            b.depth,
-            handleBulletKill
-          );
-          if (other.hp <= 0) {
-            handleBulletKill(other);
-          }
-        }
-      }
+      blastEnemies(world, b, {
+        x: e.x,
+        y: e.y,
+        radius: sRad,
+        reach: 0.4,
+        damage: Math.max(2, Math.round(b.damage * VITRIOL_SPLASH_POWER)),
+        directHitEnemyId: e.id,
+        corrosiveStacks: 1,
+        corrosiveSeedDamage: b.damage,
+        armorBonusMult: 1.45,
+        onEnemyDeath: handleBulletKill,
+      });
       spawnBlastRing(world, e.x, e.y, sRad, '#84CC16', true, 'acid');
       spawnCorrosiveSplashParticles(world, e.x, e.y, 9);
       soundEngine.playAcidSizzle();

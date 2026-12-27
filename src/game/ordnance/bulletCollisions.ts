@@ -266,14 +266,7 @@ export function tryMineProximityBlast(
         detonateSkyMine(world, b, -1, (victim) => {
           triggerBulletOnKill(world, b, victim, onEnemyDeath);
           onEnemyDeath(victim);
-        });
-        if (b.triggers.length > 0 && shouldFireTriggerOnEnemy(world, e)) {
-          for (const trig of b.triggers) {
-            if (trig.event === 'onHit') {
-              fireTriggerPayload(world, trig, b.x, b.y, proxAim, -1, onEnemyDeath);
-            }
-          }
-        }
+        }, e);
         fireExpireTriggers(world, b, proxAim, -1, onEnemyDeath);
         return true;
       }

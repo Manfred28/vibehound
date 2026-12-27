@@ -94,6 +94,8 @@ Number them in code comments and decision records as `ORD-Rn`.
 
 ### ORD-R12 — Secondary damage never recurses
 - Damage marked `category: 'secondary'` (cable, discharge, shatter, contrail tick, echo) can never fire triggers, crit-discharge or apply Charge.
+- This stops runaway loops. It is not a reason to make a weapon's own blast weaker: **an area attack that is the weapon's design is a direct hit** on everything in it (Clockwork Mine, Siren Torpedo, Glacial Pincer's clap, Gravity Vortex's opening burst, Vitriol's splash). It crits and carries the gun's statuses (decision `0032`).
+- What would multiply with the crowd, On-Hit / On-Crit links and chain lightning, fires **once per blast**.
 - Pools are fixed-size and preallocated (see `engineState.ts` conventions).
 
 ---
