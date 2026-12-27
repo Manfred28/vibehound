@@ -48,7 +48,7 @@ export function SceneShell({
 export function ModuleCard({
   module: mod,
   fuseNote,
-  fits = false,
+  recommended = false,
   missingElement,
   upgraded = false,
   hotkey,
@@ -64,8 +64,8 @@ export function ModuleCard({
   module: ModuleItem;
   /** Set when picking this fuses with an owned copy, e.g. "Upgrades Chamber 2". */
   fuseNote?: string;
-  /** Set on the guaranteed-fit card of a rerolled crate. */
-  fits?: boolean;
+  /** Set on the recommended card of a rerolled crate. */
+  recommended?: boolean;
   /** The element this payoff still waits for. */
   missingElement?: string | null;
   /** Show the + version's text. */
@@ -105,9 +105,9 @@ export function ModuleCard({
         } ${dimmed ? 'opacity-40' : ''} ${slamming ? 'card-slam' : ''}`}
       >
         <BrassCornerRivets inset="inset-1.5" />
-        {(fuseNote || fits) && (
+        {(fuseNote || recommended) && (
           <span className="absolute -top-3 right-3 z-10">
-            <WaxSealStamp label={fuseNote ? 'Fuses' : 'Fits'} tone="gold" />
+            <WaxSealStamp label={fuseNote ? 'Fuses' : 'Recommended'} tone="gold" />
           </span>
         )}
         <span

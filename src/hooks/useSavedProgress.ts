@@ -26,6 +26,8 @@ export interface SavedUserSettings {
   reducedFlash: boolean;
   /** Ask before a tune-up replaces the one already on that chamber. */
   confirmTuneUpOverwrite: boolean;
+  /** Rerolled crates may hold a marked card that fits the build; off makes rerolls fully random. */
+  recommendedCards: boolean;
   /** On-screen touch dodge button placement: auto (touch devices, right), right, left, or off. */
   touchDodgeButton: TouchDodgeButtonMode;
   /** Double-tap anywhere on the arena to trigger a Barrel-Roll dodge. */
@@ -46,6 +48,7 @@ const DEFAULT_SETTINGS: SavedUserSettings = {
   screenShake: true,
   reducedFlash: false,
   confirmTuneUpOverwrite: true,
+  recommendedCards: true,
   touchDodgeButton: 'auto',
   touchDoubleTapDodge: true,
   touchSwipeDodge: false,
@@ -83,6 +86,7 @@ function loadSettings(): SavedUserSettings {
       reducedFlash: Boolean(parsed.reducedFlash ?? DEFAULT_SETTINGS.reducedFlash),
       confirmTuneUpOverwrite:
         parsed.confirmTuneUpOverwrite ?? DEFAULT_SETTINGS.confirmTuneUpOverwrite,
+      recommendedCards: parsed.recommendedCards ?? DEFAULT_SETTINGS.recommendedCards,
       touchDodgeButton,
       touchDoubleTapDodge:
         parsed.touchDoubleTapDodge ?? DEFAULT_SETTINGS.touchDoubleTapDodge,
@@ -109,6 +113,7 @@ export interface SavedProgressState {
   toggleScreenShake: () => void;
   toggleReducedFlash: () => void;
   toggleConfirmTuneUpOverwrite: () => void;
+  toggleRecommendedCards: () => void;
   setTouchDodgeButton: (mode: TouchDodgeButtonMode) => void;
   toggleTouchDoubleTapDodge: () => void;
   toggleTouchSwipeDodge: () => void;
@@ -207,6 +212,11 @@ export function useSavedProgress(): SavedProgressState {
     []
   );
 
+  const toggleRecommendedCards = useCallback(
+    () => setSaved((prev) => ({ ...prev, recommendedCards: !prev.recommendedCards })),
+    []
+  );
+
   const setTouchDodgeButton = useCallback(
     (mode: TouchDodgeButtonMode) =>
       setSaved((prev) => ({
@@ -248,6 +258,7 @@ export function useSavedProgress(): SavedProgressState {
     toggleScreenShake,
     toggleReducedFlash,
     toggleConfirmTuneUpOverwrite,
+    toggleRecommendedCards,
     setTouchDodgeButton,
     toggleTouchDoubleTapDodge,
     toggleTouchSwipeDodge,

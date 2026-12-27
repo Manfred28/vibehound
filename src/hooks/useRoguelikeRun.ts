@@ -124,7 +124,8 @@ export interface RoguelikeRunController {
   toggleStrength: (id: StrengthUpgradeId) => void;
   chooseRoute: (boss: BossKindId | null) => void;
   seePages: (ids: ChartPageId[]) => void;
-  rerollRewardModules: () => void;
+  /** `recommendFit` follows the player's Recommended cards setting. */
+  rerollRewardModules: (recommendFit: boolean) => void;
   resetMetaProgress: () => void;
   enterMapNode: (
     nodeId: string
@@ -658,7 +659,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
     [run]
   );
 
-  const rerollRewardModules = useCallback(() => {
+  const rerollRewardModules = useCallback((recommendFit: boolean) => {
     if (!run) return;
     const paid = payForDraftReroll(run);
     if (!paid?.pendingReward) return;
@@ -677,7 +678,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
           teachTriggers: !meta.triggerLinked,
           skirmishIntel: rewardNode?.skirmishIntel,
           guaranteeUpgraded: front && AIRSPACE_FRONT_SPECS[front].upgradesDraftCard,
-          guaranteeFit: true,
+          recommendFit,
           excludeIds: pendingReward.moduleChoices.map((m) => m.archetypeId),
           count: pendingReward.moduleChoices.length,
         }),

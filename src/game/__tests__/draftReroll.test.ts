@@ -66,13 +66,15 @@ import {
 import { createSeededRng } from '../runMap/mapGenerator';
 import type { BarrelState, ModuleArchetypeId, StarterPlaneId } from '../types';
 
-describe('Fitting rerolls (Phase 4)', () => {
-  it('guarantees at least one fitting card across 500 seeded rerolls with <= 12% max share per module', () => {
+describe('Recommended cards in rerolls', () => {
+  it('recommends one fitting card in about half of 500 seeded rerolls, with <= 12% max share per module', () => {
     const rng = createSeededRng(2026);
     const planes: StarterPlaneId[] = ['terrier', 'broadhead', 'swift', 'moth'];
 
     const seenCounts = new Map<ModuleArchetypeId, number>();
     const totalCrates = 500;
+    let couldRecommend = 0;
+    let recommended = 0;
 
     for (let i = 0; i < totalCrates; i += 1) {
       const plane = planes[i % planes.length];
@@ -93,7 +95,7 @@ describe('Fitting rerolls (Phase 4)', () => {
       const rerolled = rollModuleDraftChoices({
         barrel,
         relicIds: [],
-        guaranteeFit: true,
+        recommendFit: true,
         excludeIds,
         rng,
       });
@@ -111,14 +113,29 @@ describe('Fitting rerolls (Phase 4)', () => {
       const anyFitAvailable = eligibleAfterExclude.some((id) =>
         isFittingDraftModule(id, barrel, [])
       );
-      if (anyFitAvailable) {
-        const fitCards = rerolled.filter((c) => c.fitsBuild);
-        expect(fitCards).toHaveLength(1);
-        expect(isFittingDraftModule(fitCards[0].archetypeId, barrel, [])).toBe(true);
+      const fitCards = rerolled.filter((c) => c.fitsBuild);
+      expect(fitCards.length).toBeLessThanOrEqual(1);
+      for (const card of fitCards) {
+        expect(isFittingDraftModule(card.archetypeId, barrel, [])).toBe(true);
       }
+      if (anyFitAvailable) couldRecommend += 1;
+      recommended += fitCards.length;
     }
+
+    expect(couldRecommend).toBeGreaterThan(400);
+    expect(recommended / couldRecommend).toBeGreaterThan(0.43);
+    expect(recommended / couldRecommend).toBeLessThan(0.57);
 
     const maxShare = Math.max(...seenCounts.values()) / totalCrates;
     expect(maxShare).toBeLessThanOrEqual(0.12);
+  });
+
+  it('marks no card when recommendations are off', () => {
+    const rng = createSeededRng(7);
+    const barrel = createStarterBarrel('terrier');
+    for (let i = 0; i < 100; i += 1) {
+      const crate = rollModuleDraftChoices({ barrel, relicIds: [], recommendFit: false, rng });
+      expect(crate.some((c) => c.fitsBuild)).toBe(false);
+    }
   });
 });
