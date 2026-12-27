@@ -7,6 +7,7 @@ import { spawnBlastRing, spawnFloatingText } from '../engineState';
 import { tickBarrelRoll, tryStartBarrelRoll } from '../flight/barrelRoll';
 import { OVERCHARGE_CELL_FIRE_RATE_MULT } from '../flight/inCombatDrops';
 import { emitCastNode, updateDelayedMythicCasts } from '../ordnance/emitCast';
+import { updateLivingWeapons } from '../ordnance/livingWeapons';
 import { updateClockworkWingman } from '../ordnance/wingman';
 import type { CastNode } from '../types';
 import { getGunRate } from './flightSky';
@@ -80,6 +81,7 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
   rt.input.updateAim(w, dt);
   updateDelayedMythicCasts(w, dt, rt.onEnemyDeath);
   updateClockworkWingman(rt, dt);
+  updateLivingWeapons(w, dt, rt.onEnemyDeath);
   if (w.alternatorResetTimer > 0) {
     w.alternatorResetTimer = Math.max(0, w.alternatorResetTimer - dt);
     if (w.alternatorResetTimer === 0) w.alternatorBonus = 0;

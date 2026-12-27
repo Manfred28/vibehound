@@ -27,7 +27,9 @@ export type ProjectileModuleId =
   | 'cryo_spire'
   | 'glacial_pincer'
   | 'vitriol_ampoule'
-  | 'blight_wasp';
+  | 'blight_wasp'
+  | 'big_mine'
+  | 'queen_wasp';
 
 export type LegacyProjectileType =
   | 'rivet'
@@ -219,6 +221,8 @@ export interface ModuleBlueprint {
   upgradedTriggerPowerMult?: number;
   /** True for link cards that sit in the gap between two guns (Phase 5). */
   link?: boolean;
+  /** Rare module: never in normal crates/rerolls/Bazaar; offered at Ace Elites & Act 1–2 Bosses. */
+  rare?: boolean;
 }
 
 export interface ModuleItem {
@@ -911,6 +915,8 @@ export interface RunState {
   barrel: BarrelState;
   relicIds: RelicId[];
   airframeTweaks: AirframeTweakId[];
+  /** Rare modules already offered this run (never offered twice). */
+  offeredRareIds?: ModuleArchetypeId[];
   elitesSlain: number;
   bossesSlain: number;
   nodesCleared: number;
