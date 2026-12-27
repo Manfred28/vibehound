@@ -112,6 +112,8 @@ export interface PlayerBullet {
   rimeFractureCount: number;
   rimeFractureDmgMult: number;
   spireRadius: number;
+  /** Shots of the cast folded into this spire: sizes the crystal. */
+  spireShots: number;
   spirePulseCount: number;
   spirePulseInterval: number;
   spirePulsesFired: number;

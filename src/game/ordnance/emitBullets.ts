@@ -19,6 +19,7 @@ import { startBoomerang } from './boomerangFlight';
 import { acquirePlayerBullet, releasePlayerBullet } from './bulletPool';
 import type { ResolvedCast } from './castTypes';
 import { launchCarriedOrbiters } from './emitCast';
+import { spireDamageScale, spireRadiusScale } from './cryoOrdnance';
 import { startOrbit } from './orbitFlight';
 
 interface BulletVolley {
@@ -103,7 +104,8 @@ export function emitBullets(world: EngineWorldState, cast: ResolvedCast): void {
   const compressionRatio = compressed
     ? isBallLightningCast
       ? Math.min(2.6, 1 + (effectiveRequested - 1) * 0.55)
-      : (effectiveRequested / maxEmittable) * (1 + overchargeBonus)
+      : (isCryoSpireCast ? spireDamageScale(effectiveRequested) : effectiveRequested / maxEmittable) *
+        (1 + overchargeBonus)
     : 1;
   if (compressed && !isBallLightningCast) {
     world.overchargeEvents += 1;
@@ -409,7 +411,8 @@ function initBullet(
   slot.rimeStacksOnHit = node.rimeStacksOnHit;
   slot.rimeFractureCount = node.rimeFractureCount;
   slot.rimeFractureDmgMult = node.rimeFractureDmgMult;
-  slot.spireRadius = node.spireRadius;
+  slot.spireRadius = Math.round(node.spireRadius * spireRadiusScale(requested));
+  slot.spireShots = requested;
   slot.spirePulseInterval = node.spirePulseInterval || 0.62;
   slot.spirePulsesLeft = node.spirePulseCount;
   slot.spirePulseTimer = slot.spirePulseInterval * 0.85; // First hex pulse fires right after anchoring

@@ -17,6 +17,20 @@ import { applyRimeAndShatter, spawnCryoSplinters } from './cryoStatus';
 import { fireTriggerPayload } from './emitCast';
 import { applyConcussiveVulnBonus, dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
 
+/** One spire carries the whole cast: each extra shot widens it, up to +50%. */
+const SPIRE_RADIUS_PER_SHOT = 0.12;
+const SPIRE_RADIUS_MAX_SCALE = 1.5;
+/** Damage each extra shot adds: half a shot, because the wider field also hits more enemies. */
+const SPIRE_DAMAGE_PER_SHOT = 0.5;
+
+export function spireRadiusScale(shots: number): number {
+  return Math.min(SPIRE_RADIUS_MAX_SCALE, 1 + (Math.max(1, shots) - 1) * SPIRE_RADIUS_PER_SHOT);
+}
+
+export function spireDamageScale(shots: number): number {
+  return 1 + (Math.max(1, shots) - 1) * SPIRE_DAMAGE_PER_SHOT;
+}
+
 export function detonateCryoSpireExpiry(
   world: EngineWorldState,
   b: PlayerBullet,

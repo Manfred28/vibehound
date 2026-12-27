@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createModuleItem } from '../catalog';
 import { compileBarrelPlan } from '../chainCompiler';
 import { createInitialWorldState, type EnemyUnit, type EngineWorldState, rebuildEnemySpatialGrid, spawnFireZone } from '../engineState';
+import { spireRadiusScale } from '../ordnance/cryoOrdnance';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { emitCastNode, updateFireZonesAndStatus, updatePlayerBullets } from '../ordnanceCombat';
 import type { ModuleArchetypeId } from '../types';
@@ -97,15 +98,38 @@ describe('Napalm Canister, Incendiary Flare+ and Cryo-Spire', () => {
     expect(burn(4) / burn(1)).toBeCloseTo(4, 1);
   });
 
-  it('Cryo-Spire plants one spire per cast; multicast makes it stronger', () => {
-    const damageOf = (mods: ModuleArchetypeId[]): number => {
+  it('Cryo-Spire plants one spire per cast; multicast makes it wider and stronger', () => {
+    const spireOf = (mods: ModuleArchetypeId[]) => {
       const world = createInitialWorldState();
       addEnemy(world, 1, 500, 300);
       fire(world, mods);
       expect(spires(world)).toHaveLength(1);
-      return spires(world)[0].damage;
+      return spires(world)[0];
     };
-    expect(damageOf(['tri_fan', 'cryo_spire'])).toBeGreaterThan(damageOf(['cryo_spire']));
+    const alone = spireOf(['cryo_spire']);
+    const three = spireOf(['tri_fan', 'cryo_spire']);
+    expect(three.damage).toBeGreaterThan(alone.damage);
+    expect([alone.spireShots, alone.spireRadius]).toEqual([1, 110]);
+    expect([three.spireShots, three.spireRadius]).toEqual([3, 136]);
+  });
+
+  it('a wider Cryo-Spire reaches enemies a single-shot one misses, and stops growing at +50%', () => {
+    const chilledAt140 = (mods: ModuleArchetypeId[]): boolean => {
+      const world = createInitialWorldState();
+      const far = addEnemy(world, 1, 100, 100);
+      fire(world, mods);
+      const spire = spires(world)[0];
+      spire.spireAnchored = true;
+      spire.speed = 0;
+      far.x = spire.x;
+      far.y = spire.y + 140;
+      run(world, 1);
+      return far.hp < 5000;
+    };
+    expect(chilledAt140(['cryo_spire'])).toBe(false);
+    expect(chilledAt140(['tri_fan', 'cryo_spire'])).toBe(true);
+    expect(spireRadiusScale(6)).toBe(1.5);
+    expect(spireRadiusScale(40)).toBe(1.5);
   });
 
   it('Cryo-Spire pulses Chill everything around it, and spires have no limit', () => {
