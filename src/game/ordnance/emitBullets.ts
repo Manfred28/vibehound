@@ -16,8 +16,11 @@ import {
   spawnParticle,
 } from '../engineState';
 import type { CastNode } from '../types';
+import { startBoomerang } from './boomerangFlight';
 import { acquirePlayerBullet, releasePlayerBullet } from './bulletPool';
 import type { ResolvedCast } from './castTypes';
+import { launchCarriedOrbiters } from './emitCast';
+import { startOrbit } from './orbitFlight';
 
 const MAX_ACTIVE_SPIRES = 3;
 
@@ -132,6 +135,7 @@ export function emitBullets(world: EngineWorldState, cast: ResolvedCast): void {
     spireFocusDist: focus.spireFocusDist,
   };
 
+  const carriers: PlayerBullet[] = [];
   const logicalPairs = isGlacialPincer ? Math.max(1, maxEmittable / 2) : maxEmittable;
 
   for (let i = 0; i < maxEmittable; i += 1) {
@@ -182,10 +186,22 @@ export function emitBullets(world: EngineWorldState, cast: ResolvedCast): void {
 
     world.spawnsThisFrame += 1;
     initBullet(world, slot, cast, volley, { index: i, angle, spawnX, spawnY, pincerSide });
+    slot.boomerangTurnsLeft = node.boomerangTurns;
+    if (node.orbits) {
+      const startAngle = baseAngle + (i / maxEmittable) * Math.PI * 2;
+      startOrbit(world, slot, node, cast.orbitCarrier, startAngle);
+    } else if (node.boomerangTurns > 0) startBoomerang(slot);
+    if (slot.triggers.length > 0) carriers.push(slot);
     if (node.projectileType === 'mine') {
       world.activeMineCount += 1;
     } else if (world.activePlayerBulletCount < 240 && i < 3) {
       spawnMuzzleSparks(world, cast, angle, compressed);
+    }
+  }
+
+  if (carriers.length > 0) {
+    for (const trig of cast.effectiveTriggers) {
+      if (trig.event === 'onLaunch') launchCarriedOrbiters(world, trig, carriers, cast.onEnemyDeath);
     }
   }
 
@@ -263,40 +279,6 @@ function evictOverCapOrdnance(world: EngineWorldState, node: CastNode, baseAngle
     }
     if (liveMines >= MAX_ACTIVE_MINES && oldestMine) {
       oldestMine.age = oldestMine.lifetime;
-    }
-  }
-
-  // Clockwork Escort hard orbital cap (default 5): evict oldest orbiting escort by flinging it at an enemy!
-  if (node.projectileType === 'orbital') {
-    const orbitCap = Math.max(2, node.orbitMaxActive || 5);
-    let liveOrbitals = 0;
-    let oldestOrb: PlayerBullet | null = null;
-    for (let o = 0; o < PLAYER_BULLET_CAP; o += 1) {
-      const cand = world.playerBullets[o];
-      if (cand.active && cand.projectileType === 'orbital' && !cand.orbitDetached) {
-        liveOrbitals += 1;
-        if (!oldestOrb || cand.age > oldestOrb.age) {
-          oldestOrb = cand;
-        }
-      }
-    }
-    if (liveOrbitals >= orbitCap && oldestOrb) {
-      oldestOrb.orbitDetached = true;
-      oldestOrb.damage = Math.max(3, Math.round(oldestOrb.damage * 1.35));
-      oldestOrb.baseDamage = oldestOrb.damage;
-      const target = findNearestEnemy(world, oldestOrb.x, oldestOrb.y, -1);
-      const flingAngle = target
-        ? Math.atan2(target.y - oldestOrb.y, target.x - oldestOrb.x)
-        : baseAngle;
-      oldestOrb.angle = flingAngle;
-      oldestOrb.speed = 640;
-      oldestOrb.baseSpeed = 640;
-      oldestOrb.vx = Math.cos(flingAngle) * 640;
-      oldestOrb.vy = Math.sin(flingAngle) * 640;
-      oldestOrb.lifetime = oldestOrb.age + 1.15;
-      oldestOrb.lastHitEnemyId = -1;
-      oldestOrb.hitEnemyIds.length = 0;
-      spawnExplosionParticles(world, oldestOrb.x, oldestOrb.y, '#FDE047', 6);
     }
   }
 
@@ -466,14 +448,6 @@ function initBullet(
 
   // Experimental projectile & modifier runtime fields
   slot.spinAngle = angle + Math.PI * 0.5;
-  slot.orbitRadius = node.orbitRadius;
-  slot.orbitAngularSpeed = node.orbitAngularSpeed;
-  slot.orbitAngle = angle + (maxEmittable > 1 ? (i / maxEmittable) * Math.PI * 2 : 0);
-  slot.orbitHitCooldown = node.orbitHitCooldown || 0.34;
-  if (node.projectileType === 'orbital') {
-    slot.x = world.player.x + Math.cos(slot.orbitAngle) * slot.orbitRadius;
-    slot.y = world.player.y + Math.sin(slot.orbitAngle) * slot.orbitRadius;
-  }
   slot.chaffClearCap = node.chaffClearCap;
   slot.chaffClearChance = node.chaffClearChance;
   slot.chaffDamagePerClear = node.chaffDamagePerClear;

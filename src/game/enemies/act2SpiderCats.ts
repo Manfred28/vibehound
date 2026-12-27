@@ -366,19 +366,29 @@ export const spiderWeaverHandler: EnemyArchetypeHandler = {
           (e.isMiniboss ? 195 : 178) + e.level * 2.2
         );
         if (e.isMiniboss) {
-          // Spore-Weaver Alpha: 8-way rotating crystal-silk ring + aimed center bolus
+          // Spore-Weaver Alpha: 8-way rotating crystal-silk ring (every 3rd is a hang_mine) + aimed venom burst
           e.spiralAngle += 0.35;
           for (let s = 0; s < 8; s += 1) {
             const a = e.spiralAngle + (s / 8) * Math.PI * 2;
+            const isHangMine = s % 3 === 0;
             spawnEnemyBullet(
               ctx.world,
               e.x,
               e.y,
               a,
-              spd,
+              isHangMine ? spd * 1.25 : spd,
               ENEMY_BULLET_RADII.silk_bolus,
               'silk_bolus',
-              atk
+              atk,
+              6.5,
+              undefined,
+              undefined,
+              false,
+              e.kind,
+              undefined,
+              isHangMine
+                ? { kind: 'hang_mine', triggerAt: 0.42, auxDuration: 0.95 }
+                : undefined
             );
           }
           const lead = computeLeadAngle(e, ctx.world, spd + 36, 0.6);
@@ -395,23 +405,31 @@ export const spiderWeaverHandler: EnemyArchetypeHandler = {
             );
           }
         } else {
-          // 3-shot luminous crystal-web fan (5-shot for Elites)
+          // 3-shot luminous crystal-web fan (5-shot for Elites); center bolus becomes a suspended hang_mine
           const count = e.isElite ? 5 : 3;
           const span = e.isElite ? 0.72 : 0.44;
           const style: EnemyBulletStyle = 'silk_bolus';
           for (let k = 0; k < count; k += 1) {
             const off = (k / (count - 1) - 0.5) * span;
+            const isCenter = Math.abs(off) < 1e-6;
             spawnEnemyBullet(
               ctx.world,
               e.x,
               e.y + 10,
               angleToPlayer + off,
-              spd,
+              isCenter ? spd * 1.25 : spd,
               ENEMY_BULLET_RADII[style],
               style,
               atk,
               6.5,
-              undefined
+              undefined,
+              undefined,
+              false,
+              e.kind,
+              undefined,
+              isCenter
+                ? { kind: 'hang_mine', triggerAt: 0.42, auxDuration: 1.25 }
+                : undefined
             );
           }
         }
@@ -673,38 +691,90 @@ export const spiderFangHandler: EnemyArchetypeHandler = {
         const snapStyle: EnemyBulletStyle = 'crystal_fang';
         const coreAtk = atk;
 
-        // Core snap fang
-        spawnEnemyBullet(
-          ctx.world,
-          e.x + Math.cos(base) * 20,
-          e.y + Math.sin(base) * 20,
-          base,
-          snapSpd,
-          ENEMY_BULLET_RADII[snapStyle],
-          snapStyle,
-          coreAtk,
-          3.2
-        );
-        // Elites, Miniboss & T2 Void Fangs add flanking snap needles (T2 & Elite T2 flankers stay non-heavy reduced shards with cleaner dodge lanes)
-        if (e.isMiniboss || e.isElite) {
-          const flankOffsets = e.isMiniboss
-            ? [-0.18, -0.09, 0.09, 0.18]
-            : [-0.13, 0.13];
-          const flankAtk = atk;
-          const flankSpd = snapSpd * (0.94);
-          for (const off of flankOffsets) {
+        const seekerSpec = {
+          kind: 'lazy_seeker' as const,
+          triggerAt: 0.65,
+          turnRate: 1.9,
+          turnBudget: 0.85,
+        };
+        const seekerSpd = snapSpd * 0.88;
+
+        if (e.isMiniboss) {
+          // Miniboss: 2 flanking lazy_seekers + 1 center linear fang (down from 5 linear)
+          spawnEnemyBullet(
+            ctx.world,
+            e.x + Math.cos(base) * 20,
+            e.y + Math.sin(base) * 20,
+            base,
+            snapSpd,
+            ENEMY_BULLET_RADII[snapStyle],
+            snapStyle,
+            coreAtk,
+            3.2,
+            undefined,
+            undefined,
+            false,
+            e.kind
+          );
+          for (const off of [-0.22, 0.22]) {
             spawnEnemyBullet(
               ctx.world,
               e.x + Math.cos(base + off) * 18,
               e.y + Math.sin(base + off) * 18,
               base + off,
-              flankSpd,
-              ENEMY_BULLET_RADII.crystal_fang,
-              'crystal_fang',
-              flankAtk,
-              3.2
+              seekerSpd,
+              ENEMY_BULLET_RADII[snapStyle],
+              snapStyle,
+              coreAtk,
+              3.6,
+              undefined,
+              undefined,
+              false,
+              e.kind,
+              undefined,
+              seekerSpec
             );
           }
+        } else if (e.isElite) {
+          // Elite: 2 flanking lazy_seekers (±0.22 rad launch offset, down from 3 linear)
+          for (const off of [-0.22, 0.22]) {
+            spawnEnemyBullet(
+              ctx.world,
+              e.x + Math.cos(base + off) * 18,
+              e.y + Math.sin(base + off) * 18,
+              base + off,
+              seekerSpd,
+              ENEMY_BULLET_RADII[snapStyle],
+              snapStyle,
+              coreAtk,
+              3.6,
+              undefined,
+              undefined,
+              false,
+              e.kind,
+              undefined,
+              seekerSpec
+            );
+          }
+        } else {
+          // Regular: 1 lazy_seeker crystal_fang at 0.88x base speed
+          spawnEnemyBullet(
+            ctx.world,
+            e.x + Math.cos(base) * 20,
+            e.y + Math.sin(base) * 20,
+            base,
+            seekerSpd,
+            ENEMY_BULLET_RADII[snapStyle],
+            snapStyle,
+            coreAtk,
+            3.6,
+            undefined,
+            undefined,
+            false,
+            e.kind,
+            undefined,
+            seekerSpec
+          );
         }
 
         spawnBlastRing(ctx.world, e.x, e.y, e.isMiniboss ? 54 : 36, '#F0ABFC', false);

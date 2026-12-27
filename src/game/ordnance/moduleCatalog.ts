@@ -445,7 +445,7 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     upgradedCritChance: 0.15,
   },
 
-  // === MODIFIERS (11) ===
+  // === MODIFIERS (13) ===
   heavy_brass: {
     id: 'heavy_brass',
     kind: 'modifier',
@@ -613,6 +613,38 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     upgradedDamageMult: 1.2,
   },
 
+  orbit_gimbal: {
+    id: 'orbit_gimbal',
+    kind: 'modifier',
+    name: 'Orbit Gimbal',
+    shortLabel: 'ORBIT',
+    accentColor: '#A78BFA',
+    tags: [],
+    price: 60,
+    baseSummary:
+      "The next gun's shots circle your plane, then fly at the nearest enemy, with +30% damage. Between two guns, they circle the first gun's shot at 80% power.",
+    upgradedSummary: 'Orbit Gimbal+: +55% damage around your plane. Between two guns, 105% power.',
+    orbits: true,
+    damageMult: 1.3,
+    upgradedDamageMult: 1.55,
+    triggerPowerMult: 0.8,
+    upgradedTriggerPowerMult: 1.05,
+  },
+  boomerang_vane: {
+    id: 'boomerang_vane',
+    kind: 'modifier',
+    name: 'Boomerang Vane',
+    shortLabel: 'RETURN',
+    accentColor: '#FDE68A',
+    tags: [],
+    price: 60,
+    baseSummary:
+      'The next projectile turns back at you after a hit or at full range. Dodge it and it goes out again. A turn after a hit costs 40% of its damage.',
+    upgradedSummary: 'Boomerang Vane+: Goes out up to 3 times instead of 2.',
+    boomerangTurns: 3,
+    upgradedBoomerangTurns: 5,
+  },
+
   // === MULTICASTS (4) ===
   twin_barrel: {
     id: 'twin_barrel',
@@ -678,7 +710,7 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     upgradedDamageMult: 0.72,
   },
 
-  // === TRIGGERS (6) ===
+  // === TRIGGERS (7) ===
   on_hit_trigger: {
     id: 'on_hit_trigger',
     kind: 'trigger',
@@ -762,6 +794,21 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     triggerType: 'on_shatter',
     triggerPowerMult: 1.35,
     upgradedTriggerPowerMult: 1.45,
+  },
+  in_flight_trigger: {
+    id: 'in_flight_trigger',
+    kind: 'trigger',
+    name: 'In-Flight Relay',
+    shortLabel: 'IN AIR',
+    accentColor: '#22D3EE',
+    tags: [],
+    price: 60,
+    baseSummary:
+      'Every 200px a shot flies, up to 3 times, it fires the next projectile at 70% power. Rapid fire makes it weaker until it recharges.',
+    upgradedSummary: 'In-Flight Relay+: Fires payload at 95% power. Rapid fire still makes it weaker.',
+    triggerType: 'in_flight',
+    triggerPowerMult: 0.7,
+    upgradedTriggerPowerMult: 0.95,
   },
 };
 

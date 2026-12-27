@@ -83,9 +83,7 @@ export function OfferTable({ flight, onChoose }: OfferTableProps) {
             })}
           </div>
           <p className="text-sm">
-            {offers.costsRepair && flight.hullGained > 0
-              ? `It stays in for the rest of the flight. Taking one also costs the ${flight.hullGained} hull just repaired.`
-              : 'It stays in for the rest of the flight.'}
+            It stays in for the rest of the flight.
           </p>
         </>
       )}

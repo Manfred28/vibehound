@@ -4,6 +4,7 @@
  */
 
 import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
+import { canOrbit, canReturn, hasFlyingShot, modifierFitsGun } from './ordnance/gunFit';
 import { isRechargingTrigger, RELAY_MIN_POWER, relayRechargeSec } from './ordnance/relayCharge';
 import type {
   BarrelState,
@@ -28,6 +29,8 @@ const TRIGGER_TO_LEGACY_EVENT: Record<TriggerType, LegacyTriggerEvent> = {
   on_bounce: 'onBounce',
   on_expire: 'onExpire',
   on_shatter: 'onShatter',
+  in_flight: 'onFlight',
+  orbit: 'onLaunch',
 };
 
 const ARCHETYPE_TO_PROJECTILE_TYPE: Record<ProjectileModuleId, ProjectileArchetype> = {
@@ -78,6 +81,8 @@ interface PendingMods {
   extraChainTargets: number;
   extraRime: number;
   extraAcid: number;
+  orbits: boolean;
+  boomerangTurns: number;
   slotIndices: number[];
 }
 
@@ -103,6 +108,8 @@ function createEmptyMods(): PendingMods {
     extraChainTargets: 0,
     extraRime: 0,
     extraAcid: 0,
+    orbits: false,
+    boomerangTurns: 0,
     slotIndices: [],
   };
 }
@@ -172,6 +179,11 @@ function accumulateModifier(
   mods.extraAcid += up
     ? (bp.upgradedAcid ?? bp.appliesAcid ?? 0)
     : (bp.appliesAcid ?? 0);
+  if (bp.orbits) mods.orbits = true;
+  mods.boomerangTurns = Math.max(
+    mods.boomerangTurns,
+    up ? (bp.upgradedBoomerangTurns ?? bp.boomerangTurns ?? 0) : (bp.boomerangTurns ?? 0)
+  );
   mods.slotIndices.push(slotIndex);
 }
 
@@ -360,9 +372,8 @@ function buildCastNode(
     pincerClapRadius: bp.isPincer ? (up ? 92 : 70) : 0,
     pincerClapBonusMult: bp.isPincer ? (up ? 1.55 : 1.35) : 0,
     pincerShatterPotency: bp.isPincer ? 1.25 : 1,
-    orbitRadius: 0,
-    orbitAngularSpeed: 0,
-    orbitHitCooldown: 0.34,
+    orbits: mods.orbits && canOrbit(archetypeId),
+    boomerangTurns: canReturn(archetypeId) ? mods.boomerangTurns : 0,
     spireRadius: 0,
     spirePulseInterval: 0.62,
     spirePulseCount: 0,
@@ -466,6 +477,27 @@ function compileSequence(
     const { slotIndex, item } = workingEntries[i];
 
     if (item.kind === 'modifier' || item.kind === 'multicast') {
+      const nextGun = workingEntries.find((e, at) => at > i && e.item.kind === 'projectile')?.item;
+      if (nextGun && !modifierFitsGun(item.archetypeId, nextGun.archetypeId)) {
+        unusedSlotIndices.push(slotIndex);
+        continue;
+      }
+      const bp = MODULE_BLUEPRINTS[item.archetypeId];
+      // Orbit Gimbal between two guns links them. Anywhere else the next gun circles the plane.
+      if (bp.orbits && nextGun && !pendingTrigger && activeCarrier && hasFlyingShot(activeCarrier.archetypeId)) {
+        pendingTrigger = {
+          slotIndex,
+          type: 'orbit',
+          powerMult:
+            (item.upgraded ? bp.upgradedTriggerPowerMult : bp.triggerPowerMult)! *
+            (relics.has('shrapnel_fuse') ? 1.2 : 1),
+          carrierCritBonus: 0,
+          carrierBounceBonus: 0,
+        };
+        pendingMods.orbits = true;
+        currentBlockSlots.push(slotIndex);
+        continue;
+      }
       accumulateModifier(pendingMods, item, slotIndex);
       continue;
     }
@@ -476,6 +508,10 @@ function compileSequence(
         continue;
       }
       const bp = MODULE_BLUEPRINTS[item.archetypeId];
+      if (bp.triggerType === 'in_flight' && !hasFlyingShot(activeCarrier.archetypeId)) {
+        unwiredTriggerIndices.push(slotIndex);
+        continue;
+      }
       const up = item.upgraded;
       let powerMult = up
         ? (bp.upgradedTriggerPowerMult ?? bp.triggerPowerMult ?? 1)
@@ -607,11 +643,15 @@ function compileSequence(
 /** Share of a chaining shot's hit that arcs back into the target when no second enemy is in range. */
 const LONE_TARGET_ARC_MULT = 0.45;
 const CORRODED_MAX_STACKS = 5;
+/** How often one carrier shot fires a recharging link. */
+const RECHARGING_LINK_RATE = { on_hit: 0.85, on_expire: 0.7, in_flight: 1.5, orbit: 1 };
+/** Full-power hits one boomerang shot is worth against a single target. */
+const BOOMERANG_EXPECTED_HITS = 1.4;
 
 /**
  * Expected damage over one barrel cycle of `cycleSec`. `casts` is how often the node fires in it, and
- * `power` the summed power of those casts: On-Hit and On-Expire
- * payloads fire for every shot but share one recharge.
+ * `power` the summed power of those casts: payloads of
+ * recharging links fire for every shot but share one recharge.
  */
 function estimateNodeCycleDamage(
   node: CastNode,
@@ -621,12 +661,13 @@ function estimateNodeCycleDamage(
   depth = 0
 ): number {
   const critFactor = 1 + node.critChance * (node.critMult - 1);
-  const direct = node.damage * node.count * node.burstRepeats * critFactor * power;
+  const throws = node.boomerangTurns > 0 ? BOOMERANG_EXPECTED_HITS : 1;
+  const direct = node.damage * node.count * node.burstRepeats * critFactor * power * throws;
   if (depth >= MAX_CHAIN_DEPTH || node.triggers.length === 0) return direct;
   let childSum = 0;
   for (const t of node.triggers) {
     if (isRechargingTrigger(t.type)) {
-      const hits = casts * node.count * node.burstRepeats * (t.type === 'on_hit' ? 0.85 : 0.7);
+      const hits = casts * node.count * node.burstRepeats * RECHARGING_LINK_RATE[t.type];
       const recharged = cycleSec / relayRechargeSec(t.payload.fireIntervalSec);
       const hitPower = Math.min(hits, Math.max(hits * RELAY_MIN_POWER, recharged));
       childSum += estimateNodeCycleDamage(t.payload, cycleSec, hits, hitPower, depth + 1);

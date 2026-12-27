@@ -14,8 +14,18 @@ export function resetPlayerBulletExperimentalFields(slot: PlayerBullet): void {
   slot.orbitAngularSpeed = 0;
   slot.orbitAngle = 0;
   slot.orbitDetached = false;
-  slot.orbitHitCooldown = 0.34;
-  slot.orbitHitResetTimer = 0;
+  slot.orbitCarrier = null;
+  slot.orbitCarrierSerial = 0;
+  slot.orbitFlightSec = 0;
+  slot.boomerangTurnsLeft = 0;
+  slot.boomerangThrowPx = 0;
+  slot.boomerangLegPx = 0;
+  slot.boomerangLegStartPx = 0;
+  slot.boomerangReturning = false;
+  slot.boomerangHitThisLeg = false;
+  slot.boomerangPierce = 0;
+  slot.flownPx = 0;
+  slot.flightTriggersFired = 0;
   slot.chaffClearCap = 0;
   slot.chaffClearChance = 0;
   slot.chaffClearedCount = 0;
@@ -91,6 +101,7 @@ export function resetPlayerBulletExperimentalFields(slot: PlayerBullet): void {
 export function createDefaultPlayerBullet(): PlayerBullet {
   const slot: PlayerBullet = {
     active: false,
+    serial: 0,
     x: 0,
     y: 0,
     originX: 0,
@@ -167,8 +178,18 @@ export function createDefaultPlayerBullet(): PlayerBullet {
     orbitAngularSpeed: 0,
     orbitAngle: 0,
     orbitDetached: false,
-    orbitHitCooldown: 0.34,
-    orbitHitResetTimer: 0,
+    orbitCarrier: null,
+    orbitCarrierSerial: 0,
+    orbitFlightSec: 0,
+    boomerangTurnsLeft: 0,
+    boomerangThrowPx: 0,
+    boomerangLegPx: 0,
+    boomerangLegStartPx: 0,
+    boomerangReturning: false,
+    boomerangHitThisLeg: false,
+    boomerangPierce: 0,
+    flownPx: 0,
+    flightTriggersFired: 0,
     chaffClearCap: 0,
     chaffClearChance: 0,
     chaffClearedCount: 0,

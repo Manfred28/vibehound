@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import { compileBarrelPlan } from '../game/chainCompiler';
 import type { FlightState } from '../game/challenges/flight';
-import { recordFlight, type FlightReward } from '../game/challenges/flightRecords';
+import { recordFlight, saveCheckpoint, type FlightReward } from '../game/challenges/flightRecords';
 import {
   buildPlainLanguageChainReadout,
   type ChainReadoutSummary,
@@ -45,6 +45,7 @@ import {
 } from '../game/relics/relicHooks';
 import { markScenePlayed, type PostScene } from '../game/story/postStory';
 import { generateBazaarStock } from '../game/runMap/bazaarStock';
+import { payForDraftReroll } from '../game/runMap/draftReroll';
 import {
   getTradeInOffers,
   type ModuleLocation,
@@ -119,6 +120,7 @@ export interface RoguelikeRunController {
   finishScene: (scene: PostScene) => void;
   /** Writes a finished flight log attempt to the save and says what it earned. */
   landFlight: (flight: FlightState) => FlightReward;
+  keepFlight: (flight: FlightState) => void;
   toggleStrength: (id: StrengthUpgradeId) => void;
   chooseRoute: (boss: BossKindId | null) => void;
   seePages: (ids: ChartPageId[]) => void;
@@ -303,6 +305,10 @@ export function useRoguelikeRun(): RoguelikeRunController {
     },
     [meta]
   );
+
+  const keepFlight = useCallback((flight: FlightState) => {
+    setMeta((prev) => saveCheckpoint(prev, flight));
+  }, []);
 
   const toggleStrength = useCallback((id: StrengthUpgradeId) => {
     setMeta((prev) => ({
@@ -677,15 +683,16 @@ export function useRoguelikeRun(): RoguelikeRunController {
   );
 
   const rerollRewardModules = useCallback(() => {
-    if (!run?.pendingReward || run.pendingReward.modulePicked || run.rerollsLeft <= 0) return;
-    const rewardNode = getActMap(run.map, run.act).nodes.find(
-      (n) => n.id === run.pendingReward?.nodeId
-    );
+    if (!run) return;
+    const paid = payForDraftReroll(run);
+    if (!paid?.pendingReward) return;
+    const { pendingReward } = paid;
+    const rewardNode = getActMap(run.map, run.act).nodes.find((n) => n.id === pendingReward.nodeId);
+    const front = rewardNode?.airspaceFront;
     setRun({
-      ...run,
-      rerollsLeft: run.rerollsLeft - 1,
+      ...paid,
       pendingReward: {
-        ...run.pendingReward,
+        ...pendingReward,
         moduleChoices: rollModuleDraftChoices({
           barrel: run.barrel,
           relicIds: run.relicIds,
@@ -693,7 +700,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
           isFirstDraft: run.nodesCleared === 1,
           teachTriggers: !meta.triggerLinked,
           skirmishIntel: rewardNode?.skirmishIntel,
-          count: run.pendingReward.moduleChoices.length,
+          guaranteeUpgraded: front && AIRSPACE_FRONT_SPECS[front].upgradesDraftCard,
+          count: pendingReward.moduleChoices.length,
         }),
       },
     });
@@ -1041,6 +1049,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
     restoreChartPage,
     finishScene,
     landFlight,
+    keepFlight,
     toggleStrength,
     chooseRoute,
     seePages,

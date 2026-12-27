@@ -20,7 +20,7 @@ import type {
 import type { WaveModifierSpec } from '../waveModifiers';
 import type { ArenaBounds } from './arenaBounds';
 import type { ArcBolt, BlastRing, CloudPuff, FloatingText, Particle } from './effectTypes';
-import type { EnemyBullet } from './enemyBullets';
+import type { EnemyBullet, EnemyBulletKinematic } from './enemyBullets';
 import type {
   EnemyHookState,
   EnemyKind,
@@ -439,6 +439,7 @@ export interface EngineWorldState {
   hudEmitAccum: number;
   totalTime: number;
   nextRootShotId: number;
+  nextBulletSerial: number;
   /** `totalTime` at which each On-Hit or On-Expire link (by its slot) last fired its payload. */
   relayFiredAt: Map<number, number>;
   metrics: {
@@ -451,5 +452,7 @@ export interface EngineWorldState {
     regularEnemySec: number;
     regularFrozenSec: number;
     hullDamageTaken: number;
+    kinematicShotsFired: Record<EnemyBulletKinematic, number>;
+    kinematicDowngraded: number;
   };
 }

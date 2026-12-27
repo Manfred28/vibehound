@@ -1709,6 +1709,311 @@ function renderGiantYarnBall(
   ctx.restore();
 }
 
+const SPINNING_ROUND_STYLES = new Set([
+  'amber_yarn',
+  'silk_bolus',
+  'solar_disc',
+  'void_star',
+]);
+
+const FAST_LANCE_STYLES = new Set([
+  'magenta_needle',
+  'crystal_fang',
+  'prism_lance',
+  'void_lance',
+  'bone_lance',
+]);
+
+const UNROTATED_ORB_STYLES = new Set([
+  'crimson_orb',
+  'venom_orb',
+  'magma_glob',
+  'pyro_ring_orb',
+  'hell_ember',
+  'crimson_bolt',
+  'void_orb',
+  'solar_orb',
+]);
+
+function renderWallRicochetTelegraph(
+  ctx: CanvasRenderingContext2D,
+  world: EngineWorldState,
+  b: EngineWorldState['enemyBullets'][number]
+): void {
+  const vx = b.vx;
+  const vy = b.vy;
+  if (Math.abs(vx) < 1 && Math.abs(vy) < 1) return;
+
+  const bounds = world.arenaBounds;
+  const pad = Math.max(12, b.radius + 4);
+  const minX = bounds.minX + pad;
+  const maxX = bounds.maxX - pad;
+  const minY = bounds.minY + pad;
+  const maxY = bounds.maxY - pad;
+
+  let tHit = 0.31;
+  let hitVertical = false;
+  let hitHorizontal = false;
+
+  if (vx < 0) {
+    const t = (minX - b.x) / vx;
+    if (t >= 0 && t < tHit) {
+      tHit = t;
+      hitVertical = true;
+      hitHorizontal = false;
+    }
+  } else if (vx > 0) {
+    const t = (maxX - b.x) / vx;
+    if (t >= 0 && t < tHit) {
+      tHit = t;
+      hitVertical = true;
+      hitHorizontal = false;
+    }
+  }
+
+  if (vy < 0) {
+    const t = (minY - b.y) / vy;
+    if (t >= 0 && t < tHit) {
+      tHit = t;
+      hitVertical = false;
+      hitHorizontal = true;
+    } else if (Math.abs(t - tHit) < 0.01) {
+      hitHorizontal = true;
+    }
+  } else if (vy > 0) {
+    const t = (maxY - b.y) / vy;
+    if (t >= 0 && t < tHit) {
+      tHit = t;
+      hitVertical = false;
+      hitHorizontal = true;
+    } else if (Math.abs(t - tHit) < 0.01) {
+      hitHorizontal = true;
+    }
+  }
+
+  if (tHit > 0.30 || (!hitVertical && !hitHorizontal)) return;
+
+  const wx = b.x + vx * tHit;
+  const wy = b.y + vy * tHit;
+  const rvx = hitVertical ? -vx : vx;
+  const rvy = hitHorizontal ? -vy : vy;
+  const reflAng = Math.atan2(rvy, rvx);
+  const urgency = Math.max(0.35, 1 - tHit / 0.30);
+
+  ctx.save();
+  ctx.lineCap = 'round';
+
+  // 16px perpendicular bounce tick right on the wall
+  ctx.strokeStyle = `rgba(254, 240, 138, ${(0.55 + urgency * 0.4).toFixed(2)})`;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  if (hitVertical) {
+    ctx.moveTo(wx, wy - 8);
+    ctx.lineTo(wx, wy + 8);
+  }
+  if (hitHorizontal) {
+    ctx.moveTo(wx - 8, wy);
+    ctx.lineTo(wx + 8, wy);
+  }
+  ctx.stroke();
+
+  // Faint 36px dashed reflection stub along the reflected angle
+  ctx.strokeStyle = `rgba(254, 240, 138, ${(0.42 + urgency * 0.23).toFixed(2)})`;
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(wx, wy);
+  ctx.lineTo(wx + Math.cos(reflAng) * 36, wy + Math.sin(reflAng) * 36);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function renderSickleBrakeTelegraph(
+  ctx: CanvasRenderingContext2D,
+  world: EngineWorldState,
+  b: EngineWorldState['enemyBullets'][number],
+  index: number
+): void {
+  const brakeStart = Math.max(0.08, b.sickleBrakeAt - 0.2);
+  if (b.sickleCurved || b.waveAge < brakeStart) return;
+
+  const frac = Math.max(
+    0,
+    Math.min(1, (b.waveAge - brakeStart) / Math.max(0.05, b.sickleBrakeAt - brakeStart))
+  );
+  const curve = b.sickleCurveRad || 0.72;
+  const sign = curve >= 0 ? 1 : -1;
+  const arcR = 22;
+  // Center the turning circle perpendicular to current heading on the turn side so the arc curves smoothly ahead
+  const perpAng = b.angle + sign * (Math.PI * 0.5);
+  const cx = b.x + Math.cos(perpAng) * arcR;
+  const cy = b.y + Math.sin(perpAng) * arcR;
+  const startA = perpAng + Math.PI;
+  const sweep = curve * 1.15;
+
+  ctx.save();
+  ctx.strokeStyle = '#FEF08A';
+  ctx.globalAlpha = 0.48 + frac * 0.45;
+  ctx.lineWidth = 2.0;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, arcR, startA, startA + sweep, sign < 0);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Small arrowhead tip at the end of the curved arc showing exact turn direction
+  const endA = startA + sweep;
+  const tipX = cx + Math.cos(endA) * arcR;
+  const tipY = cy + Math.sin(endA) * arcR;
+  const tanA = b.angle + sweep;
+  ctx.fillStyle = '#FEF08A';
+  ctx.beginPath();
+  ctx.moveTo(tipX + Math.cos(tanA) * 5.5, tipY + Math.sin(tanA) * 5.5);
+  ctx.lineTo(tipX + Math.cos(tanA + 2.45) * 4.5, tipY + Math.sin(tanA + 2.45) * 4.5);
+  ctx.lineTo(tipX + Math.cos(tanA - 2.45) * 4.5, tipY + Math.sin(tanA - 2.45) * 4.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pulsing white core flash over the braking sickle
+  const pulse = 0.72 + 0.28 * Math.sin(world.totalTime * 36 + index);
+  ctx.globalAlpha = (0.45 + frac * 0.45) * pulse;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(b.x, b.y, b.radius * (0.58 + frac * 0.26), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function renderKinematicTelegraph(
+  ctx: CanvasRenderingContext2D,
+  world: EngineWorldState,
+  b: EngineWorldState['enemyBullets'][number],
+  index: number
+): void {
+  if (b.kinematic === 'rail_accel') {
+    if (b.kinStage === 0) {
+      const triggerAt = Math.max(0.08, b.kinTriggerAt);
+      const frac = Math.max(0, Math.min(1, b.age / triggerAt));
+      const cos = Math.cos(b.angle);
+      const sin = Math.sin(b.angle);
+      const isVoid = b.style === 'void_lance';
+      const lineColor = isVoid ? 'rgba(192, 132, 252,' : 'rgba(244, 114, 182,';
+      ctx.save();
+      ctx.lineCap = 'round';
+      // Tight 42px forward sightline along locked vector (alpha 0.25 -> 0.70)
+      ctx.strokeStyle = `${lineColor} ${(0.25 + frac * 0.45).toFixed(2)})`;
+      ctx.lineWidth = 1.4 + frac * 0.9;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(b.x + cos * (b.radius + 2), b.y + sin * (b.radius + 2));
+      ctx.lineTo(b.x + cos * (b.radius + 44), b.y + sin * (b.radius + 44));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Contracting charge ring around bullet
+      const ringR = b.radius * (2.35 - frac * 1.1);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.35 + frac * 0.55).toFixed(2)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (b.kinStage === 2) {
+      // Post-snap 32px bright white-core streak behind the snapped rail lance
+      const cos = Math.cos(b.angle);
+      const sin = Math.sin(b.angle);
+      const isVoid = b.style === 'void_lance';
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = isVoid ? 'rgba(168, 85, 247, 0.72)' : 'rgba(244, 63, 94, 0.72)';
+      ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.moveTo(b.x - cos * 3, b.y - sin * 3);
+      ctx.lineTo(b.x - cos * 35, b.y - sin * 35);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.moveTo(b.x - cos * 2, b.y - sin * 2);
+      ctx.lineTo(b.x - cos * 26, b.y - sin * 26);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (b.kinematic === 'lazy_seeker' && b.kinStage === 0) {
+    // Rotating 2-arc violet lock bracket while actively tracking; vanishes on lock-straight
+    const triggerAt = Math.max(0.1, b.kinTriggerAt);
+    const timeRemain = Math.max(0, 1 - b.age / triggerAt);
+    const budgetRemain = Math.max(0, Math.min(1, b.kinTurnBudget / 0.85));
+    const lockScale = 0.72 + 0.28 * Math.min(timeRemain, budgetRemain);
+    const r = (b.radius + 4.5) * lockScale;
+    const rot = world.totalTime * 5.2 + index * 0.9;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(rot);
+    ctx.strokeStyle = '#E879F9';
+    ctx.lineWidth = 1.7;
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 2; k += 1) {
+      const a0 = k * Math.PI + 0.35;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, a0, a0 + 1.05);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (b.kinematic === 'hang_mine' && b.kinStage === 1) {
+    // Pulsing gossamer perimeter ring + 4 radial ticks; fades out during final 0.30s
+    const fadeFrac = b.lifetime < 0.3 ? Math.max(0, b.lifetime / 0.3) : 1;
+    const alpha = 0.25 + fadeFrac * 0.75;
+    const pulse = 1 + Math.sin(world.totalTime * 11 + index) * 0.08;
+    const ringR = (b.radius + 5) * pulse * (0.65 + fadeFrac * 0.35);
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.82;
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // 4 radial ticks
+    ctx.strokeStyle = '#F8FAFC';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let k = 0; k < 4; k += 1) {
+      const a = k * (Math.PI * 0.5) + world.totalTime * 0.9;
+      ctx.moveTo(b.x + Math.cos(a) * (ringR - 2.4), b.y + Math.sin(a) * (ringR - 2.4));
+      ctx.lineTo(b.x + Math.cos(a) * (ringR + 2.8), b.y + Math.sin(a) * (ringR + 2.8));
+    }
+    ctx.stroke();
+    ctx.restore();
+  } else if (b.kinematic === 'boomerang' && b.kinStage === 1) {
+    // Pulsing crimson-white 4-point star glint at apex stall
+    const pulse = 0.8 + 0.3 * Math.sin(world.totalTime * 28 + index);
+    const arm = (b.radius + 7) * pulse;
+    const pinch = 2.6 * pulse;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(world.totalTime * 2.2 + index * 0.5);
+    ctx.fillStyle = '#FDA4AF';
+    ctx.beginPath();
+    ctx.moveTo(arm, 0);
+    ctx.lineTo(pinch, pinch);
+    ctx.lineTo(0, arm);
+    ctx.lineTo(-pinch, pinch);
+    ctx.lineTo(-arm, 0);
+    ctx.lineTo(-pinch, -pinch);
+    ctx.lineTo(0, -arm);
+    ctx.lineTo(pinch, -pinch);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.0 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 export function renderEnemyBullets(
   ctx: CanvasRenderingContext2D,
   world: EngineWorldState,
@@ -1726,96 +2031,268 @@ export function renderEnemyBullets(
       continue;
     }
 
-    // Live flickering flame wakes behind Act 3 Molten Core fireballs & flame-serpents!
-    if (
-      fullDetail &&
-      (b.style === 'pyro_ring_orb' || b.style === 'magma_glob' || b.style === 'slag_shard')
-    ) {
-      const cos = Math.cos(b.angle);
-      const sin = Math.sin(b.angle);
-      const nx = -sin;
-      const ny = cos;
-      const tailLen = b.style === 'magma_glob' ? 22 : b.waveAmp > 0 ? 20 : 15;
-      const wag = Math.sin(world.totalTime * 28 + i * 1.7) * 3.0;
-      const halfW = b.style === 'magma_glob' ? 5.2 : 3.6;
-
-      ctx.fillStyle = 'rgba(234, 88, 12, 0.54)';
-      ctx.beginPath();
-      ctx.moveTo(b.x - cos * 3 + nx * halfW, b.y - sin * 3 + ny * halfW);
-      ctx.lineTo(b.x - cos * tailLen + nx * wag, b.y - sin * tailLen + ny * wag);
-      ctx.lineTo(b.x - cos * 3 - nx * halfW, b.y - sin * 3 - ny * halfW);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = 'rgba(254, 240, 138, 0.72)';
-      ctx.beginPath();
-      ctx.moveTo(b.x - cos * 2 + nx * (halfW * 0.5), b.y - sin * 2 + ny * (halfW * 0.5));
-      ctx.lineTo(
-        b.x - cos * (tailLen * 0.55) + nx * (wag * 0.5),
-        b.y - sin * (tailLen * 0.55) + ny * (wag * 0.5)
-      );
-      ctx.lineTo(b.x - cos * 2 - nx * (halfW * 0.5), b.y - sin * 2 - ny * (halfW * 0.5));
-      ctx.closePath();
-      ctx.fill();
-    } else if (
-      fullDetail &&
-      (b.style === 'hell_ember' || b.style === 'bone_lance' || b.style === 'crimson_bolt')
-    ) {
-      // Gothic cathedral occult wakes for Act 4 Ashen Sanctum projectiles
-      const cos = Math.cos(b.angle);
-      const sin = Math.sin(b.angle);
-      const nx = -sin;
-      const ny = cos;
-      const tailLen = b.style === 'bone_lance' ? 24 : b.waveAmp > 0 ? 22 : 17;
-      const wag = Math.sin(world.totalTime * 24 + i * 2.1) * (b.style === 'bone_lance' ? 1.4 : 3.2);
-      const halfW = b.style === 'bone_lance' ? 4.4 : 3.8;
-
-      ctx.fillStyle =
-        b.style === 'bone_lance'
-          ? 'rgba(254, 243, 199, 0.42)'
-          : 'rgba(185, 28, 28, 0.58)';
-      ctx.beginPath();
-      ctx.moveTo(b.x - cos * 3 + nx * halfW, b.y - sin * 3 + ny * halfW);
-      ctx.lineTo(b.x - cos * tailLen + nx * wag, b.y - sin * tailLen + ny * wag);
-      ctx.lineTo(b.x - cos * 3 - nx * halfW, b.y - sin * 3 - ny * halfW);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle =
-        b.style === 'bone_lance'
-          ? 'rgba(220, 38, 38, 0.72)'
-          : 'rgba(252, 165, 165, 0.78)';
-      ctx.beginPath();
-      ctx.moveTo(b.x - cos * 2 + nx * (halfW * 0.48), b.y - sin * 2 + ny * (halfW * 0.48));
-      ctx.lineTo(
-        b.x - cos * (tailLen * 0.58) + nx * (wag * 0.5),
-        b.y - sin * (tailLen * 0.58) + ny * (wag * 0.5)
-      );
-      ctx.lineTo(b.x - cos * 2 - nx * (halfW * 0.48), b.y - sin * 2 - ny * (halfW * 0.48));
-      ctx.closePath();
-      ctx.fill();
-    } else if (fullDetail && b.style === 'bullion_bar') {
-      const cos = Math.cos(b.angle);
-      const sin = Math.sin(b.angle);
-      ctx.strokeStyle = 'rgba(253, 224, 71, 0.52)';
-      ctx.lineWidth = 3.0;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(b.x - cos * 6, b.y - sin * 6);
-      ctx.lineTo(b.x - cos * 22, b.y - sin * 22);
-      ctx.stroke();
-    }
-
     const stamp = enemySet[b.style];
     const half = stamp.width * 0.5;
+
+    // --- PER-BIOME FLIGHT WAKES (fullDetail === true) ---
+    if (fullDetail) {
+      if (b.style === 'pyro_ring_orb' || b.style === 'magma_glob' || b.style === 'slag_shard') {
+        const cos = Math.cos(b.angle);
+        const sin = Math.sin(b.angle);
+        const nx = -sin;
+        const ny = cos;
+        const tailLen = b.style === 'magma_glob' ? 22 : b.waveAmp > 0 ? 20 : 15;
+        const wag = Math.sin(world.totalTime * 28 + i * 1.7) * 3.0;
+        const halfW = b.style === 'magma_glob' ? 5.2 : 3.6;
+
+        ctx.fillStyle = 'rgba(234, 88, 12, 0.54)';
+        ctx.beginPath();
+        ctx.moveTo(b.x - cos * 3 + nx * halfW, b.y - sin * 3 + ny * halfW);
+        ctx.lineTo(b.x - cos * tailLen + nx * wag, b.y - sin * tailLen + ny * wag);
+        ctx.lineTo(b.x - cos * 3 - nx * halfW, b.y - sin * 3 - ny * halfW);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(b.x - cos * 2 + nx * (halfW * 0.5), b.y - sin * 2 + ny * (halfW * 0.5));
+        ctx.lineTo(
+          b.x - cos * (tailLen * 0.55) + nx * (wag * 0.5),
+          b.y - sin * (tailLen * 0.55) + ny * (wag * 0.5)
+        );
+        ctx.lineTo(b.x - cos * 2 - nx * (halfW * 0.5), b.y - sin * 2 - ny * (halfW * 0.5));
+        ctx.closePath();
+        ctx.fill();
+      } else if (b.style === 'hell_ember' || b.style === 'bone_lance' || b.style === 'crimson_bolt') {
+        const cos = Math.cos(b.angle);
+        const sin = Math.sin(b.angle);
+        const nx = -sin;
+        const ny = cos;
+        const tailLen = b.style === 'bone_lance' ? 24 : b.waveAmp > 0 ? 22 : 17;
+        const wag =
+          Math.sin(world.totalTime * 24 + i * 2.1) * (b.style === 'bone_lance' ? 1.4 : 3.2);
+        const halfW = b.style === 'bone_lance' ? 4.4 : 3.8;
+
+        ctx.fillStyle =
+          b.style === 'bone_lance' ? 'rgba(254, 243, 199, 0.42)' : 'rgba(185, 28, 28, 0.58)';
+        ctx.beginPath();
+        ctx.moveTo(b.x - cos * 3 + nx * halfW, b.y - sin * 3 + ny * halfW);
+        ctx.lineTo(b.x - cos * tailLen + nx * wag, b.y - sin * tailLen + ny * wag);
+        ctx.lineTo(b.x - cos * 3 - nx * halfW, b.y - sin * 3 - ny * halfW);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle =
+          b.style === 'bone_lance' ? 'rgba(220, 38, 38, 0.72)' : 'rgba(252, 165, 165, 0.78)';
+        ctx.beginPath();
+        ctx.moveTo(b.x - cos * 2 + nx * (halfW * 0.48), b.y - sin * 2 + ny * (halfW * 0.48));
+        ctx.lineTo(
+          b.x - cos * (tailLen * 0.58) + nx * (wag * 0.5),
+          b.y - sin * (tailLen * 0.58) + ny * (wag * 0.5)
+        );
+        ctx.lineTo(b.x - cos * 2 - nx * (halfW * 0.48), b.y - sin * 2 - ny * (halfW * 0.48));
+        ctx.closePath();
+        ctx.fill();
+      } else if (b.style === 'bullion_bar') {
+        const cos = Math.cos(b.angle);
+        const sin = Math.sin(b.angle);
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.52)';
+        ctx.lineWidth = 3.0;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(b.x - cos * 6, b.y - sin * 6);
+        ctx.lineTo(b.x - cos * 22, b.y - sin * 22);
+        ctx.stroke();
+      } else if (b.style === 'crimson_orb' || b.style === 'magenta_needle') {
+        // Act 1 Sky Armada: tapered contrail ribbon (len 14-18px)
+        const cos = Math.cos(b.angle);
+        const sin = Math.sin(b.angle);
+        const nx = -sin;
+        const ny = cos;
+        const tailLen = b.style === 'magenta_needle' ? 18 : 15;
+        const halfW = b.style === 'magenta_needle' ? 2.8 : 3.4;
+
+        ctx.fillStyle =
+          b.style === 'magenta_needle' ? 'rgba(244, 63, 94, 0.55)' : 'rgba(251, 113, 133, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(b.x - cos * 3 + nx * halfW, b.y - sin * 3 + ny * halfW);
+        ctx.lineTo(b.x - cos * tailLen, b.y - sin * tailLen);
+        ctx.lineTo(b.x - cos * 3 - nx * halfW, b.y - sin * 3 - ny * halfW);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#FFE4E6';
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 1.1;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(b.x - cos * 3, b.y - sin * 3);
+        ctx.lineTo(b.x - cos * (tailLen * 0.65), b.y - sin * (tailLen * 0.65));
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      } else if (b.style === 'amber_yarn') {
+        // Act 1 Sky Armada: thin wavy yarn thread tail
+        const cos = Math.cos(b.angle);
+        const sin = Math.sin(b.angle);
+        const nx = -sin;
+        const ny = cos;
+        const wag = Math.sin(world.totalTime * 22 + i * 1.9) * 3.2;
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.52)';
+        ctx.lineWidth = 1.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(b.x - cos * 5, b.y - sin * 5);
+        ctx.quadraticCurveTo(
+          b.x - cos * 11 + nx * wag,
+          b.y - sin * 11 + ny * wag,
+          b.x - cos * 17 - nx * (wag * 0.65),
+          b.y - sin * 17 - ny * (wag * 0.65)
+        );
+        ctx.stroke();
+      } else if (b.style === 'venom_orb') {
+        // Act 2 Spider Cats: 2 trailing acid micro-droplets (r 2.2, 1.4)
+        const cos = Math.cos(b.angle);
+        const sin = Math.sin(b.angle);
+        const nx = -sin;
+        const ny = cos;
+        const sway = Math.sin(world.totalTime * 20 + i * 1.7) * 2.0;
+        ctx.fillStyle = '#84CC16';
+        ctx.beginPath();
+        ctx.arc(b.x - cos * 10 + nx * sway, b.y - sin * 10 + ny * sway, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ECFCCB';
+        ctx.beginPath();
+        ctx.arc(
+          b.x - cos * 16 - nx * (sway * 0.8),
+          b.y - sin * 16 - ny * (sway * 0.8),
+          1.4,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      } else if (b.style === 'silk_bolus') {
+        // Act 2 Spider Cats: gossamer 2-strand trail
+        const cos = Math.cos(b.angle);
+        const sin = Math.sin(b.angle);
+        const nx = -sin;
+        const ny = cos;
+        const sway = Math.sin(world.totalTime * 18 + i * 1.3) * 2.2;
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.48)';
+        ctx.lineWidth = 1.15;
+        ctx.lineCap = 'round';
+        for (const sgn of [-1, 1] as const) {
+          ctx.beginPath();
+          ctx.moveTo(b.x - cos * 4 + nx * sgn * 2.6, b.y - sin * 4 + ny * sgn * 2.6);
+          ctx.quadraticCurveTo(
+            b.x - cos * 10 + nx * (sgn * 3.4 + sway),
+            b.y - sin * 10 + ny * (sgn * 3.4 + sway),
+            b.x - cos * 17 + nx * (sgn * 1.4 - sway * 0.5),
+            b.y - sin * 17 + ny * (sgn * 1.4 - sway * 0.5)
+          );
+          ctx.stroke();
+        }
+      } else if (b.style === 'crystal_fang') {
+        // Act 2 Spider Cats: sharp violet-ice facet tail
+        const cos = Math.cos(b.angle);
+        const sin = Math.sin(b.angle);
+        const nx = -sin;
+        const ny = cos;
+        ctx.fillStyle = 'rgba(192, 132, 252, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(b.x - cos * 3 + nx * 3.2, b.y - sin * 3 + ny * 3.2);
+        ctx.lineTo(b.x - cos * 18, b.y - sin * 18);
+        ctx.lineTo(b.x - cos * 3 - nx * 3.2, b.y - sin * 3 - ny * 3.2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (
+        b.style === 'void_shard' ||
+        b.style === 'void_orb' ||
+        b.style === 'void_lance' ||
+        b.style === 'void_star'
+      ) {
+        // Endless Dark Void: 2-step faded ghost afterimage (t - 0.03s, t - 0.06s) + dark-ink rim
+        const steps: ReadonlyArray<readonly [number, number]> = [
+          [0.06, 0.15],
+          [0.03, 0.32],
+        ];
+        for (const [dtBack, alpha] of steps) {
+          const gx = b.x - b.vx * dtBack;
+          const gy = b.y - b.vy * dtBack;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = '#A855F7';
+          ctx.strokeStyle = 'rgba(15, 10, 28, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(gx, gy, Math.max(2.5, b.radius * (dtBack > 0.04 ? 0.68 : 0.82)), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else if (
+        b.style === 'solar_disc' ||
+        b.style === 'solar_sickle' ||
+        b.style === 'prism_lance' ||
+        b.style === 'solar_orb'
+      ) {
+        // Eternal Light: warm golden-cyan prismatic streak (len 16-20px)
+        const cos = Math.cos(b.angle);
+        const sin = Math.sin(b.angle);
+        const tailLen = b.style === 'prism_lance' ? 20 : 17;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.50)';
+        ctx.lineWidth = 4.0;
+        ctx.beginPath();
+        ctx.moveTo(b.x - cos * 4, b.y - sin * 4);
+        ctx.lineTo(b.x - cos * tailLen, b.y - sin * tailLen);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(b.x - cos * 3, b.y - sin * 3);
+        ctx.lineTo(b.x - cos * (tailLen * 0.72), b.y - sin * (tailLen * 0.72));
+        ctx.stroke();
+      }
+    }
+
+    // --- EXISTING & KINEMATIC TELEGRAPHS (always visible regardless of fullDetail) ---
+    if (b.bouncesRemaining > 0) {
+      renderWallRicochetTelegraph(ctx, world, b);
+    }
+    if (b.sickleBrakeAt > 0 && !b.sickleCurved) {
+      renderSickleBrakeTelegraph(ctx, world, b, i);
+    }
+    if (
+      b.kinematic === 'rail_accel' ||
+      b.kinematic === 'lazy_seeker' ||
+      b.kinematic === 'hang_mine' ||
+      b.kinematic === 'boomerang'
+    ) {
+      renderKinematicTelegraph(ctx, world, b, i);
+    }
+
+    // --- STAMP RENDERING (with Muzzle Birth Pop-In, Idle Spin, & Speed Elongation) ---
     const splitCount = b.splitCount ?? 0;
     const isSplittingOrb = splitCount > 0;
+    const birthFrac = b.age < 0.12 ? 1 - b.age / 0.12 : 0;
+    const hangFadeFrac =
+      b.kinematic === 'hang_mine' && b.kinStage === 1 && b.lifetime < 0.3
+        ? Math.max(0, b.lifetime / 0.3)
+        : 1;
+    const hangScale = hangFadeFrac < 1 ? 0.65 + hangFadeFrac * 0.35 : 1;
+    const hangAlpha = hangFadeFrac < 1 ? 0.25 + hangFadeFrac * 0.75 : 1;
+    const popScale = (birthFrac > 0 ? 1 + 0.32 * birthFrac : 1) * hangScale;
+    const prevHangAlpha = ctx.globalAlpha;
+    if (hangAlpha < 1) ctx.globalAlpha = prevHangAlpha * hangAlpha;
 
     if (isSplittingOrb) {
       // High-visibility splitting magma orb: larger, brighter, with unmistakable fuse & split-direction telegraph
       const fuseUrgency = Math.max(0, Math.min(1, 1 - b.lifetime / 0.85));
-      const pulse = 1 + Math.sin(world.totalTime * (14 + fuseUrgency * 18) + i) * (0.08 + fuseUrgency * 0.1);
-      const scale = (1.42 + fuseUrgency * 0.34) * pulse;
+      const pulse =
+        1 +
+        Math.sin(world.totalTime * (14 + fuseUrgency * 18) + i) * (0.08 + fuseUrgency * 0.1);
+      const scale = (1.42 + fuseUrgency * 0.34) * pulse * popScale;
       const drawSize = stamp.width * scale;
       const drawHalf = drawSize * 0.5;
 
@@ -1865,28 +2342,60 @@ export function renderEnemyBullets(
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(world.totalTime * 10 + i * 0.8);
+      if (popScale !== 1) ctx.scale(popScale, popScale);
       ctx.drawImage(stamp, -half, -half);
       ctx.restore();
-    } else if (
-      b.style === 'crimson_orb' ||
-      b.style === 'amber_yarn' ||
-      b.style === 'venom_orb' ||
-      b.style === 'silk_bolus' ||
-      b.style === 'magma_glob' ||
-      b.style === 'pyro_ring_orb' ||
-      b.style === 'hell_ember' ||
-      b.style === 'crimson_bolt'
-    ) {
-      ctx.drawImage(stamp, b.x - half, b.y - half);
+    } else if (SPINNING_ROUND_STYLES.has(b.style)) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(world.totalTime * 5.5 + i * 0.8);
+      if (popScale !== 1) ctx.scale(popScale, popScale);
+      ctx.drawImage(stamp, -half, -half);
+      ctx.restore();
+    } else if (UNROTATED_ORB_STYLES.has(b.style)) {
+      if (popScale !== 1) {
+        const drawSize = stamp.width * popScale;
+        const drawHalf = drawSize * 0.5;
+        ctx.drawImage(stamp, b.x - drawHalf, b.y - drawHalf, drawSize, drawSize);
+      } else {
+        ctx.drawImage(stamp, b.x - half, b.y - half);
+      }
     } else {
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.angle);
+      const speedSq = b.vx * b.vx + b.vy * b.vy;
+      const stretch = FAST_LANCE_STYLES.has(b.style) && speedSq > 320 * 320;
+      if (stretch) {
+        ctx.scale(popScale * 1.18, popScale * 0.9);
+      } else if (popScale !== 1) {
+        ctx.scale(popScale, popScale);
+      }
       ctx.drawImage(stamp, -half, -half);
       ctx.restore();
     }
 
-    // Return to Sender: a bullet on its way back turns pale, inside a white ring.
+    // Muzzle birth white-core flash circle over the stamp
+    if (birthFrac > 0) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${(birthFrac * 0.65).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Wing-skim 0.12s bright rim-glint on the skimmed bullet
+    if (b.skimFlashTimer > 0) {
+      const glintAlpha = Math.min(1, b.skimFlashTimer / 0.12) * 0.92;
+      ctx.strokeStyle = `rgba(254, 249, 195, ${glintAlpha.toFixed(2)})`;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius + 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (hangAlpha < 1) ctx.globalAlpha = prevHangAlpha;
+
+    // Return to Sender & Boomerang return: pale rim ring marks a bullet traveling back
     if (b.returned) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
@@ -1894,6 +2403,12 @@ export function renderEnemyBullets(
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+    } else if (b.kinematic === 'boomerang' && b.kinStage === 2) {
+      ctx.strokeStyle = 'rgba(255, 228, 230, 0.85)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius + 1.5, 0, Math.PI * 2);
       ctx.stroke();
     }
 

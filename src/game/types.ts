@@ -3,6 +3,8 @@
  * docs/UPGRADE_RULES.md, docs/RELIC_RULES.md, docs/MAP_ECONOMY_RULES.md).
  */
 
+import type { FlightState } from './challenges/flight';
+
 export type ModuleKind = 'projectile' | 'modifier' | 'multicast' | 'trigger';
 
 export type ProjectileModuleId =
@@ -62,7 +64,9 @@ export type ModifierArchetype =
   | 'armor_shredder'
   | 'voltaic_choke'
   | 'cryo_choke'
-  | 'alkahest_catalyst';
+  | 'alkahest_catalyst'
+  | 'orbit_gimbal'
+  | 'boomerang_vane';
 
 export type MulticastArchetype =
   | 'twin_barrel'
@@ -76,7 +80,8 @@ export type TriggerArchetype =
   | 'on_crit_trigger'
   | 'on_bounce_trigger'
   | 'on_expire_trigger'
-  | 'on_shatter_trigger';
+  | 'on_shatter_trigger'
+  | 'in_flight_trigger';
 
 export type ModuleArchetypeId =
   | ProjectileModuleId
@@ -102,7 +107,10 @@ export type TriggerType =
   | 'on_crit'
   | 'on_bounce'
   | 'on_expire'
-  | 'on_shatter';
+  | 'on_shatter'
+  | 'in_flight'
+  /** Not a trigger module: the link Orbit Gimbal makes between two guns. */
+  | 'orbit';
 
 export type LegacyTriggerEvent =
   | 'onHit'
@@ -111,7 +119,9 @@ export type LegacyTriggerEvent =
   | 'onBounce'
   | 'onTimer'
   | 'onExpire'
-  | 'onShatter';
+  | 'onShatter'
+  | 'onFlight'
+  | 'onLaunch';
 
 export interface ModuleBlueprint {
   id: ModuleArchetypeId;
@@ -190,6 +200,11 @@ export interface ModuleBlueprint {
 
   // Trigger fields
   triggerType?: TriggerType;
+  /** The next gun's shots circle the plane, or the shot of the gun before it. */
+  orbits?: boolean;
+  /** Times the next gun's shots turn around. */
+  boomerangTurns?: number;
+  upgradedBoomerangTurns?: number;
   triggerPowerMult?: number;
   upgradedTriggerPowerMult?: number;
 }
@@ -398,7 +413,6 @@ export interface CastNode {
   rippleStaggerSec: number;
   wingtipSpanPx: number;
   wingtipConvergeDeg?: number;
-  orbitMaxActive?: number;
   ballMaxActive?: number;
   sirenDropDelay?: number;
   sourceSlotIndex: number;
@@ -506,9 +520,8 @@ export interface CastNode {
   pincerClapRadius: number;
   pincerClapBonusMult: number;
   pincerShatterPotency: number;
-  orbitRadius: number;
-  orbitAngularSpeed: number;
-  orbitHitCooldown: number;
+  orbits: boolean;
+  boomerangTurns: number;
   spireRadius: number;
   spirePulseInterval: number;
   spirePulseCount: number;
@@ -733,6 +746,8 @@ export interface FlightRules {
   /** Enemy bullets bounce once off the edge and come back slower. */
   bulletsReturn?: boolean;
   maxEnemyBullets?: number;
+  /** Share of the damage a shot does before it has bounced. */
+  directShotMult?: number;
   /** Leaves out every n-th boss bullet. */
   skipEveryBossShell?: number;
   /** Rook's extra attacks, one per step of the bet. */
@@ -752,19 +767,19 @@ export interface FlightRules {
   /** The Lullaby's spring runs down. Once it is empty the boss gets faster and faster. */
   spring?: { sec: number; fullSec: number };
   /** Counts down. Bullets rolled through give a second back; at zero the hull drains. */
-  clock?: { sec: number; fullSec: number; gainCap: number };
-  /** Guns only fire for a moment after a roll. */
-  engine?: { sec: number; rate: number };
+  clock?: { sec: number; fullSec: number; gainCap: number; /** Seconds lost per hit taken. */ hitCost?: number };
+  /** Guns only fire for a moment after a roll, and for `throughSec` after a roll through a bullet. */
+  engine?: { sec: number; rate: number; throughSec?: number };
   /** Seconds a critical hit takes off the next roll, with Spring-Loaded Breech. */
   critRollSec?: number;
   /** Plate stops most damage until it carries this many stacks of acid. */
-  plate?: { stacks: number };
+  plate?: { stacks: number; /** Seconds until an opened plate grows back, bosses aside. */ regrowSec?: number };
   /** A mail barge to protect. Losing it ends the flight. */
-  barge?: { hull: number; fullHull: number; heal: number };
+  barge?: { hull: number; fullHull: number; heal: number; /** Who shoots at nothing but the barge. */ hunters?: 'heavy' | 'elite' };
   /** Enemies are this much faster until they are cold. */
-  front?: { speed: number };
+  front?: { speed: number; /** A warm gust strips everyone's Chill this often. */ gustSec?: number };
   /** Every enemy fires on one shared beat. */
-  beat?: { everySec: number; bellSec: number };
+  beat?: { /** Seconds between beats, one after the other, then from the start. */ pattern: readonly number[]; bellSec: number; shots: number };
   /** The plaque over the fight. */
   twist?: { name: string; rule: string };
 }
@@ -816,6 +831,8 @@ export interface NodeRewardState {
   skipScripBonus: number;
   moduleChoices: ModuleItem[];
   modulePicked: boolean;
+  /** Times this crate was swapped for scrip (`runMap/draftReroll.ts`). */
+  paidRerolls?: number;
   relicChoice: RelicDef | null;
   /** Marked Card: the other relic on the table. Taking one leaves the other. */
   otherRelicChoice?: RelicDef | null;
@@ -959,10 +976,12 @@ export interface MetaSaveState {
 
 export interface FlightRecord {
   attempts: number;
-  /** Failed attempts. Second-class delivery is offered after enough of them. */
+  /** Stages lost. */
   fails: number;
   delivered: boolean;
   gold: boolean;
+  /** The flight still under way, ready at the stage it had reached. */
+  checkpoint?: FlightState;
 }
 
 export type InCombatPickupKind = 'scrip_coin' | 'repair_rivet' | 'overcharge_cell';

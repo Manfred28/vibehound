@@ -10,6 +10,7 @@
 
 import { soundEngine } from '../audio';
 import {
+  distToPlayerHitbox,
   ENEMY_BULLET_CAP,
   spawnArcBolt,
   spawnBlastRing,
@@ -170,6 +171,34 @@ export function tickBarrelRoll(
         0.9,
         'smoke'
       );
+    }
+
+    // Cosmetic propwash swirl when barrel-rolling through enemy bullets in standard encounters
+    // (flightSky encounters handle b.rolledThrough & propwash inside flightSky.ts).
+    if (!world.flightSky && world.activeEnemyBulletCount > 0) {
+      const px = -p.dashDirY;
+      const py = p.dashDirX;
+      for (let i = 0; i < ENEMY_BULLET_CAP; i += 1) {
+        const eb = world.enemyBullets[i];
+        if (!eb.active || eb.rolledThrough || eb.radius >= 60) continue;
+        if (distToPlayerHitbox(p, eb.x, eb.y) <= eb.radius + 10) {
+          eb.rolledThrough = true;
+          for (const sgn of [-1, 1] as const) {
+            spawnParticle(
+              world,
+              eb.x + px * sgn * 4,
+              eb.y + py * sgn * 4,
+              -p.dashDirX * 48 + px * sgn * 72,
+              -p.dashDirY * 48 + py * sgn * 72,
+              3.1,
+              0.22,
+              sgn === 1 ? '#E0F2FE' : '#F8FAFC',
+              0.88,
+              'smoke'
+            );
+          }
+        }
+      }
     }
 
     // Slipstream Coil: bullet graze during Barrel-Roll fires Slot 1 free (0.40s ICD)

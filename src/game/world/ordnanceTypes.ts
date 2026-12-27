@@ -4,6 +4,8 @@
 import type { CastNode, ProjectileArchetype, TriggerBinding } from '../types';
 
 export interface PlayerBullet {
+  /** Unique per launch. */
+  serial: number;
   active: boolean;
   x: number;
   y: number;
@@ -84,8 +86,23 @@ export interface PlayerBullet {
   orbitAngularSpeed: number;
   orbitAngle: number;
   orbitDetached: boolean;
-  orbitHitCooldown: number;
-  orbitHitResetTimer: number;
+  /** The shot this one circles. Null means the plane. */
+  orbitCarrier: PlayerBullet | null;
+  /** `serial` of the carrier at launch: pooled slots are reused, so a changed serial means it is gone. */
+  orbitCarrierSerial: number;
+  /** Seconds of flight after letting go. 0 keeps the shot on its circle until its fuse ends. */
+  orbitFlightSec: number;
+  boomerangTurnsLeft: number;
+  /** Length of a throw. 0 for shots that do not come back. */
+  boomerangThrowPx: number;
+  boomerangLegPx: number;
+  boomerangLegStartPx: number;
+  boomerangReturning: boolean;
+  boomerangHitThisLeg: boolean;
+  /** Pierce the shot gets back at every turn. */
+  boomerangPierce: number;
+  flownPx: number;
+  flightTriggersFired: number;
   chaffClearCap: number;
   chaffClearChance: number;
   chaffClearedCount: number;

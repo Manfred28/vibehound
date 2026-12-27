@@ -22,7 +22,7 @@ import {
   WORLD_W,
 } from './constants';
 import type { ArcBolt, BlastRing, FloatingText, Particle } from './effectTypes';
-import type { EnemyBullet } from './enemyBullets';
+import { createZeroKinematicCounts, type EnemyBullet } from './enemyBullets';
 import type { EnemyUnit } from './enemyTypes';
 import type {
   FireZone,
@@ -217,6 +217,7 @@ export function createInitialWorldState(): EngineWorldState {
       piercesPlayer: false,
       hasHitPlayer: false,
       skimmed: false,
+      skimFlashTimer: 0,
       ownerKind: undefined,
       bouncesRemaining: 0,
       sickleBrakeAt: 0,
@@ -228,6 +229,15 @@ export function createInitialWorldState(): EngineWorldState {
       age: 0,
       returned: false,
       rolledThrough: false,
+      kinematic: 'linear',
+      kinPhaseTimer: 0,
+      kinStage: 0,
+      kinTriggerAt: 0,
+      kinAuxDuration: 0,
+      kinSpeedMult: 1,
+      kinTurnRate: 0,
+      kinTurnBudget: 0,
+      kinDowngraded: false,
     });
   }
 
@@ -470,6 +480,7 @@ export function createInitialWorldState(): EngineWorldState {
     hudEmitAccum: 0,
     totalTime: 0,
     nextRootShotId: 1,
+    nextBulletSerial: 1,
     relayFiredAt: new Map<number, number>(),
     metrics: {
       rootShotsFired: 0,
@@ -481,6 +492,8 @@ export function createInitialWorldState(): EngineWorldState {
       regularEnemySec: 0,
       regularFrozenSec: 0,
       hullDamageTaken: 0,
+      kinematicShotsFired: createZeroKinematicCounts(),
+      kinematicDowngraded: 0,
     },
   };
 
@@ -527,4 +540,6 @@ export function clearWorldPools(world: EngineWorldState): void {
   world.metrics.regularEnemySec = 0;
   world.metrics.regularFrozenSec = 0;
   world.metrics.hullDamageTaken = 0;
+  world.metrics.kinematicShotsFired = createZeroKinematicCounts();
+  world.metrics.kinematicDowngraded = 0;
 }

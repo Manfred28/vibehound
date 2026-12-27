@@ -260,11 +260,46 @@ export class SimPilot {
 
   private readBullets(w: EngineWorldState): void {
     const p = w.player;
+    const ab = w.arenaBounds;
     const seen: { b: EnemyBullet; urgency: number }[] = [];
     for (let i = 0; i < ENEMY_BULLET_CAP; i += 1) {
       const b = w.enemyBullets[i];
       if (!b.active || (b.piercesPlayer && b.hasHitPlayer)) continue;
-      const near = distToSegment(p.x, p.y, b.x, b.y, b.x + b.vx * HORIZON, b.y + b.vy * HORIZON) - b.radius;
+      let near: number;
+      if (b.kinematic === 'rail_accel' && b.kinStage === 0) {
+        const tSnap = Math.max(0, b.kinTriggerAt - b.age);
+        const tPre = Math.min(HORIZON, tSnap);
+        const tPost = Math.max(0, HORIZON - tSnap);
+        const ex = b.x + b.vx * tPre + b.baseVx * b.kinSpeedMult * tPost;
+        const ey = b.y + b.vy * tPre + b.baseVy * b.kinSpeedMult * tPost;
+        near = distToSegment(p.x, p.y, b.x, b.y, ex, ey) - b.radius;
+      } else if (b.kinematic === 'hang_mine') {
+        if (b.kinStage === 0) {
+          const T = Math.max(0.05, b.kinTriggerAt);
+          const u = Math.min(HORIZON, Math.max(0, T - b.age));
+          const r0 = Math.max(0, 1 - b.age / T);
+          const r1 = Math.max(0, 1 - (b.age + u) / T);
+          const ds = (T / 3) * (r0 * r0 * r0 - r1 * r1 * r1);
+          near = distToSegment(p.x, p.y, b.x, b.y, b.x + b.baseVx * ds, b.y + b.baseVy * ds) - b.radius;
+        } else {
+          near = Math.hypot(p.x - b.x, p.y - b.y) - b.radius;
+        }
+      } else if (b.kinematic === 'boomerang' && b.kinStage < 2) {
+        const tOut = b.kinStage === 0 ? Math.max(0, Math.min(HORIZON, b.kinTriggerAt - b.age)) : 0;
+        const ax = Math.max(ab.minX + 16, Math.min(ab.maxX - 16, b.x + b.vx * tOut));
+        const ay = Math.max(ab.minY + 16, Math.min(ab.maxY - 16, b.y + b.vy * tOut));
+        const tWait = b.kinStage === 0 ? b.kinAuxDuration : Math.max(0, b.kinAuxDuration - b.kinPhaseTimer);
+        const tRet = Math.max(0, HORIZON - tOut - tWait);
+        const rx = ax - b.baseVx * b.kinSpeedMult * tRet;
+        const ry = ay - b.baseVy * b.kinSpeedMult * tRet;
+        near =
+          Math.min(
+            distToSegment(p.x, p.y, b.x, b.y, ax, ay),
+            distToSegment(p.x, p.y, ax, ay, rx, ry)
+          ) - b.radius;
+      } else {
+        near = distToSegment(p.x, p.y, b.x, b.y, b.x + b.vx * HORIZON, b.y + b.vy * HORIZON) - b.radius;
+      }
       if (near > CRUISE_SPEED * HORIZON + 90) continue;
       // Urgent = passes close and gets here soon.
       seen.push({ b, urgency: near + Math.hypot(b.x - p.x, b.y - p.y) - b.radius });
@@ -276,17 +311,79 @@ export class SimPilot {
       const wavy = b.waveAmp > 0 && b.waveFreq > 0;
       const vx = wavy ? b.baseVx : b.vx;
       const vy = wavy ? b.baseVy : b.vy;
-      const hitR = b.radius * (b.radius >= 60 ? 0.95 : 0.88) + HIT_PAD;
+      const seekerPad = b.kinematic === 'lazy_seeker' && b.kinStage === 0 ? 3 : 0;
+      const hitR = b.radius * (b.radius >= 60 ? 0.95 : 0.88) + HIT_PAD + seekerPad;
       const speed = Math.hypot(vx, vy) || 1;
       const phase0 = Math.sin(b.waveAge * b.waveFreq + b.wavePhase);
       const row = n * (STEPS + 1) * 2;
-      for (let s = 0; s <= STEPS; s += 1) {
-        const t = Math.min(s * STEP, b.lifetime);
-        const side = wavy
-          ? b.waveAmp * (Math.sin((b.waveAge + t) * b.waveFreq + b.wavePhase) - phase0)
-          : 0;
-        this.path[row + s * 2] = b.x + vx * t - (vy / speed) * side;
-        this.path[row + s * 2 + 1] = b.y + vy * t + (vx / speed) * side;
+
+      if (b.kinematic === 'rail_accel' && b.kinStage === 0) {
+        const tSnap = Math.max(0, b.kinTriggerAt - b.age);
+        const snapVx = b.baseVx * b.kinSpeedMult;
+        const snapVy = b.baseVy * b.kinSpeedMult;
+        for (let s = 0; s <= STEPS; s += 1) {
+          const t = Math.min(s * STEP, Math.max(0, b.lifetime));
+          const tPre = Math.min(t, tSnap);
+          const tPost = Math.max(0, t - tSnap);
+          this.path[row + s * 2] = b.x + b.vx * tPre + snapVx * tPost;
+          this.path[row + s * 2 + 1] = b.y + b.vy * tPre + snapVy * tPost;
+        }
+      } else if (b.kinematic === 'hang_mine') {
+        const T = Math.max(0.05, b.kinTriggerAt);
+        const tStop = b.kinStage === 0 ? Math.max(0, T - b.age) : 0;
+        const r0 = Math.max(0, 1 - b.age / T);
+        const r0Cube = r0 * r0 * r0;
+        for (let s = 0; s <= STEPS; s += 1) {
+          const t = Math.min(s * STEP, Math.max(0, b.lifetime));
+          if (b.kinStage === 0) {
+            const u = Math.min(t, tStop);
+            const r1 = Math.max(0, 1 - (b.age + u) / T);
+            const ds = (T / 3) * (r0Cube - r1 * r1 * r1);
+            this.path[row + s * 2] = b.x + b.baseVx * ds;
+            this.path[row + s * 2 + 1] = b.y + b.baseVy * ds;
+          } else {
+            this.path[row + s * 2] = b.x;
+            this.path[row + s * 2 + 1] = b.y;
+          }
+        }
+      } else if (b.kinematic === 'boomerang' && b.kinStage < 2) {
+        let tOut = 0;
+        if (b.kinStage === 0) {
+          tOut = Math.max(0, b.kinTriggerAt - b.age);
+          if (b.vx < 0) tOut = Math.min(tOut, Math.max(0, (ab.minX + 24 - b.x) / b.vx));
+          else if (b.vx > 0) tOut = Math.min(tOut, Math.max(0, (ab.maxX - 24 - b.x) / b.vx));
+          if (b.vy < 0) tOut = Math.min(tOut, Math.max(0, (ab.minY + 24 - b.y) / b.vy));
+          else if (b.vy > 0) tOut = Math.min(tOut, Math.max(0, (ab.maxY - 24 - b.y) / b.vy));
+        }
+        const apexX = Math.max(ab.minX + 16, Math.min(ab.maxX - 16, b.x + b.vx * tOut));
+        const apexY = Math.max(ab.minY + 16, Math.min(ab.maxY - 16, b.y + b.vy * tOut));
+        const tWait =
+          b.kinStage === 0 ? b.kinAuxDuration : Math.max(0, b.kinAuxDuration - b.kinPhaseTimer);
+        const retVx = -b.baseVx * b.kinSpeedMult;
+        const retVy = -b.baseVy * b.kinSpeedMult;
+        for (let s = 0; s <= STEPS; s += 1) {
+          const t = Math.min(s * STEP, Math.max(0, b.lifetime));
+          if (t <= tOut) {
+            this.path[row + s * 2] = b.x + b.vx * t;
+            this.path[row + s * 2 + 1] = b.y + b.vy * t;
+          } else if (t <= tOut + tWait) {
+            this.path[row + s * 2] = apexX;
+            this.path[row + s * 2 + 1] = apexY;
+          } else {
+            const tRet = t - tOut - tWait;
+            this.path[row + s * 2] = apexX + retVx * tRet;
+            this.path[row + s * 2 + 1] = apexY + retVy * tRet;
+          }
+        }
+      } else {
+        for (let s = 0; s <= STEPS; s += 1) {
+          const t = Math.min(s * STEP, Math.max(0, b.lifetime));
+          const side = wavy
+            ? b.waveAmp * (Math.sin((b.waveAge + t) * b.waveFreq + b.wavePhase) - phase0)
+            : 0;
+          this.path[row + s * 2] = b.x + vx * t - (vy / speed) * side;
+          this.path[row + s * 2 + 1] = b.y + vy * t + (vx / speed) * side;
+        }
       }
       this.reach[n] = hitR;
       this.hurt[n] = b.damage;

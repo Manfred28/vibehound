@@ -16,8 +16,8 @@ import type {
 
 export type ChartPageId =
   | 'P02' | 'P03' | 'P04' | 'P08' | 'C10' | 'C5' | 'T1a' | 'T1b'
-  | 'P07' | 'P20' | 'P09' | 'C1' | 'C2' | 'C7'
-  | 'P13' | 'P21' | 'P17' | 'C9' | 'C11' | 'C4' | 'C3'
+  | 'P07' | 'P20' | 'P09' | 'P30' | 'P31' | 'C1' | 'C2' | 'C7'
+  | 'P13' | 'P21' | 'P17' | 'P32' | 'P33' | 'C9' | 'C11' | 'C4' | 'C3'
   | 'P22' | 'P24' | 'C6'
   | 'P27' | 'C8' | 'C12'
   | 'T2a' | 'T2b' | 'T3a' | 'T3b' | 'T4a' | 'T4b' | 'T5';
@@ -136,7 +136,7 @@ const IGNIS_BEATEN: Gate = {
 };
 const PIPPA_FLIES: Gate = {
   text: 'Pippa has joined',
-  isMet: (m) => isRestored(m, 'C2'),
+  isMet: (m) => isRestored(m, 'P31'),
   ignoresSheet: true,
 };
 const PURRDITION_BEATEN: Gate = {
@@ -205,15 +205,15 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'P02',
     sheet: 1,
     title: 'Timed Fuses',
-    cost: 6,
-    modules: ['on_expire_trigger', 'clockwork_mine'],
+    cost: 5,
+    modules: ['on_expire_trigger', 'clockwork_mine', 'in_flight_trigger'],
     note: 'Light it, leave it, be somewhere else when it goes. Works for fuses. Poor plan for family.',
   },
   {
     id: 'P03',
     sheet: 1,
     title: 'Rainy-Day Tin',
-    cost: 6,
+    cost: 5,
     relics: ['emergency_chute', 'scavengers_habit'],
     note: 'One spare chute, one tin of biscuits, one clean collar. Used the biscuits. Saving the collar.',
   },
@@ -221,7 +221,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'P04',
     sheet: 1,
     title: 'Paper Storm',
-    cost: 6,
+    cost: 5,
     modules: ['chaff_canister'],
     relics: ['barons_signet'],
     note: 'Old mail makes fine chaff. Kept the love letters. You never know.',
@@ -230,7 +230,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'P08',
     sheet: 1,
     title: 'Escort Papers',
-    cost: 12,
+    cost: 10,
     pilot: 'broadhead',
     gate: {
       text: `you win a run, or after ${RUNS_UNTIL_ESCORT} runs`,
@@ -259,7 +259,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'T1a',
     sheet: 1,
     title: 'Spare Plating',
-    cost: 8,
+    cost: 7,
     strength: { id: 'spare_plating', summary: '+5 max Hull on every run.' },
     gate: IGNIS_BEATEN,
   },
@@ -267,7 +267,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'T1b',
     sheet: 1,
     title: 'Second Look',
-    cost: 8,
+    cost: 7,
     strength: { id: 'second_look', summary: 'Once per run, swap a crate of modules for a new one.' },
     gate: IGNIS_BEATEN,
   },
@@ -276,7 +276,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'P07',
     sheet: 2,
     title: "The Weaver's Door",
-    cost: 10,
+    cost: 9,
     relics: ['shrapnel_fuse'],
     wakes: 'boss_arachne',
     note: 'Knock first. Wipe your boots. Do NOT compliment the curtains, she will give you some.',
@@ -285,7 +285,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'P20',
     sheet: 2,
     title: 'Table Stakes',
-    cost: 12,
+    cost: 10,
     relics: ['warrant_hunter'],
     wakes: 'boss_rook',
     note: 'The Calloway boy bluffs at cards and is honest about everything else. Would trust him with my plane. Not my wallet.',
@@ -294,10 +294,28 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'P09',
     sheet: 2,
     title: 'Snares',
-    cost: 14,
-    modules: ['gravity_vortex', 'siren_torpedo'],
+    cost: 12,
+    modules: ['gravity_vortex', 'siren_torpedo', 'orbit_gimbal'],
     gate: FIRST_WIN_OR_SEVEN_RUNS,
     note: 'Everything loose falls toward the middle down here. Lost a sandwich that way. Watched it go for an hour.',
+  },
+  {
+    id: 'P30',
+    sheet: 2,
+    title: 'Off the Walls',
+    cost: 10,
+    modules: ['sawtooth_disc', 'ricochet_fins', 'boomerang_vane'],
+    gate: FIRST_WIN_OR_SEVEN_RUNS,
+    note: 'Missed the target, hit the cliff, hit the target. Wrote it down as skill.',
+  },
+  {
+    id: 'P31',
+    sheet: 2,
+    title: 'Fast Post',
+    cost: 13,
+    pilot: 'swift',
+    modules: ['arc_spark', 'ball_lightning', 'voltaic_choke'],
+    gate: { text: 'Lady Arachne is beaten', isMet: (m) => hasBeaten(m, 'boss_arachne') },
   },
   {
     id: 'C1',
@@ -305,8 +323,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     title: 'Return to Sender',
     cost: 0,
     flight: true,
-    modules: ['sawtooth_disc', 'ricochet_fins', 'on_bounce_trigger'],
-    gate: FIRST_WIN_OR_SEVEN_RUNS,
+    modules: ['on_bounce_trigger'],
+    gate: { text: 'Off the Walls is restored', isMet: (m) => isRestored(m, 'P30'), ignoresSheet: true },
   },
   {
     id: 'C2',
@@ -314,9 +332,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     title: 'Express Delivery',
     cost: 0,
     flight: true,
-    pilot: 'swift',
-    modules: ['arc_spark', 'ball_lightning', 'voltaic_choke'],
-    gate: { text: 'Lady Arachne is beaten', isMet: (m) => hasBeaten(m, 'boss_arachne') },
+    relics: ['static_siphon'],
+    gate: PIPPA_FLIES,
   },
   {
     id: 'C7',
@@ -332,7 +349,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'P13',
     sheet: 3,
     title: 'The Heavy Crown',
-    cost: 16,
+    cost: 14,
     relics: ['deadeye_hover'],
     wakes: 'boss_purrdition',
     note: 'His crown hums when he sulks. Did not know how to raise the subject.',
@@ -341,7 +358,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'P21',
     sheet: 3,
     title: 'The Audit',
-    cost: 18,
+    cost: 16,
     relics: ['volatile_primer'],
     wakes: 'boss_vault_king',
     note: "Do not park in the Treasury's shadow. They charged me for the shadow.",
@@ -350,9 +367,27 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'P17',
     sheet: 3,
     title: 'Live Wire',
-    cost: 16,
-    relics: ['conductive_coupling', 'static_siphon', 'thermal_shock'],
+    cost: 13,
+    relics: ['conductive_coupling', 'thermal_shock'],
     gate: PIPPA_FLIES,
+  },
+  {
+    id: 'P32',
+    sheet: 3,
+    title: 'First Frost',
+    cost: 12,
+    modules: ['hoarfrost_needle', 'glacial_pincer', 'cryo_choke', 'on_shatter_trigger'],
+    gate: PURRDITION_BEATEN,
+    note: 'Ice on the wires, ice on the wings, ice in the tea. Kept the ice. Lost the tea.',
+  },
+  {
+    id: 'P33',
+    sheet: 3,
+    title: 'House Call',
+    cost: 13,
+    pilot: 'moth',
+    modules: ['vitriol_ampoule', 'blight_wasp', 'alkahest_catalyst'],
+    gate: PURRDITION_BEATEN,
   },
   {
     id: 'C9',
@@ -378,9 +413,8 @@ export const CHART_PAGES: readonly ChartPage[] = [
     title: 'Cold Front',
     cost: 0,
     flight: true,
-    modules: ['hoarfrost_needle', 'glacial_pincer', 'cryo_choke', 'on_shatter_trigger'],
     relics: ['cryo_prism'],
-    gate: PURRDITION_BEATEN,
+    gate: { text: 'First Frost is restored', isMet: (m) => isRestored(m, 'P32'), ignoresSheet: true },
   },
   {
     id: 'C3',
@@ -388,24 +422,22 @@ export const CHART_PAGES: readonly ChartPage[] = [
     title: 'Bad Chemistry',
     cost: 0,
     flight: true,
-    pilot: 'moth',
-    modules: ['vitriol_ampoule', 'blight_wasp', 'alkahest_catalyst'],
     relics: ['acid_reservoir'],
-    gate: PURRDITION_BEATEN,
+    gate: { text: 'Dr. Mottle has joined', isMet: (m) => isRestored(m, 'P33'), ignoresSheet: true },
   },
   // Sheet 4: The Deep
   {
     id: 'P22',
     sheet: 4,
     title: 'The Hum',
-    cost: 20,
+    cost: 18,
     modules: ['prism_beam', 'ring_volley'],
   },
   {
     id: 'P24',
     sheet: 4,
     title: 'The Throat',
-    cost: 26,
+    cost: 24,
     wakes: 'boss_maw_leviathan',
     gate: { text: 'The Hum has been heard', isMet: (m) => m.playedBeats.includes('S7') },
   },
@@ -427,7 +459,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     id: 'P27',
     sheet: 5,
     title: 'The Highest Bell',
-    cost: 28,
+    cost: 25,
     wakes: 'boss_solarius_light',
   },
   {
@@ -717,10 +749,9 @@ export function getSuggestion(meta: MetaSaveState): { text: string; pageId: Char
   const pick =
     affordable.find((p) => p.wakes) ??
     affordable.find((p) => p.pilot) ??
-    open.find((p) => p.flight && p.pilot) ??
     [...affordable].sort((a, b) => b.cost - a.cost)[0];
-  if (pick && !pick.flight) return { text: `You can afford ${pick.title}.`, pageId: pick.id };
-  const flight = pick ?? open.find((p) => p.flight);
+  if (pick) return { text: `You can afford ${pick.title}.`, pageId: pick.id };
+  const flight = open.find((p) => p.flight);
   if (flight) {
     return { text: `${flight.title} is on the desk. Fly it and the page is yours.`, pageId: flight.id };
   }

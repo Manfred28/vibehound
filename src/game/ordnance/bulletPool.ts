@@ -36,6 +36,7 @@ export function acquirePlayerBullet(world: EngineWorldState): PlayerBullet | nul
   for (let i = 0; i < PLAYER_BULLET_CAP; i += 1) {
     if (!world.playerBullets[i].active) {
       world.activePlayerBulletCount += 1;
+      world.playerBullets[i].serial = world.nextBulletSerial++;
       return world.playerBullets[i];
     }
   }

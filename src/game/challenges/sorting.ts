@@ -1,6 +1,6 @@
 /** The Sorting Room: laying out a barrel under a rule, and what is wrong with it. */
 import { compileBarrelPlan } from '../chainCompiler';
-import { buildPlainLanguageChainReadout } from '../chainReadout';
+import { buildPlainLanguageChainReadout, describeIdleModule } from '../chainReadout';
 import { reverseBarrel } from '../relics/relicOffers';
 import type { BarrelState, CastNode, CastPlan, ModuleItem } from '../types';
 import type { SortingRule } from './flightLogs';
@@ -93,8 +93,8 @@ export function checkSorting(barrel: BarrelState, rule: SortingRule): SortingChe
     rule === 'reversed' ? barrel.slotCount - 1 - firingSlot : firingSlot;
 
   const idle: Record<number, string> = {};
-  for (const i of plan.unusedSlotIndices) idle[seen(i)] = 'Needs a gun after it';
-  for (const i of plan.unwiredTriggerIndices) idle[seen(i)] = 'Needs a gun on both sides';
+  for (const i of plan.unusedSlotIndices) idle[seen(i)] = describeIdleModule(plan, firing, i) ?? 'Needs a gun after it';
+  for (const i of plan.unwiredTriggerIndices) idle[seen(i)] = describeIdleModule(plan, firing, i) ?? 'Needs a gun on both sides';
   for (const i of findDeadPayloads(plan.blocks.flatMap((b) => b.rootNodes))) {
     idle[seen(i)] = 'Waits for a frozen cat';
   }

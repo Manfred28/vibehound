@@ -149,6 +149,7 @@ export interface EnemyUnit {
   plateOpen?: boolean;
   plateIndex?: number;
   plateLockTimer?: number;
+  plateOpenSec?: number;
   bargeShotTimer?: number;
   corrodedTimer?: number;
   corrodedDps?: number;

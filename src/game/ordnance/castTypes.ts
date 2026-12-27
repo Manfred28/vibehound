@@ -1,7 +1,7 @@
 /**
  * Types shared by the cast emitters.
  */
-import { EnemyUnit } from '../engineState';
+import type { EnemyUnit, PlayerBullet } from '../engineState';
 import type { CastNode, TriggerBinding } from '../types';
 
 export interface EmitCastOptions {
@@ -13,6 +13,8 @@ export interface EmitCastOptions {
   singleShotOnly?: boolean;
   skipRippleQueue?: boolean;
   rootShotId?: number;
+  /** The shot an Orbit Gimbal payload circles. */
+  orbitCarrier?: PlayerBullet;
 }
 
 /** A `CastNode` with player state (stillness, relics, aspects) and volley options already applied. */
@@ -36,4 +38,5 @@ export interface ResolvedCast {
   resolvedRootShotId: number;
   isGhost: boolean;
   relayPower: number;
+  orbitCarrier: PlayerBullet | null;
 }

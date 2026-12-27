@@ -28,6 +28,7 @@ import {
 } from '../../src/game/relics/relicHooks';
 import { moveTuneUp, rollHangarVisit } from '../../src/game/runMap/hangar';
 import { generateBazaarStock } from '../../src/game/runMap/bazaarStock';
+import { getDraftRerollCost } from '../../src/game/runMap/draftReroll';
 import {
   createSeededRng,
   generateRunMap,
@@ -69,7 +70,10 @@ export interface FightRecord {
   seconds: number;
   hullLost: number;
   maxHull: number;
+  /** Unspent Brass Scrip going into the fight. */
+  scripBank: number;
   damageBySource: Record<string, number>;
+  kinematicDowngraded: number;
 }
 
 export interface CombatRunResult {
@@ -92,7 +96,8 @@ interface Loadout {
   relicIds: RelicId[];
   tweaks: AirframeTweakId[];
   elitesSlain: number;
-  /** The pilot never rerolls or picks bosses, so Second Look, Third Look and Known Route do nothing here. */
+  rerollsLeft: number;
+  /** The pilot never picks bosses, so Known Route does nothing here. */
   strength: ReturnType<typeof getRunStrength>;
   modulePool?: readonly ModuleArchetypeId[];
   relicPool?: readonly RelicId[];
@@ -119,6 +124,15 @@ function addRelic(r: Loadout, id: RelicId): void {
   if (!r.relicIds.includes(id)) r.relicIds = [...r.relicIds, id];
   const after = defenseOf(r).maxHull;
   r.hull = Math.min(after, r.hull + Math.max(0, after - before));
+}
+
+/** Scrip the pilot keeps for the next Bazaar when it pays for a new crate. */
+const REROLL_RESERVE = 100;
+
+/** Worth keeping the crate for: adds at least 12% estimated DPS. */
+function isGoodPick(r: Loadout, pick: ModuleItem | null): boolean {
+  const trial = { ...r };
+  return pick !== null && addModule(trial, pick) && dpsOf(trial) >= dpsOf(r) * 1.12;
 }
 
 /** The barrel with the best estimated DPS, or null if none beats today's by 2%. */
@@ -322,7 +336,7 @@ function collectCombatRewards(
   }
 
   const spread = defenseOf(r).spreadReductionMult;
-  const choices = rollModuleDraftChoices({
+  const rollCrate = () => rollModuleDraftChoices({
     barrel: r.barrel,
     relicIds: r.relicIds,
     pool: r.modulePool,
@@ -331,7 +345,16 @@ function collectCombatRewards(
     guaranteeUpgraded: frontSpec?.upgradesDraftCard,
     rng,
   });
-  const pick = pickBestDraftChoice(r.barrel, choices, r.relicIds, spread);
+  let pick = pickBestDraftChoice(r.barrel, rollCrate(), r.relicIds, spread);
+  let paidRerolls = 0;
+  for (;;) {
+    const cost = getDraftRerollCost(r.rerollsLeft, paidRerolls);
+    if (cost === null || r.scrip < cost + (cost > 0 ? REROLL_RESERVE : 0) || isGoodPick(r, pick)) break;
+    if (cost === 0) r.rerollsLeft -= 1;
+    else paidRerolls += 1;
+    r.scrip -= cost;
+    pick = pickBestDraftChoice(r.barrel, rollCrate(), r.relicIds, spread);
+  }
   if (pick) addModule(r, pick);
   if (isElite) {
     // The pilot has no taste in relics, so Marked Card does not change what it takes.
@@ -383,6 +406,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
   const starter = createStarterBarrel(planeId);
   const r: Loadout = {
     strength,
+    rerollsLeft: strength.rerollsLeft,
     ...(freshChart && {
       modulePool: getModulePool(newSave, planeId),
       relicPool: getRelicPool(newSave),
@@ -436,7 +460,9 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
       seconds: (killFrame || frame) / 60,
       hullLost: w.stageDamageTakenHull,
       maxHull: def.maxHull,
+      scripBank: r.scrip,
       damageBySource: { ...w.stageDamageTakenBySource },
+      kinematicDowngraded: w.metrics.kinematicDowngraded,
     });
     return stats;
   };

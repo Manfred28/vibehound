@@ -74,7 +74,7 @@ function prepare(state: FlightState, job: FlightJob, rng: () => number): FlightS
   if (log.prep === 'offers') {
     if (!offers || !job.take || job.take === 'none') return state;
     if (job.take === 'suits') return chooseOffer(state, offers.suits);
-    if (job.take === 'first') return state.fight === 1 ? chooseOffer(state, offers.suits) : state;
+    if (job.take === 'first') return state.fight === 0 ? chooseOffer(state, offers.suits) : state;
     const bad = offers.modules.filter((m) => m !== offers.suits);
     if (job.take === 'all') return chooseOffer(state, bad[Math.floor(rng() * bad.length)]);
     const pick = Math.floor(rng() * 4);
