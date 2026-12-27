@@ -1039,6 +1039,8 @@ export interface HudSnapshot {
   castBlockCursor: number;
   castBlockCount: number;
   volleyCount: number;
+  /** Current recharge fraction (0..1) of each recharging linked payload, keyed by its barrel slot. */
+  linkCharge?: Record<number, number>;
 }
 
 export interface RunStats {

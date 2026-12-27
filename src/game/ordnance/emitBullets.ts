@@ -32,6 +32,7 @@ interface BulletVolley {
   compressionRatio: number;
   pincerFocusDist: number;
   spireFocusDist: number;
+  pincerCastId: number;
 }
 
 interface BulletShot {
@@ -130,6 +131,7 @@ export function emitBullets(world: EngineWorldState, cast: ResolvedCast): void {
     compressionRatio,
     pincerFocusDist: focus.pincerFocusDist,
     spireFocusDist: focus.spireFocusDist,
+    pincerCastId: isGlacialPincer ? world.nextPincerCastId++ : 0,
   };
 
   const carriers: PlayerBullet[] = [];
@@ -428,6 +430,7 @@ function initBullet(
   slot.pincerArcSpanPx = node.pincerArcSpanPx;
   slot.pincerClapBonusMult = node.pincerClapBonusMult;
   slot.pincerShatterPotency = node.pincerShatterPotency || 1;
+  slot.pincerCastId = volley.pincerCastId;
   if (isGlacialPincer) {
     slot.pincerTravelTime = Math.max(0.28, pincerFocusDist / Math.max(320, launchSpd || 640));
     slot.lifetime = slot.pincerTravelTime + 0.08;

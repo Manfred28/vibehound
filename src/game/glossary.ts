@@ -10,7 +10,10 @@ export type GlossaryTermId =
   | 'retrofit'
   | 'overcharge'
   | 'armor_shell'
-  | 'armor_broken';
+  | 'armor_broken'
+  | 'crowded_hits'
+  | 'reload'
+  | 'recharge';
 
 export interface GlossaryEntry {
   title: string;
@@ -50,6 +53,18 @@ export const GLOSSARY: Record<GlossaryTermId, GlossaryEntry> = {
     title: 'Armor Broken',
     body: 'Shattering an Armor Shell leaves the target exposed to +25% bonus damage for 4 seconds.',
   },
+  crowded_hits: {
+    title: 'Crowded Hits',
+    body: 'After 12 hits from one volley, more hits on the same foe deal 35%.',
+  },
+  reload: {
+    title: 'Reload',
+    body: 'How often a gun fires. Lower reload means more volleys per second.',
+  },
+  recharge: {
+    title: 'Recharge',
+    body: 'How long a linked gun needs to get back to full power (half its reload). Firing sooner still shoots, at the share it has recharged.',
+  },
 };
 
 export const GLOSSARY_INLINE_TOKENS: ReadonlyArray<{
@@ -65,6 +80,12 @@ export const GLOSSARY_INLINE_TOKENS: ReadonlyArray<{
   { token: 'Airframe Retrofit', label: 'Airframe Retrofit', id: 'retrofit' },
   { token: 'Armor Broken', label: 'Armor Broken', id: 'armor_broken' },
   { token: 'Armor Shell', label: 'Armor Shell', id: 'armor_shell' },
+  { token: 'Crowded Hits', label: 'Crowded Hits', id: 'crowded_hits' },
+  { token: 'Reload', label: 'Reload', id: 'reload' },
+  { token: 'reload', label: 'reload', id: 'reload' },
+  { token: 'Recharge', label: 'Recharge', id: 'recharge' },
+  { token: 'recharges', label: 'recharges', id: 'recharge' },
+  { token: 'recharge', label: 'recharge', id: 'recharge' },
 ];
 
 export const HANGAR_GLOSSARY: Record<string, GlossaryEntry> = GLOSSARY;

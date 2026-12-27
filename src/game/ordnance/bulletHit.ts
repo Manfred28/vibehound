@@ -39,6 +39,7 @@ import {
 } from './detonations';
 import { fireTriggerPayload } from './emitCast';
 import { applyConcussiveVulnBonus, dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
+import { getVolleyPower } from './volleyFalloff';
 
 /** Share of the flask's damage its acid splash deals. */
 const VITRIOL_SPLASH_POWER = 0.35;
@@ -149,6 +150,11 @@ export function applyBulletHit(
     !b.isShrapnel && (b.pierce > 0 || b.armorShredMult > 0)
       ? 1 + Math.min(3, b.pierce) * 0.2 + b.armorShredMult
       : 1;
+
+  const volleyPower = getVolleyPower(world, b.rootShotId, e.id);
+  if (volleyPower < 1) {
+    hitDamage = Math.max(1, Math.round(hitDamage * volleyPower));
+  }
 
   world.lastHitBounced = b.hasBounced;
   dealEnemyDamage(

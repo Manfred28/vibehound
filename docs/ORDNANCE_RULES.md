@@ -24,3 +24,4 @@
    - **Cryo** controls: Chill slows regular enemies and makes any target Brittle (`+8%` damage taken per stack, `+64%` while Frozen or Frostbound). It should deal the least damage of the four, but no more than about 25% less.
    - **Kinetic** has no status: raw, reliable damage.
 8. **Ordnance Role Invariants (`ORD-R1..R12`)**: Every module blueprint has an entry in `MODULE_ROLES`. Secondary damage (`ORD-R12`) never crits, applies Charge, or recurses. A weapon's own blast is not secondary: everything in it takes a direct hit, while links and chain lightning fire once per blast (`ordnance/blastHit.ts`, decision `0032`).
+- **Terminology (Phase 2)**: Use **reload** for how often a gun fires and **recharge** for how long a linked payload needs to return to full power (half its reload). `computeLinkPowerStats` in `chainCompiler.ts` is the single source of truth shared by `estimateNodeCycleDamage` and `getLinkPower`.

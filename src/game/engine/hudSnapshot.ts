@@ -1,11 +1,41 @@
 /**
  * Emits Lightweight Flat HUD Snapshots (docs/UI_UX_RULES.md).
  */
-import type { BossHudInfo, HudSnapshot } from '../types';
+import { isRechargingTrigger, relayRechargeSec } from '../ordnance/relayCharge';
+import type { BossHudInfo, CastNode, HudSnapshot } from '../types';
 import { WAVE_MODIFIER_HANDLERS } from '../waveModifiers';
 import { getAceMinibossProfile } from './aceMiniboss';
 import { getFlightPlaque } from './flightSky';
 import type { EngineRuntime } from './runtime';
+
+function collectLinkCharge(rt: EngineRuntime): Record<number, number> | undefined {
+  const plan = rt.world.castPlan;
+  if (!plan || plan.blocks.length === 0) return undefined;
+  const { totalTime, relayFiredAt } = rt.world;
+  let linkCharge: Record<number, number> | undefined;
+
+  const walk = (node: CastNode): void => {
+    for (const trig of node.triggers) {
+      if (isRechargingTrigger(trig.type)) {
+        const lastFiredAt = relayFiredAt.get(trig.sourceSlotIndex);
+        const raw =
+          lastFiredAt === undefined
+            ? 1
+            : Math.max(0, Math.min(1, (totalTime - lastFiredAt) / relayRechargeSec(trig.payload.fireIntervalSec)));
+        const slot = trig.payload.sourceSlotIndex;
+        const rounded = Number(raw.toFixed(2));
+        if (!linkCharge) linkCharge = {};
+        linkCharge[slot] = linkCharge[slot] === undefined ? rounded : Math.min(linkCharge[slot], rounded);
+      }
+      walk(trig.payload);
+    }
+  };
+
+  for (const block of plan.blocks) {
+    for (const root of block.rootNodes) walk(root);
+  }
+  return linkCharge;
+}
 
 export function emitHudSnapshot(rt: EngineRuntime): void {
   const w = rt.world;
@@ -93,6 +123,7 @@ export function emitHudSnapshot(rt: EngineRuntime): void {
     castBlockCursor: p.castBlockCursor,
     castBlockCount: Math.max(1, w.castPlan?.blocks.length ?? 1),
     volleyCount: w.volleyCount,
+    linkCharge: collectLinkCharge(rt),
   };
 
   rt.callbacks.onHudUpdate(snapshot);

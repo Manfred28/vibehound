@@ -468,6 +468,7 @@ export function HudOverlay({
                   : []
               }
               splitAt={castPlan?.hasTwinBreechSplit ? twinBreechSplitAt(barrelSlots.length) : null}
+              linkCharge={hud.linkCharge}
             />
             {!hud.boss && hud.enemiesRemaining > 0 && (
               <span className="mb-1 font-display text-lg font-bold text-[#FFE3A0] [text-shadow:0_0_4px_#000,0_1px_3px_#000]">

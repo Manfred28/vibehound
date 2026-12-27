@@ -445,10 +445,10 @@ function strikeBeamTargets(
         let fired = false;
         for (const trig of effectiveTriggers) {
           if (trig.event === 'onHit') {
-            fireTriggerPayload(world, trig, e.x, e.y, segAim, e.id, onEnemyDeath);
+            fireTriggerPayload(world, trig, e.x, e.y, segAim, e.id, onEnemyDeath, resolvedRootShotId);
             fired = true;
           } else if (trig.event === 'onCrit' && isCrit) {
-            fireTriggerPayload(world, trig, e.x, e.y, segAim, e.id, onEnemyDeath);
+            fireTriggerPayload(world, trig, e.x, e.y, segAim, e.id, onEnemyDeath, resolvedRootShotId);
             fired = true;
           }
         }
@@ -463,7 +463,7 @@ function strikeBeamTargets(
               const killAim = nextT
                 ? Math.atan2(nextT.y - e.y, nextT.x - e.x)
                 : Math.atan2(sy2 - sy1, sx2 - sx1);
-              fireTriggerPayload(world, trig, e.x, e.y, killAim, e.id, onEnemyDeath);
+              fireTriggerPayload(world, trig, e.x, e.y, killAim, e.id, onEnemyDeath, resolvedRootShotId);
             }
           }
         }
@@ -475,7 +475,7 @@ function strikeBeamTargets(
 
 /** Fires On-Expire at the beam endpoint and Pulse Relay (onTimer) once at the first midpoint. */
 function fireBeamEndTriggers(world: EngineWorldState, cast: ResolvedCast, path: BeamPath): void {
-  const { node, onEnemyDeath } = cast;
+  const { node, onEnemyDeath, resolvedRootShotId } = cast;
   const { ptsX, ptsY, endAim } = path;
   if (node.triggers.length === 0 || ptsX.length < 2) return;
   const endX = ptsX[ptsX.length - 1];
@@ -488,9 +488,9 @@ function fireBeamEndTriggers(world: EngineWorldState, cast: ResolvedCast, path: 
     : Math.atan2(ptsY[1] - ptsY[0], ptsX[1] - ptsX[0]);
   for (const trig of node.triggers) {
     if (trig.event === 'onExpire') {
-      fireTriggerPayload(world, trig, endX, endY, endAim, -1, onEnemyDeath);
+      fireTriggerPayload(world, trig, endX, endY, endAim, -1, onEnemyDeath, resolvedRootShotId);
     } else if (trig.event === 'onTimer') {
-      fireTriggerPayload(world, trig, midX, midY, midAim, -1, onEnemyDeath);
+      fireTriggerPayload(world, trig, midX, midY, midAim, -1, onEnemyDeath, resolvedRootShotId);
     }
   }
 }

@@ -57,6 +57,7 @@ export function spawnFireZone(
         y: slot.y,
         expireTriggers: slot.expireTriggers,
         expireAimAngle: slot.expireAimAngle,
+        rootShotId: slot.rootShotId,
       };
     }
   }
@@ -84,6 +85,7 @@ export function spawnFireZone(
   slot.staticChainRange = zoneTriggers?.staticChainRange ?? 0;
   slot.staticChainDamageMult = zoneTriggers?.staticChainDamageMult ?? 0;
   slot.staticIcdRemaining = 0.25;
+  slot.rootShotId = zoneTriggers?.rootShotId ?? 0;
   return evicted;
 }
 
@@ -126,6 +128,7 @@ export function spawnVortexZone(
         y: slot.y,
         expireTriggers: slot.expireTriggers,
         expireAimAngle: slot.expireAimAngle,
+        rootShotId: slot.rootShotId,
       };
     }
   }
@@ -156,6 +159,7 @@ export function spawnVortexZone(
   slot.staticChainRange = zoneTriggers?.staticChainRange ?? 0;
   slot.staticChainDamageMult = zoneTriggers?.staticChainDamageMult ?? 0;
   slot.staticIcdRemaining = 0.25;
+  slot.rootShotId = zoneTriggers?.rootShotId ?? 0;
   return evicted;
 }
 

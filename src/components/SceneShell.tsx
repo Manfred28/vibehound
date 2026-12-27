@@ -3,6 +3,7 @@ import type { ModuleItem } from '../game/types';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import { ModuleIcon } from './ModuleIcon';
 import { BrassCornerRivets, WaxSealStamp } from './TactileChrome';
+import { GlossaryText } from './Term';
 
 /** Full-screen painted place with the barrel rack pinned underneath. */
 export function SceneShell({
@@ -78,6 +79,11 @@ export function ModuleCard({
   onClick: () => void;
 }) {
   const bp = MODULE_BLUEPRINTS[mod.archetypeId];
+  const isUpgradedView = upgraded || mod.upgraded;
+  const reloadSec =
+    bp.kind === 'projectile' && bp.fireIntervalSec
+      ? ((isUpgradedView ? bp.upgradedFireIntervalSec : bp.fireIntervalSec) ?? bp.fireIntervalSec)
+      : null;
   return (
     <div
       className={dealIndex === undefined ? 'h-full' : 'card-deal h-full'}
@@ -118,18 +124,25 @@ export function ModuleCard({
               className={compact ? 'w-7 h-7' : 'w-8 h-8 sm:w-16 sm:h-16 short:w-7 short:h-7'}
             />
           </span>
-          <span
-            className={`font-display font-bold text-[#221408] leading-tight ${
-              compact ? 'text-[15px] short:text-[13px]' : 'text-base sm:text-xl short:text-base'
-            }`}
-          >
-            {hotkey && (
-              <span className="hidden pointer-fine:inline-block short:hidden wh-keycap mr-1.5 align-[0.1em]">
-                {hotkey}
+          <span className="flex flex-wrap items-baseline justify-between gap-1.5 min-w-0">
+            <span
+              className={`font-display font-bold text-[#221408] leading-tight ${
+                compact ? 'text-[15px] short:text-[13px]' : 'text-base sm:text-xl short:text-base'
+              }`}
+            >
+              {hotkey && (
+                <span className="hidden pointer-fine:inline-block short:hidden wh-keycap mr-1.5 align-[0.1em]">
+                  {hotkey}
+                </span>
+              )}
+              {mod.name}
+              {upgraded && !mod.upgraded ? ' +' : ''}
+            </span>
+            {reloadSec !== null && (
+              <span className="inline-flex items-center rounded border border-[#9E6E24]/70 bg-[#E8C882]/75 px-1.5 py-0.5 text-[10.5px] font-mono-tabular font-bold text-[#3B2106] whitespace-nowrap">
+                <GlossaryText text={`Reload ${reloadSec.toFixed(2)}s`} />
               </span>
             )}
-            {mod.name}
-            {upgraded && !mod.upgraded ? ' +' : ''}
           </span>
         </span>
         <span
@@ -137,7 +150,7 @@ export function ModuleCard({
             compact ? 'text-xs' : 'text-[13px] sm:text-sm short:text-xs'
           }`}
         >
-          {upgraded ? bp.upgradedSummary : mod.summary}
+          <GlossaryText text={upgraded ? bp.upgradedSummary : mod.summary} />
         </span>
         {fuseNote && <span className="text-xs font-bold text-[#7A4A08]">{fuseNote}</span>}
         {missingElement && (

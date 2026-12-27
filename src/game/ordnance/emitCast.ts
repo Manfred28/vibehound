@@ -90,6 +90,8 @@ export function emitCastNode(
       fixedX: originX,
       fixedY: originY,
       fixedAngle: baseAngle,
+      rootShotId: resolvedRootShotId,
+      relayPower,
     });
   }
   const totalSpreadRad = ((node.spreadDeg * effectiveSpreadScale) * Math.PI) / 180;
@@ -124,6 +126,8 @@ export function emitCastNode(
   }
 }
 
+const PAYLOAD_BURST_STAGGER_SEC = 0.07;
+
 export function fireTriggerPayload(
   world: EngineWorldState,
   trig: TriggerBinding,
@@ -134,6 +138,7 @@ export function fireTriggerPayload(
   onEnemyDeath: ((e: EnemyUnit) => void) | undefined,
   rootShotId = 0
 ): void {
+  const relayPower = spendRelayCharge(world, trig);
   emitCastNode(
     world,
     trig.payload,
@@ -143,8 +148,28 @@ export function fireTriggerPayload(
     1.0,
     ignoreEnemyId,
     onEnemyDeath,
-    { rootShotId, relayPower: spendRelayCharge(world, trig) }
+    { rootShotId, relayPower }
   );
+  const repeats = Math.max(1, trig.payload.burstRepeats);
+  for (let r = 1; r < repeats; r += 1) {
+    world.delayedMythicCasts.push({
+      delay: r * PAYLOAD_BURST_STAGGER_SEC,
+      node: trig.payload,
+      spreadScale: 1.0,
+      damageScale: 1.0,
+      suppressTriggers: false,
+      isGhost: false,
+      singleShotOnly: false,
+      originOffsetX: 0,
+      originOffsetY: 0,
+      fixedOrigin: true,
+      fixedX: x,
+      fixedY: y,
+      fixedAngle: angle,
+      rootShotId,
+      relayPower,
+    });
+  }
   soundEngine.playTriggerCascade(trig.payload.depth);
 }
 
@@ -157,18 +182,39 @@ export function launchCarriedOrbiters(
 ): void {
   // One charge per volley, shared by its shots. More of them mean more cover, not more damage.
   const relayPower = Math.max(RELAY_MIN_POWER, spendRelayCharge(world, trig) / carriers.length);
+  const repeats = Math.max(1, trig.payload.burstRepeats);
   for (const carrier of carriers) {
     emitCastNode(world, trig.payload, carrier.x, carrier.y, carrier.angle, 1.0, -1, onEnemyDeath, {
       rootShotId: carrier.rootShotId,
       relayPower,
       orbitCarrier: carrier,
     });
+    for (let r = 1; r < repeats; r += 1) {
+      world.delayedMythicCasts.push({
+        delay: r * PAYLOAD_BURST_STAGGER_SEC,
+        node: trig.payload,
+        spreadScale: 1.0,
+        damageScale: 1.0,
+        suppressTriggers: false,
+        isGhost: false,
+        singleShotOnly: false,
+        originOffsetX: 0,
+        originOffsetY: 0,
+        fixedOrigin: true,
+        fixedX: carrier.x,
+        fixedY: carrier.y,
+        fixedAngle: carrier.angle,
+        rootShotId: carrier.rootShotId,
+        relayPower,
+        orbitCarrier: carrier,
+      });
+    }
   }
 }
 
 /**
- * Ticks Mythic delayed casts (Ripple-Feed sequential twin shots & Twin-Echo ghost volleys)
- * plus Apex Capacitor Overcharge surge timer.
+ * Ticks delayed casts (Burst Clock repeats on linked guns, Ripple-Feed sequential twin shots &
+ * Twin-Echo ghost volleys) plus Apex Capacitor Overcharge surge timer.
  */
 export function updateDelayedMythicCasts(
   world: EngineWorldState,
@@ -186,14 +232,24 @@ export function updateDelayedMythicCasts(
     if (entry.delay > 0) continue;
     world.delayedMythicCasts.splice(i, 1);
 
+    if (entry.orbitCarrier && !entry.orbitCarrier.active) continue;
+
     const p = world.player;
-    const originX = entry.fixedOrigin
-      ? (entry.fixedX ?? p.x)
-      : p.x + Math.cos(p.aimAngle) * 20 + entry.originOffsetX;
-    const originY = entry.fixedOrigin
-      ? (entry.fixedY ?? p.y)
-      : p.y + Math.sin(p.aimAngle) * 20 + entry.originOffsetY;
-    const aimAngle = entry.fixedOrigin ? (entry.fixedAngle ?? p.aimAngle) : p.aimAngle;
+    const originX = entry.orbitCarrier
+      ? entry.orbitCarrier.x
+      : entry.fixedOrigin
+        ? (entry.fixedX ?? p.x)
+        : p.x + Math.cos(p.aimAngle) * 20 + entry.originOffsetX;
+    const originY = entry.orbitCarrier
+      ? entry.orbitCarrier.y
+      : entry.fixedOrigin
+        ? (entry.fixedY ?? p.y)
+        : p.y + Math.sin(p.aimAngle) * 20 + entry.originOffsetY;
+    const aimAngle = entry.orbitCarrier
+      ? entry.orbitCarrier.angle
+      : entry.fixedOrigin
+        ? (entry.fixedAngle ?? p.aimAngle)
+        : p.aimAngle;
 
     emitCastNode(
       world,
@@ -210,6 +266,9 @@ export function updateDelayedMythicCasts(
         isGhost: entry.isGhost,
         singleShotOnly: entry.singleShotOnly,
         skipRippleQueue: true,
+        rootShotId: entry.rootShotId,
+        relayPower: entry.relayPower,
+        orbitCarrier: entry.orbitCarrier ?? undefined,
       }
     );
   }

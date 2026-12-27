@@ -673,7 +673,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       moth: {
         relics: ['alchemical_condenser'],
         modules: ['rapid_breech', 'alkahest_catalyst', 'vitriol_ampoule', 'on_hit_trigger', 'blight_wasp'],
-        bossHull: 0.65,
+        bossHull: 0.55,
       },
     },
     spring: { sec: 60, windSec: 42 },
