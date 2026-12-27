@@ -130,7 +130,7 @@ describe('Recommended cards in rerolls', () => {
     expect(maxShare).toBeLessThanOrEqual(0.12);
   });
 
-  it('marks no card when recommendations are off', () => {
+  it('marks no card in a crate that is not a reroll', () => {
     const rng = createSeededRng(7);
     const barrel = createStarterBarrel('terrier');
     for (let i = 0; i < 100; i += 1) {

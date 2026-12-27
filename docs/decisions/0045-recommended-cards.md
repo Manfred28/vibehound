@@ -11,12 +11,11 @@ Since [0042](0042-fitting-rerolls.md), every rerolled crate held a card that fit
 - A rerolled crate has a **50%** chance (`RECOMMENDED_CARD_CHANCE`, `draftPool.ts`) to deal one fitting card and mark it. What counts as fitting is unchanged. Other cards may still fit by luck; they are not marked.
 - The seal reads **Recommended**. A card that fuses still reads "Fuses".
 - The reroll button no longer promises a fit: "Second look" when free, "New crate" with its price otherwise.
-- New setting **Recommended cards** (`recommendedCards`, on by default). Off means rerolls are fully random and no card is marked, including one already on the table.
-- Rerolls still leave out the cards of the crate that was swapped away, with the setting on or off.
+- New setting **Recommended label** (`recommendedCards`, on by default). Off only hides the label. The odds stay the same, so no setting affects balance.
 
 ## Verification
-- `draftReroll.test.ts`: over 500 seeded rerolls, 43-57% of the crates that could hold a recommended card do, and no module is in more than 12% of crates. No card is marked when recommendations are off.
+- `draftReroll.test.ts`: over 500 seeded rerolls, 43-57% of the crates that could hold a recommended card do, and no module is in more than 12% of crates. No card is marked in a roll made without `recommendFit`.
 - `npm run run-sim`, 40 runs per rank, before / after: Ascension 0 25 / 28 wins, Ascension 3 16 / 17 wins, fresh chart 26 / 26 of 30, no stalls. These differences are within noise.
 
 ## Revisit Triggers
-- Players stop paying for rerolls, or turn the setting off in large numbers.
+- Players stop paying for rerolls, or hide the label in large numbers.

@@ -24,7 +24,7 @@ interface NodeRewardModalProps {
   onDraftModule: (uid: string) => 'fused' | 'slotted' | 'reserved' | 'full';
   onSkipModule: () => void;
   /** Swaps the crate for a new one: free with Second Look, else for scrip. */
-  onRerollModules: (recommendFit: boolean) => void;
+  onRerollModules: () => void;
   onClaimRelic: (id: RelicId) => void;
   onPickTuneUp: (tuneUp: FieldTuneUp, targetSlotIndex?: number) => void;
   onContinue: () => void;
@@ -214,7 +214,7 @@ export function NodeRewardModal({
                     disabled={slammingUid !== null || run.brassScrip < rerollCost}
                     onClick={() => {
                       setFullNotice(false);
-                      onRerollModules(saved.recommendedCards);
+                      onRerollModules();
                     }}
                     className="wh-btn-brass min-h-[42px] px-4 rounded-lg text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                   >

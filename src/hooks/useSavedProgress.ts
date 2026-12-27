@@ -26,7 +26,7 @@ export interface SavedUserSettings {
   reducedFlash: boolean;
   /** Ask before a tune-up replaces the one already on that chamber. */
   confirmTuneUpOverwrite: boolean;
-  /** Rerolled crates may hold a marked card that fits the build; off makes rerolls fully random. */
+  /** Show the Recommended label on rerolled cards. Display only: the odds never change. */
   recommendedCards: boolean;
   /** On-screen touch dodge button placement: auto (touch devices, right), right, left, or off. */
   touchDodgeButton: TouchDodgeButtonMode;

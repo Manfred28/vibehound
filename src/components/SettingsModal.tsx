@@ -235,15 +235,15 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
 
               <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3 flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-sm font-semibold text-[#FFF4DC]">Recommended cards</div>
+                  <div className="text-sm font-semibold text-[#FFF4DC]">Recommended label</div>
                   <div className="text-xs text-[#D8C5A2]">
-                    Rerolled crates have a 50% chance of a marked card that suits your build
+                    Marks a rerolled card picked to suit your build
                   </div>
                 </div>
                 <ToggleSwitch
                   checked={saved.recommendedCards}
                   onToggle={toggleRecommendedCards}
-                  ariaLabel="Toggle recommended cards"
+                  ariaLabel="Toggle recommended label"
                 />
               </div>
             </div>
