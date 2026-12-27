@@ -339,16 +339,20 @@ function collectCombatRewards(
   }
 
   const spread = defenseOf(r).spreadReductionMult;
-  const rollCrate = () => rollModuleDraftChoices({
-    barrel: r.barrel,
-    relicIds: r.relicIds,
-    pool: r.modulePool,
-    isFirstDraft: firstNode,
-    skirmishIntel: node.skirmishIntel,
-    guaranteeUpgraded: frontSpec?.upgradesDraftCard,
-    rng,
-  });
-  let pick = pickBestDraftChoice(r.barrel, rollCrate(), r.relicIds, spread);
+  const rollCrate = (isReroll = false, excludeIds?: ModuleArchetypeId[]) =>
+    rollModuleDraftChoices({
+      barrel: r.barrel,
+      relicIds: r.relicIds,
+      pool: r.modulePool,
+      isFirstDraft: firstNode,
+      skirmishIntel: node.skirmishIntel,
+      guaranteeUpgraded: frontSpec?.upgradesDraftCard,
+      guaranteeFit: isReroll,
+      excludeIds,
+      rng,
+    });
+  let crate = rollCrate(false);
+  let pick = pickBestDraftChoice(r.barrel, crate, r.relicIds, spread);
   let paidRerolls = 0;
   for (;;) {
     const cost = getDraftRerollCost(r.rerollsLeft, paidRerolls);
@@ -356,7 +360,11 @@ function collectCombatRewards(
     if (cost === 0) r.rerollsLeft -= 1;
     else paidRerolls += 1;
     r.scrip -= cost;
-    pick = pickBestDraftChoice(r.barrel, rollCrate(), r.relicIds, spread);
+    crate = rollCrate(
+      true,
+      crate.map((m) => m.archetypeId)
+    );
+    pick = pickBestDraftChoice(r.barrel, crate, r.relicIds, spread);
   }
   if (pick) addModule(r, pick);
   if (isElite) {
