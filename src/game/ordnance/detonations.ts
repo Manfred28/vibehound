@@ -254,11 +254,28 @@ function placeFireZone(
   onEnemyDeath: (e: EnemyUnit) => void
 ): void {
   const evicted = spawnFireZone(
-    world, b.x, b.y, b.zoneRadius, dps, b.zoneDuration, b.overchargeLevel > 0, expireTriggers, b.angle, zoneTriggers
+    world,
+    b.x,
+    b.y,
+    b.zoneRadius,
+    dps,
+    b.zoneDuration,
+    b.overchargeLevel > 0,
+    expireTriggers,
+    b.angle,
+    { ...zoneTriggers, rootShotId: b.rootShotId }
   );
   if (evicted) {
     fireZoneExpireTriggers(
-      world, evicted.x, evicted.y, evicted.expireAimAngle, evicted.expireTriggers, '#FB923C', 46, onEnemyDeath
+      world,
+      evicted.x,
+      evicted.y,
+      evicted.expireAimAngle,
+      evicted.expireTriggers,
+      '#FB923C',
+      46,
+      onEnemyDeath,
+      evicted.rootShotId
     );
   }
 }
@@ -386,6 +403,7 @@ export function deployMagnetoVortex(
       staticChainJumps: b.staticChainJumps,
       staticChainRange: b.staticChainRange,
       staticChainDamageMult: b.staticChainDamageMult,
+      rootShotId: b.rootShotId,
     }
   );
   if (evicted) {
@@ -397,7 +415,8 @@ export function deployMagnetoVortex(
       evicted.expireTriggers,
       '#38BDF8',
       50,
-      onEnemyDeath
+      onEnemyDeath,
+      evicted.rootShotId
     );
   }
   spawnBlastRing(world, b.x, b.y, b.vortexRadius * 0.88, '#38BDF8', true, 'vortex', undefined, b.visualPower);

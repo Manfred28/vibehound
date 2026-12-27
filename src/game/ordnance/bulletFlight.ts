@@ -261,6 +261,7 @@ export function applyBulletHoming(
   kind: BulletFlightKind,
   dt: number
 ): void {
+  if (b.hasBounced) return;
   const isGlacialPincer = kind === 'pincer';
   const isCryoSpire = kind === 'spire';
   if (

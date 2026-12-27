@@ -5,7 +5,7 @@
 
 import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
 import { canOrbit, canReturn, hasFlyingShot, modifierFitsGun } from './ordnance/gunFit';
-import { isRechargingTrigger, RELAY_MIN_POWER, relayRechargeSec } from './ordnance/relayCharge';
+import { isRechargingTrigger, relayMinPower, relayRechargeSec } from './ordnance/relayCharge';
 import type {
   BarrelState,
   CastBlock,
@@ -381,7 +381,7 @@ function buildCastNode(
     pincerArcSpanPx: bp.isPincer ? (up ? 112 : 88) : 0,
     pincerApexDist: bp.isPincer ? 280 : 0,
     pincerClapRadius: bp.isPincer ? (up ? 92 : 70) : 0,
-    pincerClapBonusMult: bp.isPincer ? (up ? 1.55 : 1.35) : 0,
+    pincerClapBonusMult: bp.isPincer ? (up ? 0.92 : 0.8) : 0,
     pincerShatterPotency: bp.isPincer ? 1.25 : 1,
     orbits: mods.orbits && canOrbit(archetypeId),
     boomerangTurns: canReturn(archetypeId) ? mods.boomerangTurns : 0,
@@ -655,7 +655,7 @@ function compileSequence(
 const LONE_TARGET_ARC_MULT = 0.45;
 const CORRODED_MAX_STACKS = 5;
 /** How often one carrier shot fires a recharging link. */
-const RECHARGING_LINK_RATE = { on_hit: 0.85, on_expire: 0.7, in_flight: 1.5, orbit: 1 };
+const RECHARGING_LINK_RATE = { on_hit: 0.85, on_expire: 0.7, in_flight: 1.5, orbit: 1, on_bounce: 1.3 };
 /** Full-power hits one boomerang shot is worth against a single target. */
 const BOOMERANG_EXPECTED_HITS = 1.4;
 
@@ -680,7 +680,7 @@ function estimateNodeCycleDamage(
     if (isRechargingTrigger(t.type)) {
       const hits = casts * node.count * node.burstRepeats * RECHARGING_LINK_RATE[t.type];
       const recharged = cycleSec / relayRechargeSec(t.payload.fireIntervalSec);
-      const hitPower = Math.min(hits, Math.max(hits * RELAY_MIN_POWER, recharged));
+      const hitPower = Math.min(hits, Math.max(hits * relayMinPower(t.type), recharged));
       childSum += estimateNodeCycleDamage(t.payload, cycleSec, hits, hitPower, depth + 1);
       continue;
     }
@@ -689,8 +689,6 @@ function estimateNodeCycleDamage(
         ? Math.min(0.85, node.critChance * Math.min(3, node.count))
         : t.type === 'on_kill'
         ? 0.35
-        : t.type === 'on_bounce'
-        ? 0.65
         : 0.7;
     childSum += estimateNodeCycleDamage(
       t.payload,

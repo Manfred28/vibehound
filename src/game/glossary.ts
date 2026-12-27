@@ -10,7 +10,8 @@ export type GlossaryTermId =
   | 'retrofit'
   | 'overcharge'
   | 'armor_shell'
-  | 'armor_broken';
+  | 'armor_broken'
+  | 'crowded_hits';
 
 export interface GlossaryEntry {
   title: string;
@@ -50,6 +51,10 @@ export const GLOSSARY: Record<GlossaryTermId, GlossaryEntry> = {
     title: 'Armor Broken',
     body: 'Shattering an Armor Shell leaves the target exposed to +25% bonus damage for 4 seconds.',
   },
+  crowded_hits: {
+    title: 'Crowded Hits',
+    body: 'After 12 hits from one volley, more hits on the same foe deal 35%.',
+  },
 };
 
 export const GLOSSARY_INLINE_TOKENS: ReadonlyArray<{
@@ -65,6 +70,7 @@ export const GLOSSARY_INLINE_TOKENS: ReadonlyArray<{
   { token: 'Airframe Retrofit', label: 'Airframe Retrofit', id: 'retrofit' },
   { token: 'Armor Broken', label: 'Armor Broken', id: 'armor_broken' },
   { token: 'Armor Shell', label: 'Armor Shell', id: 'armor_shell' },
+  { token: 'Crowded Hits', label: 'Crowded Hits', id: 'crowded_hits' },
 ];
 
 export const HANGAR_GLOSSARY: Record<string, GlossaryEntry> = GLOSSARY;

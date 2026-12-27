@@ -69,6 +69,7 @@ export function createInitialWorldState(): EngineWorldState {
       staticChainRange: 0,
       staticChainDamageMult: 0,
       staticIcdRemaining: 0,
+      rootShotId: 0,
     });
   }
 
@@ -101,6 +102,7 @@ export function createInitialWorldState(): EngineWorldState {
       staticChainRange: 0,
       staticChainDamageMult: 0,
       staticIcdRemaining: 0,
+      rootShotId: 0,
     });
   }
 
@@ -486,7 +488,10 @@ export function createInitialWorldState(): EngineWorldState {
     totalTime: 0,
     nextRootShotId: 1,
     nextBulletSerial: 1,
+    nextPincerCastId: 1,
     relayFiredAt: new Map<number, number>(),
+    volleyHitCounts: new Map<number, { lastHitAt: number; enemies: Map<number, number> }>(),
+    pincerClapHits: new Set<string>(),
     metrics: {
       rootShotsFired: 0,
       childVolleysByRootShot: new Map<number, number>(),
@@ -535,7 +540,10 @@ export function clearWorldPools(world: EngineWorldState): void {
   world.delayedMythicCasts.length = 0;
   world.squadFireTokens.length = 0;
   world.nextRootShotId = 1;
+  world.nextPincerCastId = 1;
   world.relayFiredAt.clear();
+  world.volleyHitCounts.clear();
+  world.pincerClapHits.clear();
   world.metrics.rootShotsFired = 0;
   world.metrics.childVolleysByRootShot.clear();
   world.metrics.statusAppsTotal = 0;
