@@ -405,7 +405,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     sheet: 3,
     title: 'The Hive',
     cost: 12,
-    modules: ['queen_wasp'],
+    modules: ['queen_wasp', 'slow_burn', 'copy_press', 'open_circuit'],
     gate: PURRDITION_BEATEN,
     note: 'Never swat the big one. Feed her, and she clears the deck for you.',
   },

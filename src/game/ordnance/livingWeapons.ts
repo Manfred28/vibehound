@@ -10,9 +10,8 @@
  */
 
 import {
-  applyRime,
-  ARENA_H,
-  ARENA_W,
+  WORLD_H,
+  WORLD_W,
   findNearestEnemy,
   spawnBlastRing,
   spawnExplosionParticles,
@@ -20,7 +19,8 @@ import {
   type EnemyUnit,
   type EngineWorldState,
 } from '../engineState';
-import type { CastNode, TriggerBinding } from '../types';
+import type { TriggerBinding } from '../types';
+import { applyRimeAndShatter } from './cryoStatus';
 import { dealEnemyDamage } from './enemyDamage';
 import { fireTriggerPayload } from './emitCast';
 import type { ResolvedCast } from './castTypes';
@@ -93,8 +93,8 @@ export function isLivingWeaponArchetype(id: string): boolean {
 
 function clampArena(x: number, y: number): { x: number; y: number } {
   return {
-    x: Math.max(48, Math.min(ARENA_W - 48, x)),
-    y: Math.max(48, Math.min(ARENA_H - 48, y)),
+    x: Math.max(48, Math.min(WORLD_W - 48, x)),
+    y: Math.max(48, Math.min(WORLD_H - 48, y)),
   };
 }
 
@@ -274,8 +274,23 @@ export function updateLivingWeapons(
           if (dx * dx + dy * dy <= r2) {
             hitAny = true;
             aimA = Math.atan2(dy, dx);
-            applyRime(world, e, spire.rimeStacks);
-            dealEnemyDamage(world, e, dmg, '#38BDF8', false);
+            applyRimeAndShatter(
+              world,
+              e,
+              dmg,
+              false,
+              spire.rimeStacks,
+              0,
+              0,
+              false,
+              1,
+              'cryo_spire',
+              0,
+              spire.triggers,
+              0,
+              onEnemyDeath
+            );
+            dealEnemyDamage(world, e, dmg, 'cryo_spire', 0, 'direct', true);
             if (e.hp <= 0 && onEnemyDeath) onEnemyDeath(e);
           }
         }
@@ -361,7 +376,7 @@ export function updateLivingWeapons(
           if (dx * dx + dy * dy <= blastR2) {
             hitAny = true;
             aimA = Math.atan2(dy, dx);
-            dealEnemyDamage(world, e, blastDmg, '#F97316', false);
+            dealEnemyDamage(world, e, blastDmg, 'big_mine', 0, 'direct', true);
             if (e.hp <= 0 && onEnemyDeath) onEnemyDeath(e);
           }
         }
@@ -404,7 +419,7 @@ export function updateLivingWeapons(
     if (queen.stingTimer <= 0 && nearest) {
       queen.stingTimer = 0.6;
       const stingDmg = queen.baseDamage * 0.4 * (1 + queen.drones * 0.08);
-      dealEnemyDamage(world, nearest, stingDmg, '#A855F7', false);
+      dealEnemyDamage(world, nearest, stingDmg, 'queen_wasp', 0, 'direct', true);
       if (nearest.hp <= 0) {
         queen.drones = Math.min(queen.maxDrones, queen.drones + 1);
         queen.sinceKillSec = 0;
@@ -421,7 +436,7 @@ export function updateLivingWeapons(
         if (nearest) {
           queen.x = nearest.x - Math.cos(queen.angle) * 20;
           queen.y = nearest.y - Math.sin(queen.angle) * 20;
-          dealEnemyDamage(world, nearest, diveDmg, '#E879F9', false);
+          dealEnemyDamage(world, nearest, diveDmg, 'queen_wasp', 0, 'direct', true);
           spawnExplosionParticles(world, nearest.x, nearest.y, '#C084FC', 8);
           fireLivingTriggers(
             world,

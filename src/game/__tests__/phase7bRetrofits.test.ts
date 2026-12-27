@@ -41,8 +41,8 @@ describe('Phase 7b Boss Retrofits (Sympathetic Breech, Two-Way Manifold, Wing Ra
 
     // Full pierce inherited
     expect(sympRail.pierce).toBeGreaterThan(baseRail.pierce);
-    // Half of Heavy Brass (+35% -> +17.5%)
-    expect(sympRail.damage).toBeCloseTo(baseRail.damage * 1.175, 1);
+    // Half of Heavy Brass (+35%) + Pierce Choke (+15%) -> +25%
+    expect(sympRail.damage).toBeCloseTo(baseRail.damage * 1.25, 1);
     // Rapid Breech fire rate NOT inherited
     expect(sympRail.fireIntervalSec).toBeCloseTo(baseRail.fireIntervalSec, 4);
   });

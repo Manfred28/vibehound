@@ -77,7 +77,10 @@ export type ModifierArchetype =
   | 'funnel'
   | 'crossfeed'
   | 'chain_letter'
-  | 'alternator';
+  | 'alternator'
+  | 'slow_burn'
+  | 'copy_press'
+  | 'open_circuit';
 
 export type MulticastArchetype =
   | 'twin_barrel'
@@ -425,6 +428,8 @@ export interface TriggerBinding {
   handMeDownBonusPerSpare?: number;
   /** Double-Stamped retrofit on this trigger: fires payload a second time at 60% power sharing charge. */
   doubleStampedTrigger?: boolean;
+  /** Open Circuit rare modifier: ignores recharge at fixed power (0.5 base / 0.65 +). */
+  openCircuitPower?: number;
   timerIntervalSec?: number;
   zonePulseIntervalSec?: number;
   maxPulses?: number;
@@ -595,6 +600,8 @@ export interface CastNode {
   isPrismatic?: boolean;
   /** Double-Stamped boss retrofit on this gun: echoes 0.12s later at 70% power. */
   doubleStampedEcho?: boolean;
+  /** Slow Burn rare modifier: burn ticks from this gun trigger On-Hit (max 3/s, non-recursive). */
+  slowBurn?: boolean;
 }
 
 export interface CastBlock {

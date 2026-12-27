@@ -606,6 +606,9 @@ if (bestSlotArg !== undefined) {
   }
   printTable(['against the reference of', ...COLUMNS, ''], rows);
 } else {
+  const checkFlag = process.argv.includes('--check');
+  const maxAllowedRatio = retrofits.length > 0 || relics.length > 0 ? 6.0 : 5.0;
+  let checkFailed = false;
   console.log(`"popped" is the share of cats dead within ${POP_SEC}s of entering. Hull is refilled, bosses stay in phase 1.`);
   for (const id of tierIds) {
     const tier = LAB_TIERS[id];
@@ -632,14 +635,22 @@ if (bestSlotArg !== undefined) {
       console.log('\nRegression builds (ratio: to the reference)');
       printTable(
         ['regression', ...COLUMNS, ''],
-        regressions.map(([name], i) => [
-          name,
-          ...cells(regressionResults[i], reference.bossDps),
-          verdict(regressionResults[i], reference),
-        ])
+        regressions.map(([name], i) => {
+          const ratio = reference.bossDps > 0 ? regressionResults[i].bossDps / reference.bossDps : 0;
+          if (checkFlag && ratio > maxAllowedRatio) checkFailed = true;
+          return [
+            name,
+            ...cells(regressionResults[i], reference.bossDps),
+            verdict(regressionResults[i], reference),
+          ];
+        })
       );
     }
     await reportGuns(tier);
     if (huntSize > 0) await hunt(tier, reference);
+  }
+  if (checkFlag && checkFailed) {
+    console.error(`\n--check FAILED: at least one regression build exceeded ${maxAllowedRatio.toFixed(1)}x.`);
+    process.exit(1);
   }
 }

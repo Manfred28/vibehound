@@ -65,7 +65,7 @@ function fly(barrel: BarrelState) {
 
 describe('Boss retrofits', () => {
   it('always leaves a real choice of three, at the second boss too', () => {
-    expect(ALL_RETROFIT_IDS).toHaveLength(10);
+    expect(ALL_RETROFIT_IDS).toHaveLength(20);
     const second = rollAirframeRetrofitChoices(['tail_gun']);
     expect(new Set(second.map((r) => r.id)).size).toBe(3);
     expect(second.some((r) => r.id === 'tail_gun')).toBe(false);

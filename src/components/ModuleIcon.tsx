@@ -69,6 +69,9 @@ const MODULE_ART: Record<ModuleArchetypeId, ReactNode> = {
   crossfeed: <>{l('M4 8H20M16 4L20 8L16 12M20 16H4M8 12L4 16L8 20', 2.2)}</>,
   chain_letter: <>{ring(7, 12, 4, 2.2)}{ring(17, 12, 4, 2.2)}{l('M10 12H14', 2.4)}</>,
   alternator: <>{l('M4 7H14L11 4M20 17H10L13 20', 2.2)}{dot(19, 7, 2.4)}{dot(5, 17, 2.4)}</>,
+  slow_burn: <>{f(FLAME, 0.7)}{ring(12, 15, 3, 1.8)}{l('M12 12V15L14 16', 1.6)}</>,
+  copy_press: <>{f('M4 4H14V14H4Z', 0.5)}{f('M10 10H20V20H10Z')}</>,
+  open_circuit: <>{l('M2 12H8L15 6M16 12H22', 2.4)}{dot(8, 12, 2)}{dot(16, 12, 2)}</>,
   // Multicast
   twin_barrel: <>{f('M2 5H20V10H2Z')}{f('M2 14H20V19H2Z')}{l('M22 7.500H23M22 16.500H23', 2)}</>,
   tri_fan: <>{l('M3 12L18 4M3 12H20M3 12L18 20', 2.2)}{dot(19, 3.500, 2)}{dot(21, 12, 2)}{dot(19, 20.500, 2)}</>,

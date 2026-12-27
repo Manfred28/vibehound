@@ -4,6 +4,7 @@ import { compileBarrelPlan } from '../chainCompiler';
 import { createInitialWorldState, type EnemyUnit, type EngineWorldState, rebuildEnemySpatialGrid, spawnFireZone } from '../engineState';
 import { spireRadiusScale } from '../ordnance/cryoOrdnance';
 import { createStarterBarrel } from '../ordnance/draftPool';
+import { updateLivingWeapons } from '../ordnance/livingWeapons';
 import { emitCastNode, updateFireZonesAndStatus, updatePlayerBullets } from '../ordnanceCombat';
 import type { ModuleArchetypeId } from '../types';
 
@@ -36,8 +37,6 @@ function run(world: EngineWorldState, seconds: number): void {
 }
 
 const fires = (world: EngineWorldState) => world.fireZones.filter((z) => z.active);
-const spires = (world: EngineWorldState) =>
-  world.playerBullets.filter((b) => b.active && b.projectileType === 'cryo_spire');
 
 describe('Napalm Canister, Incendiary Flare+ and Cryo-Spire', () => {
   // 0.5 aims spread dead ahead and is above every crit chance used here
@@ -80,7 +79,7 @@ describe('Napalm Canister, Incendiary Flare+ and Cryo-Spire', () => {
     addEnemy(world, 1, 400, 300);
     fire(world, ['incendiary_flare', 'on_hit_trigger', 'cryo_spire'], true);
     run(world, 0.5);
-    expect(spires(world)).toHaveLength(1);
+    expect(world.livingWeapons.cryoSpire).not.toBeNull();
     expect(fires(world)[0].duration).toBe(2.5);
     expect(fires(world)[0].hitTriggers ?? []).toHaveLength(0);
     run(world, 2.6);
@@ -98,47 +97,41 @@ describe('Napalm Canister, Incendiary Flare+ and Cryo-Spire', () => {
     expect(burn(4) / burn(1)).toBeCloseTo(4, 1);
   });
 
-  it('Cryo-Spire plants one spire per cast; multicast makes it wider and stronger', () => {
-    const spireOf = (mods: ModuleArchetypeId[]) => {
-      const world = createInitialWorldState();
-      addEnemy(world, 1, 500, 300);
-      fire(world, mods);
-      expect(spires(world)).toHaveLength(1);
-      return spires(world)[0];
-    };
-    const alone = spireOf(['cryo_spire']);
-    const three = spireOf(['tri_fan', 'cryo_spire']);
-    expect(three.damage).toBeGreaterThan(alone.damage);
-    expect([alone.spireShots, alone.spireRadius]).toEqual([1, 110]);
-    expect([three.spireShots, three.spireRadius]).toEqual([3, 136]);
+  it('Cryo-Spire plants one living spire; multicast feeds full damage and repeat casts grow it', () => {
+    const world = createInitialWorldState();
+    addEnemy(world, 1, 500, 300);
+    fire(world, ['cryo_spire']);
+    const aloneDmg = world.livingWeapons.cryoSpire!.pendingDamage;
+    expect(world.livingWeapons.cryoSpire).not.toBeNull();
+
+    const world3 = createInitialWorldState();
+    addEnemy(world3, 1, 500, 300);
+    fire(world3, ['tri_fan', 'cryo_spire']);
+    expect(world3.livingWeapons.cryoSpire!.pendingDamage).toBeGreaterThan(aloneDmg);
   });
 
-  it('a wider Cryo-Spire reaches enemies a single-shot one misses, and stops growing at +50%', () => {
-    const chilledAt140 = (mods: ModuleArchetypeId[]): boolean => {
-      const world = createInitialWorldState();
-      const far = addEnemy(world, 1, 100, 100);
-      fire(world, mods);
-      const spire = spires(world)[0];
-      spire.spireAnchored = true;
-      spire.speed = 0;
-      far.x = spire.x;
-      far.y = spire.y + 140;
-      run(world, 1);
-      return far.hp < 5000;
-    };
-    expect(chilledAt140(['cryo_spire'])).toBe(false);
-    expect(chilledAt140(['tri_fan', 'cryo_spire'])).toBe(true);
+  it('feeding Cryo-Spire grows its radius up to +80% and reaches farther enemies', () => {
+    const world = createInitialWorldState();
+    const far = addEnemy(world, 1, 100, 100);
+    fire(world, ['cryo_spire']);
+    const spire = world.livingWeapons.cryoSpire!;
+    for (let i = 0; i < 20; i += 1) fire(world, ['cryo_spire']);
+    expect(spire.radiusBonus).toBeCloseTo(0.8, 3);
+    far.x = spire.x;
+    far.y = spire.y + 180;
+    updateLivingWeapons(world, 0.2);
+    expect(far.hp).toBeLessThan(5000);
     expect(spireRadiusScale(6)).toBe(1.5);
     expect(spireRadiusScale(40)).toBe(1.5);
   });
 
-  it('Cryo-Spire pulses Chill everything around it, and spires have no limit', () => {
+  it('Cryo-Spire pulses Chill everything around it while keeping one living spire', () => {
     const world = createInitialWorldState();
-    const near = addEnemy(world, 1, 500, 300);
-    const beside = addEnemy(world, 2, 540, 350);
+    const near = addEnemy(world, 1, 430, 300);
+    const beside = addEnemy(world, 2, 490, 340);
     for (let i = 0; i < 5; i += 1) fire(world, ['cryo_spire']);
-    expect(spires(world)).toHaveLength(5);
-    run(world, 1.5);
+    expect(world.livingWeapons.cryoSpire).not.toBeNull();
+    updateLivingWeapons(world, 0.2);
     expect(near.hp).toBeLessThan(5000);
     expect(beside.hp).toBeLessThan(5000);
     expect((beside.rimeStacks ?? 0) + (beside.frozenTimer ?? 0)).toBeGreaterThan(0);
