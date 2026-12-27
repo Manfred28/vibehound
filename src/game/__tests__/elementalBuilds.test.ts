@@ -75,8 +75,16 @@ describe('Elemental build identities (decision 0019)', () => {
 
   it('fires the advertised number of Blight Wasps at the advertised bonus', () => {
     const wasp = firstNode('blight_wasp');
-    expect(wasp.count * wasp.waspSwarmCount).toBe(2);
+    expect(wasp.count * wasp.waspSwarmCount).toBe(1);
     expect(wasp.waspCorrodedBonusPerStack * 5).toBeCloseTo(0.45);
+    const plus = compileBarrelPlan({
+      ...createStarterBarrel('terrier'),
+      slots: [createModuleItem('blight_wasp', true), null, null, null],
+    }).blocks[0].rootNodes[0];
+    expect(plus.count * plus.waspSwarmCount).toBe(2);
+    expect(plus.waspCorrodedBonusPerStack * 5).toBeCloseTo(0.75);
+    // One stack per dart is what holds a lone wasp to 2 stacks (decision 0033)
+    expect(plus.corrosiveStacksOnHit).toBe(1);
   });
 
   it('gives lightning a payoff against a lone target', () => {
