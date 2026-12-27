@@ -159,8 +159,30 @@ describe('Orbit, Boomerang and In-Flight', () => {
     expect(payloads).toBe(3);
   });
 
+  it('lets Chaff circle the plane, still clearing no more bullets than its own limits', () => {
+    expect(warningsOf('orbit_gimbal', 'chaff_canister')).toEqual([]);
+    const chaff = fire('orbit_gimbal', 'chaff_canister');
+    const cap = chaff.chaffClearCap;
+    expect(cap).toBe(4);
+    // Every slot holds an enemy bullet sitting on the canister, refilled as they are cleared
+    let cleared = 0;
+    fly(2, () => {
+      for (const eb of world.enemyBullets.slice(0, 3)) {
+        if (!eb.active) world.activeEnemyBulletCount += 1;
+        Object.assign(eb, { active: true, x: chaff.x, y: chaff.y, radius: 6, style: 'standard', chaffImmuneTimer: 0 });
+      }
+      cleared = chaff.chaffClearedCount;
+    });
+    expect(Math.hypot(chaff.x - world.player.x, chaff.y - world.player.y)).toBeCloseTo(PLANE_ORBIT_RADIUS, -1);
+    expect(cleared).toBe(cap);
+    // Other guns on the circle never touch enemy bullets
+    fire('orbit_gimbal', 'rivet_bolt');
+    expect(live().filter((b) => b.projectileType !== 'chaff').map((b) => b.chaffClearCap)).toEqual([0]);
+  });
+
   it('says so when a module does nothing for a gun (ORD-R10)', () => {
     expect(warningsOf('orbit_gimbal', 'prism_beam')[0]).toContain('Does nothing for Prism Beam');
+    expect(warningsOf('boomerang_vane', 'chaff_canister')[0]).toContain('Does nothing for');
     expect(warningsOf('boomerang_vane', 'clockwork_mine')[0]).toContain('Does nothing for');
     expect(warningsOf('prism_beam', 'in_flight_trigger', 'rivet_bolt')[0]).toContain('Does nothing after Prism Beam');
     expect(warningsOf('rivet_bolt', 'orbit_gimbal')[0]).toContain('has no Projectile after it');

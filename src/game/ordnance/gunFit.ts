@@ -5,15 +5,15 @@ import type { ModuleArchetypeId } from '../types';
 
 /** Drawn or dropped in place: there is no shot in the air. */
 const NO_FLYING_SHOT: ReadonlySet<ModuleArchetypeId> = new Set(['prism_beam', 'siren_torpedo']);
-/** Pincers fly a fixed path to their clap, and Chaff would become a standing bullet shield (ORD-R2). */
+/** Pincers fly a fixed path to their clap. */
 const CANNOT_ORBIT: ReadonlySet<ModuleArchetypeId> = new Set([
   ...NO_FLYING_SHOT,
   'glacial_pincer',
-  'chaff_canister',
 ]);
 /** These end by going off or lingering, so there is nothing to come back. */
 const CANNOT_RETURN: ReadonlySet<ModuleArchetypeId> = new Set([
   ...CANNOT_ORBIT,
+  'chaff_canister',
   'clockwork_mine',
   'gravity_vortex',
   'ball_lightning',

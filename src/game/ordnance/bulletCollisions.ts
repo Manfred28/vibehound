@@ -156,7 +156,7 @@ export function hitOverlappingEnemies(
   const isBallLightning = b.projectileType === 'ball_lightning';
   let consumed = false;
 
-  if (b.chaffClearCap > 0 || b.bellowsMaxRadius > 0) {
+  if ((b.chaffClearCap > 0 && !isOrbiting) || b.bellowsMaxRadius > 0) {
     // Propwash Chaff Wave & expanding Caustic Bellows: wide sweep check across enemy list (can cross grid boundaries)
     for (let ei = 0; ei < world.enemies.length; ei += 1) {
       const e = world.enemies[ei];

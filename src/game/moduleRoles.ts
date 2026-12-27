@@ -59,7 +59,7 @@ export const MODULE_ROLES: Record<ModuleArchetypeId, ModuleRoleRecord> = {
   voltaic_choke: { id: 'voltaic_choke', kind: 'modifier', niche: 'Lightning conversion modifier', ruleNotes: 'Adds Charge + chain bounces' },
   cryo_choke: { id: 'cryo_choke', kind: 'modifier', niche: 'Pack 1 Frost modifier', ruleNotes: 'Adds Rime stacks to any projectile' },
   alkahest_catalyst: { id: 'alkahest_catalyst', kind: 'modifier', niche: 'Pack 1 Acid damage payoff', ruleNotes: 'Tag-gated by acid_enabler' },
-  orbit_gimbal: { id: 'orbit_gimbal', kind: 'modifier', niche: 'Close guard, or a guard for another shot', ruleNotes: 'Spends pierce per hit; links share the On-Hit partial charge; never stops bullets (ORD-R2)' },
+  orbit_gimbal: { id: 'orbit_gimbal', kind: 'modifier', niche: 'Close guard, or a guard for another shot', ruleNotes: 'Spends pierce per hit; links share the On-Hit partial charge; only orbiting Chaff clears bullets, within its own limits (ORD-R2)' },
   boomerang_vane: { id: 'boomerang_vane', kind: 'modifier', niche: 'Repeat hits for a pilot who dodges', ruleNotes: 'Catching it ends it, so moving pays (ORD-R7)' },
   twin_barrel: { id: 'twin_barrel', kind: 'multicast', niche: 'Compact +1/+2 shot multiplier', ruleNotes: 'Clean double/triple fire' },
   tri_fan: { id: 'tri_fan', kind: 'multicast', niche: 'Wide fan crowd spread', ruleNotes: '+2/+3 spread projectiles' },
