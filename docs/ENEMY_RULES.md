@@ -18,3 +18,4 @@
    - Only one is in the air at a time, then a rest of `TRICK_REST_SEC`. The same cat never does two in a row. Never in boss fights or flight logs.
    - Every one has its own wind-up in the cat's normal colours, with no tint. Aces warn 15% shorter and add nothing else. It ends when its cat dies.
    - Damage goes through `hurt`, under the source `<kind>.trick`, so reports can tell which one hurts most. Each needs a reader in `scripts/lib/trickThreats.ts`, or the test pilot cannot see it.
+- **Squad Pacing & Arrival Ward (Phase 3)**: In Acts 2–3 (excluding bosses, duels, and flight logs), while 3 or fewer cats are alive or announced, `updateWaveSpawner` calls the next queued cat after `0.15s` while keeping the `0.9s` edge warning. From Altitude 3+, regular cats and elites arrive with an arrival ward (`0.8s / 1.0s / 1.2s` taking 75% less damage); the fire budget of 3 attackers stays unchanged.

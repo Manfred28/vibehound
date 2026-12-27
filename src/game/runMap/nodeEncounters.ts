@@ -3,7 +3,7 @@
  * (docs/MAP_ECONOMY_RULES.md, docs/ENEMY_RULES.md).
  */
 
-import { STRAYS } from '../ascension';
+import { getSquadRules, STRAYS } from '../ascension';
 import { AIRSPACE_FRONT_SPECS } from './routeFeatures';
 import type { EnemyKind } from '../engineState';
 import type {
@@ -198,6 +198,20 @@ export function buildWaveRosterForEncounter(
   if (enc.actBossKind && !enc.isBossNode && !enc.flight) {
     const light = roster.find((r) => r.kind === getRegularKinds(enc)[0] && !r.isElite);
     if (light) light.count += BOSS_PACKS[enc.actBossKind]?.extraLight ?? 0;
+  }
+  if (
+    !enc.isBossNode &&
+    !enc.flight &&
+    enc.skyEventModifier !== 'rival_ace_duel' &&
+    enc.skirmishIntel !== 'armored_escort'
+  ) {
+    const extraLight = getSquadRules(enc.ascension, enc.act).extraLightCats;
+    if (extraLight > 0) {
+      const lightKind = getRegularKinds(enc)[0];
+      const existing = roster.find((r) => r.kind === lightKind && !r.isElite && !r.isMiniboss);
+      if (existing) existing.count += extraLight;
+      else roster.push({ kind: lightKind, count: extraLight });
+    }
   }
   if (
     enc.ascension < 1 ||

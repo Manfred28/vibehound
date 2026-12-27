@@ -10,8 +10,9 @@ export function giveStrayRelic(w: EngineWorldState, enemy: EnemyUnit): void {
   if ((enc?.ascension ?? 0) < 2 || !(enemy.isElite || enemy.isMiniboss) || enemy.kind.startsWith('boss_')) return;
   enemy.strayRelic = enemy.id % 2 === 0 ? 'shield' : 'burst';
   if (enemy.strayRelic === 'shield') {
-    enemy.spawnWardTimer = SHIELD_SEC;
-    enemy.spawnWardMax = SHIELD_SEC;
+    const ward = Math.max(enemy.spawnWardTimer ?? 0, SHIELD_SEC);
+    enemy.spawnWardTimer = ward;
+    enemy.spawnWardMax = Math.max(enemy.spawnWardMax ?? 0, ward);
   }
 }
 

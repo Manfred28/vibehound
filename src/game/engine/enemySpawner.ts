@@ -1,7 +1,7 @@
 /**
  * Enemy Spawner wired to Flat Roguelike HP/Armor Scaling (docs/ENEMY_RULES.md).
  */
-import { getEnemyHullMult } from '../ascension';
+import { getEnemyHullMult, getSquadRules } from '../ascension';
 import { soundEngine } from '../audio';
 import { getCanonicalEnemyArmor, getCanonicalEnemyHp } from '../enemies/scaling';
 import { getEnemyHandler } from '../enemyRegistry';
@@ -27,6 +27,11 @@ export function spawnEnemy(
   const w = rt.world;
   const enc = w.activeEncounter;
   const act = enc?.act ?? 1;
+  const isBoss = kind.startsWith('boss_');
+  const usesSquadRules = Boolean(
+    enc && !enc.isBossNode && !enc.flight && enc.skyEventModifier !== 'rival_ace_duel'
+  );
+  const squadRules = usesSquadRules ? getSquadRules(enc!.ascension, act) : null;
 
   const handler = getEnemyHandler(kind);
   const init = handler.initSpawn({
@@ -36,7 +41,8 @@ export function spawnEnemy(
     anchorBearing: squadBearing,
   });
 
-  const canonicalHp = getCanonicalEnemyHp(kind, act, isElite, isMiniboss) * getEnemyHullMult(enc?.ascension ?? 0);
+  const hullMult = isBoss || !squadRules ? getEnemyHullMult(enc?.ascension ?? 0) : squadRules.squadHullMult;
+  const canonicalHp = getCanonicalEnemyHp(kind, act, isElite, isMiniboss) * hullMult;
   const isLight = kind === w.biomeRegularKinds[0] && !isElite && !isMiniboss;
   const lightMult = isLight ? (enc?.flight?.lightHullMult ?? 1) : 1;
   const maxHp =
@@ -46,6 +52,7 @@ export function spawnEnemy(
   const maxArmor = getCanonicalEnemyArmor(kind, act, isElite, isMiniboss);
   const radius = handler.getRadius(isElite, isMiniboss);
   const aceProfile = isMiniboss ? getAceMinibossProfile(kind) : null;
+  const arrivalWardSec = isBoss ? 0 : Math.max(isMiniboss ? 1.0 : 0, squadRules?.wardSec ?? 0);
 
   const enemy: EnemyUnit = {
     id: w.nextEnemyId++,
@@ -89,8 +96,8 @@ export function spawnEnemy(
     minibossName: aceProfile?.name,
     minibossSubtitle: aceProfile?.subtitle,
     aceSpecialCooldown: isMiniboss ? 2.8 : undefined,
-    spawnWardTimer: isMiniboss ? 1.0 : undefined,
-    spawnWardMax: isMiniboss ? 1.0 : undefined,
+    spawnWardTimer: arrivalWardSec > 0 ? arrivalWardSec : undefined,
+    spawnWardMax: arrivalWardSec > 0 ? arrivalWardSec : undefined,
   };
 
   giveStrayRelic(w, enemy);
