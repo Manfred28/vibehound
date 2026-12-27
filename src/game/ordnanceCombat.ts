@@ -28,4 +28,3 @@ export { updateFireZonesAndStatus } from './ordnance/enemyStatusTick';
 export { fireOverboreVentBurst } from './ordnance/overboreVent';
 export { updateSirenDrops } from './ordnance/sirenDrops';
 export { updatePlayerBullets } from './ordnance/updateBullets';
-export { VORTEX_BOSS_OVERLAP_CAP } from './ordnance/zones';

@@ -3,7 +3,6 @@
  */
 import {
   EngineWorldState,
-  MAX_ACTIVE_MINES,
   MAX_SPAWNS_PER_FRAME,
   PLAYER_BULLET_CAP,
   PlayerBullet,
@@ -179,7 +178,7 @@ export function emitBullets(world: EngineWorldState, cast: ResolvedCast): void {
       angle = baseAngle + (Math.random() - 0.5) * totalSpreadRad;
     }
 
-    evictOverCapOrdnance(world, node, baseAngle);
+    if (isCryoSpireCast) evictOldestSpire(world);
 
     const slot = acquirePlayerBullet(world);
     if (!slot) break;
@@ -262,67 +261,23 @@ function resolveDeployFocus(
   return { pincerFocusDist, pincerOriginX, pincerOriginY, spireFocusDist };
 }
 
-/** Makes room for archetypes with a live cap by retiring the oldest one in its own way. */
-function evictOverCapOrdnance(world: EngineWorldState, node: CastNode, baseAngle: number): void {
-  // Enforce hard MAX_ACTIVE_MINES cap by scheduling oldest live mine for immediate fuse detonation
-  if (node.projectileType === 'mine') {
-    let liveMines = 0;
-    let oldestMine: PlayerBullet | null = null;
-    for (let m = 0; m < PLAYER_BULLET_CAP; m += 1) {
-      const cand = world.playerBullets[m];
-      if (cand.active && cand.projectileType === 'mine' && cand.age < cand.lifetime) {
-        liveMines += 1;
-        if (!oldestMine || cand.age > oldestMine.age) {
-          oldestMine = cand;
-        }
+/** Cryo-Spire hard pylon cap: the oldest spire collapses with a compact burst to make room. */
+function evictOldestSpire(world: EngineWorldState): void {
+  let liveSpires = 0;
+  let oldestSpire: PlayerBullet | null = null;
+  for (let s = 0; s < PLAYER_BULLET_CAP; s += 1) {
+    const cand = world.playerBullets[s];
+    if (cand.active && cand.projectileType === 'cryo_spire' && cand.age < cand.lifetime) {
+      liveSpires += 1;
+      if (!oldestSpire || cand.age > oldestSpire.age) {
+        oldestSpire = cand;
       }
-    }
-    if (liveMines >= MAX_ACTIVE_MINES && oldestMine) {
-      oldestMine.age = oldestMine.lifetime;
     }
   }
-
-  // Cryo-Spire hard pylon cap (max 3): evict oldest spire cleanly with a compact collapse burst
-  if (node.projectileType === 'cryo_spire') {
-    let liveSpires = 0;
-    let oldestSpire: PlayerBullet | null = null;
-    for (let s = 0; s < PLAYER_BULLET_CAP; s += 1) {
-      const cand = world.playerBullets[s];
-      if (cand.active && cand.projectileType === 'cryo_spire' && cand.age < cand.lifetime) {
-        liveSpires += 1;
-        if (!oldestSpire || cand.age > oldestSpire.age) {
-          oldestSpire = cand;
-        }
-      }
-    }
-    if (liveSpires >= MAX_ACTIVE_SPIRES && oldestSpire) {
-      oldestSpire.spireNovaShards = 4;
-      oldestSpire.damage = Math.max(2, Math.round(oldestSpire.damage * 0.56));
-      oldestSpire.age = oldestSpire.lifetime;
-    }
-  }
-
-  // Ball Lightning hard active cap (default 3): extras despawn the oldest orb cleanly
-  if (node.projectileType === 'ball_lightning') {
-    const ballCap = Math.max(1, node.ballMaxActive || 3);
-    let liveBalls = 0;
-    let oldestBall: PlayerBullet | null = null;
-    for (let bi = 0; bi < PLAYER_BULLET_CAP; bi += 1) {
-      const cand = world.playerBullets[bi];
-      if (cand.active && cand.projectileType === 'ball_lightning') {
-        liveBalls += 1;
-        if (!oldestBall || cand.age > oldestBall.age) {
-          oldestBall = cand;
-        }
-      }
-    }
-    if (liveBalls >= ballCap && oldestBall) {
-      // Must go through the release helper: a raw `active = false` leaks the live-bullet counter
-      // until it reaches PLAYER_BULLET_CAP and the gun stops firing.
-      releasePlayerBullet(world, oldestBall);
-      oldestBall.ballReaimBounces = 0;
-      oldestBall.age = oldestBall.lifetime;
-    }
+  if (liveSpires >= MAX_ACTIVE_SPIRES && oldestSpire) {
+    oldestSpire.spireNovaShards = 4;
+    oldestSpire.damage = Math.max(2, Math.round(oldestSpire.damage * 0.56));
+    oldestSpire.age = oldestSpire.lifetime;
   }
 }
 

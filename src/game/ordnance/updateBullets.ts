@@ -62,6 +62,24 @@ function expireBullet(
   releasePlayerBullet(world, b);
 }
 
+/**
+ * Orbs ignore walls and would drift out of sight before their fuse ends. One that carries an On-Expire
+ * link ends (or re-aims) at the arena edge instead, so its payload goes off where it can hit.
+ */
+function endBallAtArenaEdge(
+  world: EngineWorldState,
+  b: PlayerBullet,
+  onEnemyDeath: (e: EnemyUnit) => void
+): boolean {
+  const ab = world.arenaBounds;
+  const inside = b.x >= ab.minX + 4 && b.x <= ab.maxX - 4 && b.y >= ab.minY + 4 && b.y <= ab.maxY - 4;
+  if (inside || !b.triggers.some((t) => t.event === 'onExpire')) return false;
+  b.x = Math.max(ab.minX + 5, Math.min(ab.maxX - 5, b.x));
+  b.y = Math.max(ab.minY + 5, Math.min(ab.maxY - 5, b.y));
+  expireBullet(world, b, onEnemyDeath);
+  return true;
+}
+
 export function updatePlayerBullets(
   world: EngineWorldState,
   dt: number,
@@ -116,6 +134,7 @@ export function updatePlayerBullets(
     clearEnemyBulletsWithChaff(world, b);
     spawnBulletFlightSparks(world, b, dt);
     if (b.projectileType === 'ball_lightning') tickBallLightning(world, b, dt, onEnemyDeath);
+    if (kind === 'ball' && endBallAtArenaEdge(world, b, onEnemyDeath)) continue;
     if (!resolveArenaWalls(world, b, kind, onEnemyDeath)) continue;
 
     const consumed =

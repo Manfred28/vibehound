@@ -21,10 +21,6 @@ import { triggerStaticCoilArcs } from './chargeStatus';
 import { fireTriggerPayload } from './emitCast';
 import { dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
 
-// See docs/decisions/0001-chain-ceiling-and-endless-dark-rebalance.md
-/** Single-target Boss overlap cap for Magneto-Snare vortices (swarms retain full 1.45× cap & pull). */
-export const VORTEX_BOSS_OVERLAP_CAP = 1.15;
-
 /**
  * Advances lingering Napalm fire zones, Magneto-Snare vortex gravity fields, and target-sticking Flare Ignite DoTs.
  * Enforces the dampened overlap formula per enemy for Napalm (100% + 30% + 15%, capped at 1.45×)
@@ -243,7 +239,7 @@ export function tickVortexZones(
 
 /**
  * Dampened magnetic shock ticks (+bossBonusMult Crush Pulse vs bosses). A per-enemy accumulator
- * keeps staggered vortices from multiplying the tick frequency.
+ * keeps staggered vortices from multiplying the tick frequency. Overlapping vortices add up in full.
  */
 export function shockEnemiesInVortexes(
   world: EngineWorldState,
@@ -258,9 +254,7 @@ export function shockEnemiesInVortexes(
     if (e.vortexTickAccum < VORTEX_TICK_INTERVAL) continue;
     e.vortexTickAccum -= VORTEX_TICK_INTERVAL;
 
-    let top1 = 0;
-    let top2 = 0;
-    let top3 = 0;
+    let overlapDps = 0;
     let procZone: (typeof world.vortexZones)[number] | null = null;
     let staticZone: (typeof world.vortexZones)[number] | null = null;
     for (let vi = 0; vi < MAX_VORTEX_ZONES; vi += 1) {
@@ -282,26 +276,11 @@ export function shockEnemiesInVortexes(
         }
         const isActBoss = isBossKind(e.kind);
         const bossMult = isActBoss ? 1 + vz.bossBonusMult : 1;
-        const d = vz.dps * bossMult;
-        if (d >= top1) {
-          top3 = top2;
-          top2 = top1;
-          top1 = d;
-        } else if (d >= top2) {
-          top3 = top2;
-          top2 = d;
-        } else if (d > top3) {
-          top3 = d;
-        }
+        overlapDps += vz.dps * bossMult;
       }
     }
-    if (top1 > 0) {
+    if (overlapDps > 0) {
       const sunderMult = e.sunderTimer > 0 ? 1 + e.sunderBonus : 1;
-      const isBossTarget = isBossKind(e.kind);
-      // See docs/decisions/0001-chain-ceiling-and-endless-dark-rebalance.md
-      const overlapDps = isBossTarget
-        ? Math.min(top1 * VORTEX_BOSS_OVERLAP_CAP, top1 + top2 * 0.15)
-        : Math.min(top1 * NAPALM_OVERLAP_CAP, top1 + top2 * 0.3 + top3 * 0.15);
       const effectiveDps = overlapDps * sunderMult;
       const tickDmg = Math.max(1, Math.round(effectiveDps * VORTEX_TICK_INTERVAL));
       dealEnemyDamage(world, e, tickDmg, 'vortex', 0, 'dotZone', false);

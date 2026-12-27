@@ -36,6 +36,18 @@ const HIT_PAD = 14;
 const NEAR_PAD = 14;
 const POST_HIT_INVULN = 0.55;
 
+/** Distance the pilot likes to keep from the nearest enemy's hull. */
+const GUN_RANGE = { min: 230, max: 400 };
+/** Mines coast about 76px and go off within 68px, so from gun range they never reach anything. */
+const MINE_RANGE = { min: 60, max: 130 };
+const CLOSEST_RANGE = { min: 100, max: 140 };
+
+/** A barrel that only lobs mines has to be flown close. Mines set off by another gun land on the target. */
+function firingRange(w: EngineWorldState): { min: number; max: number } {
+  const guns = w.castPlan?.blocks.flatMap((b) => b.rootNodes) ?? [];
+  return guns.length > 0 && guns.every((g) => g.isMine) ? MINE_RANGE : GUN_RANGE;
+}
+
 const DIRS: ReadonlyArray<readonly [-1 | 0 | 1, -1 | 0 | 1]> = [
   [0, 0],
   [1, 0],
@@ -196,8 +208,8 @@ export class SimPilot {
   private damageSeen = 0;
   private dryDecisions = 0;
   /** Preferred firing range, tightened when shots stop landing. */
-  private rangeMin = 230;
-  private rangeMax = 400;
+  private rangeMin = GUN_RANGE.min;
+  private rangeMax = GUN_RANGE.max;
   /** Decisions already made but not yet flown, oldest first. */
   private readonly pending: Leg[] = Array.from({ length: REACTION_STEPS }, () => ({ dir: 0, dash: false }));
 
@@ -210,8 +222,9 @@ export class SimPilot {
     this.dryDecisions = w.stageDamageDealt === this.damageSeen ? this.dryDecisions + 1 : 0;
     this.damageSeen = w.stageDamageDealt;
     const closing = Math.max(0, Math.min(1, (this.dryDecisions * STEP - 4) / 4));
-    this.rangeMin = 230 - 130 * closing;
-    this.rangeMax = 400 - 260 * closing;
+    const range = firingRange(w);
+    this.rangeMin = range.min + (Math.min(range.min, CLOSEST_RANGE.min) - range.min) * closing;
+    this.rangeMax = range.max + (Math.min(range.max, CLOSEST_RANGE.max) - range.max) * closing;
 
     // Fly out the decisions already on their way to the controls; choices start after them.
     let start = { cost: 0, x: p.x, y: p.y, vx: p.vx, vy: p.vy, safeUntil: p.invulnTimer };

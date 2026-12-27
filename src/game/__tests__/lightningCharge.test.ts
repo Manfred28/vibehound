@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { createModuleItem } from '../catalog';
 import { compileBarrelPlan } from '../chainCompiler';
-import { createInitialWorldState, PLAYER_BULLET_CAP, type EnemyUnit } from '../engineState';
+import { createInitialWorldState, PLAYER_BULLET_CAP, spawnVortexZone, type EnemyUnit } from '../engineState';
 import {
   applyChargeStatus,
   emitCastNode,
@@ -94,7 +94,7 @@ describe('Lightning Charge / Discharge & Ball Lightning (Phase 1 §5.2 / ORD-R12
     expect(near2.chargeStacks ?? 0).toBe(0);
   });
 
-  it('enforces Ball Lightning cap 3, converts Pierce -> zap targets, Bounce -> expiry re-aim, and zaps enemies within 120px', () => {
+  it('fires one Ball Lightning orb per cast with no limit in flight, converts Pierce -> zap targets, Bounce -> expiry re-aim, and zaps enemies within 120px', () => {
     // No crits: a crit spends the Charge that this test counts.
     const roll = vi.spyOn(Math, 'random').mockReturnValue(0.99);
     const barrel = {
@@ -119,7 +119,7 @@ describe('Lightning Charge / Discharge & Ball Lightning (Phase 1 §5.2 / ORD-R12
     const e2 = makeEnemy({ id: 22, x: 450, y: 320 });
     world.enemies.push(e1, e2);
 
-    // Emit 5 orbs -> active Ball Lightning count must never exceed 3
+    // Emit 5 orbs -> all of them stay in flight
     for (let k = 0; k < 5; k += 1) {
       emitCastNode(world, block, 380, 300, 0, 1, -1, () => {});
     }
@@ -132,7 +132,7 @@ describe('Lightning Charge / Discharge & Ball Lightning (Phase 1 §5.2 / ORD-R12
         if (!firstBall) firstBall = b;
       }
     }
-    expect(activeBalls).toBeLessThanOrEqual(3);
+    expect(activeBalls).toBe(5);
     expect(firstBall).not.toBeNull();
     // Bounce converted to expiry re-aims; wall bounces zeroed & infinite pierce
     expect(firstBall!.ballReaimBounces).toBeGreaterThan(0);
@@ -155,5 +155,49 @@ describe('Lightning Charge / Discharge & Ball Lightning (Phase 1 §5.2 / ORD-R12
     }
     expect(e1.chargeStacks).toBe(0);
     expect(e2.chargeStacks).toBe(0);
+  });
+
+  it('sets off the On-Expire payload of an orb inside the arena, however many follow it', () => {
+    const barrel = {
+      ...createStarterBarrel('terrier'),
+      slotCount: 4,
+      slots: [
+        createModuleItem('ball_lightning', false),
+        createModuleItem('on_expire_trigger', false),
+        createModuleItem('rivet_bolt', false),
+        null,
+      ],
+    };
+    const node = compileBarrelPlan(barrel).blocks[0].rootNodes[0];
+    const world = createInitialWorldState();
+    // Out of the orbs' reach: payloads aim back at it from the edge.
+    world.enemies.push(makeEnemy({ id: 30, x: 200, y: 640, hp: 1e6, maxHp: 1e6 }));
+    const payloads = new Set<number>();
+    for (let f = 0; f < 60 * 10; f += 1) {
+      world.totalTime = f / 60;
+      world.spawnsThisFrame = 0;
+      if (f < 60 * 6 && f % 50 === 0) emitCastNode(world, node, 640, 360, 0, 1, -1, () => {});
+      updatePlayerBullets(world, 1 / 60, () => {});
+      for (const b of world.playerBullets) {
+        if (b.active && b.projectileType === 'rivet') {
+          payloads.add(b.serial);
+          expect(b.x).toBeLessThanOrEqual(world.arenaBounds.maxX);
+        }
+      }
+    }
+    expect(payloads.size).toBe(8);
+  });
+
+  it('adds up the damage of overlapping vortices', () => {
+    const hurt = (count: number) => {
+      const world = createInitialWorldState();
+      const foe = makeEnemy({ id: 31, x: 400, y: 300 });
+      world.enemies.push(foe);
+      for (let i = 0; i < count; i += 1) spawnVortexZone(world, 400, 300, 100, 40, 0, 0, 3, false);
+      for (let f = 0; f < 30; f += 1) updateFireZonesAndStatus(world, 1 / 60, () => {});
+      return foe.maxHp - foe.hp;
+    };
+    expect(hurt(1)).toBeGreaterThan(0);
+    expect(hurt(3)).toBe(hurt(1) * 3);
   });
 });
