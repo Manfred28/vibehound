@@ -134,6 +134,31 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     accentColor: '#F472B6',
     slotBased: true,
   },
+  double_stamped: {
+    id: 'double_stamped',
+    name: 'Double-Stamped',
+    shortTag: 'SLOT COUNTS TWICE',
+    description:
+      'Whatever is in this chamber counts twice: guns echo at 70%, mods/multicasts apply twice, triggers echo at 60% sharing charge (link cards once).',
+    accentColor: '#FDE047',
+    slotBased: true,
+  },
+  roll_dump: {
+    id: 'roll_dump',
+    name: 'Roll-Dump',
+    shortTag: 'ROLL FIRES ALL',
+    description:
+      'The barrel fires 35% slower. Every Barrel-Roll fires the entire barrel at once (min 0.6s between rolls and dumps).',
+    accentColor: '#FB923C',
+  },
+  pinball_breech: {
+    id: 'pinball_breech',
+    name: 'Pinball Breech',
+    shortTag: '+2 BOUNCE / +10% PER',
+    description:
+      'Every shot gains +2 bounces and +10% damage per bounce (up to 3), 20% slower, 12° wider, 40% longer flight.',
+    accentColor: '#F43F5E',
+  },
 };
 
 export const ALL_RETROFIT_IDS: readonly RetrofitId[] = Object.keys(

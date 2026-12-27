@@ -534,6 +534,21 @@ function compileSequence(
   const prismaticSlot = retrofits.includes('prismatic_chamber')
     ? (retrofitSlots.prismatic_chamber ?? 0)
     : -1;
+  const doubleStampedSlot = retrofits.includes('double_stamped')
+    ? (retrofitSlots.double_stamped ?? 0)
+    : -1;
+  const pinballActive = retrofits.includes('pinball_breech');
+  const applyPostBuildRetrofits = (node: CastNode, slotIdx: number): void => {
+    if (slotIdx === prismaticSlot) node.isPrismatic = true;
+    if (slotIdx === doubleStampedSlot) node.doubleStampedEcho = true;
+    if (pinballActive) {
+      node.bounces += 2;
+      node.spreadDeg += 12;
+      node.speed *= 0.8;
+      node.lifetimeSec *= 1.4;
+      node.maxRange *= 1.4;
+    }
+  };
 
   // Master Chamber retrofit: the Modifier in Slot 1 is part of every projectile's mods
   const master = retrofits.includes('master_chamber')
@@ -843,7 +858,9 @@ function compileSequence(
       }
       accumulateModifier(pendingMods, item, slotIndex);
       pendingOwnMods.push({ slotIndex, item });
-      if (slotIndex === loneWolfSlot) {
+      if (slotIndex === doubleStampedSlot) {
+        accumulateModifier(pendingMods, item, slotIndex, false, 1);
+      } else if (slotIndex === loneWolfSlot) {
         accumulateModifier(pendingMods, item, slotIndex, false, 0.5);
       }
       continue;
@@ -907,7 +924,7 @@ function compileSequence(
         spreadReductionMult,
         weldedCarrier.depth + 1
       );
-      if (slotIndex === prismaticSlot) node.isPrismatic = true;
+      applyPostBuildRetrofits(node, slotIndex);
       ownModsByNode.set(node, pendingOwnMods);
       const gap = resolveGapEffects(i, node, true, pendingMods.damageBonus);
       if (currentBlock && currentBlock.rootNodes.length > 0) {
@@ -956,7 +973,7 @@ function compileSequence(
         spreadReductionMult,
         nextDepth
       );
-      if (slotIndex === prismaticSlot) payloadNode.isPrismatic = true;
+      applyPostBuildRetrofits(payloadNode, slotIndex);
       ownModsByNode.set(payloadNode, pendingOwnMods);
       const gap = resolveGapEffects(i, payloadNode, true, pendingMods.damageBonus);
       if (gap.handMeDownBonus > 0) {
@@ -973,6 +990,7 @@ function compileSequence(
         ...(pendingTrigger.handMeDownBonusPerSpare > 0
           ? { handMeDownBonusPerSpare: pendingTrigger.handMeDownBonusPerSpare }
           : {}),
+        ...(pendingTrigger.slotIndex === doubleStampedSlot ? { doubleStampedTrigger: true } : {}),
       };
       for (const carrier of activeCarriers) {
         carrier.triggers.push(binding);
@@ -1004,7 +1022,7 @@ function compileSequence(
       spreadReductionMult,
       0
     );
-    if (slotIndex === prismaticSlot) rootNode.isPrismatic = true;
+    applyPostBuildRetrofits(rootNode, slotIndex);
     ownModsByNode.set(rootNode, pendingOwnMods);
     const gap =
       activeCarriers.length > 0
@@ -1270,6 +1288,9 @@ export function compileBarrelPlan(
   if (barrel.retrofits.includes('long_breech')) {
     globalFireRateMult *= LONG_BREECH_RATE_MULT;
   }
+  if (barrel.retrofits.includes('roll_dump')) {
+    globalFireRateMult *= 0.65;
+  }
 
   const hasTwinBreechSplit = barrel.retrofits.includes('twin_breech_split');
   const totalBarrelGuns = entries.filter((e) => e.item.kind === 'projectile').length;
@@ -1472,5 +1493,7 @@ export function compileBarrelPlan(
     wingNodes,
     doubledSlotIndex,
     wingmanNode,
+    hasRollDump: barrel.retrofits.includes('roll_dump'),
+    hasPinballBreech: barrel.retrofits.includes('pinball_breech'),
   };
 }

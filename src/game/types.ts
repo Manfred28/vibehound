@@ -287,7 +287,10 @@ export type RetrofitId =
   | 'sympathetic_breech'
   | 'two_way_manifold'
   | 'wing_rack'
-  | 'prismatic_chamber';
+  | 'prismatic_chamber'
+  | 'double_stamped'
+  | 'roll_dump'
+  | 'pinball_breech';
 
 export interface AirframeRetrofitDef {
   id: RetrofitId;
@@ -416,6 +419,8 @@ export interface TriggerBinding {
   powerMult: number;
   /** Hand-Me-Down link card: bonus damage per remaining pierce/bounce (cap 8). */
   handMeDownBonusPerSpare?: number;
+  /** Double-Stamped retrofit on this trigger: fires payload a second time at 60% power sharing charge. */
+  doubleStampedTrigger?: boolean;
   timerIntervalSec?: number;
   zonePulseIntervalSec?: number;
   maxPulses?: number;
@@ -584,6 +589,8 @@ export interface CastNode {
   triggers: TriggerBinding[];
   /** Prismatic Chamber boss retrofit: cycles fire, frost, acid, lightning each volley. */
   isPrismatic?: boolean;
+  /** Double-Stamped boss retrofit on this gun: echoes 0.12s later at 70% power. */
+  doubleStampedEcho?: boolean;
 }
 
 export interface CastBlock {
@@ -613,6 +620,10 @@ export interface CastPlan {
   doubledSlotIndex?: number;
   /** Clockwork Wingman boss retrofit drone root node. */
   wingmanNode?: CastNode;
+  /** Roll-Dump boss retrofit active. */
+  hasRollDump?: boolean;
+  /** Pinball Breech boss retrofit active. */
+  hasPinballBreech?: boolean;
   /** Optional emitter compatibility metadata */
   overchargeBonus?: number;
   weaponMythicAspectId?: string;

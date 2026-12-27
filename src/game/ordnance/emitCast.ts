@@ -131,6 +131,27 @@ export function emitCastNode(
     relayPower,
     orbitCarrier: options?.orbitCarrier ?? null,
   };
+  if (node.doubleStampedEcho && !options?.skipDoubleStamp && world.delayedMythicCasts.length < 24) {
+    world.delayedMythicCasts.push({
+      delay: 0.12,
+      node: rawNode,
+      spreadScale,
+      damageScale: (options?.damageScale ?? 1) * 0.7,
+      suppressTriggers: Boolean(options?.suppressTriggers),
+      isGhost: Boolean(options?.isGhost),
+      singleShotOnly: Boolean(options?.singleShotOnly),
+      originOffsetX: 0,
+      originOffsetY: 0,
+      fixedOrigin: node.depth > 0,
+      fixedX: originX,
+      fixedY: originY,
+      fixedAngle: baseAngle,
+      rootShotId: resolvedRootShotId,
+      relayPower,
+      skipDoubleStamp: true,
+    });
+  }
+
   if (node.projectileType === 'beam') {
     emitBeams(world, cast);
   } else if (node.projectileType === 'siren') {
@@ -170,6 +191,26 @@ export function fireTriggerPayload(
     onEnemyDeath,
     { rootShotId, relayPower, damageScale: totalScale }
   );
+  if (trig.doubleStampedTrigger && world.delayedMythicCasts.length < 24) {
+    world.delayedMythicCasts.push({
+      delay: PAYLOAD_BURST_STAGGER_SEC,
+      node: trig.payload,
+      spreadScale: 1.0,
+      damageScale: totalScale * 0.6,
+      suppressTriggers: false,
+      isGhost: false,
+      singleShotOnly: false,
+      originOffsetX: 0,
+      originOffsetY: 0,
+      fixedOrigin: true,
+      fixedX: x,
+      fixedY: y,
+      fixedAngle: angle,
+      rootShotId,
+      relayPower,
+      skipDoubleStamp: true,
+    });
+  }
   const repeats = Math.max(1, trig.payload.burstRepeats);
   for (let r = 1; r < repeats; r += 1) {
     world.delayedMythicCasts.push({
@@ -289,6 +330,7 @@ export function updateDelayedMythicCasts(
         rootShotId: entry.rootShotId,
         relayPower: entry.relayPower,
         orbitCarrier: entry.orbitCarrier ?? undefined,
+        skipDoubleStamp: entry.skipDoubleStamp,
       }
     );
   }

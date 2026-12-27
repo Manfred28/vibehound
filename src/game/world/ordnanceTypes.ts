@@ -188,6 +188,7 @@ export interface PlayerBullet {
   hitEnemyIds: number[];
   // See docs/decisions/0001-chain-ceiling-and-endless-dark-rebalance.md
   bounceTriggerIcd: number;
+  pinballStacks: number;
   rehitCooldownIds: number[];
   rehitCooldownUntil: number[];
 }
@@ -209,6 +210,7 @@ export interface DelayedMythicCast {
   rootShotId?: number;
   relayPower?: number;
   orbitCarrier?: PlayerBullet | null;
+  skipDoubleStamp?: boolean;
 }
 
 export interface EvictedZoneExpirePayload {
