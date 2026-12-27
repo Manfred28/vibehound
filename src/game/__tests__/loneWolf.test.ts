@@ -104,8 +104,9 @@ describe('Lone Wolf relic', () => {
 
     expect(normalUp.blocks[0].rootNodes[0].burstRepeats).toBe(3);
     expect(wolfUp.blocks[0].rootNodes[0].burstRepeats).toBe(4);
+    // Burst Clock+ has 0.72x damageMult.
     expect(wolfUp.blocks[0].rootNodes[0].damage).toBeCloseTo(
-      normalUp.blocks[0].rootNodes[0].damage * Math.sqrt(0.82),
+      normalUp.blocks[0].rootNodes[0].damage * Math.sqrt(0.72),
       1
     );
   });
