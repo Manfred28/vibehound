@@ -48,7 +48,7 @@ describe('Phase 1 outlier reins and Burst Clock fix', () => {
     expect(firstBatch[0].visualPower).toBe(1);
     expect(firstBatch[0].rootShotId).toBe(42);
     expect(world.delayedMythicCasts).toHaveLength(2);
-    const firedAtAfterFirst = world.relayFiredAt.get(trig.sourceSlotIndex);
+    const firedAtAfterFirst = world.relayFiredAt.get(trig.payload.sourceSlotIndex);
 
     // Advance time to trigger both repeats; relay charge is not spent again and repeats keep full power & rootShotId.
     world.totalTime += 0.08;
@@ -62,7 +62,7 @@ describe('Phase 1 outlier reins and Burst Clock fix', () => {
       expect(b.visualPower).toBe(1);
       expect(b.rootShotId).toBe(42);
     }
-    expect(world.relayFiredAt.get(trig.sourceSlotIndex)).toBe(firedAtAfterFirst);
+    expect(world.relayFiredAt.get(trig.payload.sourceSlotIndex)).toBe(firedAtAfterFirst);
   });
 
   it('weakens the 13th hit of a volley on the same enemy and resets cleanly between fights', () => {

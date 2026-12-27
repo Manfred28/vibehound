@@ -472,30 +472,56 @@ function compileSequence(
   }
 
   let pendingMods = wrappedMods;
-  let activeCarrier: CastNode | null = null;
+  let activeCarriers: CastNode[] = [];
+  let currentBlock: CastBlock | null = null;
+  let gapEffects: { item: ModuleItem; slotIndex: number }[] = [];
   let pendingTrigger: {
     slotIndex: number;
     type: TriggerType;
     powerMult: number;
     carrierCritBonus: number;
     carrierBounceBonus: number;
+    fanOut: number;
+    branchPower: number;
+    rejoin: boolean;
+    fired: CastNode[];
   } | null = null;
   let currentBlockSlots: number[] = [];
 
   const weldedRelayActive = retrofits.includes('welded_free_relay');
+
+  const flushGapEffectsToUnused = (): void => {
+    for (const g of gapEffects) unusedSlotIndices.push(g.slotIndex);
+    gapEffects = [];
+  };
 
   for (let i = 0; i < workingEntries.length; i += 1) {
     const { slotIndex, item } = workingEntries[i];
 
     if (item.kind === 'modifier' || item.kind === 'multicast') {
       const nextGun = workingEntries.find((e, at) => at > i && e.item.kind === 'projectile')?.item;
+      const bp = MODULE_BLUEPRINTS[item.archetypeId];
+      // Link cards sit in the gap between two guns and take effect when the next gun closes the gap.
+      if (bp.link) {
+        if (activeCarriers.length === 0 || !nextGun) {
+          unusedSlotIndices.push(slotIndex);
+          continue;
+        }
+        gapEffects.push({ item, slotIndex });
+        continue;
+      }
       if (nextGun && !modifierFitsGun(item.archetypeId, nextGun.archetypeId)) {
         unusedSlotIndices.push(slotIndex);
         continue;
       }
-      const bp = MODULE_BLUEPRINTS[item.archetypeId];
       // Orbit Gimbal between two guns links them. Anywhere else the next gun circles the plane.
-      if (bp.orbits && nextGun && !pendingTrigger && activeCarrier && hasFlyingShot(activeCarrier.archetypeId)) {
+      if (
+        bp.orbits &&
+        nextGun &&
+        !pendingTrigger &&
+        activeCarriers.length > 0 &&
+        activeCarriers.some((c) => hasFlyingShot(c.archetypeId))
+      ) {
         pendingTrigger = {
           slotIndex,
           type: 'orbit',
@@ -504,6 +530,10 @@ function compileSequence(
             (relics.has('shrapnel_fuse') ? 1.2 : 1),
           carrierCritBonus: 0,
           carrierBounceBonus: 0,
+          fanOut: 1,
+          branchPower: 1,
+          rejoin: false,
+          fired: [],
         };
         pendingMods.orbits = true;
         currentBlockSlots.push(slotIndex);
@@ -514,12 +544,12 @@ function compileSequence(
     }
 
     if (item.kind === 'trigger') {
-      if (!activeCarrier || pendingTrigger) {
+      if (activeCarriers.length === 0 || pendingTrigger) {
         unwiredTriggerIndices.push(slotIndex);
         continue;
       }
       const bp = MODULE_BLUEPRINTS[item.archetypeId];
-      if (bp.triggerType === 'in_flight' && !hasFlyingShot(activeCarrier.archetypeId)) {
+      if (bp.triggerType === 'in_flight' && !activeCarriers.some((c) => hasFlyingShot(c.archetypeId))) {
         unwiredTriggerIndices.push(slotIndex);
         continue;
       }
@@ -542,20 +572,22 @@ function compileSequence(
           item.archetypeId === 'on_crit_trigger' ? (up ? 0.15 : 0.08) : 0,
         carrierBounceBonus:
           item.archetypeId === 'on_bounce_trigger' ? (up ? 2 : 1) : 0,
+        fanOut: 1,
+        branchPower: 1,
+        rejoin: false,
+        fired: [],
       };
       currentBlockSlots.push(slotIndex);
       continue;
     }
 
     // Projectile module
-    const isWeldedAutoLink =
-      weldedRelayActive &&
-      !pendingTrigger &&
-      activeCarrier !== null &&
-      activeCarrier.sourceSlotIndex === 1 &&
-      slotIndex === 2;
+    const weldedCarrier = weldedRelayActive && !pendingTrigger
+      ? activeCarriers.find((c) => c.sourceSlotIndex === 1) ?? null
+      : null;
+    const isWeldedAutoLink = weldedCarrier !== null && slotIndex === 2;
 
-    if (isWeldedAutoLink && activeCarrier) {
+    if (isWeldedAutoLink && weldedCarrier) {
       const node = buildCastNode(
         item,
         slotIndex,
@@ -564,7 +596,7 @@ function compileSequence(
         relics,
         globalFireRateMult,
         spreadReductionMult,
-        activeCarrier.depth + 1
+        weldedCarrier.depth + 1
       );
       const binding: TriggerBinding = {
         type: 'on_hit',
@@ -573,23 +605,29 @@ function compileSequence(
         payload: node,
         powerMult: relics.has('shrapnel_fuse') ? 1.2 : 1.0,
       };
-      activeCarrier.triggers.push(binding);
-      currentBlockSlots.push(...pendingMods.slotIndices, slotIndex);
-      activeCarrier = node;
+      weldedCarrier.triggers.push(binding);
+      currentBlockSlots.push(...pendingMods.slotIndices, ...gapEffects.map((g) => g.slotIndex), slotIndex);
+      activeCarriers = [node];
+      gapEffects = [];
       pendingMods = createMods();
       continue;
     }
 
-    if (pendingTrigger && activeCarrier) {
-      if (pendingTrigger.carrierCritBonus > 0) {
-        activeCarrier.critChance = Math.min(
-          0.95,
-          activeCarrier.critChance + pendingTrigger.carrierCritBonus
-        );
+    if (pendingTrigger && activeCarriers.length > 0) {
+      if (pendingTrigger.fired.length === 0) {
+        for (const carrier of activeCarriers) {
+          if (pendingTrigger.carrierCritBonus > 0) {
+            carrier.critChance = Math.min(
+              0.95,
+              carrier.critChance + pendingTrigger.carrierCritBonus
+            );
+          }
+          if (pendingTrigger.carrierBounceBonus > 0) {
+            carrier.bounces += pendingTrigger.carrierBounceBonus;
+          }
+        }
       }
-      if (pendingTrigger.carrierBounceBonus > 0) {
-        activeCarrier.bounces += pendingTrigger.carrierBounceBonus;
-      }
+      const nextDepth = Math.max(...activeCarriers.map((c) => c.depth)) + 1;
       const payloadNode = buildCastNode(
         item,
         slotIndex,
@@ -598,20 +636,30 @@ function compileSequence(
         relics,
         globalFireRateMult,
         spreadReductionMult,
-        activeCarrier.depth + 1
+        nextDepth
       );
-      payloadNode.damage *= pendingTrigger.powerMult;
+      const effectivePower = pendingTrigger.powerMult * pendingTrigger.branchPower;
+      payloadNode.damage *= effectivePower;
       const binding: TriggerBinding = {
         type: pendingTrigger.type,
         event: TRIGGER_TO_LEGACY_EVENT[pendingTrigger.type],
         sourceSlotIndex: pendingTrigger.slotIndex,
         payload: payloadNode,
-        powerMult: pendingTrigger.powerMult,
+        powerMult: effectivePower,
       };
-      activeCarrier.triggers.push(binding);
-      currentBlockSlots.push(...pendingMods.slotIndices, slotIndex);
-      activeCarrier = payloadNode;
-      pendingTrigger = null;
+      for (const carrier of activeCarriers) {
+        carrier.triggers.push(binding);
+      }
+      currentBlockSlots.push(...pendingMods.slotIndices, ...gapEffects.map((g) => g.slotIndex), slotIndex);
+      pendingTrigger.fired.push(payloadNode);
+      if (currentBlock && currentBlock.rootNodes.length > 0) {
+        currentBlock.fireIntervalSec = currentBlock.rootNodes[0].fireIntervalSec;
+      }
+      if (pendingTrigger.fired.length >= pendingTrigger.fanOut) {
+        activeCarriers = pendingTrigger.rejoin ? [...pendingTrigger.fired] : [payloadNode];
+        pendingTrigger = null;
+      }
+      gapEffects = [];
       pendingMods = createMods();
       continue;
     }
@@ -627,22 +675,29 @@ function compileSequence(
       spreadReductionMult,
       0
     );
-    const blockSlotIndices = [...pendingMods.slotIndices, slotIndex];
-    blocks.push({
+    if (currentBlock && currentBlock.rootNodes.length > 0) {
+      currentBlock.fireIntervalSec = currentBlock.rootNodes[0].fireIntervalSec;
+    }
+    const blockSlotIndices = [...pendingMods.slotIndices, ...gapEffects.map((g) => g.slotIndex), slotIndex];
+    const block: CastBlock = {
       blockIndex: blocks.length,
       rootNodes: [rootNode],
       fireIntervalSec: rootNode.fireIntervalSec,
       slotIndices: blockSlotIndices,
-    });
+    };
+    blocks.push(block);
+    currentBlock = block;
     currentBlockSlots = blockSlotIndices;
-    activeCarrier = rootNode;
+    activeCarriers = [rootNode];
+    gapEffects = [];
     pendingMods = createMods();
   }
 
-  // Flag trailing unwired trigger or trailing unused modifiers
-  if (pendingTrigger) {
+  // Flag trailing unwired trigger, link cards, or trailing unused modifiers
+  if (pendingTrigger && pendingTrigger.fired.length === 0) {
     unwiredTriggerIndices.push(pendingTrigger.slotIndex);
   }
+  flushGapEffectsToUnused();
   for (const idx of pendingMods.slotIndices) {
     if (idx === master?.slotIndex && blocks.length > 0) continue;
     unusedSlotIndices.push(idx);
@@ -717,33 +772,102 @@ export function computeLinkPowerStats(
 }
 
 /**
- * Expected damage over one barrel cycle of `cycleSec`. `casts` is how often the node fires in it, and
- * `power` the summed power of those casts: payloads of
- * recharging links fire for every shot but share one recharge.
+ * Expected damage over one barrel cycle of `cycleSec`, counting any shared payload node once
+ * with the combined hits of all carriers that trigger it.
  */
 function estimateNodeCycleDamage(
-  node: CastNode,
+  root: CastNode,
   cycleSec: number,
-  casts = 1,
-  power = casts,
-  depth = 0
+  rootCasts = 1,
+  rootPower = rootCasts
 ): number {
-  const critFactor = 1 + node.critChance * (node.critMult - 1);
-  const throws = node.boomerangTurns > 0 ? BOOMERANG_EXPECTED_HITS : 1;
-  const direct = node.damage * node.count * node.burstRepeats * critFactor * power * throws;
-  if (depth >= MAX_CHAIN_DEPTH || node.triggers.length === 0) return direct;
-  let childSum = 0;
-  for (const t of node.triggers) {
-    const stats = computeLinkPowerStats(node, t, cycleSec, casts);
-    childSum += estimateNodeCycleDamage(
-      t.payload,
-      cycleSec,
-      stats.hitsPerCycle,
-      stats.totalPower,
-      depth + 1
-    );
+  // Collect all reachable nodes ordered by depth so every carrier is processed before its payload.
+  const byDepth = new Map<number, Set<CastNode>>();
+  const queue: CastNode[] = [root];
+  const seen = new Set<CastNode>([root]);
+  while (queue.length > 0) {
+    const n = queue.shift()!;
+    let bucket = byDepth.get(n.depth);
+    if (!bucket) {
+      bucket = new Set<CastNode>();
+      byDepth.set(n.depth, bucket);
+    }
+    bucket.add(n);
+    if (n.depth >= MAX_CHAIN_DEPTH) continue;
+    for (const t of n.triggers) {
+      if (!seen.has(t.payload)) {
+        seen.add(t.payload);
+        queue.push(t.payload);
+      }
+    }
   }
-  return direct + childSum;
+
+  interface NodeAcc {
+    casts: number;
+    power: number;
+    rechargingHits: number;
+    rechargingMinPower: number;
+    nonRechargingPower: number;
+  }
+
+  const acc = new Map<CastNode, NodeAcc>();
+  acc.set(root, {
+    casts: rootCasts,
+    power: rootPower,
+    rechargingHits: 0,
+    rechargingMinPower: 1,
+    nonRechargingPower: 0,
+  });
+
+  let total = 0;
+  const depths = [...byDepth.keys()].sort((a, b) => a - b);
+  for (const depth of depths) {
+    for (const node of byDepth.get(depth)!) {
+      const state = acc.get(node);
+      if (!state) continue;
+      let nodeCasts = state.casts;
+      let nodePower = state.power;
+      if (node !== root) {
+        const recharged = cycleSec / relayRechargeSec(node.fireIntervalSec);
+        const rechPower =
+          state.rechargingHits > 0
+            ? Math.min(
+                state.rechargingHits,
+                Math.max(state.rechargingHits * state.rechargingMinPower, recharged)
+              )
+            : 0;
+        nodePower = rechPower + state.nonRechargingPower;
+        nodeCasts = state.rechargingHits + state.nonRechargingPower;
+      }
+
+      const critFactor = 1 + node.critChance * (node.critMult - 1);
+      const throws = node.boomerangTurns > 0 ? BOOMERANG_EXPECTED_HITS : 1;
+      total += node.damage * node.count * node.burstRepeats * critFactor * nodePower * throws;
+
+      if (depth >= MAX_CHAIN_DEPTH || node.triggers.length === 0) continue;
+      for (const t of node.triggers) {
+        const stats = computeLinkPowerStats(node, t, cycleSec, nodeCasts);
+        let child = acc.get(t.payload);
+        if (!child) {
+          child = {
+            casts: 0,
+            power: 0,
+            rechargingHits: 0,
+            rechargingMinPower: 1,
+            nonRechargingPower: 0,
+          };
+          acc.set(t.payload, child);
+        }
+        if (stats.recharges) {
+          child.rechargingHits += stats.hitsPerCycle;
+          child.rechargingMinPower = Math.min(child.rechargingMinPower, relayMinPower(t.type));
+        } else {
+          child.nonRechargingPower += stats.totalPower;
+        }
+      }
+    }
+  }
+  return total;
 }
 
 /** First slot of Barrel B when Twin Breech Split cuts the barrel in two. */

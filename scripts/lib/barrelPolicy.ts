@@ -3,6 +3,7 @@
  */
 import { compileBarrelPlan } from '../../src/game/chainCompiler';
 import { addOrFuseModuleInBarrel } from '../../src/game/ordnance/draftPool';
+import { isLinkModule } from '../../src/game/ordnance/gunFit';
 import type { BarrelState, ModuleItem, RelicId } from '../../src/game/types';
 
 export function pickBestDraftChoice(
@@ -40,29 +41,54 @@ export function optimizeBarrelOrder(
   spreadMult: number
 ): BarrelState {
   const items = barrel.slots.filter((m): m is ModuleItem => Boolean(m));
-  const mods = items.filter((m) => m.kind === 'modifier' || m.kind === 'multicast');
+  const linkMods = items.filter((m) => isLinkModule(m.archetypeId));
+  const mods = items.filter(
+    (m) => (m.kind === 'modifier' || m.kind === 'multicast') && !isLinkModule(m.archetypeId)
+  );
   const projs = items.filter((m) => m.kind === 'projectile');
   const trigs = items.filter((m) => m.kind === 'trigger');
 
-  // Place modifiers/multicasts before projectiles, and triggers between projectiles
-  const ordered: (ModuleItem | null)[] = [];
+  const toCandidate = (ordered: ModuleItem[]): BarrelState => {
+    const padded: (ModuleItem | null)[] = [...ordered];
+    while (padded.length < barrel.slotCount) padded.push(null);
+    return { ...barrel, slots: padded.slice(0, barrel.slotCount) };
+  };
+
+  let bestBarrel = barrel;
+  let bestDps = compileBarrelPlan(barrel, relicIds, spreadMult).estimatedDps;
+
+  const tryOrder = (ordered: ModuleItem[]) => {
+    const candidate = toCandidate(ordered);
+    const dps = compileBarrelPlan(candidate, relicIds, spreadMult).estimatedDps;
+    if (dps >= bestDps) {
+      bestDps = dps;
+      bestBarrel = candidate;
+    }
+  };
+
   if (projs.length > 0) {
-    ordered.push(...mods);
-    ordered.push(projs[0]);
+    const base: ModuleItem[] = [...mods, projs[0]];
+    const gapInsertIndices: number[] = [];
     for (let i = 1; i < projs.length; i += 1) {
-      if (trigs[i - 1]) ordered.push(trigs[i - 1]);
-      ordered.push(projs[i]);
+      gapInsertIndices.push(base.length);
+      if (trigs[i - 1]) base.push(trigs[i - 1]);
+      base.push(projs[i]);
     }
     for (let t = Math.max(0, projs.length - 1); t < trigs.length; t += 1) {
-      ordered.push(trigs[t]);
+      base.push(trigs[t]);
+    }
+
+    if (linkMods.length === 0 || gapInsertIndices.length === 0) {
+      tryOrder([...base, ...linkMods]);
+    } else {
+      // Try placing link cards into each gap between guns so the test pilot uses them.
+      for (const gapIdx of gapInsertIndices) {
+        tryOrder([...base.slice(0, gapIdx), ...linkMods, ...base.slice(gapIdx)]);
+      }
     }
   } else {
-    ordered.push(...items);
+    tryOrder(items);
   }
 
-  while (ordered.length < barrel.slotCount) ordered.push(null);
-  const candidate: BarrelState = { ...barrel, slots: ordered.slice(0, barrel.slotCount) };
-  const origPlan = compileBarrelPlan(barrel, relicIds, spreadMult);
-  const candPlan = compileBarrelPlan(candidate, relicIds, spreadMult);
-  return candPlan.estimatedDps >= origPlan.estimatedDps ? candidate : barrel;
+  return bestBarrel;
 }

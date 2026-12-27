@@ -210,6 +210,8 @@ export interface ModuleBlueprint {
   upgradedBoomerangTurns?: number;
   triggerPowerMult?: number;
   upgradedTriggerPowerMult?: number;
+  /** True for link cards that sit in the gap between two guns (Phase 5). */
+  link?: boolean;
 }
 
 export interface ModuleItem {
