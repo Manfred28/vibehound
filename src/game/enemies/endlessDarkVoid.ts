@@ -1340,7 +1340,14 @@ export const eldritchOcularHandler: EnemyArchetypeHandler = {
             undefined,
             undefined,
             false,
-            e.kind
+            e.kind,
+            undefined,
+            {
+              kind: 'rail_accel',
+              triggerAt: 0.32,
+              initialSpeedMult: 0.38,
+              speedMult: 1.85,
+            }
           );
         }
         e.recoilTimer = 0.14;
@@ -1396,7 +1403,14 @@ export const eldritchOcularHandler: EnemyArchetypeHandler = {
             undefined,
             undefined,
             false,
-            e.kind
+            e.kind,
+            undefined,
+            {
+              kind: 'rail_accel',
+              triggerAt: 0.32,
+              initialSpeedMult: 0.38,
+              speedMult: 1.85,
+            }
           );
           // Elite / Miniboss adds a trailing outer-flank pincer shard
           if (e.isElite || e.isMiniboss) {

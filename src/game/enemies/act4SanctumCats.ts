@@ -589,9 +589,10 @@ export const hellGargoyleHandler: EnemyArchetypeHandler = {
       if (e.fireCooldown <= 0) {
         e.telegraphTimer = 0;
         e.spiralAngle += 1;
+        const isRegular = !e.isElite && !e.isMiniboss;
         e.fireCooldown = e.isMiniboss
           ? 1.65
-          : Math.max(1.75, 2.2 - ctx.world.wave * 0.08);
+          : Math.max(1.75, 2.2 - ctx.world.wave * 0.08) + (isRegular ? 0.25 : 0);
         const atk = getScaledEnemyAttack('gargoyle_lance', e.level, e.isElite || Boolean(e.isMiniboss));
         const spd = cleaverSpd;
         const p = ctx.world.player;
@@ -604,7 +605,14 @@ export const hellGargoyleHandler: EnemyArchetypeHandler = {
         const perpY = Math.cos(aim);
 
         const cleaverStyle: EnemyBulletStyle = 'bone_lance';
+        const boomerangSpec = {
+          kind: 'boomerang' as const,
+          triggerAt: 0.78,
+          auxDuration: 0.35,
+          speedMult: 0.62,
+        };
         const pairs = e.isMiniboss ? [1, 2] : [1];
+        const outerPairIdx = e.isMiniboss ? 2 : 1;
         for (const pIdx of pairs) {
           const offsetLat = 24 + pIdx * 12;
           const inwardAngle =
@@ -612,13 +620,46 @@ export const hellGargoyleHandler: EnemyArchetypeHandler = {
               ? Math.max(0.06, Math.min(0.18, Math.atan2(offsetLat, Math.max(180, distToPlayer))))
               : 0.23;
           const pairSpd = pIdx === 1 ? spd : spd * 0.92;
-          spawnEnemyBullet(ctx.world, e.x - perpX * offsetLat, e.y - perpY * offsetLat, aim + inwardAngle, pairSpd, ENEMY_BULLET_RADII[cleaverStyle], cleaverStyle, atk, 4.2);
-          spawnEnemyBullet(ctx.world, e.x + perpX * offsetLat, e.y + perpY * offsetLat, aim - inwardAngle, pairSpd, ENEMY_BULLET_RADII[cleaverStyle], cleaverStyle, atk, 4.2);
+          const useBoomerang = pIdx === outerPairIdx;
+          spawnEnemyBullet(
+            ctx.world,
+            e.x - perpX * offsetLat,
+            e.y - perpY * offsetLat,
+            aim + inwardAngle,
+            pairSpd,
+            ENEMY_BULLET_RADII[cleaverStyle],
+            cleaverStyle,
+            atk,
+            4.2,
+            undefined,
+            undefined,
+            false,
+            e.kind,
+            undefined,
+            useBoomerang ? boomerangSpec : undefined
+          );
+          spawnEnemyBullet(
+            ctx.world,
+            e.x + perpX * offsetLat,
+            e.y + perpY * offsetLat,
+            aim - inwardAngle,
+            pairSpd,
+            ENEMY_BULLET_RADII[cleaverStyle],
+            cleaverStyle,
+            atk,
+            4.2,
+            undefined,
+            undefined,
+            false,
+            e.kind,
+            undefined,
+            useBoomerang ? boomerangSpec : undefined
+          );
         }
-        // Elites, Miniboss, Void T2, and alternating regular Gargoyle volleys cleave down the predictive center seam
-        if (e.isElite || e.isMiniboss || Math.floor(e.spiralAngle) % 2 === 1) {
+        // Elites and Miniboss cleave down the predictive center seam with a linear lance
+        if (e.isElite || e.isMiniboss) {
           const centerStyle: EnemyBulletStyle = 'bone_lance';
-          spawnEnemyBullet(ctx.world, e.x + Math.cos(aim) * 18, e.y + Math.sin(aim) * 18, aim, spd * 1.04, ENEMY_BULLET_RADII[centerStyle], centerStyle, atk, 4.2);
+          spawnEnemyBullet(ctx.world, e.x + Math.cos(aim) * 18, e.y + Math.sin(aim) * 18, aim, spd * 1.04, ENEMY_BULLET_RADII[centerStyle], centerStyle, atk, 4.2, undefined, undefined, false, e.kind);
         }
         soundEngine.playCleaverSlash();
       }

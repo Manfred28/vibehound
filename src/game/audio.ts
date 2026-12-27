@@ -16,6 +16,7 @@ class SoundEngine {
   private lastTriggerTime = 0;
   private lastFxTime = 0;
   private lastSkimTime = 0;
+  private lastRailSnapTime = 0;
 
   private tryPlaySample(key: SfxSampleKey, overrides?: SfxPlaybackOverrides): boolean {
     if (!this.masterGain) return false;
@@ -605,15 +606,28 @@ class SoundEngine {
   }
 
   /**
-   * Very quiet near-miss "whff" when an enemy bullet skims Barnaby's painted wings without
-   * touching the hitbox. Rate-limited to ~6/s so dense volleys never turn into noise.
+   * Very quiet near-miss "whff" + subtle pitch-shifted soft air-whip tick when an enemy bullet
+   * skims Barnaby's painted wings without touching the hitbox. Throttled >= 90ms (volume <= 0.12).
    */
   public playSkim(): void {
     if (this.muted || !this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
-    if (now - this.lastSkimTime < 0.16) return;
+    if (now - this.lastSkimTime < 0.095) return;
     this.lastSkimTime = now;
-    this.playNoiseBurst(now, 0.07, 0.035, 'bandpass', 1500, 3600, 2.4);
+    const pitchShift = 0.92 + ((Math.floor(now * 17) % 5) * 0.045);
+    this.playNoiseBurst(now, 0.065, 0.042, 'bandpass', 1500 * pitchShift, 3400 * pitchShift, 2.4);
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1480 * pitchShift, now);
+    osc.frequency.exponentialRampToValueAtTime(620 * pitchShift, now + 0.045);
+    gain.gain.setValueAtTime(0.055, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.055);
   }
 
   public playShieldAbsorb(broke: boolean): void {
@@ -1416,6 +1430,26 @@ class SoundEngine {
     gain.connect(this.masterGain);
     osc.start(now);
     osc.stop(now + 0.15);
+  }
+
+  public playRailSnap(): void {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    if (now - this.lastRailSnapTime < 0.08) return;
+    this.lastRailSnapTime = now;
+    // Crisp high-velocity rail-lance snap transient (<= 0.09 volume)
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1480, now);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.075);
+    gain.gain.setValueAtTime(0.085, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.085);
+    this.playNoiseBurst(now, 0.04, 0.06, 'highpass', 3400, 1800, 1.8);
   }
 
   public playHaloMineChime(): void {

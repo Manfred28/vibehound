@@ -641,8 +641,15 @@ export const siameseSniperHandler: EnemyArchetypeHandler = {
         const base = e.telegraphAngle;
         e.telegraphTimer = 0;
         const atk = getScaledEnemyAttack('siamese_needle', e.level, e.isElite || Boolean(e.isMiniboss));
+        const railSpec = {
+          kind: 'rail_accel' as const,
+          triggerAt: 0.38,
+          initialSpeedMult: 0.42,
+          speedMult: 2.05,
+        };
         if (e.isMiniboss) {
           for (const off of [-0.28, -0.14, 0, 0.14, 0.28]) {
+            const isRail = Math.abs(off) <= 0.15;
             spawnEnemyBullet(
               ctx.world,
               e.x + Math.cos(base) * 24,
@@ -651,25 +658,40 @@ export const siameseSniperHandler: EnemyArchetypeHandler = {
               off === 0 ? spd * 1.08 : spd,
               ENEMY_BULLET_RADII.magenta_needle,
               'magenta_needle',
-              atk
+              atk,
+              6.5,
+              undefined,
+              undefined,
+              false,
+              e.kind,
+              undefined,
+              isRail ? railSpec : undefined
             );
           }
         } else if (e.isElite) {
           const lanceStyle: EnemyBulletStyle = 'magenta_needle';
           for (const off of [-0.1, 0, 0.1]) {
+            const isCenter = off === 0;
             spawnEnemyBullet(
               ctx.world,
               e.x + Math.cos(base) * 20,
               e.y + Math.sin(base) * 20,
               base + off,
-              spd,
+              isCenter ? spd : spd * 0.88,
               ENEMY_BULLET_RADII[lanceStyle],
               lanceStyle,
-              atk
+              atk,
+              6.5,
+              undefined,
+              undefined,
+              false,
+              e.kind,
+              undefined,
+              isCenter ? railSpec : undefined
             );
           }
         } else {
-          // Staggered twin-speed needle lance
+          // Single two-stage rail needle (replaces staggered twin-speed needles)
           spawnEnemyBullet(
             ctx.world,
             e.x + Math.cos(base) * 20,
@@ -678,17 +700,14 @@ export const siameseSniperHandler: EnemyArchetypeHandler = {
             spd,
             ENEMY_BULLET_RADII.magenta_needle,
             'magenta_needle',
-            atk
-          );
-          spawnEnemyBullet(
-            ctx.world,
-            e.x + Math.cos(base) * 14,
-            e.y + Math.sin(base) * 14,
-            base,
-            spd * 0.82,
-            ENEMY_BULLET_RADII.magenta_needle,
-            'magenta_needle',
-            atk
+            atk,
+            6.5,
+            undefined,
+            undefined,
+            false,
+            e.kind,
+            undefined,
+            railSpec
           );
         }
         retargetStandoff(e, ctx.world, 115);

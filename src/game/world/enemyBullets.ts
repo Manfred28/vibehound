@@ -42,6 +42,46 @@ export const ENEMY_BULLET_RADII: Record<EnemyBulletStyle, number> = {
 /** Global enemy projectile velocity tuning (+15% crisper bullet tempo across all foes). */
 export const ENEMY_BULLET_SPEED_MULT = 1.15;
 
+export type EnemyBulletKinematic =
+  | 'linear'
+  | 'wave'
+  | 'sickle'
+  | 'rail_accel'
+  | 'lazy_seeker'
+  | 'hang_mine'
+  | 'boomerang';
+
+export interface EnemyBulletKinematicSpec {
+  kind: 'rail_accel' | 'lazy_seeker' | 'hang_mine' | 'boomerang';
+  triggerAt: number;
+  auxDuration?: number;
+  speedMult?: number;
+  initialSpeedMult?: number;
+  turnRate?: number;
+  turnBudget?: number;
+}
+
+export function createZeroKinematicCounts(): Record<EnemyBulletKinematic, number> {
+  return {
+    linear: 0,
+    wave: 0,
+    sickle: 0,
+    rail_accel: 0,
+    lazy_seeker: 0,
+    hang_mine: 0,
+    boomerang: 0,
+  };
+}
+
+const HIGH_DENSITY_SPECIAL_CAP = 110;
+const HIGH_DENSITY_RAIL_CAP = 140;
+const PER_KINEMATIC_ACTIVE_CAPS: Record<EnemyBulletKinematicSpec['kind'], number> = {
+  lazy_seeker: 6,
+  hang_mine: 6,
+  boomerang: 6,
+  rail_accel: 10,
+};
+
 export interface EnemyBullet {
   active: boolean;
   x: number;
@@ -72,6 +112,8 @@ export interface EnemyBullet {
   hasHitPlayer: boolean;
   /** Cosmetic near-miss: set once this bullet has grazed Barnaby's painted wings (skim spark fired). */
   skimmed: boolean;
+  /** Cosmetic 0.12s bright rim-glint timer after grazing Barnaby's wings. */
+  skimFlashTimer: number;
   /** Enemy archetype that fired this projectile (for per-enemy telemetry attribution). */
   ownerKind?: EnemyKind;
   /** Optional single arena-wall ricochet count (Bastion Shorthair & Solarius Sun-Discs). */
@@ -90,12 +132,25 @@ export interface EnemyBullet {
   returned: boolean;
   /** A roll already went through it, so it counts once. */
   rolledThrough: boolean;
+  /** Explicit trajectory kinematic tag (flat pooled fields, zero per-frame allocations). */
+  kinematic: EnemyBulletKinematic;
+  kinPhaseTimer: number;
+  kinStage: 0 | 1 | 2;
+  kinTriggerAt: number;
+  kinAuxDuration: number;
+  kinSpeedMult: number;
+  kinTurnRate: number;
+  kinTurnBudget: number;
+  kinDowngraded: boolean;
 }
 
 export function formatEnemyBulletSource(b: EnemyBullet): string {
   if (b.ownerKind) {
     if (b.style === 'giant_yarn_ball') {
       return `${b.ownerKind}.giant_yarn_ball`;
+    }
+    if (b.kinematic !== 'linear') {
+      return `${b.ownerKind}.shot.${b.kinematic}`;
     }
     return `${b.ownerKind}.shot`;
   }
@@ -121,7 +176,8 @@ export function spawnEnemyBullet(
     sickleBrakeAt?: number;
     sickleAccelSpeed?: number;
     sickleCurveRad?: number;
-  }
+  },
+  kinematicSpec?: EnemyBulletKinematicSpec
 ): void {
   const flight = world.activeEncounter?.flight;
   if (flight?.maxEnemyBullets && world.activeEnemyBulletCount >= flight.maxEnemyBullets) return;
@@ -129,12 +185,50 @@ export function spawnEnemyBullet(
     world.bossShellCount += 1;
     if (world.bossShellCount % flight.skipEveryBossShell === 0) return;
   }
+
+  // Centralized global & per-kinematic guardrails
+  let resolvedKinematic: EnemyBulletKinematic = 'linear';
+  let kinDowngraded = false;
+  if (kinematicSpec) {
+    const reqKind = kinematicSpec.kind;
+    if (reqKind === 'boomerang' && flight?.bulletsReturn === true) {
+      kinDowngraded = true;
+    } else {
+      const densityCap =
+        reqKind === 'rail_accel' ? HIGH_DENSITY_RAIL_CAP : HIGH_DENSITY_SPECIAL_CAP;
+      if (world.activeEnemyBulletCount >= densityCap) {
+        kinDowngraded = true;
+      } else {
+        const cap = PER_KINEMATIC_ACTIVE_CAPS[reqKind];
+        let activeOfKind = 0;
+        for (let j = 0; j < ENEMY_BULLET_CAP; j += 1) {
+          const eb = world.enemyBullets[j];
+          if (eb.active && eb.kinematic === reqKind) {
+            activeOfKind += 1;
+            if (activeOfKind >= cap) break;
+          }
+        }
+        if (activeOfKind >= cap) {
+          kinDowngraded = true;
+        } else {
+          resolvedKinematic = reqKind;
+        }
+      }
+    }
+  } else if (celestialSpec?.sickleBrakeAt && celestialSpec.sickleBrakeAt > 0) {
+    resolvedKinematic = 'sickle';
+  } else if (waveSpec && waveSpec.amp > 0 && waveSpec.freq > 0) {
+    resolvedKinematic = 'wave';
+  }
+
   const overcharged = hasActiveBountyMutator(world, 'overcharged_munitions');
   const effectiveSpeed = speed * ENEMY_BULLET_SPEED_MULT * (overcharged ? 1.16 : 1.0);
   const effectiveDamage = overcharged
     ? Math.max(1, Math.round(attack.damage * 1.14))
     : attack.damage;
+  const blockRicochet = resolvedKinematic === 'hang_mine' || resolvedKinematic === 'boomerang';
   const ricochetExtra =
+    !blockRicochet &&
     attack.isHeavy &&
     !celestialSpec?.bouncesRemaining &&
     hasActiveBountyMutator(world, 'ricochet_walls')
@@ -142,7 +236,16 @@ export function spawnEnemyBullet(
       : 0;
   const bvx = Math.cos(angle) * effectiveSpeed;
   const bvy = Math.sin(angle) * effectiveSpeed;
+  const initSpeedMult =
+    resolvedKinematic === 'rail_accel' ? (kinematicSpec?.initialSpeedMult ?? 0.42) : 1;
   const resolvedOwner = ownerKind ?? world.activeEnemyUpdateKind ?? undefined;
+  const resolvedTriggerAt = kinematicSpec && !kinDowngraded ? kinematicSpec.triggerAt : 0;
+  const resolvedAuxDuration = kinematicSpec && !kinDowngraded ? (kinematicSpec.auxDuration ?? 0) : 0;
+  const resolvedLifetime =
+    resolvedKinematic === 'hang_mine'
+      ? Math.min(lifetime, resolvedTriggerAt + Math.max(0.25, resolvedAuxDuration))
+      : lifetime;
+
   for (let i = 0; i < ENEMY_BULLET_CAP; i += 1) {
     const b = world.enemyBullets[i];
     if (!b.active) {
@@ -150,8 +253,8 @@ export function spawnEnemyBullet(
       b.x = x;
       b.y = y;
       b.angle = angle;
-      b.vx = bvx;
-      b.vy = bvy;
+      b.vx = bvx * initSpeedMult;
+      b.vy = bvy * initSpeedMult;
       b.baseVx = bvx;
       b.baseVy = bvy;
       b.radius = radius;
@@ -160,7 +263,7 @@ export function spawnEnemyBullet(
       b.accuracy = attack.accuracy;
       b.isHeavy = attack.isHeavy;
       b.isBoss = attack.isBoss;
-      b.lifetime = lifetime;
+      b.lifetime = resolvedLifetime;
       b.splitStyle = splitSpec?.style;
       b.splitCount = splitSpec?.count ?? 0;
       b.splitSpeed = splitSpec?.speed ?? 0;
@@ -171,8 +274,9 @@ export function spawnEnemyBullet(
       b.piercesPlayer = piercesPlayer;
       b.hasHitPlayer = false;
       b.skimmed = false;
+      b.skimFlashTimer = 0;
       b.ownerKind = resolvedOwner;
-      b.bouncesRemaining = (celestialSpec?.bouncesRemaining ?? 0) + ricochetExtra;
+      b.bouncesRemaining = blockRicochet ? 0 : (celestialSpec?.bouncesRemaining ?? 0) + ricochetExtra;
       b.sickleBrakeAt = celestialSpec?.sickleBrakeAt ?? 0;
       b.sickleAccelSpeed = celestialSpec?.sickleAccelSpeed ?? 0;
       b.sickleCurveRad = celestialSpec?.sickleCurveRad ?? 0;
@@ -182,8 +286,21 @@ export function spawnEnemyBullet(
       b.age = 0;
       b.returned = false;
       b.rolledThrough = false;
+      b.kinematic = resolvedKinematic;
+      b.kinPhaseTimer = 0;
+      b.kinStage = 0;
+      b.kinTriggerAt = resolvedTriggerAt;
+      b.kinAuxDuration = resolvedAuxDuration;
+      b.kinSpeedMult = kinematicSpec && !kinDowngraded ? (kinematicSpec.speedMult ?? 1) : 1;
+      b.kinTurnRate = kinematicSpec && !kinDowngraded ? (kinematicSpec.turnRate ?? 0) : 0;
+      b.kinTurnBudget = kinematicSpec && !kinDowngraded ? (kinematicSpec.turnBudget ?? 0) : 0;
+      b.kinDowngraded = kinDowngraded;
       world.activeEnemyBulletCount += 1;
       world.metrics.enemyShotsFired += 1;
+      world.metrics.kinematicShotsFired[resolvedKinematic] += 1;
+      if (kinDowngraded) {
+        world.metrics.kinematicDowngraded += 1;
+      }
       return;
     }
   }

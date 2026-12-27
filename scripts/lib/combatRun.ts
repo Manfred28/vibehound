@@ -71,6 +71,7 @@ export interface FightRecord {
   hullLost: number;
   maxHull: number;
   damageBySource: Record<string, number>;
+  kinematicDowngraded: number;
 }
 
 export interface CombatRunResult {
@@ -458,6 +459,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
       hullLost: w.stageDamageTakenHull,
       maxHull: def.maxHull,
       damageBySource: { ...w.stageDamageTakenBySource },
+      kinematicDowngraded: w.metrics.kinematicDowngraded,
     });
     return stats;
   };

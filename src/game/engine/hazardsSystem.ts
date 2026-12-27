@@ -74,6 +74,9 @@ function returnFromEdge(world: EngineWorldState, b: EnemyBullet): void {
   b.waveAmp = 0;
   b.sickleBrakeAt = 0;
   b.bouncesRemaining = 0;
+  b.kinematic = 'linear';
+  b.kinStage = 2;
+  b.kinTriggerAt = 0;
 }
 
 export function updateEnemyBullets(
@@ -90,8 +93,12 @@ export function updateEnemyBullets(
 
     b.lifetime -= dt;
     b.age += dt;
+    b.kinPhaseTimer += dt;
     if (b.chaffImmuneTimer > 0) {
       b.chaffImmuneTimer = Math.max(0, b.chaffImmuneTimer - dt);
+    }
+    if (b.skimFlashTimer > 0) {
+      b.skimFlashTimer = Math.max(0, b.skimFlashTimer - dt);
     }
     // Velocity-Ramping Solar Sickle: glides slow, brakes briefly, then curves sharply at high speed!
     if (b.sickleBrakeAt !== undefined && b.sickleBrakeAt > 0) {
@@ -124,6 +131,111 @@ export function updateEnemyBullets(
       b.vx = b.baseVx + perpX * lateralVel;
       b.vy = b.baseVy + perpY * lateralVel;
       b.angle = Math.atan2(b.vy, b.vx);
+    } else if (b.kinematic === 'rail_accel') {
+      // Two-Stage Accelerator: glides on locked vector, then snaps to high velocity (never re-aims)
+      if (b.kinStage === 0 && b.age >= b.kinTriggerAt) {
+        b.kinStage = 2;
+        b.kinPhaseTimer = 0;
+        b.vx = b.baseVx * b.kinSpeedMult;
+        b.vy = b.baseVy * b.kinSpeedMult;
+        const cos = Math.cos(b.angle);
+        const sin = Math.sin(b.angle);
+        const nx = -sin;
+        const ny = cos;
+        const sparkColor = b.style === 'void_lance' ? '#C084FC' : '#F472B6';
+        for (let k = 0; k < 4; k += 1) {
+          const spread = (k - 1.5) * 34;
+          spawnParticle(
+            world,
+            b.x - cos * 4,
+            b.y - sin * 4,
+            -cos * (110 + k * 24) + nx * spread,
+            -sin * (110 + k * 24) + ny * spread,
+            2.2,
+            0.18,
+            k % 2 === 0 ? '#FFFFFF' : sparkColor,
+            0.85,
+            'spark'
+          );
+        }
+        soundEngine.playRailSnap();
+      }
+    } else if (b.kinematic === 'lazy_seeker') {
+      // Limited-Turn Seeker: gentle homing with hard time + total-radians turn budget, then locks straight
+      if (b.kinStage === 0) {
+        if (b.age >= b.kinTriggerAt || b.kinTurnBudget <= 1e-6) {
+          b.kinStage = 2;
+          b.kinPhaseTimer = 0;
+        } else {
+          const toPlayer = Math.atan2(p.y - b.y, p.x - b.x);
+          let diff = toPlayer - b.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const maxStep = Math.min(b.kinTurnRate * dt, b.kinTurnBudget);
+          const step = Math.max(-maxStep, Math.min(maxStep, diff));
+          b.angle += step;
+          b.kinTurnBudget = Math.max(0, b.kinTurnBudget - Math.abs(step));
+          const spd = Math.hypot(b.baseVx, b.baseVy);
+          b.vx = Math.cos(b.angle) * spd;
+          b.vy = Math.sin(b.angle) * spd;
+          if (b.kinTurnBudget <= 1e-6) {
+            b.kinStage = 2;
+            b.kinPhaseTimer = 0;
+          }
+        }
+      }
+    } else if (b.kinematic === 'hang_mine') {
+      // Decelerating Hang-Mine: smooth quadratic drag to halt, hovers briefly, then fizzles cleanly
+      if (b.kinStage === 0) {
+        const triggerAt = Math.max(0.05, b.kinTriggerAt);
+        const frac = Math.max(0, Math.min(1, b.age / triggerAt));
+        const damp = (1 - frac) * (1 - frac);
+        b.vx = b.baseVx * damp;
+        b.vy = b.baseVy * damp;
+        // Proximity Safety Guard: never park a lingering mine right on top of Barnaby
+        if (frac >= 0.7 && Math.hypot(b.x - p.x, b.y - p.y) < 92) {
+          b.lifetime = Math.min(b.lifetime, 0.25);
+        }
+        if (b.age >= triggerAt) {
+          b.kinStage = 1;
+          b.kinPhaseTimer = 0;
+          b.vx = 0;
+          b.vy = 0;
+          b.lifetime = Math.min(b.lifetime, b.kinAuxDuration);
+        }
+      } else if (b.kinStage === 1) {
+        b.vx = 0;
+        b.vy = 0;
+      }
+    } else if (b.kinematic === 'boomerang') {
+      // Stall-and-Return: flies outbound, stalls inside arena bounds with apex glint, returns along reversed vector
+      const ab = world.arenaBounds;
+      if (b.kinStage === 0) {
+        const nearWallOutward =
+          (b.x <= ab.minX + 24 && b.vx < 0) ||
+          (b.x >= ab.maxX - 24 && b.vx > 0) ||
+          (b.y <= ab.minY + 24 && b.vy < 0) ||
+          (b.y >= ab.maxY - 24 && b.vy > 0);
+        if (b.age >= b.kinTriggerAt || nearWallOutward) {
+          b.kinStage = 1;
+          b.kinPhaseTimer = 0;
+          b.vx = 0;
+          b.vy = 0;
+          b.x = Math.max(ab.minX + 16, Math.min(ab.maxX - 16, b.x));
+          b.y = Math.max(ab.minY + 16, Math.min(ab.maxY - 16, b.y));
+        }
+      } else if (b.kinStage === 1) {
+        b.vx = 0;
+        b.vy = 0;
+        if (b.kinPhaseTimer >= b.kinAuxDuration) {
+          b.kinStage = 2;
+          b.kinPhaseTimer = 0;
+          b.vx = -b.baseVx * b.kinSpeedMult;
+          b.vy = -b.baseVy * b.kinSpeedMult;
+          b.angle = Math.atan2(b.vy, b.vx);
+          b.lifetime = Math.min(b.lifetime, 1.45);
+        }
+      }
     }
     b.x += b.vx * dt;
     b.y += b.vy * dt;
@@ -186,7 +298,23 @@ export function updateEnemyBullets(
       b.active = false;
       world.activeEnemyBulletCount = Math.max(0, world.activeEnemyBulletCount - 1);
 
-      if (
+      if (expiredByFuse && !outOfBounds && b.kinematic === 'hang_mine') {
+        for (let k = 0; k < 4; k += 1) {
+          const a = (k / 4) * Math.PI * 2 + 0.4;
+          spawnParticle(
+            world,
+            b.x,
+            b.y,
+            Math.cos(a) * 34,
+            Math.sin(a) * 34,
+            2.4,
+            0.28,
+            k % 2 === 0 ? '#E2E8F0' : '#CBD5E1',
+            0.88,
+            'smoke'
+          );
+        }
+      } else if (
         expiredByFuse &&
         !outOfBounds &&
         b.splitCount &&
@@ -234,6 +362,7 @@ export function updateEnemyBullets(
         // Cosmetic near-miss: the bullet is crossing the painted wings but not the hitbox.
         if (!b.skimmed && b.radius < 60 && hitDist <= b.radius * hitRadiusScale + PLAYER_SKIM_MARGIN) {
           b.skimmed = true;
+          b.skimFlashTimer = 0.12;
           spawnSkimFeedback(world, b.x, b.y, b.vx, b.vy);
         }
       } else {

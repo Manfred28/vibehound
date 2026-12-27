@@ -139,6 +139,34 @@ export function printCombatReport(runs: CombatRunResult[]): void {
   const top = [...picks].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8);
   console.log(`\nMost carried modules: ${top.map(([id, n]) => `${id} ${n}`).join(', ')}`);
 
+  const kinDmg = new Map<string, number>();
+  let totalHullDmg = 0;
+  let totalDowngraded = 0;
+  for (const r of runs) {
+    for (const f of r.fights) {
+      totalHullDmg += f.hullLost;
+      totalDowngraded += f.kinematicDowngraded ?? 0;
+      for (const [src, dmg] of Object.entries(f.damageBySource)) {
+        if (src.includes('.shot.')) {
+          kinDmg.set(src, (kinDmg.get(src) ?? 0) + dmg);
+        }
+      }
+    }
+  }
+  const topKin = [...kinDmg]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 5);
+  const kinStr =
+    topKin.length > 0
+      ? topKin
+          .map(([src, dmg]) => {
+            const pct = totalHullDmg > 0 ? ((dmg / totalHullDmg) * 100).toFixed(1) : '0.0';
+            return `${src} ${Math.round(dmg)} (${pct}%)`;
+          })
+          .join(', ')
+      : 'none';
+  console.log(`Kinematic shots (top 5): ${kinStr} | downgraded: ${totalDowngraded}`);
+
   const stalls = runs.filter((r) => r.outcome === 'stall');
   if (stalls.length > 0) {
     const where = new Map<string, number>();

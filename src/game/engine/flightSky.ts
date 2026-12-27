@@ -10,6 +10,7 @@ import {
   spawnBlastRing,
   spawnEnemyBullet,
   spawnFloatingText,
+  spawnParticle,
   WORLD_W,
   type EnemyUnit,
   type EngineWorldState,
@@ -297,6 +298,25 @@ function tickSpring(w: EngineWorldState, sky: FlightSky, dt: number): void {
 
 const PLAIN_SHOT = { damage: 9, accuracy: 100, isHeavy: false, isBoss: false };
 
+function spawnRollThroughPropwash(w: EngineWorldState, x: number, y: number, dashX: number, dashY: number): void {
+  const px = -dashY;
+  const py = dashX;
+  for (const sgn of [-1, 1] as const) {
+    spawnParticle(
+      w,
+      x + px * sgn * 4,
+      y + py * sgn * 4,
+      -dashX * 48 + px * sgn * 72,
+      -dashY * 48 + py * sgn * 72,
+      3.1,
+      0.22,
+      sgn === 1 ? '#E0F2FE' : '#F8FAFC',
+      0.88,
+      'smoke'
+    );
+  }
+}
+
 function tickClock(rt: EngineRuntime, sky: FlightSky, dt: number): void {
   const w = rt.world;
   const clock = rulesOf(w)?.clock;
@@ -307,6 +327,7 @@ function tickClock(rt: EngineRuntime, sky: FlightSky, dt: number): void {
       const b = w.enemyBullets[i];
       if (!b.active || b.rolledThrough || distToPlayerHitbox(p, b.x, b.y) > b.radius + 10) continue;
       b.rolledThrough = true;
+      spawnRollThroughPropwash(w, b.x, b.y, p.dashDirX, p.dashDirY);
       sky.clockGained += 1;
       sky.clockLeft += 1;
       spawnFloatingText(w, p.x, p.y - 30, '+1 s', '#7DD3FC', 0.9);
@@ -328,6 +349,7 @@ function rollThroughBullets(w: EngineWorldState): number {
     const b = w.enemyBullets[i];
     if (!b.active || b.rolledThrough || distToPlayerHitbox(p, b.x, b.y) > b.radius + 10) continue;
     b.rolledThrough = true;
+    spawnRollThroughPropwash(w, b.x, b.y, p.dashDirX, p.dashDirY);
     count += 1;
   }
   return count;
