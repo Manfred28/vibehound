@@ -3,7 +3,7 @@
 ## Metadata
 - **Date**: `2026-12-27`
 - **Game/Balance Version**: `1.18.26`
-- **Status**: `Accepted`
+- **Status**: `Accepted`; the 2-stack limit is superseded by `0034`
 - **Affected Files**: `src/game/ordnance/moduleCatalog.ts`
 
 ## Context & Observed Data

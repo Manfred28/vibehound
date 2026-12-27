@@ -27,14 +27,12 @@ export function applyCorrosiveStatus(
   boilMult: number,
   archetype: ProjectileArchetype,
   depth: number,
-  onEnemyDeath?: (e: EnemyUnit) => void,
-  maxStacks = 5
+  onEnemyDeath?: (e: EnemyUnit) => void
 ): void {
   if (stacksToAdd <= 0 || enemy.hp <= 0) return;
 
   const prevStacks = enemy.corrodedStacks ?? 0;
-  const effectiveCap = Math.max(prevStacks, Math.min(5, maxStacks));
-  const nextStacks = Math.min(effectiveCap, prevStacks + stacksToAdd);
+  const nextStacks = Math.min(5, prevStacks + stacksToAdd);
   enemy.corrodedStacks = nextStacks;
   enemy.corrodedTimer = 4.5;
   enemy.corrodedContagionDone = false;

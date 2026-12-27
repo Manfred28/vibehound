@@ -342,13 +342,6 @@ export function applyBulletHit(
   // 4d. Corrosive status & Vitriol Ampoule caustic splash (clamp DoT seed to prevent Overcharge-folded mega-DoT cascades)
   if (!b.isShrapnel && b.corrosiveStacksOnHit > 0) {
     const statusSeedDmg = Math.min(hitDamage, Math.max(4, Math.round(b.baseDamage * 2.2)));
-    // Native Blight-Wasp Alpha hornets self-prime up to 2 Corroded stacks (3 with Alkahest Catalyst for 3-stack Acid Boil); dedicated primers or Vitriol Coating push to 5!
-    const maxCorrStacks =
-      b.projectileType === 'blight_wasp' && b.corrosiveStacksOnHit <= 1
-        ? b.corrosiveBoilMult > 0
-          ? 3
-          : 2
-        : 5;
     applyCorrosiveStatus(
       world,
       e,
@@ -359,8 +352,7 @@ export function applyBulletHit(
       b.corrosiveBoilMult,
       b.sourceArchetype,
       b.depth,
-      handleBulletKill,
-      maxCorrStacks
+      handleBulletKill
     );
     if (b.corrosiveSplashRadius > 0) {
       const sRad = b.corrosiveSplashRadius;
