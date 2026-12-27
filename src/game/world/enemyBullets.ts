@@ -118,6 +118,8 @@ export interface EnemyBullet {
   ownerKind?: EnemyKind;
   /** Optional single arena-wall ricochet count (Bastion Shorthair & Solarius Sun-Discs). */
   bouncesRemaining: number;
+  /** Aimed at the player off a wall, so its wall mark shows from launch. */
+  isBankShot: boolean;
   /** Optional mid-lane brake & sharp curve kinematics (Oracle Birman Solar Sickles). */
   sickleBrakeAt: number;
   sickleAccelSpeed: number;
@@ -173,6 +175,7 @@ export function spawnEnemyBullet(
   ownerKind?: EnemyKind,
   celestialSpec?: {
     bouncesRemaining?: number;
+    isBankShot?: boolean;
     sickleBrakeAt?: number;
     sickleAccelSpeed?: number;
     sickleCurveRad?: number;
@@ -280,6 +283,7 @@ export function spawnEnemyBullet(
       b.skimFlashTimer = 0;
       b.ownerKind = resolvedOwner;
       b.bouncesRemaining = blockRicochet ? 0 : (celestialSpec?.bouncesRemaining ?? 0) + ricochetExtra;
+      b.isBankShot = celestialSpec?.isBankShot ?? false;
       b.sickleBrakeAt = celestialSpec?.sickleBrakeAt ?? 0;
       b.sickleAccelSpeed = celestialSpec?.sickleAccelSpeed ?? 0;
       b.sickleCurveRad = celestialSpec?.sickleCurveRad ?? 0;

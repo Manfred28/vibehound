@@ -1,3 +1,4 @@
+import { renderBounceBrackets, renderBounceWallMarks } from './bounceMarkers';
 import { payloadDrawStrength } from './payloadStrength';
 import { ENEMY_BULLET_CAP, PLAYER_BULLET_CAP } from '../engineState';
 import type { EngineWorldState } from '../engineState';
@@ -1735,100 +1736,6 @@ const UNROTATED_ORB_STYLES = new Set([
   'solar_orb',
 ]);
 
-function renderWallRicochetTelegraph(
-  ctx: CanvasRenderingContext2D,
-  world: EngineWorldState,
-  b: EngineWorldState['enemyBullets'][number]
-): void {
-  const vx = b.vx;
-  const vy = b.vy;
-  if (Math.abs(vx) < 1 && Math.abs(vy) < 1) return;
-
-  const bounds = world.arenaBounds;
-  const pad = Math.max(12, b.radius + 4);
-  const minX = bounds.minX + pad;
-  const maxX = bounds.maxX - pad;
-  const minY = bounds.minY + pad;
-  const maxY = bounds.maxY - pad;
-
-  let tHit = 0.31;
-  let hitVertical = false;
-  let hitHorizontal = false;
-
-  if (vx < 0) {
-    const t = (minX - b.x) / vx;
-    if (t >= 0 && t < tHit) {
-      tHit = t;
-      hitVertical = true;
-      hitHorizontal = false;
-    }
-  } else if (vx > 0) {
-    const t = (maxX - b.x) / vx;
-    if (t >= 0 && t < tHit) {
-      tHit = t;
-      hitVertical = true;
-      hitHorizontal = false;
-    }
-  }
-
-  if (vy < 0) {
-    const t = (minY - b.y) / vy;
-    if (t >= 0 && t < tHit) {
-      tHit = t;
-      hitVertical = false;
-      hitHorizontal = true;
-    } else if (Math.abs(t - tHit) < 0.01) {
-      hitHorizontal = true;
-    }
-  } else if (vy > 0) {
-    const t = (maxY - b.y) / vy;
-    if (t >= 0 && t < tHit) {
-      tHit = t;
-      hitVertical = false;
-      hitHorizontal = true;
-    } else if (Math.abs(t - tHit) < 0.01) {
-      hitHorizontal = true;
-    }
-  }
-
-  if (tHit > 0.30 || (!hitVertical && !hitHorizontal)) return;
-
-  const wx = b.x + vx * tHit;
-  const wy = b.y + vy * tHit;
-  const rvx = hitVertical ? -vx : vx;
-  const rvy = hitHorizontal ? -vy : vy;
-  const reflAng = Math.atan2(rvy, rvx);
-  const urgency = Math.max(0.35, 1 - tHit / 0.30);
-
-  ctx.save();
-  ctx.lineCap = 'round';
-
-  // 16px perpendicular bounce tick right on the wall
-  ctx.strokeStyle = `rgba(254, 240, 138, ${(0.55 + urgency * 0.4).toFixed(2)})`;
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  if (hitVertical) {
-    ctx.moveTo(wx, wy - 8);
-    ctx.lineTo(wx, wy + 8);
-  }
-  if (hitHorizontal) {
-    ctx.moveTo(wx - 8, wy);
-    ctx.lineTo(wx + 8, wy);
-  }
-  ctx.stroke();
-
-  // Faint 36px dashed reflection stub along the reflected angle
-  ctx.strokeStyle = `rgba(254, 240, 138, ${(0.42 + urgency * 0.23).toFixed(2)})`;
-  ctx.lineWidth = 1.6;
-  ctx.setLineDash([5, 4]);
-  ctx.beginPath();
-  ctx.moveTo(wx, wy);
-  ctx.lineTo(wx + Math.cos(reflAng) * 36, wy + Math.sin(reflAng) * 36);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.restore();
-}
-
 function renderSickleBrakeTelegraph(
   ctx: CanvasRenderingContext2D,
   world: EngineWorldState,
@@ -2022,12 +1929,15 @@ export function renderEnemyBullets(
   const enemySet = world.projectileOutlines ? atlas.enemyOutlined : atlas.enemy;
   const fullDetail = world.activeEnemyBulletCount <= 260;
 
+  renderBounceWallMarks(ctx, world);
+
   for (let i = 0; i < ENEMY_BULLET_CAP; i += 1) {
     const b = world.enemyBullets[i];
     if (!b.active) continue;
 
     if (b.style === 'giant_yarn_ball') {
       renderGiantYarnBall(ctx, world, b, i);
+      renderBounceBrackets(ctx, world, b, i);
       continue;
     }
 
@@ -2255,9 +2165,6 @@ export function renderEnemyBullets(
     }
 
     // --- EXISTING & KINEMATIC TELEGRAPHS (always visible regardless of fullDetail) ---
-    if (b.bouncesRemaining > 0) {
-      renderWallRicochetTelegraph(ctx, world, b);
-    }
     if (b.sickleBrakeAt > 0 && !b.sickleCurved) {
       renderSickleBrakeTelegraph(ctx, world, b, i);
     }
@@ -2409,6 +2316,8 @@ export function renderEnemyBullets(
       ctx.arc(b.x, b.y, b.radius + 1.5, 0, Math.PI * 2);
       ctx.stroke();
     }
+
+    renderBounceBrackets(ctx, world, b, i);
 
     // Explicit high-contrast danger ring when Bullet Highlight is toggled ON
     if (world.projectileOutlines) {
