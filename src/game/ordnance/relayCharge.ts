@@ -1,6 +1,6 @@
 /**
  * Relay charge of On-Hit, On-Expire, In-Flight and Orbit links (docs/ORDNANCE_RULES.md, decisions 0022,
- * 0026 and 0029).
+ * 0026 and 0030).
  *
  * Shots that do not pierce expire on the hit, so these links fire at the carrier's pace. They fire their
  * payload every time, at the power it has recharged since the last one.

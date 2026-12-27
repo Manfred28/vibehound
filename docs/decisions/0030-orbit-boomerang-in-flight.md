@@ -1,8 +1,8 @@
-# 0029 — Orbit Gimbal, Boomerang Vane, In-Flight Relay
+# 0030 — Orbit Gimbal, Boomerang Vane, In-Flight Relay
 
 ## Metadata
 - **Date**: `2026-12-27`
-- **Game/Balance Version**: `1.18.22`
+- **Game/Balance Version**: `1.18.23`
 - **Status**: `Prototype`
 - **Affected Files**: `src/game/ordnance/orbitFlight.ts`, `src/game/ordnance/boomerangFlight.ts`, `src/game/ordnance/gunFit.ts`, `src/game/ordnance/bulletTriggers.ts`, `src/game/ordnance/bulletCollisions.ts`, `src/game/chainCompiler.ts`, `src/game/meta/chartPages.ts`
 
