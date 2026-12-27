@@ -50,7 +50,7 @@ function tickZonePulseRelay(
         const target = findNearestEnemy(world, zone.x, zone.y, -1);
         const aimA = target ? Math.atan2(target.y - zone.y, target.x - zone.x) : zone.expireAimAngle;
         for (const trig of zone.pulseTriggers) {
-          fireTriggerPayload(world, trig, zone.x, zone.y, aimA, -1, onEnemyDeath);
+          fireTriggerPayload(world, trig, zone.x, zone.y, aimA, -1, onEnemyDeath, zone.rootShotId);
         }
         spawnBlastRing(world, zone.x, zone.y, zone.radius * ringScale, color, true);
         spawnExplosionParticles(world, zone.x, zone.y, color, 5);
@@ -70,7 +70,7 @@ function rollZoneTriggers(
   zone.hitIcdRemaining = zone.hitIcdSec || ZONE_TRIGGER_ICD_SEC;
   const aimA = Math.atan2(e.y - zone.y, e.x - zone.x);
   for (const trig of zone.hitTriggers) {
-    fireTriggerPayload(world, trig, zone.x, zone.y, aimA, -1, onEnemyDeath);
+    fireTriggerPayload(world, trig, zone.x, zone.y, aimA, -1, onEnemyDeath, zone.rootShotId);
   }
   if (
     zone.critTriggers.length > 0 &&
@@ -78,7 +78,7 @@ function rollZoneTriggers(
     Math.random() < zone.critChance
   ) {
     for (const trig of zone.critTriggers) {
-      fireTriggerPayload(world, trig, zone.x, zone.y, aimA, -1, onEnemyDeath);
+      fireTriggerPayload(world, trig, zone.x, zone.y, aimA, -1, onEnemyDeath, zone.rootShotId);
     }
   }
 }
@@ -116,7 +116,8 @@ export function tickFireZones(
           pending,
           '#FB923C',
           z.radius * 0.68,
-          onEnemyDeath
+          onEnemyDeath,
+          z.rootShotId
         );
       }
       continue;
@@ -179,7 +180,8 @@ export function tickVortexZones(
           pending,
           '#38BDF8',
           vz.radius * 0.78,
-          onEnemyDeath
+          onEnemyDeath,
+          vz.rootShotId
         );
       }
       continue;

@@ -50,6 +50,7 @@ export function resetPlayerBulletExperimentalFields(slot: PlayerBullet): void {
   slot.pincerClapDone = false;
   slot.pincerClapBonusMult = 0;
   slot.pincerShatterPotency = 0;
+  slot.pincerCastId = 0;
   slot.shatterBonusMult = 0;
   slot.shatterSplintersAdd = 0;
   slot.corrosiveStacksOnHit = 0;
@@ -215,6 +216,7 @@ export function createDefaultPlayerBullet(): PlayerBullet {
     pincerClapDone: false,
     pincerClapBonusMult: 0,
     pincerShatterPotency: 0,
+    pincerCastId: 0,
     shatterBonusMult: 0,
     shatterSplintersAdd: 0,
     corrosiveStacksOnHit: 0,

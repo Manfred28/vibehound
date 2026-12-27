@@ -440,8 +440,13 @@ export interface EngineWorldState {
   totalTime: number;
   nextRootShotId: number;
   nextBulletSerial: number;
-  /** `totalTime` at which each On-Hit or On-Expire link (by its slot) last fired its payload. */
+  nextPincerCastId: number;
+  /** `totalTime` at which each recharging link (by its slot) last fired its payload. */
   relayFiredAt: Map<number, number>;
+  /** Per-volley per-enemy hit counts for crowded-hit falloff, keyed by `rootShotId`. */
+  volleyHitCounts: Map<number, { lastHitAt: number; enemies: Map<number, number> }>;
+  /** Keys `${rootShotId}:${pincerCastId}:${enemyId}` for claps already landed at full power. */
+  pincerClapHits: Set<string>;
   metrics: {
     rootShotsFired: number;
     childVolleysByRootShot: Map<number, number>;

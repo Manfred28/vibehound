@@ -43,7 +43,8 @@ export function fireZoneExpireTriggers(
   triggers: TriggerBinding[],
   ringHex: string,
   ringRadius: number,
-  onEnemyDeath: (e: EnemyUnit) => void
+  onEnemyDeath: (e: EnemyUnit) => void,
+  rootShotId = 0
 ): void {
   if (triggers.length === 0) return;
   // Aim toward the nearest living enemy (ideal right after Magneto-Snare pulls a pack into the center)
@@ -61,7 +62,7 @@ export function fireZoneExpireTriggers(
     }
   }
   for (const trig of triggers) {
-    fireTriggerPayload(world, trig, x, y, aim, -1, onEnemyDeath);
+    fireTriggerPayload(world, trig, x, y, aim, -1, onEnemyDeath, rootShotId);
   }
   spawnBlastRing(world, x, y, ringRadius, ringHex, true);
   spawnExplosionParticles(world, x, y, ringHex, 9);
