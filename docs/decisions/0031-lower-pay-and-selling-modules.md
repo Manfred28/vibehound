@@ -9,7 +9,7 @@
 ## Context & Observed Data
 - A player entered the Act 1 Bazaar at Ascension 3 with 272 scrip. The whole counter cost 305.
 - Simulated pilots entered it with 150 on average and 275 at most. They never skip a crate, which pays more on top.
-- Acts 2 and 3 were no tighter: about 175 on average and up to 386, for a counter of the same price. The player reported too much there as well.
+- Acts 2 and 3 were no tighter: about 177 on average and up to 386, for a counter of the same price. The player reported too much there as well.
 - A module that no longer fit could only be thrown away.
 
 ## Decision
@@ -29,5 +29,6 @@
 - Selling only at the Bazaar: racks mostly overflow at a draft crate, where jettison would have had to stay.
 
 ## Verification & Revisit Triggers
-@@METRICS@@
+- `run-sim --runs 20`, Ascension 0 and 3 together, before → after: scrip earned per run 571 → 377. Scrip entering a Bazaar, average: Act 1 150 → 119, Act 2 184 → 158, Act 3 168 → 157; most: 275 → 192, 386 → 251, 337 → 299. Wins 81/160 → 91/160 (noise).
+- The purses of Acts 2 and 3 fall less than the pay because the pilot now buys fewer new crates. It neither skips crates nor sells modules.
 - **Revisit Triggers**: players still clear most of a counter, cannot afford anything there, or stop paying for new crates (`0029`).
