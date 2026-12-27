@@ -326,6 +326,7 @@ export type RelicId =
   | 'hairpin_capacitor'
   | 'shrapnel_fuse'
   | 'palindrome_feed'
+  | 'lone_wolf'
   | 'first_strike_primer'
   | 'brass_metronome'
   | 'deadeye_hover'
@@ -583,6 +584,8 @@ export interface CastPlan {
   hasTailGun: boolean;
   /** Projectiles in the Wing Reserve that fire every 3rd volley (Wing Guns retrofit). */
   wingNodes: CastNode[];
+  /** Chamber index doubled by Lone Wolf relic, if active. */
+  doubledSlotIndex?: number;
   /** Optional emitter compatibility metadata */
   overchargeBonus?: number;
   weaponMythicAspectId?: string;

@@ -514,6 +514,23 @@ export const RELIC_ART: Record<RelicId, ReactNode> = {
     </g>
   ),
 
+  lone_wolf: (
+    <g>
+      <circle cx="16" cy="16" r="11" fill="#2A1808" stroke={INK} strokeWidth="2.4" />
+      <circle cx="16" cy="16" r="10.2" fill="none" stroke="#F59E0B" strokeWidth="1.6" />
+      <path
+        d="M10.5 19.5 L11.8 10.5 L14.8 13.4 L17.2 13.4 L20.2 10.5 L21.5 19.5 L16 23.2 Z"
+        fill="#F59E0B"
+        stroke={INK}
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <circle cx="13.8" cy="16.4" r="1.1" fill="#FFFBEB" />
+      <circle cx="18.2" cy="16.4" r="1.1" fill="#FFFBEB" />
+      <path d="M14.6 19.5 L16 20.8 L17.4 19.5" fill="none" stroke="#FFFBEB" strokeWidth="1.2" strokeLinecap="round" />
+    </g>
+  ),
+
   palindrome_feed: (
     <g>
       {/* Top forward arrow curving right */}

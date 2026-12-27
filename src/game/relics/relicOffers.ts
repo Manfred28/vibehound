@@ -59,6 +59,17 @@ export function isRelicUsable(
       return barrel.slots.slice(0, barrel.slotCount).some((m) => m === null);
     case 'palindrome_feed':
       return survivesReversal(barrel, relicIds);
+    case 'lone_wolf': {
+      const active = barrel.slots.slice(0, barrel.slotCount);
+      const gunIndices = active
+        .map((m, idx) => (m?.kind === 'projectile' ? idx : -1))
+        .filter((idx) => idx >= 0);
+      if (gunIndices.length !== 1) return false;
+      const gunIdx = gunIndices[0];
+      return active
+        .slice(0, gunIdx)
+        .some((m) => m && (m.kind === 'modifier' || m.kind === 'multicast'));
+    }
     default:
       return true;
   }
