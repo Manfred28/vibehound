@@ -280,7 +280,10 @@ export type RetrofitId =
   | 'master_chamber'
   | 'wing_guns'
   | 'tail_gun'
-  | 'long_breech';
+  | 'long_breech'
+  | 'full_salvo'
+  | 'forked_trigger'
+  | 'clockwork_wingman';
 
 export interface AirframeRetrofitDef {
   id: RetrofitId;
@@ -288,6 +291,8 @@ export interface AirframeRetrofitDef {
   shortTag: string;
   description: string;
   accentColor: string;
+  /** True when fitted onto a specific barrel chamber (gold collar). */
+  slotBased?: boolean;
 }
 
 export type StarterPlaneId = 'terrier' | 'broadhead' | 'swift' | 'moth';
@@ -394,6 +399,8 @@ export interface BarrelState {
   reserve: ModuleItem[];
   /** Boss-only structural Airframe Retrofits. */
   retrofits: RetrofitId[];
+  /** Chamber index (0-based) for slot-based retrofits (gold collars). */
+  retrofitSlots?: Partial<Record<RetrofitId, number>>;
 }
 
 export interface TriggerBinding {
@@ -598,6 +605,8 @@ export interface CastPlan {
   wingNodes: CastNode[];
   /** Chamber index doubled by Lone Wolf relic, if active. */
   doubledSlotIndex?: number;
+  /** Clockwork Wingman boss retrofit drone root node. */
+  wingmanNode?: CastNode;
   /** Optional emitter compatibility metadata */
   overchargeBonus?: number;
   weaponMythicAspectId?: string;

@@ -34,6 +34,7 @@ export function createStarterBarrel(planeId: StarterPlaneId): BarrelState {
     reserveCapacity: 2,
     reserve: [],
     retrofits: [],
+    retrofitSlots: {},
   };
 }
 

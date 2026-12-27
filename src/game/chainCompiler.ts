@@ -519,14 +519,17 @@ function compileSequence(
     gapEffects = [];
   };
 
-  const hasAnotherGunBeforeTrigger = (fromIdx: number): boolean => {
-    for (let j = fromIdx + 1; j < workingEntries.length; j += 1) {
+  const countGunsBeforeNextTrigger = (fromIdx: number): number => {
+    let guns = 0;
+    for (let j = fromIdx; j < workingEntries.length; j += 1) {
       const k = workingEntries[j].item.kind;
-      if (k === 'trigger') return false;
-      if (k === 'projectile') return true;
+      if (k === 'trigger') break;
+      if (k === 'projectile') guns += 1;
     }
-    return false;
+    return guns;
   };
+
+  const forkedTriggerActive = retrofits.includes('forked_trigger');
 
   const resolveGapEffects = (
     entryIdx: number,
@@ -549,13 +552,15 @@ function compileSequence(
         nextNode.damage *= gItem.upgraded ? 2.2 : 1.8;
         activeSlots.push(gSlot);
       } else if (gItem.archetypeId === 'y_pipe') {
-        if (
-          pendingTrigger &&
-          pendingTrigger.fired.length === 0 &&
-          hasAnotherGunBeforeTrigger(entryIdx)
-        ) {
-          pendingTrigger.fanOut = 2;
-          pendingTrigger.branchPower = gItem.upgraded ? 0.75 : 0.6;
+        const gunsAhead = countGunsBeforeNextTrigger(entryIdx);
+        if (pendingTrigger && pendingTrigger.fired.length === 0 && gunsAhead >= 2) {
+          if (forkedTriggerActive) {
+            pendingTrigger.fanOut = gunsAhead;
+            pendingTrigger.branchPower = gItem.upgraded ? 0.85 : 0.75;
+          } else {
+            pendingTrigger.fanOut = 2;
+            pendingTrigger.branchPower = gItem.upgraded ? 0.75 : 0.6;
+          }
           pendingTrigger.rejoin = true;
           activeSlots.push(gSlot);
         } else {
@@ -711,6 +716,7 @@ function compileSequence(
       if (relics.has('shrapnel_fuse')) {
         powerMult *= 1.2;
       }
+      const forkedGuns = forkedTriggerActive ? countGunsBeforeNextTrigger(i + 1) : 1;
       pendingTrigger = {
         slotIndex,
         type: bp.triggerType ?? 'on_hit',
@@ -719,8 +725,8 @@ function compileSequence(
           item.archetypeId === 'on_crit_trigger' ? (up ? 0.15 : 0.08) : 0,
         carrierBounceBonus:
           item.archetypeId === 'on_bounce_trigger' ? (up ? 2 : 1) : 0,
-        fanOut: 1,
-        branchPower: 1,
+        fanOut: forkedGuns >= 2 ? forkedGuns : 1,
+        branchPower: forkedGuns >= 2 ? 0.75 : 1,
         rejoin: false,
         handMeDownBonusPerSpare: 0,
         fired: [],
@@ -1173,6 +1179,58 @@ export function compileBarrelPlan(
     doubledSlotIndex = compiled.doubledSlotIndex;
   }
 
+  // Clockwork Wingman retrofit: move the chosen gun chain to an autonomous drone at 80% power
+  // (min reload 0.35s). Never takes the only chain off the plane.
+  let wingmanNode: CastNode | undefined;
+  if (barrel.retrofits.includes('clockwork_wingman') && blocks.length >= 2) {
+    const targetSlot = barrel.retrofitSlots?.clockwork_wingman;
+    let wingBlockIdx =
+      targetSlot !== undefined
+        ? blocks.findIndex(
+            (b) =>
+              b.rootNodes.some((r) => r.sourceSlotIndex === targetSlot) ||
+              b.slotIndices.includes(targetSlot)
+          )
+        : -1;
+    if (wingBlockIdx < 0) wingBlockIdx = blocks.length - 1;
+    const [removed] = blocks.splice(wingBlockIdx, 1);
+    const root = removed?.rootNodes[0];
+    if (root) {
+      root.damage *= 0.8;
+      root.fireIntervalSec = Math.max(0.35, root.fireIntervalSec);
+      wingmanNode = root;
+    }
+    blocks.forEach((b, idx) => {
+      b.blockIndex = idx;
+    });
+  }
+
+  // Full Salvo retrofit: all alternating chains fire together at longest reload +15%.
+  // With no triggers in the barrel, +20% damage.
+  if (barrel.retrofits.includes('full_salvo') && !hasTwinBreechSplit && blocks.length >= 2) {
+    const longestInterval = Math.max(...blocks.map((b) => b.fireIntervalSec));
+    const hasAnyTrigger = entries.some((e) => e.item.kind === 'trigger');
+    const mergedRoots = blocks.flatMap((b) => b.rootNodes);
+    if (!hasAnyTrigger) {
+      for (const r of mergedRoots) r.damage *= 1.2;
+    }
+    const altBlock = blocks.find((b) => b.alternatorStepBonus && b.alternatorMaxBonus);
+    blocks = [
+      {
+        blockIndex: 0,
+        rootNodes: mergedRoots,
+        fireIntervalSec: Math.max(0.14, longestInterval * 1.15),
+        slotIndices: blocks.flatMap((b) => b.slotIndices),
+        ...(altBlock
+          ? {
+              alternatorStepBonus: altBlock.alternatorStepBonus,
+              alternatorMaxBonus: altBlock.alternatorMaxBonus,
+            }
+          : {}),
+      },
+    ];
+  }
+
   // Palindrome Feed precompiled reversed blocks
   let reversedBlocks: CastBlock[] = [];
   if (relics.has('palindrome_feed') && entries.length > 0) {
@@ -1222,6 +1280,11 @@ export function compileBarrelPlan(
     }
     estimatedDps = totalCycleSec > 0 ? totalVolleyDmg / totalCycleSec : 0;
   }
+  if (wingmanNode) {
+    estimatedDps +=
+      estimateNodeCycleDamage(wingmanNode, wingmanNode.fireIntervalSec) /
+      Math.max(0.35, wingmanNode.fireIntervalSec);
+  }
 
   return {
     blocks,
@@ -1235,5 +1298,6 @@ export function compileBarrelPlan(
     hasTailGun: barrel.retrofits.includes('tail_gun'),
     wingNodes,
     doubledSlotIndex,
+    wingmanNode,
   };
 }

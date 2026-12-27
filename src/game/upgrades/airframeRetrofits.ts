@@ -3,7 +3,7 @@
  */
 
 import { sampleWithoutRepeats } from '../random';
-import type { AirframeRetrofitDef, RetrofitId } from '../types';
+import type { AirframeRetrofitDef, BarrelState, RetrofitId } from '../types';
 
 export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
   looping_feed: {
@@ -76,6 +76,31 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     description: 'Every shot deals +40% damage, but the barrel fires 20% slower.',
     accentColor: '#F97316',
   },
+  full_salvo: {
+    id: 'full_salvo',
+    name: 'Full Salvo',
+    shortTag: 'ALL FIRE TOGETHER',
+    description:
+      'All guns that take turns fire together (reload is the longest +15%). With no triggers in the barrel, +20% damage.',
+    accentColor: '#FACC15',
+  },
+  forked_trigger: {
+    id: 'forked_trigger',
+    name: 'Forked Trigger',
+    shortTag: 'TRIGGERS FAN OUT',
+    description:
+      'Every trigger fires all guns up to the next trigger at 75% power each. Single-gun links stay at full power.',
+    accentColor: '#38BDF8',
+  },
+  clockwork_wingman: {
+    id: 'clockwork_wingman',
+    name: 'Clockwork Wingman',
+    shortTag: 'DRONE GUN (SLOT)',
+    description:
+      'The chosen gun, its mods and what it triggers move to an autonomous drone firing at 80% power (min 0.35s reload).',
+    accentColor: '#F59E0B',
+    slotBased: true,
+  },
 };
 
 export const ALL_RETROFIT_IDS: readonly RetrofitId[] = Object.keys(
@@ -84,13 +109,74 @@ export const ALL_RETROFIT_IDS: readonly RetrofitId[] = Object.keys(
 
 export const RETROFIT_CHOICES = 3;
 
+function countBarrelChains(barrel: BarrelState): { chains: number; triggers: number } {
+  let chains = 0;
+  let triggers = 0;
+  let afterTrigger = false;
+  for (let i = 0; i < barrel.slotCount; i += 1) {
+    const m = barrel.slots[i];
+    if (!m) continue;
+    if (m.kind === 'trigger') {
+      triggers += 1;
+      afterTrigger = true;
+    } else if (m.kind === 'projectile') {
+      if (!afterTrigger) chains += 1;
+      afterTrigger = false;
+    }
+  }
+  return { chains, triggers };
+}
+
+/** Whether a retrofit is eligible to be offered for this barrel and existing retrofits. */
+export function isRetrofitEligible(
+  id: RetrofitId,
+  ownedRetrofits: readonly RetrofitId[],
+  barrel?: BarrelState
+): boolean {
+  if (ownedRetrofits.includes(id)) return false;
+  if (id === 'full_salvo' && ownedRetrofits.includes('twin_breech_split')) return false;
+  if (id === 'twin_breech_split' && ownedRetrofits.includes('full_salvo')) return false;
+  if (!barrel) return true;
+  const { chains, triggers } = countBarrelChains(barrel);
+  if (id === 'full_salvo' && chains < 2) return false;
+  if (id === 'clockwork_wingman' && chains < 2) return false;
+  if (id === 'forked_trigger' && triggers === 0) return false;
+  return true;
+}
+
+/** Picks a sensible default chamber index for a slot-based retrofit when none is specified. */
+export function pickDefaultRetrofitSlot(id: RetrofitId, barrel: BarrelState): number {
+  const used = new Set(Object.values(barrel.retrofitSlots ?? {}).filter((v): v is number => v !== undefined));
+  if (id === 'clockwork_wingman') {
+    // Prefer the second root gun so the primary chain stays on the plane.
+    const rootGuns: number[] = [];
+    let afterTrigger = false;
+    for (let i = 0; i < barrel.slotCount; i += 1) {
+      const m = barrel.slots[i];
+      if (!m) continue;
+      if (m.kind === 'trigger') afterTrigger = true;
+      else if (m.kind === 'projectile') {
+        if (!afterTrigger && !used.has(i)) rootGuns.push(i);
+        afterTrigger = false;
+      }
+    }
+    if (rootGuns.length >= 2) return rootGuns[rootGuns.length - 1];
+    if (rootGuns.length === 1) return rootGuns[0];
+  }
+  for (let i = 0; i < barrel.slotCount; i += 1) {
+    if (barrel.slots[i] && !used.has(i)) return i;
+  }
+  return 0;
+}
+
 export function rollAirframeRetrofitChoices(
   ownedRetrofits: readonly RetrofitId[],
   count = RETROFIT_CHOICES,
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  barrel?: BarrelState
 ): AirframeRetrofitDef[] {
-  const available = ALL_RETROFIT_IDS.filter(
-    (id) => !ownedRetrofits.includes(id)
+  const available = ALL_RETROFIT_IDS.filter((id) =>
+    isRetrofitEligible(id, ownedRetrofits, barrel)
   ).map((id) => AIRFRAME_RETROFITS[id]);
   return sampleWithoutRepeats(available, count, rng);
 }

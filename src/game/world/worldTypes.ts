@@ -450,6 +450,11 @@ export interface EngineWorldState {
   /** Alternator link card: active swap damage bonus and reset countdown (1.5s). */
   alternatorBonus: number;
   alternatorResetTimer: number;
+  /** Clockwork Wingman boss retrofit autonomous drone state. */
+  wingmanX: number;
+  wingmanY: number;
+  wingmanAngle: number;
+  wingmanFireTimer: number;
   metrics: {
     rootShotsFired: number;
     childVolleysByRootShot: Map<number, number>;
