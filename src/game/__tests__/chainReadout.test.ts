@@ -5,6 +5,7 @@ import {
   buildPlainLanguageChainReadout,
   findTriggerLink,
   getBarrelChains,
+  getLinkPower,
   previewRetrofitOnBarrel,
 } from '../chainReadout';
 import { createModuleItem } from '../ordnance/moduleCatalog';
@@ -169,5 +170,70 @@ describe('barrel chains', () => {
     const split = read(['twin_barrel', 'rivet_bolt', 'flak_canister', null], ['twin_breech_split']);
     expect(split.spans).toEqual([[0, 1], [2, 2]]);
     expect(split.hint).toBeNull();
+  });
+});
+
+describe('getLinkPower', () => {
+  const compile = (modules: ModuleArchetypeId[]) => {
+    const barrel = {
+      ...createStarterBarrel('terrier'),
+      slotCount: Math.max(6, modules.length),
+      slots: modules.map((id) => createModuleItem(id, false)),
+      retrofits: [],
+    };
+    return compileBarrelPlan(barrel);
+  };
+
+  it('computes single-shot recharging link power and plain-language line', () => {
+    const plan = compile(['rivet_bolt', 'on_hit_trigger', 'rail_slug']);
+    const binding = plan.blocks[0].rootNodes[0].triggers[0];
+    const info = getLinkPower(plan, binding);
+    expect(info.recharges).toBe(true);
+    expect(info.avgPower).toBeGreaterThan(0.5);
+    expect(info.avgPower).toBeLessThanOrEqual(1);
+    expect(info.label).toMatch(/^\d+%$/);
+    expect(info.summary).toContain('hits every');
+    expect(info.summary).toContain('to recharge');
+  });
+
+  it('explains multi-shot carriers sharing one charge', () => {
+    const plan = compile(['tri_fan', 'rivet_bolt', 'on_hit_trigger', 'rail_slug']);
+    const binding = plan.blocks[0].rootNodes[0].triggers[0];
+    const info = getLinkPower(plan, binding);
+    expect(info.recharges).toBe(true);
+    expect(info.summary).toContain('3 hits land together and share one charge');
+    expect(info.avgPower).toBeLessThan(0.6);
+  });
+
+  it('improves link power when Rapid Breech speeds up the payload recharge', () => {
+    const plain = compile(['twin_barrel', 'rivet_bolt', 'on_hit_trigger', 'rail_slug']);
+    const fastPayload = compile(['twin_barrel', 'rivet_bolt', 'on_hit_trigger', 'rapid_breech', 'rail_slug']);
+    const plainInfo = getLinkPower(plain, plain.blocks[0].rootNodes[0].triggers[0]);
+    const fastInfo = getLinkPower(fastPayload, fastPayload.blocks[0].rootNodes[0].triggers[0]);
+    expect(fastInfo.rechargeSec).toBeLessThan(plainInfo.rechargeSec);
+    expect(fastInfo.avgPower).toBeGreaterThan(plainInfo.avgPower);
+  });
+
+  it('shows Full for links that do not recharge', () => {
+    const plan = compile(['rivet_bolt', 'on_crit_trigger', 'rail_slug']);
+    const binding = plan.blocks[0].rootNodes[0].triggers[0];
+    const info = getLinkPower(plan, binding);
+    expect(info.recharges).toBe(false);
+    expect(info.avgPower).toBe(1);
+    expect(info.band).toBe('full');
+    expect(info.label).toBe('Full');
+    expect(info.summary).toBe('Fires at full power on every crit.');
+  });
+
+  it('computes link power for both links in a chain of three guns', () => {
+    const plan = compile(['rivet_bolt', 'on_hit_trigger', 'flak_canister', 'on_hit_trigger', 'rail_slug']);
+    const firstLink = plan.blocks[0].rootNodes[0].triggers[0];
+    const secondLink = firstLink.payload.triggers[0];
+    const firstInfo = getLinkPower(plan, firstLink);
+    const secondInfo = getLinkPower(plan, secondLink);
+    expect(firstInfo.recharges).toBe(true);
+    expect(secondInfo.recharges).toBe(true);
+    expect(secondInfo.avgPower).toBeLessThan(firstInfo.avgPower);
+    expect(secondInfo.summary).toContain('hits land together');
   });
 });

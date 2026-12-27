@@ -2,7 +2,7 @@
  * Plain-Language Chain Readout for the Pinned Barrel Dock (docs/ORDNANCE_RULES.md).
  */
 
-import { compileBarrelPlan, twinBreechSplitAt } from './chainCompiler';
+import { compileBarrelPlan, computeLinkPowerStats, twinBreechSplitAt } from './chainCompiler';
 import { hasFlyingShot, modifierFitsGun } from './ordnance/gunFit';
 import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
 import type {
@@ -78,6 +78,135 @@ function describeTurns(plan: CastPlan, splitAt: number | null): string | null {
 export interface TriggerLink {
   carrier: CastNode;
   binding: TriggerBinding;
+}
+
+/** Every trigger link across all chains in the plan. */
+export function getAllTriggerLinks(plan: CastPlan): TriggerLink[] {
+  const links: TriggerLink[] = [];
+  for (const block of plan.blocks) {
+    const queue = [...block.rootNodes];
+    while (queue.length > 0) {
+      const carrier = queue.shift()!;
+      for (const binding of carrier.triggers) {
+        links.push({ carrier, binding });
+        queue.push(binding.payload);
+      }
+    }
+  }
+  return links;
+}
+
+/** Finds the compiled CastNode originating from a specific barrel chamber, if any. */
+export function getCompiledNodeAtSlot(plan: CastPlan, slotIdx: number): CastNode | null {
+  for (const block of plan.blocks) {
+    const queue = [...block.rootNodes];
+    while (queue.length > 0) {
+      const node = queue.shift()!;
+      if (node.sourceSlotIndex === slotIdx) return node;
+      for (const trig of node.triggers) queue.push(trig.payload);
+    }
+  }
+  return null;
+}
+
+/** Finds the trigger link owned by a specific trigger chamber, if any. */
+export function getLinkByTriggerSlot(plan: CastPlan, slotIdx: number): TriggerLink | null {
+  return getAllTriggerLinks(plan).find((l) => l.binding.sourceSlotIndex === slotIdx) ?? null;
+}
+
+export type LinkPowerBand = 'full' | 'amber' | 'low';
+
+export interface LinkPowerInfo {
+  recharges: boolean;
+  /** Average power per trigger hit (0..1). Always 1 for non-recharging links. */
+  avgPower: number;
+  band: LinkPowerBand;
+  /** Compact gauge label: "Full" for non-recharging links, else e.g. "78%". */
+  label: string;
+  /** One-line inspection readout built from real numbers. */
+  summary: string;
+  hitIntervalSec: number;
+  rechargeSec: number;
+}
+
+const NON_RECHARGE_EVENT_WORD: Partial<Record<TriggerType, string>> = {
+  on_crit: 'crit',
+  on_kill: 'kill',
+  on_shatter: 'shatter',
+};
+
+function shortGunName(node: CastNode): string {
+  const full = MODULE_BLUEPRINTS[node.archetypeId].name;
+  return full.split(' ')[0] ?? full;
+}
+
+/**
+ * Computes the average power and plain-language explanation for a trigger link using the same
+ * cycle and recharge math as `estimateNodeCycleDamage`.
+ */
+export function getLinkPower(plan: CastPlan, binding: TriggerBinding): LinkPowerInfo {
+  const totalCycleSec = plan.blocks.reduce((sum, b) => sum + b.fireIntervalSec, 0) || 0.5;
+  let foundCarrier: CastNode | null = null;
+  let foundCasts = 1;
+
+  const search = (node: CastNode, casts: number): boolean => {
+    for (const trig of node.triggers) {
+      if (trig === binding) {
+        foundCarrier = node;
+        foundCasts = casts;
+        return true;
+      }
+      const stats = computeLinkPowerStats(node, trig, totalCycleSec, casts);
+      if (search(trig.payload, stats.hitsPerCycle)) return true;
+    }
+    return false;
+  };
+
+  for (const block of plan.blocks) {
+    for (const root of block.rootNodes) {
+      if (search(root, 1)) break;
+    }
+    if (foundCarrier) break;
+  }
+
+  const carrier = foundCarrier ?? binding.payload;
+  const stats = computeLinkPowerStats(carrier, binding, totalCycleSec, foundCasts);
+  const pct = Math.round(stats.avgPower * 100);
+  const band: LinkPowerBand =
+    !stats.recharges || stats.avgPower >= 0.8
+      ? 'full'
+      : stats.avgPower >= 0.4
+      ? 'amber'
+      : 'low';
+
+  if (!stats.recharges) {
+    const word = NON_RECHARGE_EVENT_WORD[binding.type] ?? 'trigger';
+    return {
+      recharges: false,
+      avgPower: 1,
+      band: 'full',
+      label: 'Full',
+      summary: `Fires at full power on every ${word}.`,
+      hitIntervalSec: stats.hitIntervalSec,
+      rechargeSec: 0,
+    };
+  }
+
+  const shotsTogether = carrier.count;
+  const summary =
+    shotsTogether > 1
+      ? `${shotsTogether} hits land together and share one charge: about ${pct}% power each.`
+      : `${shortGunName(carrier)} hits every ${stats.hitIntervalSec.toFixed(2)}s, ${shortGunName(binding.payload)} needs ${stats.rechargeSec.toFixed(2)}s to recharge: about ${pct}% power.`;
+
+  return {
+    recharges: true,
+    avgPower: stats.avgPower,
+    band,
+    label: `${pct}%`,
+    summary,
+    hitIntervalSec: stats.hitIntervalSec,
+    rechargeSec: stats.rechargeSec,
+  };
 }
 
 /** The first link made by a trigger module. Welded Free Relay links guns without one. */

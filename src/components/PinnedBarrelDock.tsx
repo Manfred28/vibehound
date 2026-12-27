@@ -9,7 +9,15 @@ import {
 import { Fragment, useEffect, useRef, useState, type DragEvent } from 'react';
 import { soundEngine } from '../game/audio';
 import { twinBreechSplitAt } from '../game/chainCompiler';
-import { type ChainReadoutSummary, getBarrelChains } from '../game/chainReadout';
+import {
+  type ChainReadoutSummary,
+  getAllTriggerLinks,
+  getBarrelChains,
+  getCompiledNodeAtSlot,
+  getLinkByTriggerSlot,
+  getLinkPower,
+  type LinkPowerInfo,
+} from '../game/chainReadout';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import type { ModuleLocation } from '../game/runMap/hangar';
 import { canSellModule, getModuleSalePrice } from '../game/runMap/scripPay';
@@ -17,6 +25,7 @@ import type { BarrelState, CastPlan, ModuleItem } from '../game/types';
 import { AIRFRAME_RETROFITS } from '../game/upgrades/airframeRetrofits';
 import { BrassScripIcon } from './BrassScripIcon';
 import { ModuleIcon } from './ModuleIcon';
+import { GlossaryText } from './Term';
 
 interface PinnedBarrelDockProps {
   barrel: BarrelState;
@@ -68,6 +77,52 @@ const BARREL_B = {
   frame: 'border-[#4AA5D8] bg-[#4AA5D8]/15',
   plate: 'bg-[#4AA5D8] text-[#04141F]',
 };
+
+const GAUGE_BAND_STYLE: Record<
+  LinkPowerInfo['band'],
+  { border: string; text: string; needle: string }
+> = {
+  full: { border: 'border-[#34D399]/90', text: 'text-[#6EE7B7]', needle: '#34D399' },
+  amber: { border: 'border-[#F59E0B]/90', text: 'text-[#FCD34D]', needle: '#F59E0B' },
+  low: { border: 'border-[#94A3B8]/80', text: 'text-[#CBD5E1]', needle: '#94A3B8' },
+};
+
+/** Small brass pressure gauge sitting on the overhead pipe above a linked trigger. */
+function LinkPressureGauge({
+  info,
+  leftPx,
+}: {
+  info: LinkPowerInfo;
+  leftPx: number;
+}) {
+  const style = GAUGE_BAND_STYLE[info.band];
+  // Needle swings from -60 deg (0%) through 0 deg (50%) to +60 deg (100%).
+  const needleDeg = -60 + Math.max(0, Math.min(1, info.avgPower)) * 120;
+  return (
+    <div
+      title={info.summary}
+      style={{ left: leftPx }}
+      className={`pointer-events-none hidden sm:inline-flex short:hidden items-center gap-1 absolute -top-2 -translate-x-1/2 z-20 rounded-full border bg-[#1B1209]/95 px-1.5 py-0.5 shadow-[0_2px_4px_rgba(0,0,0,0.8)] ${style.border}`}
+    >
+      <svg viewBox="0 0 18 12" className="w-3.5 h-2.5 shrink-0" aria-hidden="true">
+        <path
+          d="M 2 10 A 7 7 0 0 1 16 10"
+          fill="none"
+          stroke="#6E522B"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+        <g transform={`translate(9 10) rotate(${needleDeg})`}>
+          <line x1="0" y1="0" x2="0" y2="-6.5" stroke={style.needle} strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+        <circle cx="9" cy="10" r="1.3" fill="#E8C782" />
+      </svg>
+      <span className={`text-[9.5px] font-mono-tabular font-bold leading-none ${style.text}`}>
+        {info.label}
+      </span>
+    </div>
+  );
+}
 
 export function PinnedBarrelDock({
   barrel,
@@ -234,6 +289,35 @@ export function PinnedBarrelDock({
       ? barrel.enchantments[inspectedModule.slotIdx]
       : null;
 
+  const inspectedReload = (() => {
+    if (!inspectedModule || !inspectedBp || inspectedBp.kind !== 'projectile' || !inspectedBp.fireIntervalSec) {
+      return null;
+    }
+    const baseSec =
+      (inspectedModule.item.upgraded ? inspectedBp.upgradedFireIntervalSec : inspectedBp.fireIntervalSec) ??
+      inspectedBp.fireIntervalSec;
+    const compiledNode =
+      inspectedModule.slotIdx !== undefined
+        ? getCompiledNodeAtSlot(castPlan, inspectedModule.slotIdx)
+        : null;
+    const compiledSec = compiledNode?.fireIntervalSec ?? baseSec;
+    return {
+      compiledSec,
+      baseSec,
+      differs: Math.abs(compiledSec - baseSec) >= 0.01,
+    };
+  })();
+
+  const inspectedLinkPower =
+    inspectedModule?.slotIdx !== undefined
+      ? (() => {
+          const link = getLinkByTriggerSlot(castPlan, inspectedModule.slotIdx);
+          return link ? getLinkPower(castPlan, link.binding) : null;
+        })()
+      : null;
+
+  const allTriggerLinks = getAllTriggerLinks(castPlan);
+
   const canSellSelected =
     selected !== null && canSellModule(barrel, selected.location, selected.index);
 
@@ -268,16 +352,37 @@ export function PinnedBarrelDock({
             <span className="font-display text-sm sm:text-base font-bold text-[#221409] truncate">
               {inspectedModule.item.name}
             </span>
-            <span className="text-[10.5px] sm:text-[11px] font-mono-tabular uppercase tracking-wider font-bold text-[#6E4514] shrink-0">
-              {inspectedModule.item.kind}
-              {inspectedModule.item.upgraded ? ' · +' : ''}
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              {inspectedReload && (
+                <span className="inline-flex items-baseline gap-1 rounded border border-[#9E6E24]/70 bg-[#E8C882]/75 px-1.5 py-0.5 text-[10.5px] font-mono-tabular font-bold text-[#3B2106]">
+                  <GlossaryText text={`Reload ${inspectedReload.compiledSec.toFixed(2)}s`} />
+                  {inspectedReload.differs && (
+                    <span className="line-through opacity-60 font-medium">
+                      {inspectedReload.baseSec.toFixed(2)}s
+                    </span>
+                  )}
+                </span>
+              )}
+              <span className="text-[10.5px] sm:text-[11px] font-mono-tabular uppercase tracking-wider font-bold text-[#6E4514]">
+                {inspectedModule.item.kind}
+                {inspectedModule.item.upgraded ? ' · +' : ''}
+              </span>
+            </div>
           </div>
           <p className="mt-1.5 text-xs text-[#3A240E] leading-relaxed font-medium">
-            {inspectedModule.item.upgraded
-              ? inspectedBp.upgradedSummary
-              : inspectedBp.baseSummary}
+            <GlossaryText
+              text={
+                inspectedModule.item.upgraded
+                  ? inspectedBp.upgradedSummary
+                  : inspectedBp.baseSummary
+              }
+            />
           </p>
+          {inspectedLinkPower && (
+            <p className="mt-1.5 pt-1.5 border-t border-[#8A5E22]/30 text-[11.5px] text-[#3A240E] font-semibold">
+              <GlossaryText text={inspectedLinkPower.summary} />
+            </p>
+          )}
           {inspectedEnchant && (
             <div className="mt-1.5 pt-1.5 border-t border-[#8A5E22]/30 text-[11px] font-mono-tabular font-bold text-[#0F5A45]">
               Slot Tune-Up: {inspectedEnchant.name} ({inspectedEnchant.shortTag})
@@ -469,6 +574,16 @@ export function PinnedBarrelDock({
                 >
                   <span className="conduit-pulse absolute inset-y-0 w-16" />
                 </div>
+              ))}
+            {/* Pressure gauges on the pipe above each linked trigger */}
+            {allTriggerLinks
+              .filter((l) => group.slots.includes(l.binding.sourceSlotIndex))
+              .map((l) => (
+                <LinkPressureGauge
+                  key={`${l.carrier.sourceSlotIndex}-${l.binding.sourceSlotIndex}-${l.binding.payload.sourceSlotIndex}`}
+                  info={getLinkPower(castPlan, l.binding)}
+                  leftPx={(l.binding.sourceSlotIndex - group.slots[0]) * chamberStep + (chamberStep - 8) / 2}
+                />
               ))}
                     {group.slots.map((idx) => {
               const item = barrel.slots[idx] ?? null;
