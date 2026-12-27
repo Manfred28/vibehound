@@ -16,7 +16,7 @@ import type {
 
 export type ChartPageId =
   | 'P02' | 'P03' | 'P04' | 'P08' | 'C10' | 'C5' | 'T1a' | 'T1b'
-  | 'P07' | 'P20' | 'P09' | 'P30' | 'P31' | 'C1' | 'C2' | 'C7'
+  | 'P07' | 'P20' | 'P09' | 'P30' | 'P31' | 'P34' | 'C1' | 'C2' | 'C7'
   | 'P13' | 'P21' | 'P17' | 'P32' | 'P33' | 'C9' | 'C11' | 'C4' | 'C3'
   | 'P22' | 'P24' | 'C6'
   | 'P27' | 'C8' | 'C12'
@@ -317,6 +317,15 @@ export const CHART_PAGES: readonly ChartPage[] = [
     pilot: 'swift',
     modules: ['arc_spark', 'ball_lightning', 'voltaic_choke'],
     gate: { text: 'Lady Arachne is beaten', isMet: (m) => hasBeaten(m, 'boss_arachne') },
+  },
+  {
+    id: 'P34',
+    sheet: 2,
+    title: 'Pipework',
+    cost: 10,
+    modules: ['counterweight', 'y_pipe', 'hand_me_down'],
+    gate: FIRST_WIN_OR_SEVEN_RUNS,
+    note: 'A brass elbow between two breeches changes what both of them think they are doing.',
   },
   {
     id: 'C1',

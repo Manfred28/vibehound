@@ -60,6 +60,9 @@ const MODULE_ART: Record<ModuleArchetypeId, ReactNode> = {
   alkahest_catalyst: <>{f(DROP, 0.6)}{l('M12 10V18M8 14H16', 2.4)}</>,
   orbit_gimbal: <>{dot(12, 12, 3.4)}{l('M3 14C1 6 12 1 19 6M21 10C23 18 12 23 5 18', 2.2)}{dot(20, 8, 2.4)}{dot(4, 16, 2.4)}</>,
   boomerang_vane: <>{f('M3 3C13 3 21 11 21 21L16 21C15 14 10 9 3 8Z')}{l('M4 13V20H11M4 20L10 14', 2)}</>,
+  counterweight: <>{l('M3 12H21M12 12V21M8 21H16', 2.2)}{f('M2 12L5 18H8L5 12Z')}{f('M15 6H22V12H15Z')}</>,
+  y_pipe: <>{l('M3 12H11L19 5M11 12L19 19', 2.6)}{dot(19, 5, 2.2)}{dot(19, 19, 2.2)}{dot(3, 12, 2)}</>,
+  hand_me_down: <>{l('M2 12H13L21 6M13 12L21 18', 2.2)}{f('M9 8L15 12L9 16Z')}{dot(20, 6, 1.8)}{dot(20, 18, 1.8)}</>,
   // Multicast
   twin_barrel: <>{f('M2 5H20V10H2Z')}{f('M2 14H20V19H2Z')}{l('M22 7.500H23M22 16.500H23', 2)}</>,
   tri_fan: <>{l('M3 12L18 4M3 12H20M3 12L18 20', 2.2)}{dot(19, 3.500, 2)}{dot(21, 12, 2)}{dot(19, 20.500, 2)}</>,

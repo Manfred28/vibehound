@@ -123,6 +123,7 @@ export function getEligibleDraftArchetypeIds(
   pool: readonly ModuleArchetypeId[] = ALL_MODULE_ARCHETYPE_IDS
 ): ModuleArchetypeId[] {
   const ownedModules = getAllOwnedModules(barrel);
+  const ownedGunCount = ownedModules.filter((m) => m.kind === 'projectile').length;
   const upgradedOwnedIds = new Set(
     ownedModules.filter((m) => m.upgraded).map((m) => m.archetypeId)
   );
@@ -130,6 +131,8 @@ export function getEligibleDraftArchetypeIds(
   return pool.filter((id) => {
     const bp = MODULE_BLUEPRINTS[id];
     if (!bp) return false;
+    // Link cards only appear once the run owns at least two guns.
+    if (bp.link && ownedGunCount < 2) return false;
     // A payoff may come before its element, as long as this run can still find that element.
     const missing = getMissingElement(id, barrel, relicIds);
     if (missing && !poolHasTag(pool, `${missing}_enabler`)) return false;
@@ -268,7 +271,10 @@ export function rollModuleDraftChoices(opts: RollDraftOptions): ModuleItem[] {
 
   const picked: ModuleArchetypeId[] = [];
   const pickFrom = (pool: ModuleArchetypeId[]): ModuleArchetypeId | null => {
-    const remaining = pool.filter((id) => !picked.includes(id));
+    const hasLink = picked.some((id) => MODULE_BLUEPRINTS[id]?.link);
+    const remaining = pool.filter(
+      (id) => !picked.includes(id) && !(hasLink && MODULE_BLUEPRINTS[id]?.link)
+    );
     if (remaining.length === 0) return null;
     const chosen = remaining[Math.floor(rng() * remaining.length)];
     picked.push(chosen);

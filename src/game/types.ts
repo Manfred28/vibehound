@@ -68,7 +68,10 @@ export type ModifierArchetype =
   | 'cryo_choke'
   | 'alkahest_catalyst'
   | 'orbit_gimbal'
-  | 'boomerang_vane';
+  | 'boomerang_vane'
+  | 'counterweight'
+  | 'y_pipe'
+  | 'hand_me_down';
 
 export type MulticastArchetype =
   | 'twin_barrel'
@@ -396,6 +399,8 @@ export interface TriggerBinding {
   sourceSlotIndex: number;
   payload: CastNode;
   powerMult: number;
+  /** Hand-Me-Down link card: bonus damage per remaining pierce/bounce (cap 8). */
+  handMeDownBonusPerSpare?: number;
   timerIntervalSec?: number;
   zonePulseIntervalSec?: number;
   maxPulses?: number;

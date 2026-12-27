@@ -28,9 +28,10 @@ export function fireExpireTriggers(
 ): void {
   if (b.expireFired || b.isShrapnel || b.triggers.length === 0) return;
   b.expireFired = true;
+  const spare = Math.max(0, b.pierce) + Math.max(0, b.bounces);
   for (const trig of b.triggers) {
     if (trig.event === 'onExpire') {
-      fireTriggerPayload(world, trig, b.x, b.y, angle, ignoreEnemyId, onEnemyDeath, b.rootShotId);
+      fireTriggerPayload(world, trig, b.x, b.y, angle, ignoreEnemyId, onEnemyDeath, b.rootShotId, spare);
     }
   }
 }
@@ -77,6 +78,7 @@ export function fireBounceTriggers(
   if (b.isShrapnel || b.triggers.length === 0) return;
   if (b.bounceTriggerIcd > 0) return;
   let firedAny = false;
+  const spare = Math.max(0, b.pierce) + Math.max(0, b.bounces);
   for (const trig of b.triggers) {
     if (trig.event !== 'onBounce') continue;
     const cap = Math.max(1, trig.maxBounceTriggers ?? 2);
@@ -87,7 +89,7 @@ export function fireBounceTriggers(
       ? Math.atan2(target.y - b.y, target.x - b.x)
       : aimAngle;
     world.firingFromBounce = true;
-    fireTriggerPayload(world, trig, b.x, b.y, resolvedAim, -1, onEnemyDeath, b.rootShotId);
+    fireTriggerPayload(world, trig, b.x, b.y, resolvedAim, -1, onEnemyDeath, b.rootShotId, spare);
     world.firingFromBounce = false;
     spawnExplosionParticles(world, b.x, b.y, '#F43F5E', 6);
   }
@@ -380,11 +382,12 @@ export function tickFlightTriggers(
   if (b.flightTriggersFired >= MAX_FLIGHT_TRIGGERS_PER_BULLET) return;
   if (b.flownPx < (b.flightTriggersFired + 1) * FLIGHT_TRIGGER_EVERY_PX) return;
   b.flightTriggersFired += 1;
+  const flightSpare = Math.max(0, b.pierce) + Math.max(0, b.bounces);
   for (const trig of b.triggers) {
     if (trig.event !== 'onFlight') continue;
     const target = findNearestEnemy(world, b.x, b.y, -1);
     const aim = target ? Math.atan2(target.y - b.y, target.x - b.x) : b.angle;
-    fireTriggerPayload(world, trig, b.x, b.y, aim, -1, onEnemyDeath, b.rootShotId);
+    fireTriggerPayload(world, trig, b.x, b.y, aim, -1, onEnemyDeath, b.rootShotId, flightSpare);
     spawnExplosionParticles(world, b.x, b.y, '#A5F3FC', 4);
   }
 }
@@ -418,9 +421,10 @@ export function tickBulletPulseTriggers(
     }
     const target = findNearestEnemy(world, b.x, b.y, -1);
     const aimA = target ? Math.atan2(target.y - b.y, target.x - b.x) : b.angle;
+    const pulseSpare = Math.max(0, b.pierce) + Math.max(0, b.bounces);
     for (const trig of b.triggers) {
       if (trig.event === 'onTimer') {
-        fireTriggerPayload(world, trig, b.x, b.y, aimA, -1, onEnemyDeath, b.rootShotId);
+        fireTriggerPayload(world, trig, b.x, b.y, aimA, -1, onEnemyDeath, b.rootShotId, pulseSpare);
       }
     }
     spawnBlastRing(world, b.x, b.y, ringRadius, '#F5B041', true);
