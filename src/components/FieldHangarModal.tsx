@@ -41,8 +41,7 @@ interface FieldHangarModalProps {
   onSwapSlots: (idxA: number, idxB: number) => void;
   onMoveSlotToReserve: (slotIdx: number) => void;
   onSwapSlotWithReserve: (slotIdx: number, reserveIdx: number) => void;
-  onDiscardReserve: (reserveIdx: number) => void;
-  onDiscardSlot: (slotIdx: number) => void;
+  onSellModule: (location: ModuleLocation, index: number) => void;
 }
 
 const SPARKS = [
@@ -173,8 +172,7 @@ export function FieldHangarModal({
   onSwapSlots,
   onMoveSlotToReserve,
   onSwapSlotWithReserve,
-  onDiscardReserve,
-  onDiscardSlot,
+  onSellModule,
 }: FieldHangarModalProps) {
   const [mode, setMode] = useState<'menu' | HangarStationId>('menu');
   const [tradeFrom, setTradeFrom] = useState<{ location: ModuleLocation; index: number } | null>(
@@ -314,8 +312,7 @@ export function FieldHangarModal({
           onSwapSlots={onSwapSlots}
           onMoveSlotToReserve={onMoveSlotToReserve}
           onSwapSlotWithReserve={onSwapSlotWithReserve}
-          onDiscardReserve={onDiscardReserve}
-          onDiscardSlot={onDiscardSlot}
+          onSellModule={onSellModule}
           modulePick={modulePicks[mode]}
           highlightSlotsForEnchant={Boolean(pendingEnchant) || mode === 'move_tune_up'}
           enchantHint={

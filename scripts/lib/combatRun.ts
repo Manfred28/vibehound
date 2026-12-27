@@ -29,6 +29,7 @@ import {
 import { moveTuneUp, rollHangarVisit } from '../../src/game/runMap/hangar';
 import { generateBazaarStock } from '../../src/game/runMap/bazaarStock';
 import { getDraftRerollCost } from '../../src/game/runMap/draftReroll';
+import { getClearScrip } from '../../src/game/runMap/scripPay';
 import {
   createSeededRng,
   generateRunMap,
@@ -38,7 +39,6 @@ import {
 import { buildCombatEncounter } from '../../src/game/runMap/nodeEncounters';
 import {
   AIRSPACE_FRONT_SPECS,
-  getNodeScripMultiplier,
 } from '../../src/game/runMap/routeFeatures';
 import type {
   AirframeTweakId,
@@ -72,6 +72,10 @@ export interface FightRecord {
   maxHull: number;
   /** Unspent Brass Scrip going into the fight. */
   scripBank: number;
+  /** Scrip picked up in the fight. */
+  scripCoins: number;
+  /** Everything a won fight paid: coins, the stop's own pay and relics. */
+  scripEarned: number;
   damageBySource: Record<string, number>;
   kinematicDowngraded: number;
 }
@@ -83,6 +87,8 @@ export interface CombatRunResult {
   outcome: 'victory' | 'death' | 'stall';
   fights: FightRecord[];
   scripEarned: number;
+  /** Scrip in hand on entering each Bazaar. */
+  bazaarPurses: { act: 1 | 2 | 3; scrip: number }[];
   modules: string[];
   hadNaN: boolean;
 }
@@ -298,11 +304,8 @@ function collectCombatRewards(
   const isBoss = stats.nodeType === 'boss';
   if (isElite) r.elitesSlain += 1;
   const frontSpec = node.airspaceFront ? AIRSPACE_FRONT_SPECS[node.airspaceFront] : null;
-  const base = isBoss ? 65 : isElite ? 45 : stats.nodeType === 'sky_event' ? 30 : 22;
-  const scaledBase = Math.round(
-    base * getNodeScripMultiplier(node.skirmishIntel, node.airspaceFront)
-  );
-  const scrip = stats.scripCollected + scaledBase + getRelicNodeClearScripBonus(r.relicIds, isElite);
+  const stop = isBoss ? 'boss' : isElite ? 'elite' : stats.nodeType === 'sky_event' ? 'event' : 'skirmish';
+  const scrip = stats.scripCollected + getClearScrip(stop, act, node) + getRelicNodeClearScripBonus(r.relicIds, isElite);
   r.scrip += scrip;
 
   const maxHull = defenseOf(r).maxHull;
@@ -430,6 +433,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
     outcome: 'victory',
     fights: [],
     scripEarned: 0,
+    bazaarPurses: [],
     modules: [],
     hadNaN: false,
   };
@@ -461,6 +465,8 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
       hullLost: w.stageDamageTakenHull,
       maxHull: def.maxHull,
       scripBank: r.scrip,
+      scripCoins: stats?.scripCollected ?? 0,
+      scripEarned: 0,
       damageBySource: { ...w.stageDamageTakenBySource },
       kinematicDowngraded: w.metrics.kinematicDowngraded,
     });
@@ -483,8 +489,13 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
           const stats = fly(buildCombatEncounter(actMap, node, ascension));
           if (!stats) return 'stall';
           if (stats.outcome === 'death') return 'death';
-          result.scripEarned += collectCombatRewards(r, node, stats, act, actMap.bossKind, nodesCleared === 0, rng);
-          if (stats.baronDefeated) visitBazaar(r, node, rng);
+          const earned = collectCombatRewards(r, node, stats, act, actMap.bossKind, nodesCleared === 0, rng);
+          result.scripEarned += earned;
+          result.fights[result.fights.length - 1].scripEarned = earned;
+          if (stats.baronDefeated) {
+            result.bazaarPurses.push({ act, scrip: r.scrip });
+            visitBazaar(r, node, rng);
+          }
           nodesCleared += 1;
         }
       }

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import bazaarBackdropUrl from '../assets/images/baron_bazaar_backdrop_1796303224782.jpg';
 import { soundEngine } from '../game/audio';
+import type { ModuleLocation } from '../game/runMap/hangar';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { findFusionTarget, getMissingElement } from '../game/ordnance/draftPool';
 import type {
@@ -28,8 +29,7 @@ interface RunBazaarModalProps {
   onSwapSlots: (idxA: number, idxB: number) => void;
   onMoveSlotToReserve: (slotIdx: number) => void;
   onSwapSlotWithReserve: (slotIdx: number, reserveIdx: number) => void;
-  onDiscardReserve: (reserveIdx: number) => void;
-  onDiscardSlot: (slotIdx: number) => void;
+  onSellModule: (location: ModuleLocation, index: number) => void;
 }
 
 const BARON_LINES = {
@@ -45,7 +45,11 @@ const BARON_LINES = {
   ],
   repair: ['My crew will patch the holes. Do try not to add more.'],
   broke: ['Your purse is lighter than my whiskers. Come back richer.'],
-  full: ['And where would you put it? Your racks are full. Toss something.'],
+  full: ['And where would you put it? Your racks are full. Sell me something.'],
+  sell: [
+    'Second-hand, singed, and mine for a song. Lovely.',
+    'I will take it off your wings. Think of it as charity.',
+  ],
 } as const;
 
 type BaronMood = keyof typeof BARON_LINES;
@@ -128,8 +132,7 @@ export function RunBazaarModal({
   onSwapSlots,
   onMoveSlotToReserve,
   onSwapSlotWithReserve,
-  onDiscardReserve,
-  onDiscardSlot,
+  onSellModule,
 }: RunBazaarModalProps) {
   // `turn` picks the line and restarts the bubble's pop.
   const [speech, setSpeech] = useState<{ mood: BaronMood; turn: number }>({
@@ -140,7 +143,8 @@ export function RunBazaarModal({
   const line = lines[speech.turn % lines.length];
   const say = (mood: BaronMood) => {
     if (mood === 'buy' || mood === 'repair') soundEngine.playCoinClink();
-    else soundEngine.playUiLatch();
+    // The barrel rack plays its own coin sound for a sale.
+    else if (mood !== 'sell') soundEngine.playUiLatch();
     setSpeech((prev) => ({ mood, turn: prev.turn + 1 }));
   };
 
@@ -166,8 +170,10 @@ export function RunBazaarModal({
           onSwapSlots={onSwapSlots}
           onMoveSlotToReserve={onMoveSlotToReserve}
           onSwapSlotWithReserve={onSwapSlotWithReserve}
-          onDiscardReserve={onDiscardReserve}
-          onDiscardSlot={onDiscardSlot}
+          onSellModule={(location, index) => {
+            onSellModule(location, index);
+            say('sell');
+          }}
         />
       }
     >

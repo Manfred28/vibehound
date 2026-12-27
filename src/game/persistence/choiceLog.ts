@@ -30,6 +30,7 @@ export type RunChoiceKind =
   | 'retrofit'
   | 'hangar'
   | 'bazaar'
+  | 'sell'
   | 'run_end';
 
 export interface RunChoice {
@@ -47,7 +48,7 @@ export interface RunChoice {
   movedFrom?: number;
   /** What a traded-in module could have been swapped for. */
   tradeOffers?: string[];
-  /** Bazaar: prices of everything offered, in the order of `offered`. Reroll: the one price paid, 0 if free. */
+  /** Bazaar: prices of everything offered, in the order of `offered`. Reroll: the one price paid, 0 if free. Sell: what it paid. */
   prices?: number[];
 }
 
@@ -251,6 +252,17 @@ function describeRoute(prev: RunState, next: RunState): RunChoice {
   };
 }
 
+/** Selling is the only step that takes a module away and changes nothing else but the purse. */
+function describeSale(prev: RunState, next: RunState): RunChoice[] {
+  const paid = next.brassScrip - prev.brassScrip;
+  if (paid <= 0 || next.pendingReward !== prev.pendingReward) return [];
+  const kept = new Set(ownedModules(next.barrel).map((m) => m.uid));
+  const sold = ownedModules(prev.barrel).find((m) => !kept.has(m.uid));
+  if (!sold) return [];
+  const id = `${sold.archetypeId}${sold.upgraded ? '+' : ''}`;
+  return [{ kind: 'sell', nodeId: prev.currentNodeId, offered: [], taken: [id], prices: [paid] }];
+}
+
 /** Everything the player decided between two states of the run. */
 export function describeRunStep(prev: RunState | null, next: RunState | null): RunChoice[] {
   if (!prev || prev === next || prev.status !== 'active') return [];
@@ -262,7 +274,7 @@ export function describeRunStep(prev: RunState | null, next: RunState | null): R
   });
   if (!next || next.runId !== prev.runId) return [end('quit')];
 
-  const choices = describeReward(prev, next);
+  const choices = [...describeSale(prev, next), ...describeReward(prev, next)];
   const bossRelic = prev.pendingReward ? null : next.pendingReward?.bossRelic;
   if (bossRelic) {
     choices.push({

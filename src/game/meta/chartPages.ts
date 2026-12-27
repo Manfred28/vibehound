@@ -188,14 +188,14 @@ export const CHART_SHEETS: readonly ChartSheet[] = [
     id: 6,
     title: 'Crew Ledger',
     tornLine: 'Accounts. Odile keeps the pencil.',
-    opensWhen: 'you have won at Ascension 1',
+    opensWhen: 'you have won at Altitude 1',
     isOpen: (m) => m.highestAscensionCleared >= 1,
   },
 ];
 
 /** `C` pages belong to challenges. Those without `flight` are sold until their log is built. */
 const wonAt = (rank: number): Gate => ({
-  text: `you have won at Ascension ${rank}`,
+  text: `you have won at Altitude ${rank}`,
   isMet: (m) => m.highestAscensionCleared >= rank,
 });
 
@@ -526,7 +526,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     cost: 26,
     strength: { id: 'known_route', summary: 'Before a run, choose the boss of one act.' },
     gate: {
-      text: 'you have won at Ascension 3 and some act has two bosses',
+      text: 'you have won at Altitude 3 and some act has two bosses',
       isMet: (m) => m.highestAscensionCleared >= 3 && getRouteChoices(m).length > 0,
     },
   },
@@ -738,7 +738,7 @@ export function getSuggestion(meta: MetaSaveState): { text: string; pageId: Char
     if (getBossAct(newcomer) === 3 && getNyxTalk(meta)) {
       return { text: 'Nyx is waiting at the end of Act 3. Hear her out first.', pageId: null };
     }
-    const rank = (meta.ascensionByPlane[meta.lastPlaneId] ?? 0) > 0 ? ' Fly at Ascension 0.' : '';
+    const rank = (meta.ascensionByPlane[meta.lastPlaneId] ?? 0) > 0 ? ' Fly at Altitude 0.' : '';
     return {
       text: `${getBossName(newcomer)} is waiting at the end of Act ${getBossAct(newcomer)}.${rank}`,
       pageId: null,

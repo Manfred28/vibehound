@@ -195,7 +195,7 @@ export function FlightStripBar({
               <div className="hidden sm:block short:hidden text-xs text-[#E5C996] truncate">
                 {subtitle ??
                   (run.ascension > 0
-                    ? `Solar Crown Ascension ${run.ascension}`
+                    ? `Altitude ${run.ascension}`
                     : `Pilot ${plane.pilotName}`)}
               </div>
             </div>

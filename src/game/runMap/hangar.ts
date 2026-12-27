@@ -49,7 +49,7 @@ export function getModuleAt(
   return (location === 'slot' ? barrel.slots[index] : barrel.reserve[index]) ?? null;
 }
 
-function replaceModuleAt(
+export function replaceModuleAt(
   barrel: BarrelState,
   location: ModuleLocation,
   index: number,

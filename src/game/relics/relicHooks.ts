@@ -119,7 +119,7 @@ export function getRelicEncounterClearHullHeal(relicIds: readonly RelicId[]): nu
 }
 
 export function getRelicSkipDraftScripBonus(relicIds: readonly RelicId[]): number {
-  return relicIds.includes('scavengers_habit') ? 40 : 25;
+  return relicIds.includes('scavengers_habit') ? 35 : 20;
 }
 
 export function getRelicBazaarDiscountPct(relicIds: readonly RelicId[]): number {

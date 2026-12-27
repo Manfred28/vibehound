@@ -210,14 +210,14 @@ export function PlaneSelectScreen({
                     type="button"
                     disabled={ascension <= 0}
                     onClick={() => setAscension((a) => Math.max(0, a - 1) as AscensionLevel)}
-                    aria-label="Lower Ascension"
+                    aria-label="Lower Altitude"
                     className="wh-brass-dial w-11 h-11 rounded-full flex items-center justify-center text-[#241304] disabled:opacity-40 cursor-pointer shrink-0"
                   >
                     <ChevronLeft className="w-6 h-6" />
                   </button>
                   <p aria-live="polite" className="flex-1 min-w-0 text-center text-[13px] leading-snug text-[#EBDCC0]">
                     <strong className="block font-display text-base text-[#FFE3A0]">
-                      Ascension {ascension}: {ascMeta.title}
+                      Altitude {ascension}: {ascMeta.title}
                     </strong>
                     <span className="short:hidden">{ascMeta.summary}</span>
                   </p>
@@ -227,7 +227,7 @@ export function PlaneSelectScreen({
                     onClick={() =>
                       setAscension((a) => Math.min(meta.maxUnlockedAscension, a + 1) as AscensionLevel)
                     }
-                    aria-label="Raise Ascension"
+                    aria-label="Raise Altitude"
                     className="wh-brass-dial w-11 h-11 rounded-full flex items-center justify-center text-[#241304] disabled:opacity-40 cursor-pointer shrink-0"
                   >
                     <ChevronRight className="w-6 h-6" />
