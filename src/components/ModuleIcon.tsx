@@ -63,6 +63,10 @@ const MODULE_ART: Record<ModuleArchetypeId, ReactNode> = {
   counterweight: <>{l('M3 12H21M12 12V21M8 21H16', 2.2)}{f('M2 12L5 18H8L5 12Z')}{f('M15 6H22V12H15Z')}</>,
   y_pipe: <>{l('M3 12H11L19 5M11 12L19 19', 2.6)}{dot(19, 5, 2.2)}{dot(19, 19, 2.2)}{dot(3, 12, 2)}</>,
   hand_me_down: <>{l('M2 12H13L21 6M13 12L21 18', 2.2)}{f('M9 8L15 12L9 16Z')}{dot(20, 6, 1.8)}{dot(20, 18, 1.8)}</>,
+  funnel: <>{f('M3 4H21L14 13V20L10 18V13Z')}{l('M12 20V22', 2)}</>,
+  crossfeed: <>{l('M4 8H20M16 4L20 8L16 12M20 16H4M8 12L4 16L8 20', 2.2)}</>,
+  chain_letter: <>{ring(7, 12, 4, 2.2)}{ring(17, 12, 4, 2.2)}{l('M10 12H14', 2.4)}</>,
+  alternator: <>{l('M4 7H14L11 4M20 17H10L13 20', 2.2)}{dot(19, 7, 2.4)}{dot(5, 17, 2.4)}</>,
   // Multicast
   twin_barrel: <>{f('M2 5H20V10H2Z')}{f('M2 14H20V19H2Z')}{l('M22 7.500H23M22 16.500H23', 2)}</>,
   tri_fan: <>{l('M3 12L18 4M3 12H20M3 12L18 20', 2.2)}{dot(19, 3.500, 2)}{dot(21, 12, 2)}{dot(19, 20.500, 2)}</>,

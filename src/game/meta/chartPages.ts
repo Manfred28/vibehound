@@ -323,7 +323,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     sheet: 2,
     title: 'Pipework',
     cost: 10,
-    modules: ['counterweight', 'y_pipe', 'hand_me_down'],
+    modules: ['counterweight', 'y_pipe', 'hand_me_down', 'funnel', 'crossfeed', 'chain_letter', 'alternator'],
     gate: FIRST_WIN_OR_SEVEN_RUNS,
     note: 'A brass elbow between two breeches changes what both of them think they are doing.',
   },

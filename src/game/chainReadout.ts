@@ -284,6 +284,12 @@ export function describeIdleModule(plan: CastPlan, barrel: BarrelState, idx: num
     if (item.archetypeId === 'hand_me_down') {
       return 'Needs a trigger in the gap between two guns';
     }
+    if (item.archetypeId === 'chain_letter') {
+      return 'Needs at least one trigger before it in the chain';
+    }
+    if (item.archetypeId === 'alternator') {
+      return 'Works only between two guns taking turns (no trigger in the gap)';
+    }
     if (MODULE_BLUEPRINTS[item.archetypeId]?.link) {
       return 'Works only in the gap between two guns';
     }

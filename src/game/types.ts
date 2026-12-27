@@ -71,7 +71,11 @@ export type ModifierArchetype =
   | 'boomerang_vane'
   | 'counterweight'
   | 'y_pipe'
-  | 'hand_me_down';
+  | 'hand_me_down'
+  | 'funnel'
+  | 'crossfeed'
+  | 'chain_letter'
+  | 'alternator';
 
 export type MulticastArchetype =
   | 'twin_barrel'
@@ -574,6 +578,9 @@ export interface CastBlock {
   rootNodes: CastNode[];
   fireIntervalSec: number;
   slotIndices: number[];
+  /** Alternator link card: swap bonus per step and cap. */
+  alternatorStepBonus?: number;
+  alternatorMaxBonus?: number;
 }
 
 export interface CastPlan {

@@ -492,6 +492,8 @@ export function createInitialWorldState(): EngineWorldState {
     relayFiredAt: new Map<number, number>(),
     volleyHitCounts: new Map<number, { lastHitAt: number; enemies: Map<number, number> }>(),
     pincerClapHits: new Set<string>(),
+    alternatorBonus: 0,
+    alternatorResetTimer: 0,
     metrics: {
       rootShotsFired: 0,
       childVolleysByRootShot: new Map<number, number>(),
@@ -544,6 +546,8 @@ export function clearWorldPools(world: EngineWorldState): void {
   world.relayFiredAt.clear();
   world.volleyHitCounts.clear();
   world.pincerClapHits.clear();
+  world.alternatorBonus = 0;
+  world.alternatorResetTimer = 0;
   world.metrics.rootShotsFired = 0;
   world.metrics.childVolleysByRootShot.clear();
   world.metrics.statusAppsTotal = 0;

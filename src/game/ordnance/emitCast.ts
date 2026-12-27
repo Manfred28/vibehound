@@ -143,6 +143,8 @@ export function fireTriggerPayload(
   const handMeDownMult = trig.handMeDownBonusPerSpare
     ? 1 + Math.min(8, Math.max(0, spare)) * trig.handMeDownBonusPerSpare
     : 1;
+  const altMult = world.alternatorResetTimer > 0 && world.alternatorBonus > 0 ? 1 + world.alternatorBonus : 1;
+  const totalScale = handMeDownMult * altMult;
   emitCastNode(
     world,
     trig.payload,
@@ -152,7 +154,7 @@ export function fireTriggerPayload(
     1.0,
     ignoreEnemyId,
     onEnemyDeath,
-    { rootShotId, relayPower, damageScale: handMeDownMult }
+    { rootShotId, relayPower, damageScale: totalScale }
   );
   const repeats = Math.max(1, trig.payload.burstRepeats);
   for (let r = 1; r < repeats; r += 1) {
@@ -160,7 +162,7 @@ export function fireTriggerPayload(
       delay: r * PAYLOAD_BURST_STAGGER_SEC,
       node: trig.payload,
       spreadScale: 1.0,
-      damageScale: handMeDownMult,
+      damageScale: totalScale,
       suppressTriggers: false,
       isGhost: false,
       singleShotOnly: false,
