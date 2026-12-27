@@ -224,6 +224,7 @@ export function createInitialWorldState(): EngineWorldState {
       skimFlashTimer: 0,
       ownerKind: undefined,
       bouncesRemaining: 0,
+      isBankShot: false,
       sickleBrakeAt: 0,
       sickleAccelSpeed: 0,
       sickleCurveRad: 0,
