@@ -16,6 +16,7 @@ import { applyCorrosiveStatus } from './corrosiveStatus';
 import { applyRimeAndShatter, spawnCryoSplinters } from './cryoStatus';
 import { fireTriggerPayload } from './emitCast';
 import { applyConcussiveVulnBonus, dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
+import { getPincerClapPower, getVolleyPower } from './volleyFalloff';
 
 /** One spire carries the whole cast: each extra shot widens it, up to +50%. */
 const SPIRE_RADIUS_PER_SHOT = 0.12;
@@ -127,9 +128,9 @@ export function detonateGlacialPincerClap(
   onEnemyDeath: (e: EnemyUnit) => void
 ): void {
   const rad = Math.max(48, b.explosionRadius || 56);
-  // Restore full logical cast damage (each sweeping blade carries 0.42x) and apply Clap bonus (1.05x)
+  // Restore full logical cast damage (each sweeping blade carries 0.42x) and apply Clap bonus
   const fullCastDmg = Math.round(b.baseDamage / 0.42);
-  const clapBaseDmg = Math.max(6, Math.round(fullCastDmg * Math.max(0.85, b.pincerClapBonusMult || 1.05)));
+  const clapBaseDmg = Math.max(6, Math.round(fullCastDmg * Math.max(0.5, b.pincerClapBonusMult || 0.8)));
   let triggerFired = false;
 
   const handleClapKill = (victim: EnemyUnit): void => {
@@ -160,6 +161,12 @@ export function detonateGlacialPincerClap(
       dmg = Math.round(dmg * (1 + e.sunderBonus));
     }
     dmg = applyConcussiveVulnBonus(e, dmg, b.concussiveVulnBonus);
+    const clapMult =
+      getPincerClapPower(world, b.rootShotId, b.pincerCastId, e.id) *
+      getVolleyPower(world, b.rootShotId, e.id);
+    if (clapMult < 1) {
+      dmg = Math.max(1, Math.round(dmg * clapMult));
+    }
     const armorBonusMult = b.armorShredMult > 0 ? 1 + b.armorShredMult : 1;
 
     dealEnemyDamage(world, e, dmg, b.sourceArchetype, b.depth, 'direct', true, armorBonusMult);

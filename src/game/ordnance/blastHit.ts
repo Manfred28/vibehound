@@ -14,6 +14,7 @@ import { applyCorrosiveStatus } from './corrosiveStatus';
 import { applyRimeAndShatter } from './cryoStatus';
 import { fireTriggerPayload } from './emitCast';
 import { dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
+import { getVolleyPower } from './volleyFalloff';
 
 export interface Blast {
   x: number;
@@ -77,6 +78,11 @@ function hitEnemy(
     dmg = Math.round(dmg * (1 + b.burningBonusMult));
   }
   if (e.sunderTimer > 0 && e.sunderBonus > 0) dmg = Math.round(dmg * (1 + e.sunderBonus));
+
+  const volleyPower = getVolleyPower(world, b.rootShotId, e.id);
+  if (volleyPower < 1) {
+    dmg = Math.max(1, Math.round(dmg * volleyPower));
+  }
 
   const armorBonusMult = Math.max(blast.armorBonusMult ?? 1, 1 + b.armorShredMult);
   dealEnemyDamage(world, e, dmg, b.sourceArchetype, b.depth, 'direct', true, armorBonusMult);

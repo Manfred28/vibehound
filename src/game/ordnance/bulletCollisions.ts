@@ -344,9 +344,9 @@ export function tryFlakProximityBurst(
         if (b.triggers.length > 0 && shouldFireTriggerOnEnemy(world, e)) {
           for (const trig of b.triggers) {
             if (trig.event === 'onHit') {
-              fireTriggerPayload(world, trig, b.x, b.y, proxAim, -1, onEnemyDeath);
+              fireTriggerPayload(world, trig, b.x, b.y, proxAim, -1, onEnemyDeath, b.rootShotId);
             } else if (trig.event === 'onCrit' && proxIsCrit) {
-              fireTriggerPayload(world, trig, b.x, b.y, proxAim, -1, onEnemyDeath);
+              fireTriggerPayload(world, trig, b.x, b.y, proxAim, -1, onEnemyDeath, b.rootShotId);
             }
           }
         }

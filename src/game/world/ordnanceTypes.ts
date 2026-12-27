@@ -129,6 +129,7 @@ export interface PlayerBullet {
   pincerClapDone: boolean;
   pincerClapBonusMult: number;
   pincerShatterPotency: number;
+  pincerCastId: number;
   shatterBonusMult: number;
   shatterSplintersAdd: number;
   // Corrosive runtime fields
@@ -205,6 +206,9 @@ export interface DelayedMythicCast {
   fixedX?: number;
   fixedY?: number;
   fixedAngle?: number;
+  rootShotId?: number;
+  relayPower?: number;
+  orbitCarrier?: PlayerBullet | null;
 }
 
 export interface EvictedZoneExpirePayload {
@@ -212,6 +216,7 @@ export interface EvictedZoneExpirePayload {
   y: number;
   expireTriggers: TriggerBinding[];
   expireAimAngle: number;
+  rootShotId: number;
 }
 
 export interface ZoneTriggerTransfer {
@@ -224,6 +229,7 @@ export interface ZoneTriggerTransfer {
   staticChainJumps?: number;
   staticChainRange?: number;
   staticChainDamageMult?: number;
+  rootShotId?: number;
 }
 
 export interface FireZone {
@@ -250,6 +256,7 @@ export interface FireZone {
   staticChainRange: number;
   staticChainDamageMult: number;
   staticIcdRemaining: number;
+  rootShotId: number;
 }
 
 export interface VortexZone {
@@ -279,6 +286,7 @@ export interface VortexZone {
   staticChainRange: number;
   staticChainDamageMult: number;
   staticIcdRemaining: number;
+  rootShotId: number;
 }
 
 export interface PlayerBeam {
