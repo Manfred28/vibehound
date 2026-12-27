@@ -285,7 +285,14 @@ export class SimPilot {
           near = Math.hypot(p.x - b.x, p.y - b.y) - b.radius;
         }
       } else if (b.kinematic === 'boomerang' && b.kinStage < 2) {
-        const tOut = b.kinStage === 0 ? Math.max(0, Math.min(HORIZON, b.kinTriggerAt - b.age)) : 0;
+        let tOut = 0;
+        if (b.kinStage === 0) {
+          tOut = Math.max(0, Math.min(HORIZON, b.kinTriggerAt - b.age));
+          if (b.vx < 0) tOut = Math.min(tOut, Math.max(0, (ab.minX + 24 - b.x) / b.vx));
+          else if (b.vx > 0) tOut = Math.min(tOut, Math.max(0, (ab.maxX - 24 - b.x) / b.vx));
+          if (b.vy < 0) tOut = Math.min(tOut, Math.max(0, (ab.minY + 24 - b.y) / b.vy));
+          else if (b.vy > 0) tOut = Math.min(tOut, Math.max(0, (ab.maxY - 24 - b.y) / b.vy));
+        }
         const ax = Math.max(ab.minX + 16, Math.min(ab.maxX - 16, b.x + b.vx * tOut));
         const ay = Math.max(ab.minY + 16, Math.min(ab.maxY - 16, b.y + b.vy * tOut));
         const tWait = b.kinStage === 0 ? b.kinAuxDuration : Math.max(0, b.kinAuxDuration - b.kinPhaseTimer);

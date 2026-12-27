@@ -165,9 +165,7 @@ export function printCombatReport(runs: CombatRunResult[]): void {
       }
     }
   }
-  const topKin = [...kinDmg]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 5);
+  const topKin = [...kinDmg].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const kinStr =
     topKin.length > 0
       ? topKin
@@ -177,7 +175,7 @@ export function printCombatReport(runs: CombatRunResult[]): void {
           })
           .join(', ')
       : 'none';
-  console.log(`Kinematic shots (top 5): ${kinStr} | downgraded: ${totalDowngraded}`);
+  console.log(`Kinematic shots: ${kinStr} | downgraded: ${totalDowngraded}`);
 
   const stalls = runs.filter((r) => r.outcome === 'stall');
   if (stalls.length > 0) {

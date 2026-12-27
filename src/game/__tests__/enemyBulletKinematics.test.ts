@@ -420,4 +420,58 @@ describe('Enemy bullet kinematics & guardrails', () => {
     expect(world.activeEnemyBulletCount).toBe(0);
     expect(chaff.chaffClearedCount).toBe(4);
   });
+
+  it('excludes rail_accel, hang_mine, and boomerang from ricochet_walls bounty while allowing heavy linear bounces', () => {
+    const world = createInitialWorldState();
+    world.activeBounty = {
+      mutators: ['ricochet_walls'],
+      scaling: {},
+      contract: { mutatorId: 'ricochet_walls' },
+    };
+
+    const blockedSpecs = [
+      { kind: 'rail_accel' as const, triggerAt: 0.38, initialSpeedMult: 0.42, speedMult: 2.05 },
+      { kind: 'hang_mine' as const, triggerAt: 0.42, auxDuration: 1.25 },
+      { kind: 'boomerang' as const, triggerAt: 0.78, auxDuration: 0.35, speedMult: 0.62 },
+    ];
+    for (const spec of blockedSpecs) {
+      spawnEnemyBullet(
+        world,
+        640,
+        240,
+        Math.PI / 2,
+        220,
+        ENEMY_BULLET_RADII.bone_lance,
+        'bone_lance',
+        baseAttack(true),
+        5.0,
+        undefined,
+        undefined,
+        false,
+        'hell_gargoyle',
+        undefined,
+        spec
+      );
+    }
+    spawnEnemyBullet(
+      world,
+      640,
+      240,
+      Math.PI / 2,
+      220,
+      ENEMY_BULLET_RADII.bone_lance,
+      'bone_lance',
+      baseAttack(true),
+      5.0,
+      undefined,
+      undefined,
+      false,
+      'hell_gargoyle'
+    );
+
+    expect(world.enemyBullets[0].bouncesRemaining).toBe(0);
+    expect(world.enemyBullets[1].bouncesRemaining).toBe(0);
+    expect(world.enemyBullets[2].bouncesRemaining).toBe(0);
+    expect(world.enemyBullets[3].bouncesRemaining).toBe(1);
+  });
 });
