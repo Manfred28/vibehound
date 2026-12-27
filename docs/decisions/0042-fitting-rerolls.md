@@ -3,7 +3,7 @@
 ## Metadata
 - **Date**: `2026-12-27`
 - **Game/Balance Version**: `1.18.33`
-- **Status**: `Accepted`
+- **Status**: `Accepted`; the guarantee and the label were replaced by [0051](0051-recommended-cards.md)
 - **Affected Files**: `src/game/ordnance/draftPool.ts`, `src/game/types.ts`, `src/hooks/useRoguelikeRun.ts`, `scripts/lib/combatRun.ts`, `src/components/SceneShell.tsx`, `src/components/NodeRewardModal.tsx`, `src/game/__tests__/draftReroll.test.ts`, `src/game/version.ts`
 
 ## Context & Observed Data

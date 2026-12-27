@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import workbenchBg from '../assets/images/ui_bg_workbench_spoils_1798115711013.jpg';
+import { useSettings } from '../contexts/SettingsContext';
 import { soundEngine } from '../game/audio';
 import type { ModuleLocation } from '../game/runMap/hangar';
 import type { ChainReadoutSummary } from '../game/chainReadout';
@@ -52,6 +53,7 @@ export function NodeRewardModal({
   onSwapSlotWithReserve,
   onSellModule,
 }: NodeRewardModalProps) {
+  const { saved } = useSettings();
   const [fullNotice, setFullNotice] = useState(false);
   const [slammingUid, setSlammingUid] = useState<string | null>(null);
   const [pendingSlotEnchant, setPendingSlotEnchant] = useState<FieldTuneUp | null>(null);
@@ -217,10 +219,10 @@ export function NodeRewardModal({
                     className="wh-btn-brass min-h-[42px] px-4 rounded-lg text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {rerollCost === 0 ? (
-                      'New crate, one card fits'
+                      'Second look'
                     ) : (
                       <>
-                        New crate, one card fits
+                        New crate
                         <BrassScripIcon size={16} />
                         {rerollCost}
                       </>
@@ -262,7 +264,7 @@ export function NodeRewardModal({
                     hotkey={i + 1}
                     dealIndex={i}
                     upgraded={Boolean(fusion) || mod.upgraded}
-                    fits={Boolean(mod.fitsBuild)}
+                    recommended={saved.recommendedCards && Boolean(mod.fitsBuild)}
                     fuseNote={
                       fusion
                         ? `Upgrades ${fusion.location === 'slot' ? 'chamber' : 'pouch'} ${fusion.index + 1}`

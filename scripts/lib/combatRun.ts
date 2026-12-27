@@ -347,7 +347,7 @@ function collectCombatRewards(
       isFirstDraft: firstNode,
       skirmishIntel: node.skirmishIntel,
       guaranteeUpgraded: frontSpec?.upgradesDraftCard,
-      guaranteeFit: isReroll,
+      recommendFit: isReroll,
       excludeIds,
       rng,
     });

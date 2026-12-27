@@ -186,7 +186,7 @@ function isReadyForTriggerLesson(barrel: BarrelState): boolean {
 }
 
 /**
- * Whether `id` fits the current barrel & relics for a guaranteed-fit reroll (Phase 4):
+ * Whether `id` fits the current barrel & relics so a reroll can recommend it:
  * 1. Trigger when barrel has more guns than triggers + 1.
  * 2. Gun when a trigger is waiting for one, or barrel has 1 gun and a trigger.
  * 3. Payoff whose element is owned, or enabler for a payoff that waits.
@@ -257,6 +257,9 @@ export function isFittingDraftModule(
   return false;
 }
 
+/** Chance that a rerolled crate holds a recommended card. */
+export const RECOMMENDED_CARD_CHANCE = 0.5;
+
 export interface RollDraftOptions {
   barrel: BarrelState;
   relicIds: readonly RelicId[];
@@ -270,8 +273,8 @@ export interface RollDraftOptions {
   teachTriggers?: boolean;
   skirmishIntel?: SkirmishIntelId;
   guaranteeUpgraded?: boolean;
-  /** Rerolled crates guarantee at least one card that fits the current barrel/relics. */
-  guaranteeFit?: boolean;
+  /** Rerolls only: `RECOMMENDED_CARD_CHANCE` to deal and mark one card that fits the barrel/relics. */
+  recommendFit?: boolean;
   /** Module archetypes from the swapped-away crate to leave out of the reroll. */
   excludeIds?: readonly ModuleArchetypeId[];
   count?: number;
@@ -309,7 +312,7 @@ export function rollModuleDraftChoices(opts: RollDraftOptions): ModuleItem[] {
   }
 
   let fitIdx = -1;
-  if (opts.guaranteeFit && picked.length < count) {
+  if (opts.recommendFit && picked.length < count && rng() < RECOMMENDED_CARD_CHANCE) {
     const fitting = eligible.filter((id) =>
       isFittingDraftModule(id, opts.barrel, opts.relicIds)
     );

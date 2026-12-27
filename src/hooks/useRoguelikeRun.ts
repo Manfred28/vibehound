@@ -696,7 +696,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
           teachTriggers: !meta.triggerLinked,
           skirmishIntel: rewardNode?.skirmishIntel,
           guaranteeUpgraded: front && AIRSPACE_FRONT_SPECS[front].upgradesDraftCard,
-          guaranteeFit: true,
+          recommendFit: true,
           excludeIds: pendingReward.moduleChoices.map((m) => m.archetypeId),
           count: pendingReward.moduleChoices.length,
         }),

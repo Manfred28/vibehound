@@ -237,7 +237,7 @@ export interface ModuleItem {
   upgraded: boolean;
   summary: string;
   price: number;
-  /** Marked true on the guaranteed-fit card of a rerolled crate. */
+  /** Marked true on the recommended card of a rerolled crate. */
   fitsBuild?: boolean;
 }
 
