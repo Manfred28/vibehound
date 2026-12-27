@@ -455,6 +455,8 @@ export interface EngineWorldState {
   wingmanY: number;
   wingmanAngle: number;
   wingmanFireTimer: number;
+  /** Prismatic Chamber boss retrofit: element cycle counter (0=fire,1=frost,2=acid,3=lightning). */
+  prismaticVolleyIndex: number;
   metrics: {
     rootShotsFired: number;
     childVolleysByRootShot: Map<number, number>;

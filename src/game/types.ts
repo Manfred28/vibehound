@@ -283,7 +283,11 @@ export type RetrofitId =
   | 'long_breech'
   | 'full_salvo'
   | 'forked_trigger'
-  | 'clockwork_wingman';
+  | 'clockwork_wingman'
+  | 'sympathetic_breech'
+  | 'two_way_manifold'
+  | 'wing_rack'
+  | 'prismatic_chamber';
 
 export interface AirframeRetrofitDef {
   id: RetrofitId;
@@ -578,6 +582,8 @@ export interface CastNode {
   rimeStacksOnHit: number;
   accentColor: string;
   triggers: TriggerBinding[];
+  /** Prismatic Chamber boss retrofit: cycles fire, frost, acid, lightning each volley. */
+  isPrismatic?: boolean;
 }
 
 export interface CastBlock {

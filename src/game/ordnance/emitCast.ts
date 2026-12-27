@@ -16,7 +16,7 @@ import { RELAY_MIN_POWER, spendRelayCharge } from './relayCharge';
 
 export function emitCastNode(
   world: EngineWorldState,
-  node: CastNode,
+  rawNode: CastNode,
   originX: number,
   originY: number,
   baseAngle: number,
@@ -25,7 +25,21 @@ export function emitCastNode(
   onEnemyDeath?: (e: EnemyUnit) => void,
   options?: EmitCastOptions
 ): void {
-  if (node.depth > MAX_CHAIN_DEPTH) return;
+  if (rawNode.depth > MAX_CHAIN_DEPTH) return;
+
+  let node = rawNode;
+  if (rawNode.isPrismatic) {
+    const phase = world.prismaticVolleyIndex % 4;
+    world.prismaticVolleyIndex += 1;
+    node = {
+      ...rawNode,
+      appliesIgnite: phase === 0 ? true : rawNode.appliesIgnite,
+      appliesRime: phase === 1 ? Math.max(2, rawNode.appliesRime) : rawNode.appliesRime,
+      appliesAcid: phase === 2 ? Math.max(2, rawNode.appliesAcid) : rawNode.appliesAcid,
+      appliesCharge: phase === 3 ? true : rawNode.appliesCharge,
+      chainTargets: phase === 3 ? Math.max(1, rawNode.chainTargets) : rawNode.chainTargets,
+    };
+  }
 
   let resolvedRootShotId = options?.rootShotId ?? 0;
   if (node.depth === 0 && !resolvedRootShotId && !options?.isGhost && !options?.skipRippleQueue) {

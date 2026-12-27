@@ -498,6 +498,7 @@ export function createInitialWorldState(): EngineWorldState {
     wingmanY: 0,
     wingmanAngle: 0,
     wingmanFireTimer: 0,
+    prismaticVolleyIndex: 0,
     metrics: {
       rootShotsFired: 0,
       childVolleysByRootShot: new Map<number, number>(),
@@ -553,6 +554,7 @@ export function clearWorldPools(world: EngineWorldState): void {
   world.alternatorBonus = 0;
   world.alternatorResetTimer = 0;
   world.wingmanFireTimer = 0;
+  world.prismaticVolleyIndex = 0;
   world.metrics.rootShotsFired = 0;
   world.metrics.childVolleysByRootShot.clear();
   world.metrics.statusAppsTotal = 0;

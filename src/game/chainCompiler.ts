@@ -200,6 +200,81 @@ function accumulateModifier(
   if (recordSlot) mods.slotIndices.push(slotIndex);
 }
 
+/** Applies a modifier under retrofit attenuation rules (Sympathetic Breech, Two-Way Manifold, Wing Rack). */
+function accumulatePartialModifier(
+  mods: PendingMods,
+  item: ModuleItem,
+  opts: {
+    damageScale: number;
+    critScale: number;
+    allowFireRate: boolean;
+    allowMulticast: boolean;
+    extraShotBudget?: { left: number };
+    utilityScale?: number;
+  }
+): void {
+  const bp = MODULE_BLUEPRINTS[item.archetypeId];
+  if (!bp || bp.link) return;
+  if (!opts.allowMulticast && item.kind === 'multicast') return;
+  const up = item.upgraded;
+  const uScale = opts.utilityScale ?? 1;
+
+  const dmgMult = up ? (bp.upgradedDamageMult ?? bp.damageMult ?? 1) : (bp.damageMult ?? 1);
+  if (dmgMult > 1) mods.damageBonus += (dmgMult - 1) * opts.damageScale;
+  else if (dmgMult < 1 && opts.allowMulticast) {
+    mods.damageMult *= Math.pow(dmgMult, opts.damageScale);
+  }
+
+  if (opts.allowFireRate) {
+    const rateMult = up
+      ? (bp.upgradedFireRateMult ?? bp.fireRateMult ?? 1)
+      : (bp.fireRateMult ?? 1);
+    mods.fireRateMult *= uScale === 1 ? rateMult : Math.pow(rateMult, uScale);
+  }
+
+  if (opts.allowMulticast && opts.extraShotBudget && opts.extraShotBudget.left > 0) {
+    const rawExtra = up
+      ? (bp.upgradedExtraProjectiles ?? bp.extraProjectiles ?? 0)
+      : (bp.extraProjectiles ?? 0);
+    if (rawExtra > 0) {
+      const add = Math.min(opts.extraShotBudget.left, Math.max(1, Math.round(rawExtra * uScale)));
+      mods.extraProjectiles += add;
+      opts.extraShotBudget.left -= add;
+    }
+  }
+
+  const pierce = up ? (bp.upgradedExtraPierce ?? bp.extraPierce ?? 0) : (bp.extraPierce ?? 0);
+  mods.extraPierce += uScale === 1 ? pierce : Math.round(pierce * uScale);
+  const bounces = up ? (bp.upgradedExtraBounces ?? bp.extraBounces ?? 0) : (bp.extraBounces ?? 0);
+  mods.extraBounces += uScale === 1 ? bounces : Math.round(bounces * uScale);
+  mods.homingBonus +=
+    (up ? (bp.upgradedHomingBonus ?? bp.homingBonus ?? 0) : (bp.homingBonus ?? 0)) * uScale;
+  mods.critChanceBonus +=
+    (up ? (bp.upgradedCritChanceBonus ?? bp.critChanceBonus ?? 0) : (bp.critChanceBonus ?? 0)) *
+    opts.critScale;
+  mods.critMultBonus +=
+    (up ? (bp.upgradedCritMultBonus ?? bp.critMultBonus ?? 0) : (bp.critMultBonus ?? 0)) *
+    opts.critScale;
+  mods.armorShredBonus +=
+    (up ? (bp.upgradedArmorShredBonus ?? bp.armorShredBonus ?? 0) : (bp.armorShredBonus ?? 0)) *
+    opts.critScale;
+  mods.bonusVsBurning +=
+    (up ? (bp.upgradedBonusVsBurning ?? bp.bonusVsBurning ?? 0) : (bp.bonusVsBurning ?? 0)) *
+    opts.damageScale;
+  mods.bonusVsAcid +=
+    (up ? (bp.upgradedBonusVsAcid ?? bp.bonusVsAcid ?? 0) : (bp.bonusVsAcid ?? 0)) *
+    opts.damageScale;
+
+  // Elements always apply at full strength across Sympathetic Breech, Two-Way Manifold, and Wing Rack.
+  if (up && item.archetypeId === 'thermal_overpressure') mods.appliesIgnite = true;
+  if (bp.appliesCharge) mods.appliesCharge = true;
+  mods.extraChainTargets += up
+    ? (bp.upgradedChainTargets ?? bp.chainTargets ?? 0)
+    : (bp.chainTargets ?? 0);
+  mods.extraRime += up ? (bp.upgradedRime ?? bp.appliesRime ?? 0) : (bp.appliesRime ?? 0);
+  mods.extraAcid += up ? (bp.upgradedAcid ?? bp.appliesAcid ?? 0) : (bp.appliesAcid ?? 0);
+}
+
 function buildCastNode(
   item: ModuleItem,
   slotIndex: number,
@@ -440,7 +515,9 @@ function compileSequence(
   retrofits: readonly string[],
   globalFireRateMult: number,
   spreadReductionMult: number,
-  allowLoneWolf = true
+  allowLoneWolf = true,
+  reserve: readonly ModuleItem[] = [],
+  retrofitSlots: Partial<Record<RetrofitId, number>> = {}
 ): {
   blocks: CastBlock[];
   unusedSlotIndices: number[];
@@ -450,6 +527,13 @@ function compileSequence(
   const blocks: CastBlock[] = [];
   const unusedSlotIndices: number[] = [];
   const unwiredTriggerIndices: number[] = [];
+
+  const sympatheticActive = retrofits.includes('sympathetic_breech');
+  const twoWayActive = retrofits.includes('two_way_manifold') && !retrofits.includes('master_chamber');
+  const wingRackActive = retrofits.includes('wing_rack');
+  const prismaticSlot = retrofits.includes('prismatic_chamber')
+    ? (retrofitSlots.prismatic_chamber ?? 0)
+    : -1;
 
   // Master Chamber retrofit: the Modifier in Slot 1 is part of every projectile's mods
   const master = retrofits.includes('master_chamber')
@@ -476,6 +560,75 @@ function compileSequence(
   }
 
   let pendingMods = wrappedMods;
+  let pendingOwnMods: IndexedSlot[] = [];
+  const ownModsByNode = new WeakMap<CastNode, IndexedSlot[]>();
+  const twoWayUsedSlots = new Set<number>();
+
+  const augmentModsForGun = (
+    mods: PendingMods,
+    gunEntryIdx: number,
+    gunItem: ModuleItem,
+    isRoot: boolean,
+    inheritedCarriers: readonly CastNode[]
+  ): void => {
+    const applied = new Set<number>(mods.slotIndices);
+    // Two-Way Manifold: trailing non-link modifiers immediately after this gun also apply to it (60% damage).
+    if (twoWayActive) {
+      for (let j = gunEntryIdx + 1; j < workingEntries.length; j += 1) {
+        const next = workingEntries[j];
+        if (next.item.kind === 'projectile' || next.item.kind === 'trigger') break;
+        if (next.item.kind !== 'modifier') continue;
+        if (MODULE_BLUEPRINTS[next.item.archetypeId]?.link) continue;
+        if (!modifierFitsGun(next.item.archetypeId, gunItem.archetypeId)) continue;
+        if (applied.has(next.slotIndex)) continue;
+        applied.add(next.slotIndex);
+        twoWayUsedSlots.add(next.slotIndex);
+        accumulatePartialModifier(mods, next.item, {
+          damageScale: 0.6,
+          critScale: 1,
+          allowFireRate: true,
+          allowMulticast: false,
+        });
+      }
+    }
+    // Sympathetic Breech: linked gun inherits directly-prior carrier's own modifiers (once per slot, at better rate).
+    if (sympatheticActive && inheritedCarriers.length > 0) {
+      for (const carrier of inheritedCarriers) {
+        const cMods = ownModsByNode.get(carrier) ?? [];
+        for (const m of cMods) {
+          if (m.item.kind !== 'modifier') continue;
+          if (MODULE_BLUEPRINTS[m.item.archetypeId]?.link) continue;
+          if (!modifierFitsGun(m.item.archetypeId, gunItem.archetypeId)) continue;
+          if (applied.has(m.slotIndex)) continue;
+          applied.add(m.slotIndex);
+          accumulatePartialModifier(mods, m.item, {
+            damageScale: 0.5,
+            critScale: 0.5,
+            allowFireRate: false,
+            allowMulticast: false,
+          });
+        }
+      }
+    }
+    // Wing Rack: reserve modifiers and multicasts boost every root gun at half strength (full elements, max +1 shot, no Ring Volley).
+    if (wingRackActive && isRoot && reserve.length > 0) {
+      const budget = { left: 1 };
+      for (const rItem of reserve) {
+        if (rItem.kind !== 'modifier' && rItem.kind !== 'multicast') continue;
+        const rbp = MODULE_BLUEPRINTS[rItem.archetypeId];
+        if (!rbp || rbp.link || rbp.ringVolley) continue;
+        if (!modifierFitsGun(rItem.archetypeId, gunItem.archetypeId)) continue;
+        accumulatePartialModifier(mods, rItem, {
+          damageScale: 0.5,
+          critScale: 0.5,
+          allowFireRate: true,
+          allowMulticast: true,
+          extraShotBudget: budget,
+          utilityScale: 0.5,
+        });
+      }
+    }
+  };
   let activeCarriers: CastNode[] = [];
   let currentBlock: CastBlock | null = null;
   let gapEffects: { item: ModuleItem; slotIndex: number }[] = [];
@@ -689,6 +842,7 @@ function compileSequence(
         continue;
       }
       accumulateModifier(pendingMods, item, slotIndex);
+      pendingOwnMods.push({ slotIndex, item });
       if (slotIndex === loneWolfSlot) {
         accumulateModifier(pendingMods, item, slotIndex, false, 0.5);
       }
@@ -742,6 +896,7 @@ function compileSequence(
     const isWeldedAutoLink = weldedCarrier !== null && slotIndex === 2;
 
     if (isWeldedAutoLink && weldedCarrier) {
+      augmentModsForGun(pendingMods, i, item, false, [weldedCarrier]);
       const node = buildCastNode(
         item,
         slotIndex,
@@ -752,6 +907,8 @@ function compileSequence(
         spreadReductionMult,
         weldedCarrier.depth + 1
       );
+      if (slotIndex === prismaticSlot) node.isPrismatic = true;
+      ownModsByNode.set(node, pendingOwnMods);
       const gap = resolveGapEffects(i, node, true, pendingMods.damageBonus);
       if (currentBlock && currentBlock.rootNodes.length > 0) {
         currentBlock.fireIntervalSec = currentBlock.rootNodes[0].fireIntervalSec;
@@ -769,6 +926,7 @@ function compileSequence(
       activeCarriers = [node];
       gapEffects = [];
       pendingMods = createMods();
+      pendingOwnMods = [];
       continue;
     }
 
@@ -787,6 +945,7 @@ function compileSequence(
         }
       }
       const nextDepth = Math.max(...activeCarriers.map((c) => c.depth)) + 1;
+      augmentModsForGun(pendingMods, i, item, false, activeCarriers);
       const payloadNode = buildCastNode(
         item,
         slotIndex,
@@ -797,6 +956,8 @@ function compileSequence(
         spreadReductionMult,
         nextDepth
       );
+      if (slotIndex === prismaticSlot) payloadNode.isPrismatic = true;
+      ownModsByNode.set(payloadNode, pendingOwnMods);
       const gap = resolveGapEffects(i, payloadNode, true, pendingMods.damageBonus);
       if (gap.handMeDownBonus > 0) {
         pendingTrigger.handMeDownBonusPerSpare += gap.handMeDownBonus;
@@ -827,10 +988,12 @@ function compileSequence(
       }
       gapEffects = [];
       pendingMods = createMods();
+      pendingOwnMods = [];
       continue;
     }
 
     // New independent root cast block
+    augmentModsForGun(pendingMods, i, item, true, []);
     const rootNode = buildCastNode(
       item,
       slotIndex,
@@ -841,6 +1004,8 @@ function compileSequence(
       spreadReductionMult,
       0
     );
+    if (slotIndex === prismaticSlot) rootNode.isPrismatic = true;
+    ownModsByNode.set(rootNode, pendingOwnMods);
     const gap =
       activeCarriers.length > 0
         ? resolveGapEffects(i, rootNode, false, pendingMods.damageBonus)
@@ -875,6 +1040,7 @@ function compileSequence(
     currentBlockSlots = blockSlotIndices;
     gapEffects = [];
     pendingMods = createMods();
+    pendingOwnMods = [];
   }
 
   // Flag trailing unwired trigger, link cards, or trailing unused modifiers
@@ -884,6 +1050,7 @@ function compileSequence(
   flushGapEffectsToUnused();
   for (const idx of pendingMods.slotIndices) {
     if (idx === master?.slotIndex && blocks.length > 0) continue;
+    if (twoWayUsedSlots.has(idx)) continue;
     unusedSlotIndices.push(idx);
   }
 
@@ -1123,7 +1290,9 @@ export function compileBarrelPlan(
       barrel.retrofits,
       globalFireRateMult,
       spreadReductionMult,
-      allowLoneWolf
+      allowLoneWolf,
+      barrel.reserve,
+      barrel.retrofitSlots
     );
     const right = compileSequence(
       rightEntries,
@@ -1132,7 +1301,9 @@ export function compileBarrelPlan(
       barrel.retrofits,
       globalFireRateMult,
       spreadReductionMult,
-      allowLoneWolf
+      allowLoneWolf,
+      barrel.reserve,
+      barrel.retrofitSlots
     );
     doubledSlotIndex = left.doubledSlotIndex ?? right.doubledSlotIndex;
     const maxLen = Math.max(left.blocks.length, right.blocks.length);
@@ -1171,7 +1342,9 @@ export function compileBarrelPlan(
       barrel.retrofits,
       globalFireRateMult,
       spreadReductionMult,
-      allowLoneWolf
+      allowLoneWolf,
+      barrel.reserve,
+      barrel.retrofitSlots
     );
     blocks = compiled.blocks;
     unusedSlotIndices = compiled.unusedSlotIndices;

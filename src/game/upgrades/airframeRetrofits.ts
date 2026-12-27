@@ -101,6 +101,39 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     accentColor: '#F59E0B',
     slotBased: true,
   },
+  sympathetic_breech: {
+    id: 'sympathetic_breech',
+    name: 'Sympathetic Breech',
+    shortTag: 'INHERIT MODS',
+    description:
+      'A linked gun inherits the modifiers of the gun before it (full pierce, bounce, homing, elements; half damage and crit).',
+    accentColor: '#A78BFA',
+  },
+  two_way_manifold: {
+    id: 'two_way_manifold',
+    name: 'Two-Way Manifold',
+    shortTag: 'MODS BOTH WAYS',
+    description:
+      'Modifiers also work for the gun before them (60% of damage bonuses; no multicasts or link cards).',
+    accentColor: '#2DD4BF',
+  },
+  wing_rack: {
+    id: 'wing_rack',
+    name: 'Wing Rack',
+    shortTag: 'RESERVE MODS',
+    description:
+      'Modifiers and multicasts in the Wing Reserve boost every first gun of a chain at half strength (full elements, max +1 shot).',
+    accentColor: '#A3E635',
+  },
+  prismatic_chamber: {
+    id: 'prismatic_chamber',
+    name: 'Prismatic Chamber',
+    shortTag: 'CYCLE ELEMENT (SLOT)',
+    description:
+      'The gun here cycles fire, frost (2 Chill), acid (2 Acid), and lightning each volley. Unlocks all elemental payoffs.',
+    accentColor: '#F472B6',
+    slotBased: true,
+  },
 };
 
 export const ALL_RETROFIT_IDS: readonly RetrofitId[] = Object.keys(
@@ -136,11 +169,20 @@ export function isRetrofitEligible(
   if (ownedRetrofits.includes(id)) return false;
   if (id === 'full_salvo' && ownedRetrofits.includes('twin_breech_split')) return false;
   if (id === 'twin_breech_split' && ownedRetrofits.includes('full_salvo')) return false;
+  if (id === 'two_way_manifold' && ownedRetrofits.includes('master_chamber')) return false;
+  if (id === 'master_chamber' && ownedRetrofits.includes('two_way_manifold')) return false;
   if (!barrel) return true;
   const { chains, triggers } = countBarrelChains(barrel);
   if (id === 'full_salvo' && chains < 2) return false;
   if (id === 'clockwork_wingman' && chains < 2) return false;
   if (id === 'forked_trigger' && triggers === 0) return false;
+  if (id === 'sympathetic_breech' && triggers === 0) return false;
+  if (
+    id === 'wing_rack' &&
+    !barrel.reserve.some((m) => m.kind === 'modifier' || m.kind === 'multicast')
+  ) {
+    return false;
+  }
   return true;
 }
 
