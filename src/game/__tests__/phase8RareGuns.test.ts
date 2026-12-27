@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createWorld } from '../world/createWorld';
+import { createInitialWorldState } from '../world/createWorld';
 import { compileBarrelPlan } from '../chainCompiler';
 import {
   findFusionTarget,
@@ -39,15 +39,16 @@ describe('Phase 8 Rare Living Guns (Cryo-Spire, The Big One, Queen Wasp)', () =>
     expect(findFusionTarget(barrel, 'cryo_spire')).toBeNull();
 
     // rollRareModuleOffer respects chance and offeredRareIds
-    const offer = rollRareModuleOffer(['cryo_spire', 'big_mine'], undefined, () => 0.05, 0.2);
+    const rareGunPool = ['cryo_spire', 'big_mine', 'queen_wasp'] as const;
+    const offer = rollRareModuleOffer(['cryo_spire', 'big_mine'], rareGunPool, () => 0.05, 0.2);
     expect(offer?.archetypeId).toBe('queen_wasp');
     expect(
-      rollRareModuleOffer(['cryo_spire', 'big_mine', 'queen_wasp'], undefined, () => 0.05, 0.2)
+      rollRareModuleOffer(['cryo_spire', 'big_mine', 'queen_wasp'], rareGunPool, () => 0.05, 0.2)
     ).toBeNull();
   });
 
   it('Cryo-Spire plants one instance and batches subsequent feeds within 0.12s', () => {
-    const world = createWorld();
+    const world = createInitialWorldState();
     const barrel = makeBarrel([createModuleItem('cryo_spire'), null, null, null]);
     const plan = compileBarrelPlan(barrel, []);
     const node = plan.blocks[0].rootNodes[0];
@@ -69,7 +70,7 @@ describe('Phase 8 Rare Living Guns (Cryo-Spire, The Big One, Queen Wasp)', () =>
   });
 
   it('The Big One grows up to 12 feeds and caps radius at 240px', () => {
-    const world = createWorld();
+    const world = createInitialWorldState();
     const barrel = makeBarrel([createModuleItem('big_mine'), null, null, null]);
     const node = compileBarrelPlan(barrel, []).blocks[0].rootNodes[0];
 
@@ -82,7 +83,7 @@ describe('Phase 8 Rare Living Guns (Cryo-Spire, The Big One, Queen Wasp)', () =>
   });
 
   it('Queen Wasp spawns one persistent hunter and batches feeds into dives', () => {
-    const world = createWorld();
+    const world = createInitialWorldState();
     const barrel = makeBarrel([createModuleItem('queen_wasp', true), null, null, null]);
     const node = compileBarrelPlan(barrel, []).blocks[0].rootNodes[0];
 

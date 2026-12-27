@@ -503,6 +503,7 @@ export function createInitialWorldState(): EngineWorldState {
     lastRollAt: -999,
     lastRollDumpAt: -999,
     livingWeapons: createLivingWeaponsState(),
+    slowBurnLastAt: -999,
     metrics: {
       rootShotsFired: 0,
       childVolleysByRootShot: new Map<number, number>(),
@@ -562,6 +563,7 @@ export function clearWorldPools(world: EngineWorldState): void {
   world.lastRollAt = -999;
   world.lastRollDumpAt = -999;
   clearLivingWeapons(world.livingWeapons);
+  world.slowBurnLastAt = -999;
   world.metrics.rootShotsFired = 0;
   world.metrics.childVolleysByRootShot.clear();
   world.metrics.statusAppsTotal = 0;

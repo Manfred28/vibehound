@@ -15,6 +15,7 @@ import type {
   ProjectileArchetype,
   ProjectileModuleId,
   RelicId,
+  RetrofitId,
   SlotEnchantment,
   TriggerBinding,
   TriggerType,
@@ -54,6 +55,8 @@ const ARCHETYPE_TO_PROJECTILE_TYPE: Record<ProjectileModuleId, ProjectileArchety
   glacial_pincer: 'glacial_pincer',
   vitriol_ampoule: 'vitriol',
   blight_wasp: 'blight_wasp',
+  big_mine: 'mine',
+  queen_wasp: 'rocket',
 };
 
 const LONG_BREECH_DAMAGE_MULT = 1.4;
@@ -94,6 +97,7 @@ interface PendingMods {
   extraAcid: number;
   orbits: boolean;
   boomerangTurns: number;
+  slowBurn: boolean;
   slotIndices: number[];
 }
 
@@ -121,6 +125,7 @@ function createEmptyMods(): PendingMods {
     extraAcid: 0,
     orbits: false,
     boomerangTurns: 0,
+    slowBurn: false,
     slotIndices: [],
   };
 }
@@ -182,6 +187,10 @@ function accumulateModifier(
     (up ? (bp.upgradedBonusVsAcid ?? bp.bonusVsAcid ?? 0) : (bp.bonusVsAcid ?? 0)) * scale;
   if (up && item.archetypeId === 'thermal_overpressure') {
     mods.appliesIgnite = true;
+  }
+  if (item.archetypeId === 'slow_burn') {
+    mods.slowBurn = true;
+    if (up) mods.appliesIgnite = true;
   }
   if (bp.appliesCharge) mods.appliesCharge = true;
   const extraChain = up
@@ -500,6 +509,7 @@ function buildCastNode(
     rimeStacksOnHit: baseRime + mods.extraRime,
     accentColor: bp.accentColor,
     triggers: [],
+    ...(mods.slowBurn ? { slowBurn: true } : {}),
   };
 }
 
@@ -545,8 +555,7 @@ function compileSequence(
       node.bounces += 2;
       node.spreadDeg += 12;
       node.speed *= 0.8;
-      node.lifetimeSec *= 1.4;
-      node.maxRange *= 1.4;
+      node.lifetime *= 1.4;
     }
   };
 
@@ -647,6 +656,7 @@ function compileSequence(
   let activeCarriers: CastNode[] = [];
   let currentBlock: CastBlock | null = null;
   let gapEffects: { item: ModuleItem; slotIndex: number }[] = [];
+  let pendingOpenCircuit: { slotIndex: number; power: number } | null = null;
   let pendingTrigger: {
     slotIndex: number;
     type: TriggerType;
@@ -657,6 +667,7 @@ function compileSequence(
     branchPower: number;
     rejoin: boolean;
     handMeDownBonusPerSpare: number;
+    openCircuitPower?: number;
     fired: CastNode[];
   } | null = null;
   let currentBlockSlots: number[] = [];
@@ -856,6 +867,30 @@ function compileSequence(
         currentBlockSlots.push(slotIndex);
         continue;
       }
+      // Copy Press (rare): copies the modifier/multicast immediately to its left (never triggers, guns, or rares).
+      if (item.archetypeId === 'copy_press') {
+        const left = i > 0 ? workingEntries[i - 1] : null;
+        const leftBp = left ? MODULE_BLUEPRINTS[left.item.archetypeId] : null;
+        if (
+          left &&
+          leftBp &&
+          (left.item.kind === 'modifier' || left.item.kind === 'multicast') &&
+          !leftBp.rare &&
+          !leftBp.link
+        ) {
+          const copied = item.upgraded ? { ...left.item, upgraded: true } : left.item;
+          accumulateModifier(pendingMods, copied, slotIndex);
+          pendingOwnMods.push({ slotIndex, item: copied });
+        } else {
+          unusedSlotIndices.push(slotIndex);
+        }
+        continue;
+      }
+      // Open Circuit (rare): the next On-Hit link ignores recharge at 50% (65% upgraded) power.
+      if (item.archetypeId === 'open_circuit') {
+        pendingOpenCircuit = { slotIndex, power: item.upgraded ? 0.65 : 0.5 };
+        continue;
+      }
       accumulateModifier(pendingMods, item, slotIndex);
       pendingOwnMods.push({ slotIndex, item });
       if (slotIndex === doubleStampedSlot) {
@@ -888,9 +923,16 @@ function compileSequence(
         powerMult *= 1.2;
       }
       const forkedGuns = forkedTriggerActive ? countGunsBeforeNextTrigger(i + 1) : 1;
+      const trigType = bp.triggerType ?? 'on_hit';
+      const ocPower =
+        trigType === 'on_hit' && pendingOpenCircuit ? pendingOpenCircuit.power : undefined;
+      if (ocPower !== undefined && pendingOpenCircuit) {
+        currentBlockSlots.push(pendingOpenCircuit.slotIndex);
+        pendingOpenCircuit = null;
+      }
       pendingTrigger = {
         slotIndex,
-        type: bp.triggerType ?? 'on_hit',
+        type: trigType,
         powerMult,
         carrierCritBonus:
           item.archetypeId === 'on_crit_trigger' ? (up ? 0.15 : 0.08) : 0,
@@ -900,6 +942,7 @@ function compileSequence(
         branchPower: forkedGuns >= 2 ? 0.75 : 1,
         rejoin: false,
         handMeDownBonusPerSpare: 0,
+        ...(ocPower !== undefined ? { openCircuitPower: ocPower } : {}),
         fired: [],
       };
       currentBlockSlots.push(slotIndex);
@@ -991,13 +1034,16 @@ function compileSequence(
           ? { handMeDownBonusPerSpare: pendingTrigger.handMeDownBonusPerSpare }
           : {}),
         ...(pendingTrigger.slotIndex === doubleStampedSlot ? { doubleStampedTrigger: true } : {}),
+        ...(pendingTrigger.openCircuitPower !== undefined
+          ? { openCircuitPower: pendingTrigger.openCircuitPower }
+          : {}),
       };
       for (const carrier of activeCarriers) {
         carrier.triggers.push(binding);
       }
       currentBlockSlots.push(...pendingMods.slotIndices, ...gap.activeSlots, slotIndex);
       pendingTrigger.fired.push(payloadNode);
-      if (currentBlock && currentBlock.rootNodes.length > 0) {
+      if (currentBlock && currentBlock.rootNodes.length > 0 && !currentBlock.alternatorStepBonus) {
         currentBlock.fireIntervalSec = currentBlock.rootNodes[0].fireIntervalSec;
       }
       if (pendingTrigger.fired.length >= pendingTrigger.fanOut) {
@@ -1065,6 +1111,9 @@ function compileSequence(
   if (pendingTrigger && pendingTrigger.fired.length === 0) {
     unwiredTriggerIndices.push(pendingTrigger.slotIndex);
   }
+  if (pendingOpenCircuit) {
+    unusedSlotIndices.push(pendingOpenCircuit.slotIndex);
+  }
   flushGapEffectsToUnused();
   for (const idx of pendingMods.slotIndices) {
     if (idx === master?.slotIndex && blocks.length > 0) continue;
@@ -1107,6 +1156,18 @@ export function computeLinkPowerStats(
   cycleSec: number,
   carrierCasts = 1
 ): LinkPowerStats {
+  if (binding.openCircuitPower !== undefined) {
+    const hitsPerCycle =
+      carrierCasts * carrier.count * carrier.burstRepeats * RECHARGING_LINK_RATE.on_hit;
+    return {
+      recharges: false,
+      hitsPerCycle,
+      totalPower: hitsPerCycle * binding.openCircuitPower,
+      avgPower: binding.openCircuitPower,
+      hitIntervalSec: hitsPerCycle > 0 ? cycleSec / hitsPerCycle : cycleSec,
+      rechargeSec: 0,
+    };
+  }
   if (isRechargingTrigger(binding.type)) {
     const hitsPerCycle = carrierCasts * carrier.count * carrier.burstRepeats * RECHARGING_LINK_RATE[binding.type];
     const rechargeSec = relayRechargeSec(binding.payload.fireIntervalSec);

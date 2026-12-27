@@ -42,6 +42,7 @@ export function isRechargingTrigger(type: TriggerType): type is RechargingTrigge
 
 /** Spends the charge of a recharging link and returns the payload's power (floor to 1). Other triggers return 1. */
 export function spendRelayCharge(world: EngineWorldState, trig: TriggerBinding): number {
+  if (trig.openCircuitPower !== undefined) return trig.openCircuitPower;
   if (!isRechargingTrigger(trig.type)) return 1;
   const now = world.totalTime;
   const key = trig.payload.sourceSlotIndex;

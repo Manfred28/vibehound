@@ -6,6 +6,7 @@ import { EnemyUnit, EngineWorldState, NAPALM_TICK_INTERVAL, spawnParticle } from
 import { FROSTBOUND_IMMUNITY_SEC } from './cryoStatus';
 import { keepChillAfterThaw } from '../engine/flightSky';
 import { dealEnemyDamage } from './enemyDamage';
+import { fireTriggerPayload } from './emitCast';
 import {
   burnEnemyInFireZones,
   shockEnemiesInVortexes,
@@ -166,6 +167,25 @@ function tickIgnite(
       );
       dealEnemyDamage(world, e, burnDmg, 'flare', 0, 'dotZone', false);
       e.hitFlash = Math.max(e.hitFlash, 0.035);
+      // Slow Burn rare modifier (ADR-0051 ORD-R12 exception): burn ticks trigger On-Hit at recharge power, max 3/s.
+      if (world.castPlan && world.totalTime - world.slowBurnLastAt >= 1 / 3) {
+        for (const block of world.castPlan.blocks) {
+          let fired = false;
+          for (const root of block.rootNodes) {
+            if (!root.slowBurn) continue;
+            for (const trig of root.triggers) {
+              if (trig.event !== 'onHit') continue;
+              world.slowBurnLastAt = world.totalTime;
+              const aim = Math.atan2(e.y - world.player.y, e.x - world.player.x);
+              fireTriggerPayload(world, trig, e.x, e.y, aim, -1, onEnemyDeath, 0);
+              fired = true;
+              break;
+            }
+            if (fired) break;
+          }
+          if (fired) break;
+        }
+      }
       if (e.hp <= 0) {
         onEnemyDeath(e);
         return;

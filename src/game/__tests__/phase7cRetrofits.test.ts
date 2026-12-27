@@ -69,6 +69,6 @@ describe('Phase 7c Boss Retrofits (Double-Stamped, Roll-Dump, Pinball Breech)', 
     expect(pNode.bounces).toBe(bNode.bounces + 2);
     expect(pNode.spreadDeg).toBeCloseTo(bNode.spreadDeg + 12, 3);
     expect(pNode.speed).toBeCloseTo(bNode.speed * 0.8, 1);
-    expect(pNode.lifetimeSec).toBeCloseTo(bNode.lifetimeSec * 1.4, 3);
+    expect(pNode.lifetime).toBeCloseTo(bNode.lifetime * 1.4, 3);
   });
 });

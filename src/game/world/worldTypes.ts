@@ -462,6 +462,8 @@ export interface EngineWorldState {
   lastRollDumpAt: number;
   /** Rare living weapons (Cryo-Spire, The Big One, Queen Wasp). */
   livingWeapons: import('../ordnance/livingWeapons').LivingWeaponsState;
+  /** Slow Burn rare modifier: timestamp enforcing max 3 burn-triggered On-Hit casts per second. */
+  slowBurnLastAt: number;
   metrics: {
     rootShotsFired: number;
     childVolleysByRootShot: Map<number, number>;
