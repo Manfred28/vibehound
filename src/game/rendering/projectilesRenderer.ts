@@ -4,6 +4,7 @@ import { ENEMY_BULLET_CAP, PLAYER_BULLET_CAP } from '../engineState';
 import type { EngineWorldState } from '../engineState';
 import { PLAYER_STAMP_SCALE } from '../sprites';
 import type { SpriteAtlas } from '../sprites';
+import { drawSpireSideCrystals, spireCoreScale } from './cryoSpireRenderer';
 
 /**
  * Draws Arc Spark as actual crackling forked lightning in flight from the very first frame!
@@ -335,7 +336,8 @@ export function renderPlayerBullets(
       continue;
     }
 
-    const isOvercharged = b.overchargeLevel > 0;
+    // A spire shows its extra shots as a bigger crystal cluster, not with the generic brackets
+    const isOvercharged = b.overchargeLevel > 0 && b.projectileType !== 'cryo_spire';
     const stampSet = isOvercharged ? overchargeSet : normalSet;
     const stamp = stampSet[b.projectileType] ?? stampSet.rivet;
     const drawSize = stamp.width / PLAYER_STAMP_SCALE;
@@ -1313,9 +1315,7 @@ export function renderPlayerBullets(
           const frostWash = ctx.createRadialGradient(0, 0, 8, 0, 0, sr);
           frostWash.addColorStop(
             0,
-            isOvercharged
-              ? `rgba(110, 231, 183, ${(0.12 + chargeFrac * 0.1).toFixed(2)})`
-              : `rgba(125, 211, 252, ${(0.12 + chargeFrac * 0.1).toFixed(2)})`
+            `rgba(125, 211, 252, ${(0.12 + chargeFrac * 0.1).toFixed(2)})`
           );
           frostWash.addColorStop(0.7, 'rgba(56, 189, 248, 0.04)');
           frostWash.addColorStop(1, 'rgba(14, 165, 233, 0)');
@@ -1325,9 +1325,7 @@ export function renderPlayerBullets(
           ctx.fill();
         }
         // Translucent glacial hex perimeter footprint
-        ctx.strokeStyle = isOvercharged
-          ? 'rgba(110, 231, 183, 0.4)'
-          : 'rgba(103, 232, 249, 0.4)';
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.4)';
         ctx.lineWidth = 1.35;
         ctx.setLineDash([7, 6]);
         ctx.beginPath();
@@ -1366,6 +1364,9 @@ export function renderPlayerBullets(
         ctx.restore();
       }
       ctx.rotate(b.age * 2.4 + b.vfxSeed);
+      drawSpireSideCrystals(ctx, b.spireShots);
+      const coreScale = spireCoreScale(b.spireShots);
+      ctx.scale(coreScale, coreScale);
       if (fullDetail) {
         const shimmer = 0.62 + 0.38 * Math.sin(world.totalTime * 11 + b.vfxSeed);
         ctx.strokeStyle = `rgba(224, 242, 254, ${shimmer.toFixed(2)})`;

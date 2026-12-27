@@ -46,7 +46,7 @@ export const MODULE_ROLES: Record<ModuleArchetypeId, ModuleRoleRecord> = {
   chaff_canister: { id: 'chaff_canister', kind: 'projectile', niche: 'Capped defensive foil cloud', ruleNotes: 'Sole bullet-clear exception (ORD-R2)' },
   ball_lightning: { id: 'ball_lightning', kind: 'projectile', niche: 'Drifting pulsing shock orb', ruleNotes: 'Sustained zone Charge enabler' },
   hoarfrost_needle: { id: 'hoarfrost_needle', kind: 'projectile', niche: 'Pack 1 Frost enabler', ruleNotes: 'Stacks Rime & Freezes regular foes' },
-  cryo_spire: { id: 'cryo_spire', kind: 'projectile', niche: 'Planted Chill field', ruleNotes: 'Control zone; one spire per cast' },
+  cryo_spire: { id: 'cryo_spire', kind: 'projectile', niche: 'Planted Chill field', ruleNotes: 'Control zone; one spire per cast, wider with extra shots' },
   glacial_pincer: { id: 'glacial_pincer', kind: 'projectile', niche: 'Pack 1 Frost convergence payoff', ruleNotes: 'Tag-gated by frost_enabler' },
   vitriol_ampoule: { id: 'vitriol_ampoule', kind: 'projectile', niche: 'Pack 1 Acid enabler', ruleNotes: 'Stacks Corrosive armor melt' },
   blight_wasp: { id: 'blight_wasp', kind: 'projectile', niche: 'Pack 1 Acid homing payoff', ruleNotes: 'Tag-gated by acid_enabler' },

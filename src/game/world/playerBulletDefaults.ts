@@ -34,6 +34,7 @@ export function resetPlayerBulletExperimentalFields(slot: PlayerBullet): void {
   slot.rimeFractureCount = 0;
   slot.rimeFractureDmgMult = 0;
   slot.spireRadius = 0;
+  slot.spireShots = 1;
   slot.spirePulseCount = 0;
   slot.spirePulseInterval = 0;
   slot.spirePulsesFired = 0;
@@ -198,6 +199,7 @@ export function createDefaultPlayerBullet(): PlayerBullet {
     rimeFractureCount: 0,
     rimeFractureDmgMult: 0,
     spireRadius: 0,
+    spireShots: 1,
     spirePulseCount: 0,
     spirePulseInterval: 0,
     spirePulsesFired: 0,
