@@ -70,6 +70,8 @@ export interface FightRecord {
   seconds: number;
   hullLost: number;
   maxHull: number;
+  /** Unspent Brass Scrip going into the fight. */
+  scripBank: number;
   damageBySource: Record<string, number>;
   kinematicDowngraded: number;
 }
@@ -458,6 +460,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
       seconds: (killFrame || frame) / 60,
       hullLost: w.stageDamageTakenHull,
       maxHull: def.maxHull,
+      scripBank: r.scrip,
       damageBySource: { ...w.stageDamageTakenBySource },
       kinematicDowngraded: w.metrics.kinematicDowngraded,
     });

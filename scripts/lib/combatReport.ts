@@ -2,7 +2,7 @@
  * Runs the combat half of `npm run run-sim` across CPU cores and prints its report.
  * Every run is seeded and self-contained, so the output does not depend on the core count.
  */
-import { LAUNCH_STARTER_PLANE_IDS } from '../../src/game/airframes/starterPlanes';
+import { ALL_STARTER_PLANE_IDS } from '../../src/game/airframes/starterPlanes';
 import { BALANCE_VERSION } from '../../src/game/version';
 import type { AscensionLevel } from '../../src/game/types';
 import type { CombatRunResult, FightRecord } from './combatRun';
@@ -17,15 +17,19 @@ const ranks = flag('--asc') >= 0 ? process.argv[flag('--asc') + 1].split(',').ma
 const ASCENSIONS = ranks as AscensionLevel[];
 const LEDGER = flag('--ledger') >= 0;
 
-/** Each plane gets its own maps; both ascensions fly the same ones so they compare directly. */
+/** The three launch planes keep the seeds they had before the Moth joined, so old reports still compare. */
+const mapSeed = (plane: number, run: number) =>
+  1000 + (run * 3 + (plane % 3)) * 37 + Math.floor(plane / 3);
+
+/** Each plane gets its own maps; every ascension flies the same ones so they compare directly. */
 function buildJobs(runsPerSetup: number): CombatJob[] {
-  return LAUNCH_STARTER_PLANE_IDS.flatMap((planeId, p) =>
+  return ALL_STARTER_PLANE_IDS.flatMap((planeId, p) =>
     ASCENSIONS.flatMap((ascension) =>
       Array.from({ length: runsPerSetup }, (_, i) => ({
         planeId,
         ascension,
         ledger: LEDGER,
-        seed: 1000 + (i * LAUNCH_STARTER_PLANE_IDS.length + p) * 37,
+        seed: mapSeed(p, i),
       }))
     )
   );
@@ -81,7 +85,7 @@ export function printCombatReport(runs: CombatRunResult[]): void {
   console.log('\nRuns');
   printTable(
     ['plane', 'asc', 'runs', 'win', 'death', 'stall', 'win rate', 'scrip'],
-    LAUNCH_STARTER_PLANE_IDS.flatMap((plane) =>
+    ALL_STARTER_PLANE_IDS.flatMap((plane) =>
       ASCENSIONS.map((asc) => {
         const set = runs.filter((r) => r.planeId === plane && r.ascension === asc);
         const count = (o: CombatRunResult['outcome']) => set.filter((r) => r.outcome === o).length;
@@ -122,6 +126,14 @@ export function printCombatReport(runs: CombatRunResult[]): void {
             .filter((fs) => fs.length > 0)
             .map((fs) => fs.reduce((sum, f) => sum + f.hullLost, 0));
           return `act ${act} ${fmt(mean(perRun))}`;
+        })
+        .join(', ')}`
+    );
+    console.log(
+      `  Unspent scrip going into the boss: ${acts
+        .map((act) => {
+          const banks = fights.filter((f) => f.act === act && f.nodeType === 'boss').map((f) => f.scripBank);
+          return `act ${act} ${fmt(mean(banks))}`;
         })
         .join(', ')}`
     );
