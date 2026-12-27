@@ -2034,8 +2034,8 @@ export function renderEnemyBullets(
     const stamp = enemySet[b.style];
     const half = stamp.width * 0.5;
 
-    // --- PER-BIOME FLIGHT WAKES (fullDetail === true) ---
-    if (fullDetail) {
+    // --- PER-BIOME FLIGHT WAKES (fullDetail === true, moving bullets only) ---
+    if (fullDetail && b.vx * b.vx + b.vy * b.vy > 35 * 35) {
       if (b.style === 'pyro_ring_orb' || b.style === 'magma_glob' || b.style === 'slag_shard') {
         const cos = Math.cos(b.angle);
         const sin = Math.sin(b.angle);
@@ -2121,15 +2121,13 @@ export function renderEnemyBullets(
         ctx.closePath();
         ctx.fill();
 
-        ctx.strokeStyle = '#FFE4E6';
-        ctx.globalAlpha = 0.55;
+        ctx.strokeStyle = 'rgba(255, 228, 230, 0.55)';
         ctx.lineWidth = 1.1;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(b.x - cos * 3, b.y - sin * 3);
         ctx.lineTo(b.x - cos * (tailLen * 0.65), b.y - sin * (tailLen * 0.65));
         ctx.stroke();
-        ctx.globalAlpha = 1;
       } else if (b.style === 'amber_yarn') {
         // Act 1 Sky Armada: thin wavy yarn thread tail
         const cos = Math.cos(b.angle);

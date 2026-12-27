@@ -226,7 +226,10 @@ export function spawnEnemyBullet(
   const effectiveDamage = overcharged
     ? Math.max(1, Math.round(attack.damage * 1.14))
     : attack.damage;
-  const blockRicochet = resolvedKinematic === 'hang_mine' || resolvedKinematic === 'boomerang';
+  const blockRicochet =
+    resolvedKinematic === 'hang_mine' ||
+    resolvedKinematic === 'boomerang' ||
+    resolvedKinematic === 'rail_accel';
   const ricochetExtra =
     !blockRicochet &&
     attack.isHeavy &&
