@@ -34,6 +34,7 @@ export function createStarterBarrel(planeId: StarterPlaneId): BarrelState {
     reserveCapacity: 2,
     reserve: [],
     retrofits: [],
+    retrofitSlots: {},
   };
 }
 
@@ -53,6 +54,7 @@ export function hasFireEnabler(
   barrel: BarrelState,
   relicIds: readonly RelicId[]
 ): boolean {
+  if (barrel.retrofits.includes('prismatic_chamber')) return true;
   if (relicIds.includes('afterburn_trail') || relicIds.includes('crucible_heart')) return true;
   if (Object.values(barrel.enchantments).some((e) => e.id === 'phosphor_sleeve')) {
     return true;
@@ -61,10 +63,12 @@ export function hasFireEnabler(
 }
 
 export function hasFrostEnabler(barrel: BarrelState): boolean {
+  if (barrel.retrofits.includes('prismatic_chamber')) return true;
   return getAllOwnedModules(barrel).some((m) => m.tags.includes('frost_enabler'));
 }
 
 export function hasAcidEnabler(barrel: BarrelState): boolean {
+  if (barrel.retrofits.includes('prismatic_chamber')) return true;
   return getAllOwnedModules(barrel).some((m) => m.tags.includes('acid_enabler'));
 }
 
@@ -102,6 +106,8 @@ export function findFusionTarget(
   barrel: BarrelState,
   archetypeId: ModuleArchetypeId
 ): { location: 'slot' | 'reserve'; index: number; item: ModuleItem } | null {
+  // Rare modules cannot fuse; upgrade them at the Hangar forge.
+  if (MODULE_BLUEPRINTS[archetypeId]?.rare) return null;
   for (let i = 0; i < barrel.slotCount; i += 1) {
     const m = barrel.slots[i];
     if (m && m.archetypeId === archetypeId && !m.upgraded) {
@@ -123,6 +129,7 @@ export function getEligibleDraftArchetypeIds(
   pool: readonly ModuleArchetypeId[] = ALL_MODULE_ARCHETYPE_IDS
 ): ModuleArchetypeId[] {
   const ownedModules = getAllOwnedModules(barrel);
+  const ownedGunCount = ownedModules.filter((m) => m.kind === 'projectile').length;
   const upgradedOwnedIds = new Set(
     ownedModules.filter((m) => m.upgraded).map((m) => m.archetypeId)
   );
@@ -130,12 +137,31 @@ export function getEligibleDraftArchetypeIds(
   return pool.filter((id) => {
     const bp = MODULE_BLUEPRINTS[id];
     if (!bp) return false;
+    // Rare modules never appear in normal crates, rerolls, or Bazaar.
+    if (bp.rare) return false;
+    // Link cards only appear once the run owns at least two guns.
+    if (bp.link && ownedGunCount < 2) return false;
     // A payoff may come before its element, as long as this run can still find that element.
     const missing = getMissingElement(id, barrel, relicIds);
     if (missing && !poolHasTag(pool, `${missing}_enabler`)) return false;
     if (upgradedOwnedIds.has(id)) return false;
     return true;
   });
+}
+
+/** Rolls a rare module (20% chance at Ace Elites and Act 1–2 Bosses), never repeating in a run. */
+export function rollRareModuleOffer(
+  offeredRareIds: readonly ModuleArchetypeId[],
+  pool: readonly ModuleArchetypeId[] = ALL_MODULE_ARCHETYPE_IDS,
+  rng: () => number = Math.random,
+  chance = 0.2
+): ModuleItem | null {
+  if (rng() >= chance) return null;
+  const offered = new Set(offeredRareIds);
+  const candidates = pool.filter((id) => MODULE_BLUEPRINTS[id]?.rare && !offered.has(id));
+  if (candidates.length === 0) return null;
+  const chosen = candidates[Math.floor(rng() * candidates.length)];
+  return createModuleItem(chosen, false);
 }
 
 const ELEMENTAL_TAGS = new Set([
@@ -271,7 +297,10 @@ export function rollModuleDraftChoices(opts: RollDraftOptions): ModuleItem[] {
 
   const picked: ModuleArchetypeId[] = [];
   const pickFrom = (pool: ModuleArchetypeId[]): ModuleArchetypeId | null => {
-    const remaining = pool.filter((id) => !picked.includes(id));
+    const hasLink = picked.some((id) => MODULE_BLUEPRINTS[id]?.link);
+    const remaining = pool.filter(
+      (id) => !picked.includes(id) && !(hasLink && MODULE_BLUEPRINTS[id]?.link)
+    );
     if (remaining.length === 0) return null;
     const chosen = remaining[Math.floor(rng() * remaining.length)];
     picked.push(chosen);

@@ -109,6 +109,10 @@ export function resolveArenaWalls(
     spawnExplosionParticles(world, b.x, b.y, '#FDE68A', 5);
   } else if (bounced) {
     b.hasBounced = true;
+    if (world.castPlan?.hasPinballBreech && b.pinballStacks < 3) {
+      b.pinballStacks += 1;
+      b.damage *= 1.1;
+    }
     b.homingTurnUsedRad = 0;
     if (b.returnApexSec > 0 && !b.hasReversed) {
       b.hasReversed = true;

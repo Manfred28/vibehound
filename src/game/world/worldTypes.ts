@@ -447,6 +447,21 @@ export interface EngineWorldState {
   volleyHitCounts: Map<number, { lastHitAt: number; enemies: Map<number, number> }>;
   /** Keys `${rootShotId}:${pincerCastId}:${enemyId}` for claps already landed at full power. */
   pincerClapHits: Set<string>;
+  /** Alternator link card: active swap damage bonus and reset countdown (1.5s). */
+  alternatorBonus: number;
+  alternatorResetTimer: number;
+  /** Clockwork Wingman boss retrofit autonomous drone state. */
+  wingmanX: number;
+  wingmanY: number;
+  wingmanAngle: number;
+  wingmanFireTimer: number;
+  /** Prismatic Chamber boss retrofit: element cycle counter (0=fire,1=frost,2=acid,3=lightning). */
+  prismaticVolleyIndex: number;
+  /** Roll-Dump boss retrofit: timestamps enforcing 0.6s minimum roll and dump cadence. */
+  lastRollAt: number;
+  lastRollDumpAt: number;
+  /** Rare living weapons (Cryo-Spire, The Big One, Queen Wasp). */
+  livingWeapons: import('../ordnance/livingWeapons').LivingWeaponsState;
   metrics: {
     rootShotsFired: number;
     childVolleysByRootShot: Map<number, number>;

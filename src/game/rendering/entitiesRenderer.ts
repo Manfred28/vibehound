@@ -10,6 +10,8 @@ import type { SpriteAtlas } from '../sprites';
 import { RARITY_META } from '../types';
 import { bankFrameIndex, bankFromMotion } from '../bankFrames';
 import { ACE_SPECIAL_TELEGRAPH_SEC, getAceMinibossProfile } from '../engine/aceMiniboss';
+import { drawLivingWeapons } from '../ordnance/livingWeapons';
+import { drawClockworkWingman } from '../ordnance/wingman';
 import { drawMuzzleFlash, drawSpinningPropBlur } from '../unitAnimations';
 
 export function renderLootDrops(
@@ -528,6 +530,11 @@ export function renderPlayer(
   }
 
   ctx.restore();
+
+  if (world.castPlan?.wingmanNode) {
+    drawClockworkWingman(ctx, world.wingmanX, world.wingmanY, world.wingmanAngle, world.totalTime);
+  }
+  drawLivingWeapons(ctx, world);
 
   // Active Energy Shield cobalt Fresnel dome & specular shimmer arcs around player airframe
   if (p.maxShield > 0 && p.shield > 0) {

@@ -442,13 +442,14 @@ function strikeBeamTargets(
         shouldFireTriggerOnEnemy(world, e)
       ) {
         const segAim = Math.atan2(sy2 - sy1, sx2 - sx1);
+        const beamSpare = Math.max(0, node.pierce) + Math.max(0, node.bounces);
         let fired = false;
         for (const trig of effectiveTriggers) {
           if (trig.event === 'onHit') {
-            fireTriggerPayload(world, trig, e.x, e.y, segAim, e.id, onEnemyDeath, resolvedRootShotId);
+            fireTriggerPayload(world, trig, e.x, e.y, segAim, e.id, onEnemyDeath, resolvedRootShotId, beamSpare);
             fired = true;
           } else if (trig.event === 'onCrit' && isCrit) {
-            fireTriggerPayload(world, trig, e.x, e.y, segAim, e.id, onEnemyDeath, resolvedRootShotId);
+            fireTriggerPayload(world, trig, e.x, e.y, segAim, e.id, onEnemyDeath, resolvedRootShotId, beamSpare);
             fired = true;
           }
         }
@@ -457,13 +458,14 @@ function strikeBeamTargets(
 
       if (e.hp <= 0) {
         if (effectiveTriggers.length > 0 && shouldFireTriggerOnEnemy(world, e)) {
+          const beamSpare = Math.max(0, node.pierce) + Math.max(0, node.bounces);
           for (const trig of effectiveTriggers) {
             if (trig.event === 'onKill') {
               const nextT = findNearestEnemy(world, e.x, e.y, e.id);
               const killAim = nextT
                 ? Math.atan2(nextT.y - e.y, nextT.x - e.x)
                 : Math.atan2(sy2 - sy1, sx2 - sx1);
-              fireTriggerPayload(world, trig, e.x, e.y, killAim, e.id, onEnemyDeath, resolvedRootShotId);
+              fireTriggerPayload(world, trig, e.x, e.y, killAim, e.id, onEnemyDeath, resolvedRootShotId, beamSpare);
             }
           }
         }
@@ -486,11 +488,12 @@ function fireBeamEndTriggers(world: EngineWorldState, cast: ResolvedCast, path: 
   const midAim = midTarget
     ? Math.atan2(midTarget.y - midY, midTarget.x - midX)
     : Math.atan2(ptsY[1] - ptsY[0], ptsX[1] - ptsX[0]);
+  const beamSpare = Math.max(0, node.pierce) + Math.max(0, node.bounces);
   for (const trig of node.triggers) {
     if (trig.event === 'onExpire') {
-      fireTriggerPayload(world, trig, endX, endY, endAim, -1, onEnemyDeath, resolvedRootShotId);
+      fireTriggerPayload(world, trig, endX, endY, endAim, -1, onEnemyDeath, resolvedRootShotId, beamSpare);
     } else if (trig.event === 'onTimer') {
-      fireTriggerPayload(world, trig, midX, midY, midAim, -1, onEnemyDeath, resolvedRootShotId);
+      fireTriggerPayload(world, trig, midX, midY, midAim, -1, onEnemyDeath, resolvedRootShotId, beamSpare);
     }
   }
 }

@@ -16,7 +16,7 @@ import { RELAY_MIN_POWER, spendRelayCharge } from './relayCharge';
 
 export function emitCastNode(
   world: EngineWorldState,
-  node: CastNode,
+  rawNode: CastNode,
   originX: number,
   originY: number,
   baseAngle: number,
@@ -25,7 +25,21 @@ export function emitCastNode(
   onEnemyDeath?: (e: EnemyUnit) => void,
   options?: EmitCastOptions
 ): void {
-  if (node.depth > MAX_CHAIN_DEPTH) return;
+  if (rawNode.depth > MAX_CHAIN_DEPTH) return;
+
+  let node = rawNode;
+  if (rawNode.isPrismatic) {
+    const phase = world.prismaticVolleyIndex % 4;
+    world.prismaticVolleyIndex += 1;
+    node = {
+      ...rawNode,
+      appliesIgnite: phase === 0 ? true : rawNode.appliesIgnite,
+      appliesRime: phase === 1 ? Math.max(2, rawNode.appliesRime) : rawNode.appliesRime,
+      appliesAcid: phase === 2 ? Math.max(2, rawNode.appliesAcid) : rawNode.appliesAcid,
+      appliesCharge: phase === 3 ? true : rawNode.appliesCharge,
+      chainTargets: phase === 3 ? Math.max(1, rawNode.chainTargets) : rawNode.chainTargets,
+    };
+  }
 
   let resolvedRootShotId = options?.rootShotId ?? 0;
   if (node.depth === 0 && !resolvedRootShotId && !options?.isGhost && !options?.skipRippleQueue) {
@@ -117,6 +131,27 @@ export function emitCastNode(
     relayPower,
     orbitCarrier: options?.orbitCarrier ?? null,
   };
+  if (node.doubleStampedEcho && !options?.skipDoubleStamp && world.delayedMythicCasts.length < 24) {
+    world.delayedMythicCasts.push({
+      delay: 0.12,
+      node: rawNode,
+      spreadScale,
+      damageScale: (options?.damageScale ?? 1) * 0.7,
+      suppressTriggers: Boolean(options?.suppressTriggers),
+      isGhost: Boolean(options?.isGhost),
+      singleShotOnly: Boolean(options?.singleShotOnly),
+      originOffsetX: 0,
+      originOffsetY: 0,
+      fixedOrigin: node.depth > 0,
+      fixedX: originX,
+      fixedY: originY,
+      fixedAngle: baseAngle,
+      rootShotId: resolvedRootShotId,
+      relayPower,
+      skipDoubleStamp: true,
+    });
+  }
+
   if (node.projectileType === 'beam') {
     emitBeams(world, cast);
   } else if (node.projectileType === 'siren') {
@@ -136,9 +171,15 @@ export function fireTriggerPayload(
   angle: number,
   ignoreEnemyId: number,
   onEnemyDeath: ((e: EnemyUnit) => void) | undefined,
-  rootShotId = 0
+  rootShotId = 0,
+  spare = 0
 ): void {
   const relayPower = spendRelayCharge(world, trig);
+  const handMeDownMult = trig.handMeDownBonusPerSpare
+    ? 1 + Math.min(8, Math.max(0, spare)) * trig.handMeDownBonusPerSpare
+    : 1;
+  const altMult = world.alternatorResetTimer > 0 && world.alternatorBonus > 0 ? 1 + world.alternatorBonus : 1;
+  const totalScale = handMeDownMult * altMult;
   emitCastNode(
     world,
     trig.payload,
@@ -148,15 +189,35 @@ export function fireTriggerPayload(
     1.0,
     ignoreEnemyId,
     onEnemyDeath,
-    { rootShotId, relayPower }
+    { rootShotId, relayPower, damageScale: totalScale }
   );
+  if (trig.doubleStampedTrigger && world.delayedMythicCasts.length < 24) {
+    world.delayedMythicCasts.push({
+      delay: PAYLOAD_BURST_STAGGER_SEC,
+      node: trig.payload,
+      spreadScale: 1.0,
+      damageScale: totalScale * 0.6,
+      suppressTriggers: false,
+      isGhost: false,
+      singleShotOnly: false,
+      originOffsetX: 0,
+      originOffsetY: 0,
+      fixedOrigin: true,
+      fixedX: x,
+      fixedY: y,
+      fixedAngle: angle,
+      rootShotId,
+      relayPower,
+      skipDoubleStamp: true,
+    });
+  }
   const repeats = Math.max(1, trig.payload.burstRepeats);
   for (let r = 1; r < repeats; r += 1) {
     world.delayedMythicCasts.push({
       delay: r * PAYLOAD_BURST_STAGGER_SEC,
       node: trig.payload,
       spreadScale: 1.0,
-      damageScale: 1.0,
+      damageScale: totalScale,
       suppressTriggers: false,
       isGhost: false,
       singleShotOnly: false,
@@ -269,6 +330,7 @@ export function updateDelayedMythicCasts(
         rootShotId: entry.rootShotId,
         relayPower: entry.relayPower,
         orbitCarrier: entry.orbitCarrier ?? undefined,
+        skipDoubleStamp: entry.skipDoubleStamp,
       }
     );
   }

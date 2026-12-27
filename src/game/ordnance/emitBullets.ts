@@ -19,6 +19,7 @@ import { startBoomerang } from './boomerangFlight';
 import { acquirePlayerBullet, releasePlayerBullet } from './bulletPool';
 import type { ResolvedCast } from './castTypes';
 import { launchCarriedOrbiters } from './emitCast';
+import { feedLivingWeapon } from './livingWeapons';
 import { spireDamageScale, spireRadiusScale } from './cryoOrdnance';
 import { startOrbit } from './orbitFlight';
 
@@ -45,6 +46,7 @@ interface BulletShot {
 
 /** Emits every pooled archetype, folding whatever exceeds the caps into overcharged bullets. */
 export function emitBullets(world: EngineWorldState, cast: ResolvedCast): void {
+  if (feedLivingWeapon(world, cast)) return;
   const {
     node,
     originX,

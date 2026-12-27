@@ -1,7 +1,7 @@
-# 0045 — Recommended Cards Instead of Guaranteed Fits
+# 0051 — Recommended Cards Instead of Guaranteed Fits
 
 - **Date**: 2026-12-27
-- **Balance Version**: `1.18.35`
+- **Balance Version**: `1.18.41`
 - **Status**: Accepted
 
 ## Context
@@ -15,7 +15,7 @@ Since [0042](0042-fitting-rerolls.md), every rerolled crate held a card that fit
 
 ## Verification
 - `draftReroll.test.ts`: over 500 seeded rerolls, 43-57% of the crates that could hold a recommended card do, and no module is in more than 12% of crates. No card is marked in a roll made without `recommendFit`.
-- `npm run run-sim`, 40 runs per rank, before / after: Ascension 0 25 / 28 wins, Ascension 3 16 / 17 wins, fresh chart 26 / 26 of 30, no stalls. These differences are within noise.
+- `npm run run-sim` on the `1.18.34` base, 40 runs per rank, before / after: Ascension 0 25 / 28 wins, Ascension 3 16 / 17 wins, fresh chart 26 / 26 of 30, no stalls. These differences are within noise. It was not repeated on `1.18.40`, where the simulation does not run.
 
 ## Revisit Triggers
 - Players stop paying for rerolls, or hide the label in large numbers.

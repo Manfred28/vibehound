@@ -7,6 +7,8 @@ import { spawnBlastRing, spawnFloatingText } from '../engineState';
 import { tickBarrelRoll, tryStartBarrelRoll } from '../flight/barrelRoll';
 import { OVERCHARGE_CELL_FIRE_RATE_MULT } from '../flight/inCombatDrops';
 import { emitCastNode, updateDelayedMythicCasts } from '../ordnance/emitCast';
+import { updateLivingWeapons } from '../ordnance/livingWeapons';
+import { updateClockworkWingman } from '../ordnance/wingman';
 import type { CastNode } from '../types';
 import { getGunRate } from './flightSky';
 import type { EngineRuntime } from './runtime';
@@ -78,6 +80,12 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
 
   rt.input.updateAim(w, dt);
   updateDelayedMythicCasts(w, dt, rt.onEnemyDeath);
+  updateClockworkWingman(rt, dt);
+  updateLivingWeapons(w, dt, rt.onEnemyDeath);
+  if (w.alternatorResetTimer > 0) {
+    w.alternatorResetTimer = Math.max(0, w.alternatorResetTimer - dt);
+    if (w.alternatorResetTimer === 0) w.alternatorBonus = 0;
+  }
 
   if (w.bossIntroHoldTimer > 0) return;
   const plan = w.castPlan;
@@ -127,7 +135,15 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
   const gyroTight =
     w.ownedRelicIds.has('gyro_stabilizer') && currentSpd > 60 ? 0.85 : 1.0;
 
-  const dmgScale = isMetronomeVolley ? 1.45 : 1.0;
+  let dmgScale = isMetronomeVolley ? 1.45 : 1.0;
+  if (block.alternatorStepBonus && block.alternatorMaxBonus) {
+    w.alternatorBonus = Math.min(
+      block.alternatorMaxBonus,
+      w.alternatorBonus + block.alternatorStepBonus
+    );
+    w.alternatorResetTimer = 1.5;
+    dmgScale *= 1 + w.alternatorBonus;
+  }
   if (isMetronomeVolley) {
     spawnBlastRing(w, muzzleX, muzzleY, 52, '#FBBF24', true);
   }

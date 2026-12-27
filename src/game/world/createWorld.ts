@@ -32,6 +32,7 @@ import type {
   VortexZone,
 } from './ordnanceTypes';
 import { createBossRelicState } from '../relics/bossRelics';
+import { clearLivingWeapons, createLivingWeaponsState } from '../ordnance/livingWeapons';
 import { createDefaultPlayerBullet } from './playerBulletDefaults';
 import type { EngineWorldState } from './worldTypes';
 
@@ -492,6 +493,16 @@ export function createInitialWorldState(): EngineWorldState {
     relayFiredAt: new Map<number, number>(),
     volleyHitCounts: new Map<number, { lastHitAt: number; enemies: Map<number, number> }>(),
     pincerClapHits: new Set<string>(),
+    alternatorBonus: 0,
+    alternatorResetTimer: 0,
+    wingmanX: 0,
+    wingmanY: 0,
+    wingmanAngle: 0,
+    wingmanFireTimer: 0,
+    prismaticVolleyIndex: 0,
+    lastRollAt: -999,
+    lastRollDumpAt: -999,
+    livingWeapons: createLivingWeaponsState(),
     metrics: {
       rootShotsFired: 0,
       childVolleysByRootShot: new Map<number, number>(),
@@ -544,6 +555,13 @@ export function clearWorldPools(world: EngineWorldState): void {
   world.relayFiredAt.clear();
   world.volleyHitCounts.clear();
   world.pincerClapHits.clear();
+  world.alternatorBonus = 0;
+  world.alternatorResetTimer = 0;
+  world.wingmanFireTimer = 0;
+  world.prismaticVolleyIndex = 0;
+  world.lastRollAt = -999;
+  world.lastRollDumpAt = -999;
+  clearLivingWeapons(world.livingWeapons);
   world.metrics.rootShotsFired = 0;
   world.metrics.childVolleysByRootShot.clear();
   world.metrics.statusAppsTotal = 0;

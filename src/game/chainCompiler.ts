@@ -200,6 +200,81 @@ function accumulateModifier(
   if (recordSlot) mods.slotIndices.push(slotIndex);
 }
 
+/** Applies a modifier under retrofit attenuation rules (Sympathetic Breech, Two-Way Manifold, Wing Rack). */
+function accumulatePartialModifier(
+  mods: PendingMods,
+  item: ModuleItem,
+  opts: {
+    damageScale: number;
+    critScale: number;
+    allowFireRate: boolean;
+    allowMulticast: boolean;
+    extraShotBudget?: { left: number };
+    utilityScale?: number;
+  }
+): void {
+  const bp = MODULE_BLUEPRINTS[item.archetypeId];
+  if (!bp || bp.link) return;
+  if (!opts.allowMulticast && item.kind === 'multicast') return;
+  const up = item.upgraded;
+  const uScale = opts.utilityScale ?? 1;
+
+  const dmgMult = up ? (bp.upgradedDamageMult ?? bp.damageMult ?? 1) : (bp.damageMult ?? 1);
+  if (dmgMult > 1) mods.damageBonus += (dmgMult - 1) * opts.damageScale;
+  else if (dmgMult < 1 && opts.allowMulticast) {
+    mods.damageMult *= Math.pow(dmgMult, opts.damageScale);
+  }
+
+  if (opts.allowFireRate) {
+    const rateMult = up
+      ? (bp.upgradedFireRateMult ?? bp.fireRateMult ?? 1)
+      : (bp.fireRateMult ?? 1);
+    mods.fireRateMult *= uScale === 1 ? rateMult : Math.pow(rateMult, uScale);
+  }
+
+  if (opts.allowMulticast && opts.extraShotBudget && opts.extraShotBudget.left > 0) {
+    const rawExtra = up
+      ? (bp.upgradedExtraProjectiles ?? bp.extraProjectiles ?? 0)
+      : (bp.extraProjectiles ?? 0);
+    if (rawExtra > 0) {
+      const add = Math.min(opts.extraShotBudget.left, Math.max(1, Math.round(rawExtra * uScale)));
+      mods.extraProjectiles += add;
+      opts.extraShotBudget.left -= add;
+    }
+  }
+
+  const pierce = up ? (bp.upgradedExtraPierce ?? bp.extraPierce ?? 0) : (bp.extraPierce ?? 0);
+  mods.extraPierce += uScale === 1 ? pierce : Math.round(pierce * uScale);
+  const bounces = up ? (bp.upgradedExtraBounces ?? bp.extraBounces ?? 0) : (bp.extraBounces ?? 0);
+  mods.extraBounces += uScale === 1 ? bounces : Math.round(bounces * uScale);
+  mods.homingBonus +=
+    (up ? (bp.upgradedHomingBonus ?? bp.homingBonus ?? 0) : (bp.homingBonus ?? 0)) * uScale;
+  mods.critChanceBonus +=
+    (up ? (bp.upgradedCritChanceBonus ?? bp.critChanceBonus ?? 0) : (bp.critChanceBonus ?? 0)) *
+    opts.critScale;
+  mods.critMultBonus +=
+    (up ? (bp.upgradedCritMultBonus ?? bp.critMultBonus ?? 0) : (bp.critMultBonus ?? 0)) *
+    opts.critScale;
+  mods.armorShredBonus +=
+    (up ? (bp.upgradedArmorShredBonus ?? bp.armorShredBonus ?? 0) : (bp.armorShredBonus ?? 0)) *
+    opts.critScale;
+  mods.bonusVsBurning +=
+    (up ? (bp.upgradedBonusVsBurning ?? bp.bonusVsBurning ?? 0) : (bp.bonusVsBurning ?? 0)) *
+    opts.damageScale;
+  mods.bonusVsAcid +=
+    (up ? (bp.upgradedBonusVsAcid ?? bp.bonusVsAcid ?? 0) : (bp.bonusVsAcid ?? 0)) *
+    opts.damageScale;
+
+  // Elements always apply at full strength across Sympathetic Breech, Two-Way Manifold, and Wing Rack.
+  if (up && item.archetypeId === 'thermal_overpressure') mods.appliesIgnite = true;
+  if (bp.appliesCharge) mods.appliesCharge = true;
+  mods.extraChainTargets += up
+    ? (bp.upgradedChainTargets ?? bp.chainTargets ?? 0)
+    : (bp.chainTargets ?? 0);
+  mods.extraRime += up ? (bp.upgradedRime ?? bp.appliesRime ?? 0) : (bp.appliesRime ?? 0);
+  mods.extraAcid += up ? (bp.upgradedAcid ?? bp.appliesAcid ?? 0) : (bp.appliesAcid ?? 0);
+}
+
 function buildCastNode(
   item: ModuleItem,
   slotIndex: number,
@@ -440,7 +515,9 @@ function compileSequence(
   retrofits: readonly string[],
   globalFireRateMult: number,
   spreadReductionMult: number,
-  allowLoneWolf = true
+  allowLoneWolf = true,
+  reserve: readonly ModuleItem[] = [],
+  retrofitSlots: Partial<Record<RetrofitId, number>> = {}
 ): {
   blocks: CastBlock[];
   unusedSlotIndices: number[];
@@ -450,6 +527,28 @@ function compileSequence(
   const blocks: CastBlock[] = [];
   const unusedSlotIndices: number[] = [];
   const unwiredTriggerIndices: number[] = [];
+
+  const sympatheticActive = retrofits.includes('sympathetic_breech');
+  const twoWayActive = retrofits.includes('two_way_manifold') && !retrofits.includes('master_chamber');
+  const wingRackActive = retrofits.includes('wing_rack');
+  const prismaticSlot = retrofits.includes('prismatic_chamber')
+    ? (retrofitSlots.prismatic_chamber ?? 0)
+    : -1;
+  const doubleStampedSlot = retrofits.includes('double_stamped')
+    ? (retrofitSlots.double_stamped ?? 0)
+    : -1;
+  const pinballActive = retrofits.includes('pinball_breech');
+  const applyPostBuildRetrofits = (node: CastNode, slotIdx: number): void => {
+    if (slotIdx === prismaticSlot) node.isPrismatic = true;
+    if (slotIdx === doubleStampedSlot) node.doubleStampedEcho = true;
+    if (pinballActive) {
+      node.bounces += 2;
+      node.spreadDeg += 12;
+      node.speed *= 0.8;
+      node.lifetimeSec *= 1.4;
+      node.maxRange *= 1.4;
+    }
+  };
 
   // Master Chamber retrofit: the Modifier in Slot 1 is part of every projectile's mods
   const master = retrofits.includes('master_chamber')
@@ -476,6 +575,75 @@ function compileSequence(
   }
 
   let pendingMods = wrappedMods;
+  let pendingOwnMods: IndexedSlot[] = [];
+  const ownModsByNode = new WeakMap<CastNode, IndexedSlot[]>();
+  const twoWayUsedSlots = new Set<number>();
+
+  const augmentModsForGun = (
+    mods: PendingMods,
+    gunEntryIdx: number,
+    gunItem: ModuleItem,
+    isRoot: boolean,
+    inheritedCarriers: readonly CastNode[]
+  ): void => {
+    const applied = new Set<number>(mods.slotIndices);
+    // Two-Way Manifold: trailing non-link modifiers immediately after this gun also apply to it (60% damage).
+    if (twoWayActive) {
+      for (let j = gunEntryIdx + 1; j < workingEntries.length; j += 1) {
+        const next = workingEntries[j];
+        if (next.item.kind === 'projectile' || next.item.kind === 'trigger') break;
+        if (next.item.kind !== 'modifier') continue;
+        if (MODULE_BLUEPRINTS[next.item.archetypeId]?.link) continue;
+        if (!modifierFitsGun(next.item.archetypeId, gunItem.archetypeId)) continue;
+        if (applied.has(next.slotIndex)) continue;
+        applied.add(next.slotIndex);
+        twoWayUsedSlots.add(next.slotIndex);
+        accumulatePartialModifier(mods, next.item, {
+          damageScale: 0.6,
+          critScale: 1,
+          allowFireRate: true,
+          allowMulticast: false,
+        });
+      }
+    }
+    // Sympathetic Breech: linked gun inherits directly-prior carrier's own modifiers (once per slot, at better rate).
+    if (sympatheticActive && inheritedCarriers.length > 0) {
+      for (const carrier of inheritedCarriers) {
+        const cMods = ownModsByNode.get(carrier) ?? [];
+        for (const m of cMods) {
+          if (m.item.kind !== 'modifier') continue;
+          if (MODULE_BLUEPRINTS[m.item.archetypeId]?.link) continue;
+          if (!modifierFitsGun(m.item.archetypeId, gunItem.archetypeId)) continue;
+          if (applied.has(m.slotIndex)) continue;
+          applied.add(m.slotIndex);
+          accumulatePartialModifier(mods, m.item, {
+            damageScale: 0.5,
+            critScale: 0.5,
+            allowFireRate: false,
+            allowMulticast: false,
+          });
+        }
+      }
+    }
+    // Wing Rack: reserve modifiers and multicasts boost every root gun at half strength (full elements, max +1 shot, no Ring Volley).
+    if (wingRackActive && isRoot && reserve.length > 0) {
+      const budget = { left: 1 };
+      for (const rItem of reserve) {
+        if (rItem.kind !== 'modifier' && rItem.kind !== 'multicast') continue;
+        const rbp = MODULE_BLUEPRINTS[rItem.archetypeId];
+        if (!rbp || rbp.link || rbp.ringVolley) continue;
+        if (!modifierFitsGun(rItem.archetypeId, gunItem.archetypeId)) continue;
+        accumulatePartialModifier(mods, rItem, {
+          damageScale: 0.5,
+          critScale: 0.5,
+          allowFireRate: true,
+          allowMulticast: true,
+          extraShotBudget: budget,
+          utilityScale: 0.5,
+        });
+      }
+    }
+  };
   let activeCarriers: CastNode[] = [];
   let currentBlock: CastBlock | null = null;
   let gapEffects: { item: ModuleItem; slotIndex: number }[] = [];
@@ -488,6 +656,7 @@ function compileSequence(
     fanOut: number;
     branchPower: number;
     rejoin: boolean;
+    handMeDownBonusPerSpare: number;
     fired: CastNode[];
   } | null = null;
   let currentBlockSlots: number[] = [];
@@ -516,6 +685,130 @@ function compileSequence(
   const flushGapEffectsToUnused = (): void => {
     for (const g of gapEffects) unusedSlotIndices.push(g.slotIndex);
     gapEffects = [];
+  };
+
+  const countGunsBeforeNextTrigger = (fromIdx: number): number => {
+    let guns = 0;
+    for (let j = fromIdx; j < workingEntries.length; j += 1) {
+      const k = workingEntries[j].item.kind;
+      if (k === 'trigger') break;
+      if (k === 'projectile') guns += 1;
+    }
+    return guns;
+  };
+
+  const forkedTriggerActive = retrofits.includes('forked_trigger');
+
+  const resolveGapEffects = (
+    entryIdx: number,
+    nextNode: CastNode,
+    hasTriggerLink: boolean,
+    nextModDamageBonus: number
+  ): {
+    activeSlots: number[];
+    handMeDownBonus: number;
+    alternator?: { stepBonus: number; maxBonus: number };
+  } => {
+    const activeSlots: number[] = [];
+    let handMeDownBonus = 0;
+    let alternator: { stepBonus: number; maxBonus: number } | undefined;
+    for (const { item: gItem, slotIndex: gSlot } of gapEffects) {
+      if (gItem.archetypeId === 'counterweight') {
+        for (const carrier of activeCarriers) {
+          carrier.fireIntervalSec *= 2;
+        }
+        nextNode.damage *= gItem.upgraded ? 2.2 : 1.8;
+        activeSlots.push(gSlot);
+      } else if (gItem.archetypeId === 'y_pipe') {
+        const gunsAhead = countGunsBeforeNextTrigger(entryIdx);
+        if (pendingTrigger && pendingTrigger.fired.length === 0 && gunsAhead >= 2) {
+          if (forkedTriggerActive) {
+            pendingTrigger.fanOut = gunsAhead;
+            pendingTrigger.branchPower = gItem.upgraded ? 0.85 : 0.75;
+          } else {
+            pendingTrigger.fanOut = 2;
+            pendingTrigger.branchPower = gItem.upgraded ? 0.75 : 0.6;
+          }
+          pendingTrigger.rejoin = true;
+          activeSlots.push(gSlot);
+        } else {
+          unusedSlotIndices.push(gSlot);
+        }
+      } else if (gItem.archetypeId === 'hand_me_down') {
+        if (hasTriggerLink) {
+          handMeDownBonus += gItem.upgraded ? 0.22 : 0.15;
+          activeSlots.push(gSlot);
+        } else {
+          unusedSlotIndices.push(gSlot);
+        }
+      } else if (gItem.archetypeId === 'funnel') {
+        let dropped = 0;
+        for (const carrier of activeCarriers) {
+          if (carrier.count > 1) {
+            dropped += carrier.count - 1;
+            carrier.count = 1;
+          }
+        }
+        const perShot = gItem.upgraded ? 0.35 : 0.25;
+        const cap = gItem.upgraded ? 2.8 : 2.0;
+        if (dropped > 0) {
+          nextNode.damage *= 1 + Math.min(cap, dropped * perShot);
+        }
+        activeSlots.push(gSlot);
+      } else if (gItem.archetypeId === 'crossfeed') {
+        const nextOrig = {
+          ignite: nextNode.appliesIgnite,
+          rime: nextNode.appliesRime,
+          acid: nextNode.appliesAcid,
+          charge: nextNode.appliesCharge,
+          chain: nextNode.chainTargets,
+        };
+        const carrierIgnite = activeCarriers.some((c) => c.appliesIgnite);
+        const carrierRime = Math.max(0, ...activeCarriers.map((c) => c.appliesRime));
+        const carrierAcid = Math.max(0, ...activeCarriers.map((c) => c.appliesAcid));
+        const carrierCharge = activeCarriers.some((c) => c.appliesCharge);
+        const carrierChain = Math.max(0, ...activeCarriers.map((c) => c.chainTargets));
+
+        if (carrierIgnite) nextNode.appliesIgnite = true;
+        if (carrierRime > 0) nextNode.appliesRime = Math.min(4, nextNode.appliesRime + carrierRime);
+        if (carrierAcid > 0) nextNode.appliesAcid = Math.min(4, nextNode.appliesAcid + carrierAcid);
+        if (carrierCharge) nextNode.appliesCharge = true;
+        if (carrierChain > 0) nextNode.chainTargets = Math.max(nextNode.chainTargets, carrierChain);
+
+        if (gItem.upgraded) {
+          for (const carrier of activeCarriers) {
+            if (nextOrig.ignite) carrier.appliesIgnite = true;
+            if (nextOrig.rime > 0) carrier.appliesRime = Math.min(4, carrier.appliesRime + nextOrig.rime);
+            if (nextOrig.acid > 0) carrier.appliesAcid = Math.min(4, carrier.appliesAcid + nextOrig.acid);
+            if (nextOrig.charge) carrier.appliesCharge = true;
+            if (nextOrig.chain > 0) carrier.chainTargets = Math.max(carrier.chainTargets, nextOrig.chain);
+          }
+        }
+        activeSlots.push(gSlot);
+      } else if (gItem.archetypeId === 'chain_letter') {
+        if (nextNode.depth > 0) {
+          const perTrig = gItem.upgraded ? 0.65 : 0.5;
+          const baseRatio = Math.max(0.1, 1 + nextModDamageBonus);
+          nextNode.damage = (nextNode.damage / baseRatio) * (baseRatio + nextNode.depth * perTrig);
+          activeSlots.push(gSlot);
+        } else {
+          unusedSlotIndices.push(gSlot);
+        }
+      } else if (gItem.archetypeId === 'alternator') {
+        if (!hasTriggerLink && currentBlock && activeCarriers.length > 0) {
+          alternator = {
+            stepBonus: gItem.upgraded ? 0.15 : 0.1,
+            maxBonus: gItem.upgraded ? 0.9 : 0.6,
+          };
+          activeSlots.push(gSlot);
+        } else {
+          unusedSlotIndices.push(gSlot);
+        }
+      } else {
+        unusedSlotIndices.push(gSlot);
+      }
+    }
+    return { activeSlots, handMeDownBonus, alternator };
   };
 
   for (let i = 0; i < workingEntries.length; i += 1) {
@@ -556,6 +849,7 @@ function compileSequence(
           fanOut: 1,
           branchPower: 1,
           rejoin: false,
+          handMeDownBonusPerSpare: 0,
           fired: [],
         };
         pendingMods.orbits = true;
@@ -563,7 +857,10 @@ function compileSequence(
         continue;
       }
       accumulateModifier(pendingMods, item, slotIndex);
-      if (slotIndex === loneWolfSlot) {
+      pendingOwnMods.push({ slotIndex, item });
+      if (slotIndex === doubleStampedSlot) {
+        accumulateModifier(pendingMods, item, slotIndex, false, 1);
+      } else if (slotIndex === loneWolfSlot) {
         accumulateModifier(pendingMods, item, slotIndex, false, 0.5);
       }
       continue;
@@ -590,6 +887,7 @@ function compileSequence(
       if (relics.has('shrapnel_fuse')) {
         powerMult *= 1.2;
       }
+      const forkedGuns = forkedTriggerActive ? countGunsBeforeNextTrigger(i + 1) : 1;
       pendingTrigger = {
         slotIndex,
         type: bp.triggerType ?? 'on_hit',
@@ -598,9 +896,10 @@ function compileSequence(
           item.archetypeId === 'on_crit_trigger' ? (up ? 0.15 : 0.08) : 0,
         carrierBounceBonus:
           item.archetypeId === 'on_bounce_trigger' ? (up ? 2 : 1) : 0,
-        fanOut: 1,
-        branchPower: 1,
+        fanOut: forkedGuns >= 2 ? forkedGuns : 1,
+        branchPower: forkedGuns >= 2 ? 0.75 : 1,
         rejoin: false,
+        handMeDownBonusPerSpare: 0,
         fired: [],
       };
       currentBlockSlots.push(slotIndex);
@@ -614,6 +913,7 @@ function compileSequence(
     const isWeldedAutoLink = weldedCarrier !== null && slotIndex === 2;
 
     if (isWeldedAutoLink && weldedCarrier) {
+      augmentModsForGun(pendingMods, i, item, false, [weldedCarrier]);
       const node = buildCastNode(
         item,
         slotIndex,
@@ -624,18 +924,26 @@ function compileSequence(
         spreadReductionMult,
         weldedCarrier.depth + 1
       );
+      applyPostBuildRetrofits(node, slotIndex);
+      ownModsByNode.set(node, pendingOwnMods);
+      const gap = resolveGapEffects(i, node, true, pendingMods.damageBonus);
+      if (currentBlock && currentBlock.rootNodes.length > 0) {
+        currentBlock.fireIntervalSec = currentBlock.rootNodes[0].fireIntervalSec;
+      }
       const binding: TriggerBinding = {
         type: 'on_hit',
         event: 'onHit',
         sourceSlotIndex: 1,
         payload: node,
         powerMult: relics.has('shrapnel_fuse') ? 1.2 : 1.0,
+        ...(gap.handMeDownBonus > 0 ? { handMeDownBonusPerSpare: gap.handMeDownBonus } : {}),
       };
       weldedCarrier.triggers.push(binding);
-      currentBlockSlots.push(...pendingMods.slotIndices, ...gapEffects.map((g) => g.slotIndex), slotIndex);
+      currentBlockSlots.push(...pendingMods.slotIndices, ...gap.activeSlots, slotIndex);
       activeCarriers = [node];
       gapEffects = [];
       pendingMods = createMods();
+      pendingOwnMods = [];
       continue;
     }
 
@@ -654,6 +962,7 @@ function compileSequence(
         }
       }
       const nextDepth = Math.max(...activeCarriers.map((c) => c.depth)) + 1;
+      augmentModsForGun(pendingMods, i, item, false, activeCarriers);
       const payloadNode = buildCastNode(
         item,
         slotIndex,
@@ -664,6 +973,12 @@ function compileSequence(
         spreadReductionMult,
         nextDepth
       );
+      applyPostBuildRetrofits(payloadNode, slotIndex);
+      ownModsByNode.set(payloadNode, pendingOwnMods);
+      const gap = resolveGapEffects(i, payloadNode, true, pendingMods.damageBonus);
+      if (gap.handMeDownBonus > 0) {
+        pendingTrigger.handMeDownBonusPerSpare += gap.handMeDownBonus;
+      }
       const effectivePower = pendingTrigger.powerMult * pendingTrigger.branchPower;
       payloadNode.damage *= effectivePower;
       const binding: TriggerBinding = {
@@ -672,11 +987,15 @@ function compileSequence(
         sourceSlotIndex: pendingTrigger.slotIndex,
         payload: payloadNode,
         powerMult: effectivePower,
+        ...(pendingTrigger.handMeDownBonusPerSpare > 0
+          ? { handMeDownBonusPerSpare: pendingTrigger.handMeDownBonusPerSpare }
+          : {}),
+        ...(pendingTrigger.slotIndex === doubleStampedSlot ? { doubleStampedTrigger: true } : {}),
       };
       for (const carrier of activeCarriers) {
         carrier.triggers.push(binding);
       }
-      currentBlockSlots.push(...pendingMods.slotIndices, ...gapEffects.map((g) => g.slotIndex), slotIndex);
+      currentBlockSlots.push(...pendingMods.slotIndices, ...gap.activeSlots, slotIndex);
       pendingTrigger.fired.push(payloadNode);
       if (currentBlock && currentBlock.rootNodes.length > 0) {
         currentBlock.fireIntervalSec = currentBlock.rootNodes[0].fireIntervalSec;
@@ -687,10 +1006,12 @@ function compileSequence(
       }
       gapEffects = [];
       pendingMods = createMods();
+      pendingOwnMods = [];
       continue;
     }
 
     // New independent root cast block
+    augmentModsForGun(pendingMods, i, item, true, []);
     const rootNode = buildCastNode(
       item,
       slotIndex,
@@ -701,22 +1022,43 @@ function compileSequence(
       spreadReductionMult,
       0
     );
+    applyPostBuildRetrofits(rootNode, slotIndex);
+    ownModsByNode.set(rootNode, pendingOwnMods);
+    const gap =
+      activeCarriers.length > 0
+        ? resolveGapEffects(i, rootNode, false, pendingMods.damageBonus)
+        : { activeSlots: [], handMeDownBonus: 0, alternator: undefined };
     if (currentBlock && currentBlock.rootNodes.length > 0) {
       currentBlock.fireIntervalSec = currentBlock.rootNodes[0].fireIntervalSec;
     }
-    const blockSlotIndices = [...pendingMods.slotIndices, ...gapEffects.map((g) => g.slotIndex), slotIndex];
+    const blockSlotIndices = [...pendingMods.slotIndices, ...gap.activeSlots, slotIndex];
     const block: CastBlock = {
       blockIndex: blocks.length,
       rootNodes: [rootNode],
       fireIntervalSec: rootNode.fireIntervalSec,
       slotIndices: blockSlotIndices,
     };
+    if (gap.alternator && currentBlock) {
+      const halfReload = Math.max(
+        0.14,
+        Math.max(currentBlock.fireIntervalSec, rootNode.fireIntervalSec) / 2
+      );
+      currentBlock.fireIntervalSec = halfReload;
+      block.fireIntervalSec = halfReload;
+      currentBlock.alternatorStepBonus = gap.alternator.stepBonus;
+      currentBlock.alternatorMaxBonus = gap.alternator.maxBonus;
+      block.alternatorStepBonus = gap.alternator.stepBonus;
+      block.alternatorMaxBonus = gap.alternator.maxBonus;
+      activeCarriers = [...activeCarriers, rootNode];
+    } else {
+      activeCarriers = [rootNode];
+    }
     blocks.push(block);
     currentBlock = block;
     currentBlockSlots = blockSlotIndices;
-    activeCarriers = [rootNode];
     gapEffects = [];
     pendingMods = createMods();
+    pendingOwnMods = [];
   }
 
   // Flag trailing unwired trigger, link cards, or trailing unused modifiers
@@ -726,6 +1068,7 @@ function compileSequence(
   flushGapEffectsToUnused();
   for (const idx of pendingMods.slotIndices) {
     if (idx === master?.slotIndex && blocks.length > 0) continue;
+    if (twoWayUsedSlots.has(idx)) continue;
     unusedSlotIndices.push(idx);
   }
 
@@ -834,6 +1177,8 @@ function estimateNodeCycleDamage(
     rechargingHits: number;
     rechargingMinPower: number;
     nonRechargingPower: number;
+    handMeDownMultSum: number;
+    handMeDownWeight: number;
   }
 
   const acc = new Map<CastNode, NodeAcc>();
@@ -843,6 +1188,8 @@ function estimateNodeCycleDamage(
     rechargingHits: 0,
     rechargingMinPower: 1,
     nonRechargingPower: 0,
+    handMeDownMultSum: 1,
+    handMeDownWeight: 1,
   });
 
   let total = 0;
@@ -868,7 +1215,10 @@ function estimateNodeCycleDamage(
 
       const critFactor = 1 + node.critChance * (node.critMult - 1);
       const throws = node.boomerangTurns > 0 ? BOOMERANG_EXPECTED_HITS : 1;
-      total += node.damage * node.count * node.burstRepeats * critFactor * nodePower * throws;
+      const spareMult =
+        state.handMeDownWeight > 0 ? state.handMeDownMultSum / state.handMeDownWeight : 1;
+      total +=
+        node.damage * node.count * node.burstRepeats * critFactor * nodePower * throws * spareMult;
 
       if (depth >= MAX_CHAIN_DEPTH || node.triggers.length === 0) continue;
       for (const t of node.triggers) {
@@ -881,9 +1231,18 @@ function estimateNodeCycleDamage(
             rechargingHits: 0,
             rechargingMinPower: 1,
             nonRechargingPower: 0,
+            handMeDownMultSum: 0,
+            handMeDownWeight: 0,
           };
           acc.set(t.payload, child);
         }
+        const expectedSpare = Math.min(8, node.pierce + node.bounces) * 0.75;
+        const hmdMult = t.handMeDownBonusPerSpare
+          ? 1 + expectedSpare * t.handMeDownBonusPerSpare
+          : 1;
+        const w = Math.max(0.01, stats.hitsPerCycle);
+        child.handMeDownMultSum += hmdMult * w;
+        child.handMeDownWeight += w;
         if (stats.recharges) {
           child.rechargingHits += stats.hitsPerCycle;
           child.rechargingMinPower = Math.min(child.rechargingMinPower, relayMinPower(t.type));
@@ -929,6 +1288,9 @@ export function compileBarrelPlan(
   if (barrel.retrofits.includes('long_breech')) {
     globalFireRateMult *= LONG_BREECH_RATE_MULT;
   }
+  if (barrel.retrofits.includes('roll_dump')) {
+    globalFireRateMult *= 0.65;
+  }
 
   const hasTwinBreechSplit = barrel.retrofits.includes('twin_breech_split');
   const totalBarrelGuns = entries.filter((e) => e.item.kind === 'projectile').length;
@@ -949,7 +1311,9 @@ export function compileBarrelPlan(
       barrel.retrofits,
       globalFireRateMult,
       spreadReductionMult,
-      allowLoneWolf
+      allowLoneWolf,
+      barrel.reserve,
+      barrel.retrofitSlots
     );
     const right = compileSequence(
       rightEntries,
@@ -958,7 +1322,9 @@ export function compileBarrelPlan(
       barrel.retrofits,
       globalFireRateMult,
       spreadReductionMult,
-      allowLoneWolf
+      allowLoneWolf,
+      barrel.reserve,
+      barrel.retrofitSlots
     );
     doubledSlotIndex = left.doubledSlotIndex ?? right.doubledSlotIndex;
     const maxLen = Math.max(left.blocks.length, right.blocks.length);
@@ -997,12 +1363,66 @@ export function compileBarrelPlan(
       barrel.retrofits,
       globalFireRateMult,
       spreadReductionMult,
-      allowLoneWolf
+      allowLoneWolf,
+      barrel.reserve,
+      barrel.retrofitSlots
     );
     blocks = compiled.blocks;
     unusedSlotIndices = compiled.unusedSlotIndices;
     unwiredTriggerIndices = compiled.unwiredTriggerIndices;
     doubledSlotIndex = compiled.doubledSlotIndex;
+  }
+
+  // Clockwork Wingman retrofit: move the chosen gun chain to an autonomous drone at 80% power
+  // (min reload 0.35s). Never takes the only chain off the plane.
+  let wingmanNode: CastNode | undefined;
+  if (barrel.retrofits.includes('clockwork_wingman') && blocks.length >= 2) {
+    const targetSlot = barrel.retrofitSlots?.clockwork_wingman;
+    let wingBlockIdx =
+      targetSlot !== undefined
+        ? blocks.findIndex(
+            (b) =>
+              b.rootNodes.some((r) => r.sourceSlotIndex === targetSlot) ||
+              b.slotIndices.includes(targetSlot)
+          )
+        : -1;
+    if (wingBlockIdx < 0) wingBlockIdx = blocks.length - 1;
+    const [removed] = blocks.splice(wingBlockIdx, 1);
+    const root = removed?.rootNodes[0];
+    if (root) {
+      root.damage *= 0.8;
+      root.fireIntervalSec = Math.max(0.35, root.fireIntervalSec);
+      wingmanNode = root;
+    }
+    blocks.forEach((b, idx) => {
+      b.blockIndex = idx;
+    });
+  }
+
+  // Full Salvo retrofit: all alternating chains fire together at longest reload +15%.
+  // With no triggers in the barrel, +20% damage.
+  if (barrel.retrofits.includes('full_salvo') && !hasTwinBreechSplit && blocks.length >= 2) {
+    const longestInterval = Math.max(...blocks.map((b) => b.fireIntervalSec));
+    const hasAnyTrigger = entries.some((e) => e.item.kind === 'trigger');
+    const mergedRoots = blocks.flatMap((b) => b.rootNodes);
+    if (!hasAnyTrigger) {
+      for (const r of mergedRoots) r.damage *= 1.2;
+    }
+    const altBlock = blocks.find((b) => b.alternatorStepBonus && b.alternatorMaxBonus);
+    blocks = [
+      {
+        blockIndex: 0,
+        rootNodes: mergedRoots,
+        fireIntervalSec: Math.max(0.14, longestInterval * 1.15),
+        slotIndices: blocks.flatMap((b) => b.slotIndices),
+        ...(altBlock
+          ? {
+              alternatorStepBonus: altBlock.alternatorStepBonus,
+              alternatorMaxBonus: altBlock.alternatorMaxBonus,
+            }
+          : {}),
+      },
+    ];
   }
 
   // Palindrome Feed precompiled reversed blocks
@@ -1046,12 +1466,18 @@ export function compileBarrelPlan(
     let totalCycleSec = 0;
     for (const b of blocks) totalCycleSec += b.fireIntervalSec;
     for (const b of blocks) {
-      for (const r of b.rootNodes) totalVolleyDmg += estimateNodeCycleDamage(r, totalCycleSec);
+      const altScale = b.alternatorMaxBonus ? 1 + b.alternatorMaxBonus * 0.75 : 1;
+      for (const r of b.rootNodes) totalVolleyDmg += estimateNodeCycleDamage(r, totalCycleSec) * altScale;
     }
     for (const n of wingNodes) {
       totalVolleyDmg += estimateNodeCycleDamage(n, totalCycleSec, blocks.length / WING_GUNS_EVERY);
     }
     estimatedDps = totalCycleSec > 0 ? totalVolleyDmg / totalCycleSec : 0;
+  }
+  if (wingmanNode) {
+    estimatedDps +=
+      estimateNodeCycleDamage(wingmanNode, wingmanNode.fireIntervalSec) /
+      Math.max(0.35, wingmanNode.fireIntervalSec);
   }
 
   return {
@@ -1066,5 +1492,8 @@ export function compileBarrelPlan(
     hasTailGun: barrel.retrofits.includes('tail_gun'),
     wingNodes,
     doubledSlotIndex,
+    wingmanNode,
+    hasRollDump: barrel.retrofits.includes('roll_dump'),
+    hasPinballBreech: barrel.retrofits.includes('pinball_breech'),
   };
 }

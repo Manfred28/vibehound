@@ -27,6 +27,7 @@ import {
   createStarterBarrel,
   expandBarrelSlots,
   rollModuleDraftChoices,
+  rollRareModuleOffer,
 } from '../game/ordnance/draftPool';
 import { upgradeModuleItem } from '../game/ordnance/moduleCatalog';
 import { recordRunStep } from '../game/persistence/choiceLog';
@@ -83,7 +84,11 @@ import type {
   RunStats,
   StarterPlaneId,
 } from '../game/types';
-import { rollAirframeRetrofitChoices } from '../game/upgrades/airframeRetrofits';
+import {
+  AIRFRAME_RETROFITS,
+  pickDefaultRetrofitSlot,
+  rollAirframeRetrofitChoices,
+} from '../game/upgrades/airframeRetrofits';
 import { rollFieldTuneUpChoices } from '../game/upgrades/fieldTuneUps';
 
 function markNodeState(
@@ -494,7 +499,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         nextBarrel = expanded;
       }
 
-      const moduleChoices = isBoss
+      const rawModuleChoices = isBoss
         ? []
         : rollModuleDraftChoices({
             barrel: nextBarrel,
@@ -505,6 +510,19 @@ export function useRoguelikeRun(): RoguelikeRunController {
             skirmishIntel: clearedNode?.skirmishIntel,
             guaranteeUpgraded: frontSpec?.upgradesDraftCard,
           });
+      const prevOfferedRares = run.offeredRareIds ?? [];
+      const rareOffer =
+        isElite || (isBoss && run.act < 3)
+          ? rollRareModuleOffer(prevOfferedRares, run.modulePool)
+          : null;
+      const nextOfferedRareIds = rareOffer
+        ? [...prevOfferedRares, rareOffer.archetypeId]
+        : prevOfferedRares;
+      const moduleChoices = rareOffer
+        ? isElite && rawModuleChoices.length > 0
+          ? [...rawModuleChoices.slice(0, -1), rareOffer]
+          : [...rawModuleChoices, rareOffer]
+        : rawModuleChoices;
 
       const [relicChoice = null, otherRelicChoice = null] = isElite
         ? rollEliteRelics({
@@ -522,7 +540,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
           ? rollFieldTuneUpChoices(3, run.airframeTweaks)
           : [];
       const retrofitChoices = isBoss
-        ? rollAirframeRetrofitChoices(nextBarrel.retrofits)
+        ? rollAirframeRetrofitChoices(nextBarrel.retrofits, undefined, undefined, nextBarrel)
         : [];
 
       const reward: NodeRewardState = {
@@ -549,6 +567,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
       clearedRun = {
         ...clearedRun,
         hull: nextHull,
+        offeredRareIds: nextOfferedRareIds,
         brassScrip: run.brassScrip + scripEarned,
         barrel: nextBarrel,
         relicIds: bossRelic ? [...run.relicIds, bossRelic.id] : run.relicIds,
@@ -788,20 +807,29 @@ export function useRoguelikeRun(): RoguelikeRunController {
     []
   );
 
-  const pickBossRetrofit = useCallback((retrofitId: RetrofitId) => {
+  const pickBossRetrofit = useCallback((retrofitId: RetrofitId, slotIdx?: number) => {
     setRun((prev) => {
       if (!prev?.pendingReward || prev.pendingReward.retrofitPicked) return prev;
       const nextRetrofits = prev.barrel.retrofits.includes(retrofitId)
         ? prev.barrel.retrofits
         : [...prev.barrel.retrofits, retrofitId];
-      const nextDef = compileRunDefense({ ...prev, barrel: { ...prev.barrel, retrofits: nextRetrofits } });
+      const def = AIRFRAME_RETROFITS[retrofitId];
+      const nextRetrofitSlots = def?.slotBased
+        ? {
+            ...(prev.barrel.retrofitSlots ?? {}),
+            [retrofitId]: slotIdx ?? pickDefaultRetrofitSlot(retrofitId, prev.barrel),
+          }
+        : prev.barrel.retrofitSlots;
+      const nextBarrel = {
+        ...prev.barrel,
+        retrofits: nextRetrofits,
+        ...(nextRetrofitSlots ? { retrofitSlots: nextRetrofitSlots } : {}),
+      };
+      const nextDef = compileRunDefense({ ...prev, barrel: nextBarrel });
       return {
         ...prev,
         hull: Math.min(nextDef.maxHull, prev.hull),
-        barrel: {
-          ...prev.barrel,
-          retrofits: nextRetrofits,
-        },
+        barrel: nextBarrel,
         pendingReward: {
           ...prev.pendingReward,
           retrofitPicked: true,

@@ -16,8 +16,8 @@ import type {
 
 export type ChartPageId =
   | 'P02' | 'P03' | 'P04' | 'P08' | 'C10' | 'C5' | 'T1a' | 'T1b'
-  | 'P07' | 'P20' | 'P09' | 'P30' | 'P31' | 'C1' | 'C2' | 'C7'
-  | 'P13' | 'P21' | 'P17' | 'P32' | 'P33' | 'C9' | 'C11' | 'C4' | 'C3'
+  | 'P07' | 'P20' | 'P09' | 'P30' | 'P31' | 'P34' | 'C1' | 'C2' | 'C7'
+  | 'P13' | 'P21' | 'P17' | 'P32' | 'P33' | 'P35' | 'C9' | 'C11' | 'C4' | 'C3'
   | 'P22' | 'P24' | 'C6'
   | 'P27' | 'C8' | 'C12'
   | 'T2a' | 'T2b' | 'T3a' | 'T3b' | 'T4a' | 'T4b' | 'T5';
@@ -207,7 +207,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     sheet: 1,
     title: 'Timed Fuses',
     cost: 5,
-    modules: ['on_expire_trigger', 'clockwork_mine', 'in_flight_trigger'],
+    modules: ['on_expire_trigger', 'clockwork_mine', 'in_flight_trigger', 'big_mine'],
     note: 'Light it, leave it, be somewhere else when it goes. Works for fuses. Poor plan for family.',
   },
   {
@@ -319,6 +319,15 @@ export const CHART_PAGES: readonly ChartPage[] = [
     gate: { text: 'Lady Arachne is beaten', isMet: (m) => hasBeaten(m, 'boss_arachne') },
   },
   {
+    id: 'P34',
+    sheet: 2,
+    title: 'Pipework',
+    cost: 10,
+    modules: ['counterweight', 'y_pipe', 'hand_me_down', 'funnel', 'crossfeed', 'chain_letter', 'alternator'],
+    gate: FIRST_WIN_OR_SEVEN_RUNS,
+    note: 'A brass elbow between two breeches changes what both of them think they are doing.',
+  },
+  {
     id: 'C1',
     sheet: 2,
     title: 'Return to Sender',
@@ -390,6 +399,15 @@ export const CHART_PAGES: readonly ChartPage[] = [
     pilot: 'moth',
     modules: ['vitriol_ampoule', 'blight_wasp', 'alkahest_catalyst'],
     gate: PURRDITION_BEATEN,
+  },
+  {
+    id: 'P35',
+    sheet: 3,
+    title: 'The Hive',
+    cost: 12,
+    modules: ['queen_wasp'],
+    gate: PURRDITION_BEATEN,
+    note: 'Never swat the big one. Feed her, and she clears the deck for you.',
   },
   {
     id: 'C9',

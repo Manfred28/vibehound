@@ -46,6 +46,8 @@ const MODULE_ART: Record<ModuleArchetypeId, ReactNode> = {
   glacial_pincer: <>{f('M11 3C2 6 2 18 11 21C7 15 7 9 11 3Z')}{f('M13 3C22 6 22 18 13 21C17 15 17 9 13 3Z')}</>,
   vitriol_ampoule: <>{f('M9 2H15V8L20 18C21 21 19 22 17 22H7C5 22 3 21 4 18L9 8Z', 0.4)}{f('M6.500 14H17.500L20 18.500C21 21 19 22 17 22H7C5 22 3 21 4 18.500Z')}</>,
   blight_wasp: <>{f(WASP)}{f('M9 9C7 4 11 2 13 8Z', 0.6)}{dot(5, 19, 1.8)}{dot(10, 21, 1.4)}{dot(2.500, 15.500, 1.2)}</>,
+  big_mine: <>{l('M12 1V23M1 12H23M4 4L20 20M20 4L4 20', 2.2)}{dot(12, 12, 7.6)}{ring(12, 12, 4.2, 1.6)}</>,
+  queen_wasp: <>{f(WASP)}{f('M9 9C6 3 11 1 14 8Z', 0.7)}{f('M9 15C6 21 11 23 14 16Z', 0.7)}{f('M10 3L12 1L14 3L12 5Z')}</>,
   // Modifiers
   heavy_brass: <>{f('M4 21L7 9H17L20 21Z')}{ring(12, 6, 3)}</>,
   rapid_breech: l('M3 5L9 12L3 19M9 5L15 12L9 19M15 5L21 12L15 19', 2.6),
@@ -60,6 +62,13 @@ const MODULE_ART: Record<ModuleArchetypeId, ReactNode> = {
   alkahest_catalyst: <>{f(DROP, 0.6)}{l('M12 10V18M8 14H16', 2.4)}</>,
   orbit_gimbal: <>{dot(12, 12, 3.4)}{l('M3 14C1 6 12 1 19 6M21 10C23 18 12 23 5 18', 2.2)}{dot(20, 8, 2.4)}{dot(4, 16, 2.4)}</>,
   boomerang_vane: <>{f('M3 3C13 3 21 11 21 21L16 21C15 14 10 9 3 8Z')}{l('M4 13V20H11M4 20L10 14', 2)}</>,
+  counterweight: <>{l('M3 12H21M12 12V21M8 21H16', 2.2)}{f('M2 12L5 18H8L5 12Z')}{f('M15 6H22V12H15Z')}</>,
+  y_pipe: <>{l('M3 12H11L19 5M11 12L19 19', 2.6)}{dot(19, 5, 2.2)}{dot(19, 19, 2.2)}{dot(3, 12, 2)}</>,
+  hand_me_down: <>{l('M2 12H13L21 6M13 12L21 18', 2.2)}{f('M9 8L15 12L9 16Z')}{dot(20, 6, 1.8)}{dot(20, 18, 1.8)}</>,
+  funnel: <>{f('M3 4H21L14 13V20L10 18V13Z')}{l('M12 20V22', 2)}</>,
+  crossfeed: <>{l('M4 8H20M16 4L20 8L16 12M20 16H4M8 12L4 16L8 20', 2.2)}</>,
+  chain_letter: <>{ring(7, 12, 4, 2.2)}{ring(17, 12, 4, 2.2)}{l('M10 12H14', 2.4)}</>,
+  alternator: <>{l('M4 7H14L11 4M20 17H10L13 20', 2.2)}{dot(19, 7, 2.4)}{dot(5, 17, 2.4)}</>,
   // Multicast
   twin_barrel: <>{f('M2 5H20V10H2Z')}{f('M2 14H20V19H2Z')}{l('M22 7.500H23M22 16.500H23', 2)}</>,
   tri_fan: <>{l('M3 12L18 4M3 12H20M3 12L18 20', 2.2)}{dot(19, 3.500, 2)}{dot(21, 12, 2)}{dot(19, 20.500, 2)}</>,

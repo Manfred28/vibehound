@@ -93,6 +93,7 @@ export function resetPlayerBulletExperimentalFields(slot: PlayerBullet): void {
   slot.isMythicGhost = false;
   slot.visualPower = 1;
   slot.bounceTriggerIcd = 0;
+  slot.pinballStacks = 0;
   slot.rehitCooldownIds.length = 0;
   slot.rehitCooldownUntil.length = 0;
 }
@@ -269,6 +270,7 @@ export function createDefaultPlayerBullet(): PlayerBullet {
     lastHitEnemyId: -1,
     hitEnemyIds: [],
     bounceTriggerIcd: 0,
+    pinballStacks: 0,
     rehitCooldownIds: [],
     rehitCooldownUntil: [],
   };

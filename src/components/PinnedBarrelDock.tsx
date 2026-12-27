@@ -11,6 +11,7 @@ import { soundEngine } from '../game/audio';
 import { twinBreechSplitAt } from '../game/chainCompiler';
 import {
   type ChainReadoutSummary,
+  describeCounterweightWarning,
   getAllTriggerLinks,
   getBarrelChains,
   getCompiledNodeAtSlot,
@@ -316,6 +317,11 @@ export function PinnedBarrelDock({
         })()
       : null;
 
+  const inspectedCounterweightWarning =
+    inspectedModule?.slotIdx !== undefined
+      ? describeCounterweightWarning(barrel, inspectedModule.slotIdx)
+      : null;
+
   const allTriggerLinks = getAllTriggerLinks(castPlan);
 
   const canSellSelected =
@@ -381,6 +387,11 @@ export function PinnedBarrelDock({
           {inspectedLinkPower && (
             <p className="mt-1.5 pt-1.5 border-t border-[#8A5E22]/30 text-[11.5px] text-[#3A240E] font-semibold">
               <GlossaryText text={inspectedLinkPower.summary} />
+            </p>
+          )}
+          {inspectedCounterweightWarning && (
+            <p className="mt-1.5 pt-1.5 border-t border-[#8A5E22]/30 text-[11.5px] text-[#8A4600] font-semibold">
+              {inspectedCounterweightWarning}
             </p>
           )}
           {inspectedEnchant && (
@@ -652,6 +663,14 @@ export function PinnedBarrelDock({
                             className="px-1 py-0.5 rounded bg-[#F59E0B] text-[#1D1104] font-black leading-none"
                           >
                             ×1.5
+                          </span>
+                        )}
+                        {Object.entries(barrel.retrofitSlots ?? {}).some(([, s]) => s === idx) && (
+                          <span
+                            title="Gold Retrofit Collar fitted on this chamber"
+                            className="px-1 py-0.5 rounded border border-[#FDE047] bg-[#B45309] text-[#FEF9C3] font-black leading-none"
+                          >
+                            ★
                           </span>
                         )}
                         {item?.upgraded && (
