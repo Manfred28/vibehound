@@ -5,7 +5,7 @@
 import { TOP_ASCENSION } from '../ascension';
 import { isCheckpointValid } from '../challenges/flight';
 import { type ChartPageId, isPilotUnlocked } from '../meta/chartPages';
-import { createDefaultMetaSave, META_SAVE_VERSION } from '../meta/metaProgression';
+import { createDefaultMetaSave, MAX_RUN_HISTORY, META_SAVE_VERSION } from '../meta/metaProgression';
 import type { AscensionLevel, MetaSaveState, RunState } from '../types';
 import { STORAGE_KEYS } from './storageKeys';
 
@@ -77,6 +77,7 @@ export function migrateMetaSave(raw: unknown): MetaSaveState {
     flightLogs: withValidCheckpoints(obj.flightLogs ?? {}),
     ascensionByPlane: obj.ascensionByPlane ?? {},
     landingsByPlane: obj.landingsByPlane ?? {},
+    runHistory: Array.isArray(obj.runHistory) ? obj.runHistory.slice(0, MAX_RUN_HISTORY) : [],
     lastPlaneId: isPilotUnlocked({ ...defaults, ...obj, restoredPages }, obj.lastPlaneId ?? 'terrier')
       ? (obj.lastPlaneId ?? 'terrier')
       : 'terrier',

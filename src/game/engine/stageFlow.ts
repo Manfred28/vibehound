@@ -13,7 +13,9 @@ export function buildRunStats(
 ): RunStats {
   const enc = world.activeEncounter;
   const skyEventCompleted = Boolean(
-    enc?.nodeType === 'sky_event' && outcome === 'clear'
+    enc?.nodeType === 'sky_event' &&
+      outcome === 'clear' &&
+      !world.airshipEscort?.destroyed
   );
   return {
     encounterId: enc?.id ?? 'unknown',

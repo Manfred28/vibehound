@@ -14,6 +14,9 @@ const SKY_EVENT_FRAME_STYLES: Record<WaveModifierId, string> = {
   ace_squadron: 'bg-[#21180E] border-amber-400/55',
   flak_barrage: 'bg-[#23150E] border-orange-500/55',
   high_altitude_crosswind: 'bg-[#0E1B24] border-sky-400/55',
+  airship_escort: 'bg-[#211B0D] border-amber-300/60',
+  stormfront_slalom: 'bg-[#0D1E2A] border-sky-300/60',
+  rival_ace_duel: 'bg-[#261120] border-pink-400/60',
 };
 
 function renderSkyEventGlyph(id: WaveModifierId) {
@@ -109,6 +112,50 @@ function renderSkyEventGlyph(id: WaveModifierId) {
             stroke="#FEF08A"
             strokeWidth="0.85"
           />
+        </g>
+      );
+
+    case 'high_altitude_crosswind':
+      return (
+        <g>
+          {/* Sweeping gale ribbons */}
+          <path d="M5 11 H22 C24.5 11 26 9.5 25 8" stroke="#7DD3FC" strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M4 16.5 H26" stroke="#BAE6FD" strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M7 22 H21 C23.5 22 24.5 23.5 23.5 25" stroke="#38BDF8" strokeWidth="2.1" strokeLinecap="round" />
+        </g>
+      );
+
+    case 'airship_escort':
+      return (
+        <g>
+          {/* Postal dirigible silhouette facing right */}
+          <ellipse cx="16.5" cy="14" rx="10" ry="6.2" fill="#D4A048" stroke="#FEF3C7" strokeWidth="1.2" />
+          <path d="M6.5 11 L4 8.5 L8.5 12 Z M6.5 17 L4 19.5 L8.5 16 Z" fill="#B45309" />
+          <rect x="12.5" y="20.5" width="7.5" height="3.2" rx="1" fill="#78350F" stroke="#FDE68A" strokeWidth="0.9" />
+          <path d="M10 14 H23" stroke="#FEF3C7" strokeWidth="1" strokeDasharray="2.5 2" />
+        </g>
+      );
+
+    case 'stormfront_slalom':
+      return (
+        <g>
+          {/* Twin slalom pylons with lightning bolt */}
+          <path d="M10 4 V11 M10 21 V28 M22 4 V11 M22 21 V28" stroke="#38BDF8" strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx="10" cy="11.5" r="2" fill="#FBBF24" />
+          <circle cx="10" cy="20.5" r="2" fill="#FBBF24" />
+          <circle cx="22" cy="11.5" r="2" fill="#FBBF24" />
+          <circle cx="22" cy="20.5" r="2" fill="#FBBF24" />
+          <path d="M13 16 H19 M17 13.5 L19.5 16 L17 18.5" stroke="#FEF08A" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      );
+
+    case 'rival_ace_duel':
+      return (
+        <g>
+          {/* Crossed duelist sabre wings & scarlet star */}
+          <path d="M7 24 L25 8 M25 24 L7 8" stroke="#F472B6" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="16" cy="16" r="5" fill="#831843" stroke="#FBCFE8" strokeWidth="1.3" />
+          <polygon points="16,12.5 17.1,15 19.8,15.2 17.7,16.9 18.4,19.5 16,18 13.6,19.5 14.3,16.9 12.2,15.2 14.9,15" fill="#FEF08A" />
         </g>
       );
   }

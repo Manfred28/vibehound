@@ -119,6 +119,10 @@ export function buildCombatEncounter(
 
   if (nodeType === 'sky_event') {
     const isBaron = node.type === 'bazaar';
+    const modifier = isBaron ? 'treasure_cat' : (node.skyEventModifier ?? 'hold_the_line');
+    const isDuel = modifier === 'rival_ace_duel';
+    const isEscort = modifier === 'airship_escort';
+    const isSlalom = modifier === 'stormfront_slalom';
     return {
       id: `enc_${node.id}`,
       nodeId: node.id,
@@ -127,14 +131,28 @@ export function buildCombatEncounter(
       biomeAct: actMap.biomeAct,
       actBossKind: actMap.bossKind,
       nodeType: 'sky_event',
-      title: isBaron ? 'Gilded Baron' : 'Sky Event Sortie',
+      title: isBaron
+        ? 'Gilded Baron'
+        : isEscort
+          ? 'Airship Escort'
+          : isSlalom
+            ? 'Stormfront Slalom'
+            : isDuel
+              ? 'Rival Ace Duel'
+              : 'Sky Event Sortie',
       subtitle: isBaron
         ? 'Shoot the Baron down before he gets away to open his Bazaar.'
-        : 'Complete the aerial challenge to earn a Field Tune-Up.',
-      totalWaves: 2,
+        : isEscort
+          ? 'Screen the postal dirigible from raiders to earn a Field Tune-Up.'
+          : isSlalom
+            ? 'Thread amber storm gates for Tailwind surges and bonus Scrip.'
+            : isDuel
+              ? 'Defeat the Rival Ace 1-on-1 to earn a Field Tune-Up.'
+              : 'Complete the aerial challenge to earn a Field Tune-Up.',
+      totalWaves: isDuel ? 1 : 2,
       isBossNode: false,
       isEliteNode: false,
-      skyEventModifier: isBaron ? 'treasure_cat' : (node.skyEventModifier ?? 'hold_the_line'),
+      skyEventModifier: modifier,
       airspaceFront: node.airspaceFront,
       ascension,
     };
@@ -181,7 +199,14 @@ export function buildWaveRosterForEncounter(
     const light = roster.find((r) => r.kind === getRegularKinds(enc)[0] && !r.isElite);
     if (light) light.count += BOSS_PACKS[enc.actBossKind]?.extraLight ?? 0;
   }
-  if (enc.ascension < 1 || enc.isBossNode || enc.flight) return roster;
+  if (
+    enc.ascension < 1 ||
+    enc.isBossNode ||
+    enc.flight ||
+    enc.skyEventModifier === 'rival_ace_duel'
+  ) {
+    return roster;
+  }
   return [...roster, { kind: getStray(enc), count: waveNum === 1 ? 1 : 2 }];
 }
 
@@ -224,6 +249,9 @@ function getActRoster(
   }
 
   if (enc.nodeType === 'sky_event') {
+    if (enc.skyEventModifier === 'rival_ace_duel') {
+      return [{ kind: sniper, count: 1, isMiniboss: true }];
+    }
     if (waveNum === 1) {
       return [
         { kind: light, count: 4 },

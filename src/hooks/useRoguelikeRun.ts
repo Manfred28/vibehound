@@ -261,6 +261,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         relicPool: getRelicPool(landed),
         ...strength,
         bossesBeaten: [],
+        elapsedCombatSec: 0,
       };
       const nextRun = { ...draft, hull: compileRunDefense(draft).maxHull };
       setMeta({
@@ -392,12 +393,17 @@ export function useRoguelikeRun(): RoguelikeRunController {
     } => {
       if (!run) return { outcome: 'defeat', newlyUnlocked: [] };
 
+      const nextElapsedCombatSec = Number(
+        ((run.elapsedCombatSec ?? 0) + (stats.durationSec ?? 0)).toFixed(1)
+      );
+
       if (stats.outcome === 'death') {
         const lostRun: RunState = {
           ...run,
           hull: 0,
           score: run.score + stats.kills * 15,
           totalKills: run.totalKills + stats.kills,
+          elapsedCombatSec: nextElapsedCombatSec,
           status: 'defeat',
         };
         const { nextMeta, newlyUnlocked } = landRun(meta, lostRun, {
@@ -431,7 +437,15 @@ export function useRoguelikeRun(): RoguelikeRunController {
         ? AIRSPACE_FRONT_SPECS[clearedNode.airspaceFront]
         : null;
 
-      const baseNodeScrip = isBoss ? 65 : isElite ? 45 : isSkyEvent ? 30 : 22;
+      const baseNodeScrip = isBoss
+        ? 65
+        : isElite
+          ? 45
+          : isSkyEvent
+            ? stats.skyEventCompleted
+              ? 30
+              : 22
+            : 22;
       const scaledBaseScrip = Math.round(
         baseNodeScrip *
           getNodeScripMultiplier(clearedNode?.skirmishIntel, clearedNode?.airspaceFront)
@@ -468,6 +482,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
           nodesCleared: nextNodesCleared,
           score: nextScore,
           totalKills: run.totalKills + stats.kills,
+          elapsedCombatSec: nextElapsedCombatSec,
           status: 'victory',
           pendingReward: null,
         };
@@ -512,10 +527,11 @@ export function useRoguelikeRun(): RoguelikeRunController {
           })
         : [];
       const bossRelic = isBoss ? getActBossRelic(run) : null;
-      // The Gilded Baron pays with his Bazaar, not with a tune-up.
-      const tuneUpChoices = isSkyEvent && clearedNode?.type !== 'bazaar'
-        ? rollFieldTuneUpChoices(3, run.airframeTweaks)
-        : [];
+      // The Gilded Baron pays with his Bazaar, not with a tune-up; soft-failed sky events omit the bonus tune-up.
+      const tuneUpChoices =
+        isSkyEvent && clearedNode?.type !== 'bazaar' && stats.skyEventCompleted
+          ? rollFieldTuneUpChoices(3, run.airframeTweaks)
+          : [];
       const retrofitChoices = isBoss
         ? rollAirframeRetrofitChoices(nextBarrel.retrofits)
         : [];
@@ -553,6 +569,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         nodesCleared: nextNodesCleared,
         score: nextScore,
         totalKills: run.totalKills + stats.kills,
+        elapsedCombatSec: nextElapsedCombatSec,
         safeReturnLeft: Boolean(run.safeReturnLeft) && !stats.safeReturnUsed,
         pendingReward: reward,
       };

@@ -13,6 +13,7 @@ import { getRelicDef } from '../game/relics/relicCatalog';
 import type { AscensionLevel, MetaSaveState, StarterPlaneId } from '../game/types';
 import { ModuleIcon, RelicCharm } from './ModuleIcon';
 import { PlaneFigure } from './PlaneFigure';
+import { RunHistoryModal } from './RunHistoryLedger';
 import {
   BrassCornerRivets,
   PilotPortraitMedallion,
@@ -47,6 +48,7 @@ export function PlaneSelectScreen({
   const [ascension, setAscension] = useState<AscensionLevel>(
     meta.ascensionByPlane[meta.lastPlaneId] ?? 0
   );
+  const [ledgerOpen, setLedgerOpen] = useState(false);
 
   const selectPlane = (id: StarterPlaneId) => {
     setSelectedPlane(id);
@@ -76,6 +78,7 @@ export function PlaneSelectScreen({
         <div className="flex gap-2 shrink-0">
           {[
             { label: 'Back', onClick: onBack },
+            { label: 'Ledger', onClick: () => setLedgerOpen(true) },
             { label: 'Settings', onClick: onOpenSettings },
           ].map((b) => (
             <button
@@ -242,6 +245,7 @@ export function PlaneSelectScreen({
           </div>
         </div>
       </main>
+      {ledgerOpen && <RunHistoryModal meta={meta} onClose={() => setLedgerOpen(false)} />}
     </div>
   );
 }

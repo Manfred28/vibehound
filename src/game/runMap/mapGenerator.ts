@@ -89,6 +89,9 @@ const SKY_EVENT_POOL: readonly WaveModifierId[] = [
   'hold_the_line',
   'flak_barrage',
   'high_altitude_crosswind',
+  'airship_escort',
+  'stormfront_slalom',
+  'rival_ace_duel',
 ];
 
 type LaneRole = 'risk' | 'mixed' | 'supply';

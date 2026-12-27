@@ -168,6 +168,55 @@ export interface EngineCallbacks {
   onBossDefeated?: (payload: { bossKind: EngineActBossKind }) => void;
 }
 
+export interface AirshipEscortState {
+  x: number;
+  y: number;
+  vy: number;
+  hp: number;
+  maxHp: number;
+  radius: number;
+  auraRadius: number;
+  hitFlash: number;
+  scrollX: number;
+  playerInSlipstream: boolean;
+  destroyed: boolean;
+  raiderShotTimer: number;
+}
+
+export interface StormfrontSlalomWall {
+  x: number;
+  vx: number;
+  width: number;
+  gapY: number;
+  gapHalfHeight: number;
+  telegraphTimer: number;
+  maxTelegraphSec: number;
+  active: boolean;
+  passed: boolean;
+  hitIcd: number;
+}
+
+export interface StormfrontSlalomState {
+  walls: StormfrontSlalomWall[];
+  nextWallTimer: number;
+  nextDir: -1 | 1;
+  gatesCleared: number;
+  tailwindTimer: number;
+}
+
+export interface RivalAceDuelState {
+  enemyId: number | null;
+  callsign: string;
+  dashTimer: number;
+  dashTelegraph: number;
+  dashTargetX: number;
+  dashTargetY: number;
+  dashActiveTimer: number;
+  dashVx: number;
+  dashVy: number;
+  defeated: boolean;
+}
+
 export interface SquadFireToken {
   enemyId: number;
   expiresAt: number;
@@ -244,6 +293,9 @@ export interface EngineWorldState {
   holdZone: HoldZoneState | null;
   treasureTracker: TreasureCatTracker | null;
   crackedBaron: CrackedBaronDock | null;
+  airshipEscort: AirshipEscortState | null;
+  stormfrontSlalom: StormfrontSlalomState | null;
+  rivalAceDuel: RivalAceDuelState | null;
   spawnWarnings: SpawnEdgeWarning[];
   spawnSquad: {
     edge: SpawnEdge;
