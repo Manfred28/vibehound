@@ -480,8 +480,7 @@ export function App() {
                   onSwapSlots={runCtrl.swapBarrelSlots}
                   onMoveSlotToReserve={runCtrl.moveSlotToReserve}
                   onSwapSlotWithReserve={runCtrl.swapSlotWithReserve}
-                  onDiscardReserve={runCtrl.discardReserveModule}
-                  onDiscardSlot={runCtrl.discardSlotModule}
+                  onSellModule={runCtrl.sellModule}
                 />
                 </div>
 
@@ -502,8 +501,7 @@ export function App() {
                       onSwapSlots={runCtrl.swapBarrelSlots}
                       onMoveSlotToReserve={runCtrl.moveSlotToReserve}
                       onSwapSlotWithReserve={runCtrl.swapSlotWithReserve}
-                      onDiscardReserve={runCtrl.discardReserveModule}
-                      onDiscardSlot={runCtrl.discardSlotModule}
+                      onSellModule={runCtrl.sellModule}
                     />
                   )}
 
@@ -520,8 +518,7 @@ export function App() {
                       onSwapSlots={runCtrl.swapBarrelSlots}
                       onMoveSlotToReserve={runCtrl.moveSlotToReserve}
                       onSwapSlotWithReserve={runCtrl.swapSlotWithReserve}
-                      onDiscardReserve={runCtrl.discardReserveModule}
-                      onDiscardSlot={runCtrl.discardSlotModule}
+                      onSellModule={runCtrl.sellModule}
                     />
                   )}
 
@@ -540,8 +537,7 @@ export function App() {
                     onSwapSlots={runCtrl.swapBarrelSlots}
                     onMoveSlotToReserve={runCtrl.moveSlotToReserve}
                     onSwapSlotWithReserve={runCtrl.swapSlotWithReserve}
-                    onDiscardReserve={runCtrl.discardReserveModule}
-                    onDiscardSlot={runCtrl.discardSlotModule}
+                    onSellModule={runCtrl.sellModule}
                   />
                 )}
 
@@ -561,8 +557,7 @@ export function App() {
                     onSwapSlots={runCtrl.swapBarrelSlots}
                     onMoveSlotToReserve={runCtrl.moveSlotToReserve}
                     onSwapSlotWithReserve={runCtrl.swapSlotWithReserve}
-                    onDiscardReserve={runCtrl.discardReserveModule}
-                    onDiscardSlot={runCtrl.discardSlotModule}
+                    onSellModule={runCtrl.sellModule}
                   />
                 )}
               </div>

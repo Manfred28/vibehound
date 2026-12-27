@@ -16,7 +16,7 @@
    - `getRunStrength` turns what is bought and switched on into the numbers a run starts with. Challenges never read it.
    - All of it together may raise the win rate by at most 10 points at any rank. Measured at rank 5 before the route and hangar changes: 34% without, 42% with.
    - Never damage. Every upgrade can be switched off.
-4. **Ascension ranks add up** (`src/game/ascension.ts`). In the story, the music is slipping.
+4. **Ascension ranks add up** (`src/game/ascension.ts`). Players see them as **Altitude**; code, saves and docs keep the old name. In the story, the music is slipping.
    - 1 Restless Sky: enemies from another region join every wave outside boss fights.
    - 2 Loose Parts: aces carry a stray relic, a 4s shield or a slow burst when they fall. Boss recovery is 25%, not 40%.
    - 3 Bad Weather: one skirmish per act has flak or crosswind, named on the map. +2 damage per hit.

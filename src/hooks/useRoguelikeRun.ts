@@ -46,6 +46,7 @@ import {
 import { markScenePlayed, type PostScene } from '../game/story/postStory';
 import { generateBazaarStock } from '../game/runMap/bazaarStock';
 import { payForDraftReroll } from '../game/runMap/draftReroll';
+import { getClearScrip, sellModule } from '../game/runMap/scripPay';
 import {
   getTradeInOffers,
   type ModuleLocation,
@@ -62,7 +63,6 @@ import {
 import { buildCombatEncounter } from '../game/runMap/nodeEncounters';
 import {
   AIRSPACE_FRONT_SPECS,
-  getNodeScripMultiplier,
 } from '../game/runMap/routeFeatures';
 import type {
   AscensionLevel,
@@ -140,8 +140,7 @@ export interface RoguelikeRunController {
   swapBarrelSlots: (idxA: number, idxB: number) => void;
   moveSlotToReserve: (slotIdx: number) => void;
   swapSlotWithReserve: (slotIdx: number, reserveIdx: number) => void;
-  discardReserveModule: (reserveIdx: number) => void;
-  discardSlotModule: (slotIdx: number) => void;
+  sellModule: (location: ModuleLocation, index: number) => void;
   // Reward actions
   draftRewardModule: (moduleUid: string) => 'fused' | 'slotted' | 'reserved' | 'full';
   skipRewardModule: () => void;
@@ -437,21 +436,11 @@ export function useRoguelikeRun(): RoguelikeRunController {
         ? AIRSPACE_FRONT_SPECS[clearedNode.airspaceFront]
         : null;
 
-      const baseNodeScrip = isBoss
-        ? 65
-        : isElite
-          ? 45
-          : isSkyEvent
-            ? stats.skyEventCompleted
-              ? 30
-              : 22
-            : 22;
-      const scaledBaseScrip = Math.round(
-        baseNodeScrip *
-          getNodeScripMultiplier(clearedNode?.skirmishIntel, clearedNode?.airspaceFront)
-      );
+      const eventPay = stats.skyEventCompleted ? 'event' : 'eventMissed';
+      const paidStop = isBoss ? 'boss' : isElite ? 'elite' : isSkyEvent ? eventPay : 'skirmish';
+      const clearScrip = getClearScrip(paidStop, clearedNode);
       const relicBonusScrip = getRelicNodeClearScripBonus(run.relicIds, isElite);
-      const scripEarned = stats.scripCollected + scaledBaseScrip + relicBonusScrip;
+      const scripEarned = stats.scripCollected + clearScrip + relicBonusScrip;
 
       const def = compileRunDefense({ ...run, elitesSlain: nextElitesSlain });
 
@@ -644,21 +633,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
     });
   }, []);
 
-  const discardReserveModule = useCallback((reserveIdx: number) => {
-    setRun((prev) => {
-      if (!prev || !prev.barrel.reserve[reserveIdx]) return prev;
-      const nextReserve = prev.barrel.reserve.filter((_, i) => i !== reserveIdx);
-      return { ...prev, barrel: { ...prev.barrel, reserve: nextReserve } };
-    });
-  }, []);
-
-  const discardSlotModule = useCallback((slotIdx: number) => {
-    setRun((prev) => {
-      if (!prev || !prev.barrel.slots[slotIdx]) return prev;
-      const nextSlots = [...prev.barrel.slots];
-      nextSlots[slotIdx] = null;
-      return { ...prev, barrel: { ...prev.barrel, slots: nextSlots } };
-    });
+  const sellModuleAt = useCallback((location: ModuleLocation, index: number) => {
+    setRun((prev) => prev && sellModule(prev, location, index));
   }, []);
 
   // --- Reward Actions ---
@@ -1060,8 +1036,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
     swapBarrelSlots,
     moveSlotToReserve,
     swapSlotWithReserve,
-    discardReserveModule,
-    discardSlotModule,
+    sellModule: sellModuleAt,
     draftRewardModule,
     skipRewardModule,
     claimRewardRelic,

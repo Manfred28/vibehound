@@ -1,5 +1,5 @@
 /**
- * Solar Crown Ascension: what each rank changes (docs/META_RULES.md). Ranks add up.
+ * Ascension, shown to players as Altitude: what each rank changes (docs/META_RULES.md). Ranks add up.
  * In the story every rank is the Lullaby slipping a little further.
  */
 import type { EnemyKind } from './engineState';

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { createModuleItem } from '../catalog';
 import { compileBarrelPlan } from '../chainCompiler';
@@ -50,6 +50,10 @@ function makeEnemy(overrides: Partial<EnemyUnit> & { id: number; x: number; y: n
 }
 
 describe('Lightning Charge / Discharge & Ball Lightning (Phase 1 §5.2 / ORD-R12)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('stacks Charge up to 3 and decays cleanly after 4 seconds', () => {
     const world = createInitialWorldState();
     const enemy = makeEnemy({ id: 1, x: 400, y: 300 });
@@ -91,6 +95,8 @@ describe('Lightning Charge / Discharge & Ball Lightning (Phase 1 §5.2 / ORD-R12
   });
 
   it('enforces Ball Lightning cap 3, converts Pierce -> zap targets, Bounce -> expiry re-aim, and zaps enemies within 120px', () => {
+    // No crits: a crit spends the Charge that this test counts.
+    const roll = vi.spyOn(Math, 'random').mockReturnValue(0.99);
     const barrel = {
       ...createStarterBarrel('terrier'),
       slotCount: 4,
@@ -139,6 +145,15 @@ describe('Lightning Charge / Discharge & Ball Lightning (Phase 1 §5.2 / ORD-R12
     }
     expect(e1.hp).toBeLessThan(2000);
     expect(e2.hp).toBeLessThan(2000);
-    expect((e1.chargeStacks ?? 0) + (e2.chargeStacks ?? 0)).toBeGreaterThan(0);
+    expect(e1.chargeStacks).toBeGreaterThan(0);
+    expect(e2.chargeStacks).toBeGreaterThan(0);
+
+    // Critical zaps discharge it all again
+    roll.mockReturnValue(0);
+    for (let s = 0; s < 22; s += 1) {
+      updatePlayerBullets(world, 1 / 60, () => {});
+    }
+    expect(e1.chargeStacks).toBe(0);
+    expect(e2.chargeStacks).toBe(0);
   });
 });

@@ -74,7 +74,7 @@ function getPayout(
   if (elites > 0) payout.push({ label: 'Ace squadrons', amount: elites });
   if (won && run.ascension > 0) {
     payout.push({
-      label: `Won at Ascension ${run.ascension}`,
+      label: `Won at Altitude ${run.ascension}`,
       amount: run.ascension * POSTMARKS.perAscensionRank,
     });
   }
@@ -138,7 +138,7 @@ export function landRun(
   let maxUnlockedAscension = prev.maxUnlockedAscension;
   if (won && run.ascension >= prev.maxUnlockedAscension && prev.maxUnlockedAscension < TOP_ASCENSION) {
     maxUnlockedAscension = (prev.maxUnlockedAscension + 1) as AscensionLevel;
-    newlyUnlocked.push(`Solar Crown Ascension Rank ${maxUnlockedAscension}`);
+    newlyUnlocked.push(`Altitude ${maxUnlockedAscension}`);
   }
 
   const payout = getPayout(prev, run, won);

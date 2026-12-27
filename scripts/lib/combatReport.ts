@@ -137,6 +137,22 @@ export function printCombatReport(runs: CombatRunResult[]): void {
         })
         .join(', ')}`
     );
+    console.log(
+      `  Scrip per won fight (coins picked up): ${acts
+        .map((act) => {
+          const won = fights.filter((f) => f.act === act && f.outcome === 'clear');
+          return `act ${act} ${fmt(mean(won.map((f) => f.scripEarned)))} (${fmt(mean(won.map((f) => f.scripCoins)))})`;
+        })
+        .join(', ')}`
+    );
+    console.log(
+      `  Scrip in hand entering a Bazaar: ${acts
+        .map((act) => {
+          const purses = set.flatMap((r) => r.bazaarPurses).filter((b) => b.act === act).map((b) => b.scrip);
+          return `act ${act} ${fmt(mean(purses))} (most ${purses.length ? Math.max(...purses) : '-'})`;
+        })
+        .join(', ')}`
+    );
 
     console.log(`\nAscension ${asc}: bosses`);
     const bosses = [...new Set(fights.filter((f) => f.bossKind).map((f) => `${f.act} ${f.bossKind}`))].sort();

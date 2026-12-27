@@ -57,7 +57,7 @@ function RunHistoryCard({ entry }: { entry: RunHistoryEntry }) {
               </span>
               {entry.ascension > 0 && (
                 <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#B45309]/50 bg-[#FEF3C7] text-[#92400E]">
-                  Asc {entry.ascension}
+                  Alt {entry.ascension}
                 </span>
               )}
             </div>

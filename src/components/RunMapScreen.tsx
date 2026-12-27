@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { getBossPlace } from '../game/biomes';
+import type { ModuleLocation } from '../game/runMap/hangar';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { getActBossRelic } from '../game/relics/relicOffers';
 import { getActMap, getUnfinishedNode } from '../game/runMap/mapGenerator';
@@ -42,8 +43,7 @@ interface RunMapScreenProps {
   onSwapSlots: (idxA: number, idxB: number) => void;
   onMoveSlotToReserve: (slotIdx: number) => void;
   onSwapSlotWithReserve: (slotIdx: number, reserveIdx: number) => void;
-  onDiscardReserve: (reserveIdx: number) => void;
-  onDiscardSlot: (slotIdx: number) => void;
+  onSellModule: (location: ModuleLocation, index: number) => void;
 }
 
 interface NodeCopy {
@@ -146,8 +146,7 @@ export function RunMapScreen({
   onSwapSlots,
   onMoveSlotToReserve,
   onSwapSlotWithReserve,
-  onDiscardReserve,
-  onDiscardSlot,
+  onSellModule,
 }: RunMapScreenProps) {
   const actMap = getActMap(run.map, run.act);
   const [chartRef, size] = useElementSize<HTMLDivElement>();
@@ -480,8 +479,7 @@ export function RunMapScreen({
         onSwapSlots={onSwapSlots}
         onMoveSlotToReserve={onMoveSlotToReserve}
         onSwapSlotWithReserve={onSwapSlotWithReserve}
-        onDiscardReserve={onDiscardReserve}
-        onDiscardSlot={onDiscardSlot}
+        onSellModule={onSellModule}
       />
     </div>
   );

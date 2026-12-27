@@ -433,7 +433,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
           {/* Logbook Reset */}
           <section className="pt-3 border-t border-[#9B6E2A]/35 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-[#C7B08A]">
-              Erases your saved run, unlocks and Ascension progress.
+              Erases your saved run, unlocks and Altitude progress.
             </div>
             <button
               type="button"

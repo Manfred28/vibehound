@@ -54,7 +54,7 @@ Every screen and standalone UI element is rated out of **10.0** across four equa
 - **True Dynamic Viewport & Safe Areas**: `viewport-fit=cover`, `100dvh` root framing, and `env(safe-area-inset-*)` padding prevent notch or home-indicator clipping in both orientations.
 - **Measured Sky Chart**: `layoutSkyChart` places stops in real pixels for the space it is given, left to right on wide screens and bottom to top on tall ones, and never draws a token under 44px.
 - **`short:` Variant**: Screens under 520px tall (phones held sideways) get compact layouts through the `short:` Tailwind variant. Check 844x390 for every new screen.
-- **Single-Row Collapsible Barrel Rack**: Combines brass chambers and stitched leather Wing Reserve pouches on one horizontal rail with a mobile `Hide/Show` toggle and a tap-to-inspect parchment slip containing explicit touch-sized `Jettison` and `Done` buttons.
+- **Single-Row Collapsible Barrel Rack**: Combines brass chambers and stitched leather Wing Reserve pouches on one horizontal rail with a mobile `Hide/Show` toggle and a tap-to-inspect parchment slip containing explicit touch-sized `Sell` and `Done` buttons.
 - **Mobile Landscape Combat HUD**: Always-visible Boss HP and Sky Event bar across all widths, `44×44px` brass Audio/Pause dials, compact top-left gauge housing, and a `68×68px` thumb `ROLL` button with live recharge fill and multi-charge readout (`×2`).
 - **Rotate Prompt**: `RotateToLandscapeOverlay` asks for landscape before a fight.
 

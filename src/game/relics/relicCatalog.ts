@@ -266,7 +266,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     id: 'scavengers_habit',
     name: "Scavenger's Habit",
     bucket: 'map_economy',
-    summary: 'Skipping a module draft awards +40 Brass Scrip instead of +25.',
+    summary: 'Skipping a module draft awards +35 Brass Scrip instead of +20.',
     accentColor: '#F59E0B',
     price: 80,
   },
