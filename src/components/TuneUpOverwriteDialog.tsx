@@ -11,10 +11,12 @@ interface PendingOverwrite {
 /**
  * A chamber holds one tune-up. Fits it straight away on an empty chamber, otherwise asks first
  * (unless the player turned the warning off). Render `dialog` anywhere in the screen.
+ * `onCancel` should disarm the tune-up, so the next chamber tap handles its module instead.
  */
 export function useTuneUpFitting(
   barrel: BarrelState,
-  onFit: (tuneUp: FieldTuneUp, slotIdx: number) => void
+  onFit: (tuneUp: FieldTuneUp, slotIdx: number) => void,
+  onCancel: () => void
 ) {
   const { saved, toggleConfirmTuneUpOverwrite } = useSettings();
   const [pending, setPending] = useState<PendingOverwrite | null>(null);
@@ -34,7 +36,10 @@ export function useTuneUpFitting(
         chamber={pending.slotIdx + 1}
         current={current}
         next={pending.tuneUp}
-        onCancel={() => setPending(null)}
+        onCancel={() => {
+          setPending(null);
+          onCancel();
+        }}
         onConfirm={(dontAskAgain) => {
           if (dontAskAgain) toggleConfirmTuneUpOverwrite();
           setPending(null);

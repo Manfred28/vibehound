@@ -195,10 +195,14 @@ export function FieldHangarModal({
     onApplyTuneUp(tuneUp, slotIdx);
   };
 
-  const fitting = useTuneUpFitting(run.barrel, (tuneUp, slotIdx) => {
-    applyTuneUp(tuneUp, slotIdx);
-    setPendingEnchant(null);
-  });
+  const fitting = useTuneUpFitting(
+    run.barrel,
+    (tuneUp, slotIdx) => {
+      applyTuneUp(tuneUp, slotIdx);
+      setPendingEnchant(null);
+    },
+    () => setPendingEnchant(null)
+  );
 
   const tradeItem = tradeFrom ? getModuleAt(run.barrel, tradeFrom.location, tradeFrom.index) : null;
   const tradeOffers = useMemo(

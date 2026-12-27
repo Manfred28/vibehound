@@ -92,6 +92,11 @@ export function PinnedBarrelDock({
   } | null>(null);
   const [mobileCollapsed, setMobileCollapsed] = useState(defaultCollapsedOnCompact);
 
+  // Arming a tune-up drops any module picked up before it, so the next chamber tap fits the tune-up.
+  useEffect(() => {
+    if (highlightSlotsForEnchant) setSelected(null);
+  }, [highlightSlotsForEnchant]);
+
   const dragFrom = useRef<NonNullable<Selection> | null>(null);
   // Modules that arrive after the rack is on screen drop into place; the first draw is still.
   const settled = useRef(false);
@@ -157,7 +162,9 @@ export function PinnedBarrelDock({
   };
 
   const handleSlotClick = (slotIdx: number) => {
-    if (highlightSlotsForEnchant && onSelectSlotForEnchant) {
+    // A pouch module picked up while a tune-up is armed still goes into the tapped chamber.
+    const placingFromReserve = selected?.location === 'reserve';
+    if (highlightSlotsForEnchant && onSelectSlotForEnchant && !placingFromReserve) {
       if (canSelectSlotForEnchant(slotIdx)) onSelectSlotForEnchant(slotIdx);
       return;
     }
