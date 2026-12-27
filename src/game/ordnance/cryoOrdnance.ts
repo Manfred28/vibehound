@@ -9,8 +9,9 @@ import {
   spawnBlastRing,
   spawnCryoShatterParticles,
 } from '../engineState';
+import { blastEnemies } from './blastHit';
 import { fireExpireTriggers, triggerBulletOnKill } from './bulletTriggers';
-import { applyChargeStatus, triggerChargeDischarge, triggerStaticCoilArcs } from './chargeStatus';
+import { applyChargeStatus, triggerChargeDischarge } from './chargeStatus';
 import { applyCorrosiveStatus } from './corrosiveStatus';
 import { applyRimeAndShatter, spawnCryoSplinters } from './cryoStatus';
 import { fireTriggerPayload } from './emitCast';
@@ -88,124 +89,21 @@ export function triggerCryoSpirePulse(
   b: PlayerBullet,
   onEnemyDeath: (e: EnemyUnit) => void
 ): void {
-  const rad = Math.max(72, b.spireRadius || 112);
-  const pulseBaseDmg = Math.max(3, Math.round(b.damage * 0.62));
-  let hitTriggerFired = false;
-
-  const handleSpireKill = (victim: EnemyUnit): void => {
-    triggerBulletOnKill(world, b, victim, onEnemyDeath);
-    onEnemyDeath(victim);
-  };
-
-  const spirePulseTargets = world.enemies; // safe: enemy removal is deferred to compactEnemies()
-  for (let ei = spirePulseTargets.length - 1; ei >= 0; ei -= 1) {
-    const e = spirePulseTargets[ei];
-    if (!e || e.hp <= 0) continue;
-    const dx = e.x - b.x;
-    const dy = e.y - b.y;
-    const effR = rad + e.radius * 0.45;
-    if (dx * dx + dy * dy > effR * effR) continue;
-
-    let dmg = pulseBaseDmg;
-    let isCrit = false;
-    if (b.critChance > 0 && Math.random() < b.critChance) {
-      isCrit = true;
-      dmg = Math.round(dmg * b.critMult);
-      soundEngine.playCritPing();
-    }
-    if (b.burningBonusMult > 0 && (e.igniteTimer > 0 || e.scorchedTimer > 0)) {
-      dmg = Math.round(dmg * (1 + b.burningBonusMult));
-    }
-    if (e.sunderTimer > 0 && e.sunderBonus > 0) {
-      dmg = Math.round(dmg * (1 + e.sunderBonus));
-    }
-    dmg = applyConcussiveVulnBonus(e, dmg, b.concussiveVulnBonus);
-    const armorBonusMult = b.armorShredMult > 0 ? 1 + b.armorShredMult : 1;
-
-    dealEnemyDamage(world, e, dmg, b.sourceArchetype, b.depth, 'secondary', true, armorBonusMult);
-    e.hitFlash = Math.max(e.hitFlash, isCrit ? 0.1 : 0.06);
-
-    applyRimeAndShatter(
-      world,
-      e,
-      dmg,
-      isCrit,
-      Math.max(1, b.rimeStacksOnHit),
-      b.shatterBonusMult,
-      b.shatterSplintersAdd,
-      false,
-      1,
-      b.sourceArchetype,
-      b.depth,
-      b.triggers,
-      Math.atan2(e.y - b.y, e.x - b.x),
-      handleSpireKill,
-      b.rootShotId
-    );
-
-    if (b.chargeOnHit > 0 && e.hp > 0) {
-      applyChargeStatus(world, e, b.chargeOnHit);
-    }
-    if (isCrit && e.hp > 0) {
-      triggerChargeDischarge(
-        world,
-        e,
-        dmg,
-        b.sourceArchetype,
-        b.depth,
-        b.overchargeLevel > 0,
-        handleSpireKill
-      );
-    }
-
-    if (b.corrosiveStacksOnHit > 0 && e.hp > 0) {
-      applyCorrosiveStatus(
-        world,
-        e,
-        dmg,
-        b.corrosiveStacksOnHit,
-        b.corrosiveDpsMult,
-        b.corrosiveTickSpeedMult,
-        b.corrosiveBoilMult,
-        b.sourceArchetype,
-        b.depth,
-        handleSpireKill
-      );
-    }
-
-    if (b.staticChainJumps > 0 && e.hp > 0) {
-      triggerStaticCoilArcs(
-        world,
-        e,
-        dmg,
-        b.staticChainJumps,
-        b.staticChainRange,
-        b.staticChainDamageMult,
-        b.sourceArchetype,
-        b.depth,
-        b.overchargeLevel > 0,
-        handleSpireKill
-      );
-    }
-
-    if (!hitTriggerFired && b.triggers.length > 0 && shouldFireTriggerOnEnemy(world, e)) {
-      hitTriggerFired = true;
-      const aimA = Math.atan2(e.y - b.y, e.x - b.x);
-      for (const trig of b.triggers) {
-        if (trig.event === 'onHit') {
-          fireTriggerPayload(world, trig, b.x, b.y, aimA, -1, onEnemyDeath, b.rootShotId);
-        } else if (trig.event === 'onCrit' && isCrit) {
-          fireTriggerPayload(world, trig, b.x, b.y, aimA, -1, onEnemyDeath, b.rootShotId);
-        }
-      }
-    }
-
-    if (e.hp <= 0) {
-      handleSpireKill(e);
-    }
-  }
-
-  spawnBlastRing(world, b.x, b.y, rad, '#38BDF8', true, 'hex', undefined, b.visualPower);
+  const radius = b.spireRadius;
+  blastEnemies(world, b, {
+    x: b.x,
+    y: b.y,
+    radius,
+    reach: 0.45,
+    damage: Math.max(3, Math.round(b.damage * 0.62)),
+    directHitEnemyId: -1,
+    firesLinks: true,
+    onEnemyDeath: (victim) => {
+      triggerBulletOnKill(world, b, victim, onEnemyDeath);
+      onEnemyDeath(victim);
+    },
+  });
+  spawnBlastRing(world, b.x, b.y, radius, '#38BDF8', true, 'hex', undefined, b.visualPower);
   spawnCryoShatterParticles(world, b.x, b.y, 7);
 }
 

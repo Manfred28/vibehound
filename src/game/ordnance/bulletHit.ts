@@ -34,6 +34,7 @@ import {
   detonateFlakAirburst,
   detonateMagmaMortar,
   detonateNapalmCanister,
+  leaveEmberPatch,
   detonateSkyMine,
 } from './detonations';
 import { fireTriggerPayload } from './emitCast';
@@ -393,7 +394,8 @@ export function applyBulletHit(
     detonateFlakAirburst(world, b, e.id, true, handleBulletKill);
     detonatedPayload = true;
   } else if (shouldDetonatePayload && b.zoneRadius > 0) {
-    detonateNapalmCanister(world, b, e.id, true, handleBulletKill);
+    if (b.projectileType === 'flare') leaveEmberPatch(world, b, handleBulletKill);
+    else detonateNapalmCanister(world, b, e.id, true, handleBulletKill);
     // A boomerang flies on, but leaves only one burn patch
     if (isBoomerangFlying(b)) b.zoneRadius = 0;
     detonatedPayload = true;

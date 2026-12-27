@@ -38,7 +38,8 @@ const ARCHETYPE_TO_PROJECTILE_TYPE: Record<ProjectileModuleId, ProjectileArchety
   flak_canister: 'flak',
   arc_spark: 'arc',
   homing_wasp: 'rocket',
-  incendiary_flare: 'napalm',
+  incendiary_flare: 'flare',
+  napalm_canister: 'napalm',
   sawtooth_disc: 'sawtooth',
   rail_slug: 'pierce',
   brass_nova: 'nova',
@@ -49,6 +50,7 @@ const ARCHETYPE_TO_PROJECTILE_TYPE: Record<ProjectileModuleId, ProjectileArchety
   chaff_canister: 'chaff',
   ball_lightning: 'ball_lightning',
   hoarfrost_needle: 'hoarfrost',
+  cryo_spire: 'cryo_spire',
   glacial_pincer: 'glacial_pincer',
   vitriol_ampoule: 'vitriol',
   blight_wasp: 'blight_wasp',
@@ -58,6 +60,15 @@ const LONG_BREECH_DAMAGE_MULT = 1.4;
 const LONG_BREECH_RATE_MULT = 0.8;
 /** Wing Guns fire on every volley that is a multiple of this. */
 export const WING_GUNS_EVERY = 3;
+
+/** Lingering fire a gun leaves behind: Napalm's cloud, or the small patch of an Incendiary Flare+. */
+function getBurnZone(archetypeId: ProjectileModuleId, up: boolean): { radius: number; duration: number; dpsMult: number } {
+  if (archetypeId === 'napalm_canister') {
+    return { radius: up ? 100 : 84, duration: up ? 3.8 : 3.2, dpsMult: 1.25 };
+  }
+  if (archetypeId === 'incendiary_flare' && up) return { radius: 52, duration: 2.5, dpsMult: 0.5 };
+  return { radius: 0, duration: 0, dpsMult: 0 };
+}
 
 interface PendingMods {
   /** Damage bonuses of modifiers add up (+60% and +32% give +92%); multicast penalties and Long Breech multiply. */
@@ -255,6 +266,7 @@ function buildCastNode(
   const fireIntervalSec = Math.max(0.11, baseInterval / Math.max(0.35, fireRateMult));
 
   const projectileType = ARCHETYPE_TO_PROJECTILE_TYPE[archetypeId] ?? 'rivet';
+  const burnZone = getBurnZone(archetypeId, up);
 
   return {
     archetypeId,
@@ -300,11 +312,10 @@ function buildCastNode(
     chainTargets: totalChain,
     bonusVsBurning: mods.bonusVsBurning,
     bonusVsAcid: mods.bonusVsAcid,
-    leavesEmberPatch: archetypeId === 'incendiary_flare' && up,
     // Runtime geometry / status fields gated strictly to matching archetypes
     homing: (bp.homingTurnRate ?? 0) + mods.homingBonus,
     homingMaxTurnRad: (bp.homingTurnRate ?? 0) + mods.homingBonus > 0 ? Math.PI * 1.4 : 0,
-    explosionRadius: bp.isMine ? (up ? 124 : 96) : 0,
+    explosionRadius: bp.isMine ? (up ? 124 : 96) : bp.isZone ? burnZone.radius * 0.8 : 0,
     accelMult: 1,
     proximityRadius: 0,
     shrapnelCount: 0,
@@ -318,10 +329,10 @@ function buildCastNode(
     bounceDamageRamp: archetypeId === 'sawtooth_disc' ? 0.2 : 0,
     bounceSpeedRamp: archetypeId === 'sawtooth_disc' ? 0.08 : 0,
     maxBounceStacks: archetypeId === 'sawtooth_disc' ? 4 : 0,
-    zoneRadius: bp.isZone ? (up ? 76 : 62) : 0,
-    zoneDuration: bp.isZone ? (up ? 3.2 : 2.6) : 0,
-    zoneDps: bp.isZone ? Math.max(6, Math.round(damage * 0.55)) : 0,
-    zoneDpsMult: bp.isZone ? 0.55 : 0,
+    zoneRadius: burnZone.radius,
+    zoneDuration: burnZone.duration,
+    zoneDps: Math.round(damage * burnZone.dpsMult),
+    zoneDpsMult: burnZone.dpsMult,
     zoneTriggerIcdSec: 0.45,
     returnApexSec: 0,
     returnDamageBonus: 0,
@@ -374,10 +385,10 @@ function buildCastNode(
     pincerShatterPotency: bp.isPincer ? 1.25 : 1,
     orbits: mods.orbits && canOrbit(archetypeId),
     boomerangTurns: canReturn(archetypeId) ? mods.boomerangTurns : 0,
-    spireRadius: 0,
+    spireRadius: bp.isSpire ? (up ? 130 : 110) : 0,
     spirePulseInterval: 0.62,
-    spirePulseCount: 0,
-    spireNovaShards: 0,
+    spirePulseCount: bp.isSpire ? 3 : 0,
+    spireNovaShards: bp.isSpire ? 6 : 0,
     rimeFractureCount: 0,
     rimeFractureDmgMult: 0,
     shatterBonusMult: 0,

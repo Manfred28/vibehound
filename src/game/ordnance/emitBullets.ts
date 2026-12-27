@@ -21,8 +21,6 @@ import type { ResolvedCast } from './castTypes';
 import { launchCarriedOrbiters } from './emitCast';
 import { startOrbit } from './orbitFlight';
 
-const MAX_ACTIVE_SPIRES = 3;
-
 interface BulletVolley {
   /** Bullets that fit the pool and per-archetype caps. */
   count: number;
@@ -70,11 +68,9 @@ export function emitBullets(world: EngineWorldState, cast: ResolvedCast): void {
   const remainingPool = Math.max(0, PLAYER_BULLET_CAP - world.activePlayerBulletCount);
   const perCastCap = isBlightWasp
     ? 9
-    : isCryoSpireCast
-      ? MAX_ACTIVE_SPIRES
-      : isBallLightningCast
-        ? 1
-        : effectiveRequested;
+    : isCryoSpireCast || isBallLightningCast
+      ? 1
+      : effectiveRequested;
   let maxEmittable = Math.min(effectiveRequested, perCastCap, remainingBudget, remainingPool);
   if (isGlacialPincer && maxEmittable >= 2) {
     maxEmittable = Math.floor(maxEmittable / 2) * 2;
@@ -178,8 +174,6 @@ export function emitBullets(world: EngineWorldState, cast: ResolvedCast): void {
       angle = baseAngle + (Math.random() - 0.5) * totalSpreadRad;
     }
 
-    if (isCryoSpireCast) evictOldestSpire(world);
-
     const slot = acquirePlayerBullet(world);
     if (!slot) break;
 
@@ -259,26 +253,6 @@ function resolveDeployFocus(
     }
   }
   return { pincerFocusDist, pincerOriginX, pincerOriginY, spireFocusDist };
-}
-
-/** Cryo-Spire hard pylon cap: the oldest spire collapses with a compact burst to make room. */
-function evictOldestSpire(world: EngineWorldState): void {
-  let liveSpires = 0;
-  let oldestSpire: PlayerBullet | null = null;
-  for (let s = 0; s < PLAYER_BULLET_CAP; s += 1) {
-    const cand = world.playerBullets[s];
-    if (cand.active && cand.projectileType === 'cryo_spire' && cand.age < cand.lifetime) {
-      liveSpires += 1;
-      if (!oldestSpire || cand.age > oldestSpire.age) {
-        oldestSpire = cand;
-      }
-    }
-  }
-  if (liveSpires >= MAX_ACTIVE_SPIRES && oldestSpire) {
-    oldestSpire.spireNovaShards = 4;
-    oldestSpire.damage = Math.max(2, Math.round(oldestSpire.damage * 0.56));
-    oldestSpire.age = oldestSpire.lifetime;
-  }
 }
 
 /** Writes the resolved cast into a pooled bullet. */

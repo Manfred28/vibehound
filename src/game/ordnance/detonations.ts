@@ -14,6 +14,7 @@ import {
   spawnVortexZone,
 } from '../engineState';
 import type { TriggerBinding } from '../types';
+import type { ZoneTriggerTransfer } from '../world/ordnanceTypes';
 import { blastEnemies } from './blastHit';
 import { acquirePlayerBullet } from './bulletPool';
 import { fireZoneExpireTriggers } from './bulletTriggers';
@@ -232,6 +233,36 @@ export function detonateFlakAirburst(
   }
 }
 
+/** Incendiary Flare+: a small burn patch where it hit. Its links already fired on the hit itself. */
+export function leaveEmberPatch(
+  world: EngineWorldState,
+  b: PlayerBullet,
+  onEnemyDeath: (e: EnemyUnit) => void
+): void {
+  const thermalMult = b.burningBonusMult > 0 ? 1 + b.burningBonusMult * 0.75 : 1;
+  placeFireZone(world, b, b.damage * b.zoneDpsMult * thermalMult, [], undefined, onEnemyDeath);
+  spawnExplosionParticles(world, b.x, b.y, '#FB923C', 6);
+}
+
+/** Lights a fire zone. When all are taken the oldest goes out, and its On-Expire payload still fires. */
+function placeFireZone(
+  world: EngineWorldState,
+  b: PlayerBullet,
+  dps: number,
+  expireTriggers: TriggerBinding[],
+  zoneTriggers: ZoneTriggerTransfer | undefined,
+  onEnemyDeath: (e: EnemyUnit) => void
+): void {
+  const evicted = spawnFireZone(
+    world, b.x, b.y, b.zoneRadius, dps, b.zoneDuration, b.overchargeLevel > 0, expireTriggers, b.angle, zoneTriggers
+  );
+  if (evicted) {
+    fireZoneExpireTriggers(
+      world, evicted.x, evicted.y, evicted.expireAimAngle, evicted.expireTriggers, '#FB923C', 46, onEnemyDeath
+    );
+  }
+}
+
 export function detonateNapalmCanister(
   world: EngineWorldState,
   b: PlayerBullet,
@@ -239,75 +270,16 @@ export function detonateNapalmCanister(
   wasDirectHit: boolean,
   onEnemyDeath: (e: EnemyUnit) => void
 ): void {
-  const popRad = Math.max(32, b.explosionRadius);
-  const popDmg = Math.max(2, Math.round(b.damage * (wasDirectHit ? 0.65 : 0.9)));
-
-  const mortarTargets = world.enemies; // safe: enemy removal is deferred to compactEnemies()
-  for (let i = mortarTargets.length - 1; i >= 0; i -= 1) {
-    const other = mortarTargets[i];
-    if (
-      !other ||
-      other.id === directHitEnemyId ||
-      other.hp <= 0 ||
-      b.hitEnemyIds.includes(other.id)
-    ) {
-      continue;
-    }
-    const dx = other.x - b.x;
-    const dy = other.y - b.y;
-    const effR = popRad + other.radius * 0.4;
-    if (dx * dx + dy * dy <= effR * effR) {
-      const burnBoost =
-        b.burningBonusMult > 0 && (other.igniteTimer > 0 || other.scorchedTimer > 0)
-          ? 1 + b.burningBonusMult * 0.75
-          : 1;
-      dealEnemyDamage(
-        world,
-        other,
-        Math.round(popDmg * burnBoost),
-        b.sourceArchetype,
-        b.depth,
-        'secondary',
-        true
-      );
-      other.hitFlash = 0.06;
-      if (b.rimeStacksOnHit > 0) {
-        applyRimeAndShatter(
-          world,
-          other,
-          Math.round(popDmg * burnBoost),
-          false,
-          b.rimeStacksOnHit,
-          b.shatterBonusMult,
-          b.shatterSplintersAdd,
-          false,
-          1,
-          b.sourceArchetype,
-          b.depth,
-          b.triggers,
-          b.angle,
-          onEnemyDeath
-        );
-      }
-      if (b.corrosiveStacksOnHit > 0 && other.hp > 0) {
-        applyCorrosiveStatus(
-          world,
-          other,
-          Math.round(popDmg * burnBoost),
-          b.corrosiveStacksOnHit,
-          b.corrosiveDpsMult,
-          b.corrosiveTickSpeedMult,
-          b.corrosiveBoilMult,
-          b.sourceArchetype,
-          b.depth,
-          onEnemyDeath
-        );
-      }
-      if (other.hp <= 0) {
-        onEnemyDeath(other);
-      }
-    }
-  }
+  // Links go to the fire below instead of firing here
+  blastEnemies(world, b, {
+    x: b.x,
+    y: b.y,
+    radius: Math.max(32, b.explosionRadius),
+    reach: 0.4,
+    damage: Math.max(2, Math.round(b.damage * (wasDirectHit ? 0.65 : 0.9))),
+    directHitEnemyId,
+    onEnemyDeath,
+  });
 
   // Thermal Overpressure amplifies Napalm Fire Zone DPS directly (making fire zones scale with OVP!)
   const zoneThermalMult = b.burningBonusMult > 0 ? 1 + b.burningBonusMult * 0.75 : 1;
@@ -319,16 +291,11 @@ export function detonateNapalmCanister(
     critTriggers: zoneCritTriggers,
     pulseTriggers: zonePulseTriggers,
   } = partitionZoneTriggers(b);
-  const evicted = spawnFireZone(
+  placeFireZone(
     world,
-    b.x,
-    b.y,
-    b.zoneRadius,
+    b,
     zoneDps,
-    b.zoneDuration,
-    b.overchargeLevel > 0,
     deferredExpire,
-    b.angle,
     {
       hitTriggers: zoneHitTriggers,
       critTriggers: zoneCritTriggers,
@@ -339,20 +306,9 @@ export function detonateNapalmCanister(
       staticChainJumps: b.staticChainJumps,
       staticChainRange: b.staticChainRange,
       staticChainDamageMult: b.staticChainDamageMult,
-    }
+    },
+    onEnemyDeath
   );
-  if (evicted) {
-    fireZoneExpireTriggers(
-      world,
-      evicted.x,
-      evicted.y,
-      evicted.expireAimAngle,
-      evicted.expireTriggers,
-      '#FB923C',
-      46,
-      onEnemyDeath
-    );
-  }
   spawnBlastRing(world, b.x, b.y, b.zoneRadius * 0.92, '#EA580C', true, 'napalm', undefined, b.visualPower);
   spawnExplosionParticles(world, b.x, b.y, '#FB923C', 10);
   soundEngine.playNapalmIgnite();

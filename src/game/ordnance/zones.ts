@@ -7,7 +7,6 @@ import {
   EngineWorldState,
   MAX_FIRE_ZONES,
   MAX_VORTEX_ZONES,
-  NAPALM_OVERLAP_CAP,
   NAPALM_TICK_INTERVAL,
   VORTEX_TICK_INTERVAL,
   findNearestEnemy,
@@ -311,7 +310,7 @@ export function shockEnemiesInVortexes(
   }
 }
 
-/** Napalm Lingering Fire Zone ticks with dampened overlap (amplified by Scorched & Sunder!) */
+/** Fire zone ticks. Overlapping fires add up in full; Scorched and Sunder amplify them. */
 export function burnEnemyInFireZones(
   world: EngineWorldState,
   e: EnemyUnit,
@@ -324,9 +323,7 @@ export function burnEnemyInFireZones(
   e.napalmTickAccum += dt;
   if (e.napalmTickAccum >= NAPALM_TICK_INTERVAL) {
     e.napalmTickAccum -= NAPALM_TICK_INTERVAL;
-    let top1 = 0;
-    let top2 = 0;
-    let top3 = 0;
+    let totalDps = 0;
     let procZone: (typeof world.fireZones)[number] | null = null;
     let staticZone: (typeof world.fireZones)[number] | null = null;
 
@@ -347,26 +344,12 @@ export function burnEnemyInFireZones(
         if (!staticZone && z.staticChainJumps > 0 && z.staticIcdRemaining <= 0) {
           staticZone = z;
         }
-        const d = z.dps;
-        if (d >= top1) {
-          top3 = top2;
-          top2 = top1;
-          top1 = d;
-        } else if (d >= top2) {
-          top3 = top2;
-          top2 = d;
-        } else if (d > top3) {
-          top3 = d;
-        }
+        totalDps += z.dps;
       }
     }
 
-    if (top1 > 0) {
-      const effectiveDps =
-        Math.min(top1 * NAPALM_OVERLAP_CAP, top1 + top2 * 0.3 + top3 * 0.15) *
-        scorchedMult *
-        sunderMult *
-        fractureMult;
+    if (totalDps > 0) {
+      const effectiveDps = totalDps * scorchedMult * sunderMult * fractureMult;
       const zoneDmg = Math.max(1, Math.round(effectiveDps * NAPALM_TICK_INTERVAL));
       dealEnemyDamage(world, e, zoneDmg, 'napalm', 0, 'dotZone', false);
       e.hitFlash = Math.max(e.hitFlash, 0.035);

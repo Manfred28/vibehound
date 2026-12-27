@@ -38,7 +38,6 @@ export const NAPALM_TICK_INTERVAL = 0.25;
 
 export const VORTEX_TICK_INTERVAL = 0.3;
 
-export const NAPALM_OVERLAP_CAP = 1.45;
 
 export const MAX_SPAWNS_PER_FRAME = 140;
 

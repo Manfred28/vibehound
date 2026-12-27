@@ -12,7 +12,7 @@ export function pickBestDraftChoice(
   spreadMult: number
 ): ModuleItem | null {
   let best: ModuleItem | null = null;
-  let bestScore = -1;
+  let bestScore = -Infinity;
 
   for (const mod of choices) {
     const res = addOrFuseModuleInBarrel(barrel, mod);
@@ -20,7 +20,12 @@ export function pickBestDraftChoice(
     const plan = compileBarrelPlan(res.barrel, relicIds, spreadMult);
     const penalty =
       plan.unwiredTriggerIndices.length * 40 + plan.unusedSlotIndices.length * 25;
-    const score = plan.estimatedDps - penalty;
+    // A trigger with no gun to link, in the last open slot, can never be put to use.
+    const isDeadEnd =
+      mod.kind === 'trigger' &&
+      plan.unwiredTriggerIndices.length > 0 &&
+      res.barrel.slots.slice(0, res.barrel.slotCount).every(Boolean);
+    const score = isDeadEnd ? -penalty - 1000 : plan.estimatedDps - penalty;
     if (score > bestScore) {
       bestScore = score;
       best = mod;

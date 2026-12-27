@@ -103,7 +103,7 @@ Five sheets. A torn sheet shows only outlines and one line of Buster's writing, 
 
 | Page | Cost | Needs | Gives | Wakes | Story |
 | --- | --- | --- | --- | --- | --- |
-| P13 The Heavy Crown | 16 | Sheet open | Relic `deadeye_hover` | **Purrdition**, Act 2 | Note 8, then S4 |
+| P13 The Heavy Crown | 16 | Sheet open | Napalm Canister, relic `deadeye_hover` | **Purrdition**, Act 2 | Note 8, then S4 |
 | P17 Live Wire | 16 | C2 | Relics `conductive_coupling`, `static_siphon`, `thermal_shock` | – | Pippa's notebook |
 | P15 Choir Patrols | 14 | Sheet open | **Fourth card** in these fights | Sanctum squads, Act 2 | Note 9 |
 | P21 The Audit | 18 | Sheet open | Relic `volatile_primer` | **Vault King**, Act 2 | Note 10, then S6 |
@@ -150,7 +150,7 @@ Five sheets. A torn sheet shows only outlines and one line of Buster's writing, 
 - S5 needs only S3 (Arachne) before it. Someone who beats Rook first gets Odile's line about him waiting at the door at once, and S5 after Arachne.
 
 ### Check: is everything placed?
-18 starting + 24 locked = 42 modules (decision `0030` added `in_flight_trigger` to P02, `orbit_gimbal` to P09 and `boomerang_vane` to P30). 12 starting + 18 locked + 4 pilot relics = 34 relics, plus one new relic. 3 starting + 6 locked bosses = 9. The Moth's old rule ("win once") is replaced by C3.
+18 starting + 26 locked = 44 modules (decision `0030` added `in_flight_trigger` to P02, `orbit_gimbal` to P09 and `boomerang_vane` to P30; `0036` added `napalm_canister` to P13 and `cryo_spire` to P32). 12 starting + 18 locked + 4 pilot relics = 34 relics, plus one new relic. 3 starting + 6 locked bosses = 9. The Moth's old rule ("win once") is replaced by C3.
 
 ## 5. New bosses: your choice, with a nudge
 

@@ -13,6 +13,7 @@ export type ProjectileModuleId =
   | 'arc_spark'
   | 'homing_wasp'
   | 'incendiary_flare'
+  | 'napalm_canister'
   | 'sawtooth_disc'
   | 'rail_slug'
   | 'brass_nova'
@@ -23,6 +24,7 @@ export type ProjectileModuleId =
   | 'chaff_canister'
   | 'ball_lightning'
   | 'hoarfrost_needle'
+  | 'cryo_spire'
   | 'glacial_pincer'
   | 'vitriol_ampoule'
   | 'blight_wasp';
@@ -161,6 +163,7 @@ export interface ModuleBlueprint {
   isSiren?: boolean;
   isBallLightning?: boolean;
   isPincer?: boolean;
+  isSpire?: boolean;
   appliesIgnite?: boolean;
   appliesRime?: number;
   upgradedRime?: number;
@@ -447,7 +450,6 @@ export interface CastNode {
   chainTargets: number;
   bonusVsBurning: number;
   bonusVsAcid: number;
-  leavesEmberPatch: boolean;
   /** Runtime geometry / status fields read by preserved ordnance emitters */
   homing: number;
   homingMaxTurnRad: number;

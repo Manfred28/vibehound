@@ -21,7 +21,6 @@ import {
 import {
   renderArcBolts,
   renderBlastRings,
-  renderFireZones,
   renderFloatingTexts,
   renderMineProximityRings,
   renderParticles,
@@ -34,6 +33,7 @@ import {
   renderLootDrops,
   renderPlayer,
 } from './rendering/entitiesRenderer';
+import { renderFireZoneBeds, renderFireZoneFlames } from './rendering/fireZoneRenderer';
 import { renderBossRelics } from './rendering/bossRelicsRenderer';
 import { renderWorldHazards } from './engine/hazardRegistry';
 import {
@@ -171,7 +171,8 @@ export function renderGameWorld(
   renderSpawnWarnings(ctx, world);
   renderWorldHazards(ctx, world, 'ground');
   renderVortexZones(ctx, world);
-  renderFireZones(ctx, world);
+  renderFireZoneBeds(ctx, world);
+  renderFireZoneFlames(ctx, world, 0.6);
   renderMineProximityRings(ctx, world);
   renderSirenDrops(ctx, world);
   renderBlastRings(ctx, world);
@@ -179,6 +180,7 @@ export function renderGameWorld(
   renderCrackedBaron(ctx, world, atlas);
   renderMawEchoPhantom(ctx, world, atlas);
   renderEnemies(ctx, world, atlas, input.usedTouchInput || input.autoAimEnabled);
+  renderFireZoneFlames(ctx, world, 0.32);
   renderWorldHazards(ctx, world, 'aboveEnemies');
   renderBossRelics(ctx, world);
   renderPlayer(ctx, world, atlas);

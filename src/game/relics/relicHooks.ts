@@ -65,6 +65,7 @@ export function onRelicBulletHit(
     enemy.igniteTimer > 0 &&
     (archetype === 'hoarfrost_needle' ||
       archetype === 'glacial_pincer' ||
+      archetype === 'cryo_spire' ||
       archetype === 'arc_spark' ||
       archetype === 'ball_lightning')
   ) {

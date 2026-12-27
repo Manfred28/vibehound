@@ -26,7 +26,8 @@ export type BulletFuseKind =
 export function resolveBulletFuseKind(b: PlayerBullet): BulletFuseKind | null {
   if (b.isShrapnel) return null;
   if (b.proximityRadius > 0) return 'flak';
-  if (b.zoneRadius > 0) return 'napalm';
+  // An Incendiary Flare+ only leaves its patch where it hits.
+  if (b.zoneRadius > 0 && b.projectileType !== 'flare') return 'napalm';
   if (b.mineTriggerRadius > 0) return 'skyMine';
   if (b.vortexRadius > 0) return 'vortex';
   if (b.slagSplitCount > 0) return 'magmaMortar';
