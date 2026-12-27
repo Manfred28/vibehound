@@ -455,12 +455,13 @@ export function applyBulletHit(
     shouldFireTriggerOnEnemy(world, e)
   ) {
     let firedAnyHitTrig = false;
+    const spare = Math.max(0, b.pierce) + Math.max(0, b.bounces);
     for (const trig of b.triggers) {
       if (trig.event === 'onHit') {
-        fireTriggerPayload(world, trig, b.x, b.y, hitAim, -1, onEnemyDeath, b.rootShotId);
+        fireTriggerPayload(world, trig, b.x, b.y, hitAim, -1, onEnemyDeath, b.rootShotId, spare);
         firedAnyHitTrig = true;
       } else if (trig.event === 'onCrit' && isCrit) {
-        fireTriggerPayload(world, trig, b.x, b.y, hitAim, -1, onEnemyDeath, b.rootShotId);
+        fireTriggerPayload(world, trig, b.x, b.y, hitAim, -1, onEnemyDeath, b.rootShotId, spare);
         firedAnyHitTrig = true;
       }
     }

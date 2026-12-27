@@ -447,6 +447,9 @@ export interface EngineWorldState {
   volleyHitCounts: Map<number, { lastHitAt: number; enemies: Map<number, number> }>;
   /** Keys `${rootShotId}:${pincerCastId}:${enemyId}` for claps already landed at full power. */
   pincerClapHits: Set<string>;
+  /** Alternator link card: active swap damage bonus and reset countdown (1.5s). */
+  alternatorBonus: number;
+  alternatorResetTimer: number;
   metrics: {
     rootShotsFired: number;
     childVolleysByRootShot: Map<number, number>;

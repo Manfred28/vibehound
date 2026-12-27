@@ -11,6 +11,7 @@ import { soundEngine } from '../game/audio';
 import { twinBreechSplitAt } from '../game/chainCompiler';
 import {
   type ChainReadoutSummary,
+  describeCounterweightWarning,
   getAllTriggerLinks,
   getBarrelChains,
   getCompiledNodeAtSlot,
@@ -316,6 +317,11 @@ export function PinnedBarrelDock({
         })()
       : null;
 
+  const inspectedCounterweightWarning =
+    inspectedModule?.slotIdx !== undefined
+      ? describeCounterweightWarning(barrel, inspectedModule.slotIdx)
+      : null;
+
   const allTriggerLinks = getAllTriggerLinks(castPlan);
 
   const canSellSelected =
@@ -381,6 +387,11 @@ export function PinnedBarrelDock({
           {inspectedLinkPower && (
             <p className="mt-1.5 pt-1.5 border-t border-[#8A5E22]/30 text-[11.5px] text-[#3A240E] font-semibold">
               <GlossaryText text={inspectedLinkPower.summary} />
+            </p>
+          )}
+          {inspectedCounterweightWarning && (
+            <p className="mt-1.5 pt-1.5 border-t border-[#8A5E22]/30 text-[11.5px] text-[#8A4600] font-semibold">
+              {inspectedCounterweightWarning}
             </p>
           )}
           {inspectedEnchant && (

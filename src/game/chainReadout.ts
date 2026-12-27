@@ -248,12 +248,48 @@ const TRIGGER_LABELS: Record<TriggerType, string> = {
   orbit: 'circled by',
 };
 
+const NON_RECHARGE_TRIGGER_NAME: Partial<Record<string, string>> = {
+  on_crit_trigger: 'On-Crit',
+  on_kill_trigger: 'On-Kill',
+  on_shatter_trigger: 'On-Shatter',
+};
+
+/** Warning shown when Counterweight shares a gap with a non-recharging trigger. */
+export function describeCounterweightWarning(barrel: BarrelState, idx: number): string | null {
+  const item = barrel.slots[idx];
+  if (!item || item.archetypeId !== 'counterweight') return null;
+  let prevGun = idx - 1;
+  while (prevGun >= 0 && barrel.slots[prevGun]?.kind !== 'projectile') prevGun -= 1;
+  let nextGun = idx + 1;
+  while (nextGun < barrel.slotCount && barrel.slots[nextGun]?.kind !== 'projectile') nextGun += 1;
+  if (prevGun < 0 || nextGun >= barrel.slotCount) return null;
+  for (let i = prevGun + 1; i < nextGun; i += 1) {
+    const s = barrel.slots[i];
+    if (s && s.kind === 'trigger' && NON_RECHARGE_TRIGGER_NAME[s.archetypeId]) {
+      return `${NON_RECHARGE_TRIGGER_NAME[s.archetypeId]} does not recharge, so this costs damage.`;
+    }
+  }
+  return null;
+}
+
 /** Why a module in the barrel does nothing. */
 export function describeIdleModule(plan: CastPlan, barrel: BarrelState, idx: number): string | null {
   const item = barrel.slots[idx];
   if (!item) return null;
   const isGunAt = (i: number) => barrel.slots[i]?.kind === 'projectile';
   if (plan.unusedSlotIndices.includes(idx)) {
+    if (item.archetypeId === 'y_pipe') {
+      return 'Needs a trigger in the gap and two guns after it';
+    }
+    if (item.archetypeId === 'hand_me_down') {
+      return 'Needs a trigger in the gap between two guns';
+    }
+    if (item.archetypeId === 'chain_letter') {
+      return 'Needs at least one trigger before it in the chain';
+    }
+    if (item.archetypeId === 'alternator') {
+      return 'Works only between two guns taking turns (no trigger in the gap)';
+    }
     if (MODULE_BLUEPRINTS[item.archetypeId]?.link) {
       return 'Works only in the gap between two guns';
     }

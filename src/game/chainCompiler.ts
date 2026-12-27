@@ -488,6 +488,7 @@ function compileSequence(
     fanOut: number;
     branchPower: number;
     rejoin: boolean;
+    handMeDownBonusPerSpare: number;
     fired: CastNode[];
   } | null = null;
   let currentBlockSlots: number[] = [];
@@ -516,6 +517,125 @@ function compileSequence(
   const flushGapEffectsToUnused = (): void => {
     for (const g of gapEffects) unusedSlotIndices.push(g.slotIndex);
     gapEffects = [];
+  };
+
+  const hasAnotherGunBeforeTrigger = (fromIdx: number): boolean => {
+    for (let j = fromIdx + 1; j < workingEntries.length; j += 1) {
+      const k = workingEntries[j].item.kind;
+      if (k === 'trigger') return false;
+      if (k === 'projectile') return true;
+    }
+    return false;
+  };
+
+  const resolveGapEffects = (
+    entryIdx: number,
+    nextNode: CastNode,
+    hasTriggerLink: boolean,
+    nextModDamageBonus: number
+  ): {
+    activeSlots: number[];
+    handMeDownBonus: number;
+    alternator?: { stepBonus: number; maxBonus: number };
+  } => {
+    const activeSlots: number[] = [];
+    let handMeDownBonus = 0;
+    let alternator: { stepBonus: number; maxBonus: number } | undefined;
+    for (const { item: gItem, slotIndex: gSlot } of gapEffects) {
+      if (gItem.archetypeId === 'counterweight') {
+        for (const carrier of activeCarriers) {
+          carrier.fireIntervalSec *= 2;
+        }
+        nextNode.damage *= gItem.upgraded ? 2.2 : 1.8;
+        activeSlots.push(gSlot);
+      } else if (gItem.archetypeId === 'y_pipe') {
+        if (
+          pendingTrigger &&
+          pendingTrigger.fired.length === 0 &&
+          hasAnotherGunBeforeTrigger(entryIdx)
+        ) {
+          pendingTrigger.fanOut = 2;
+          pendingTrigger.branchPower = gItem.upgraded ? 0.75 : 0.6;
+          pendingTrigger.rejoin = true;
+          activeSlots.push(gSlot);
+        } else {
+          unusedSlotIndices.push(gSlot);
+        }
+      } else if (gItem.archetypeId === 'hand_me_down') {
+        if (hasTriggerLink) {
+          handMeDownBonus += gItem.upgraded ? 0.22 : 0.15;
+          activeSlots.push(gSlot);
+        } else {
+          unusedSlotIndices.push(gSlot);
+        }
+      } else if (gItem.archetypeId === 'funnel') {
+        let dropped = 0;
+        for (const carrier of activeCarriers) {
+          if (carrier.count > 1) {
+            dropped += carrier.count - 1;
+            carrier.count = 1;
+          }
+        }
+        const perShot = gItem.upgraded ? 0.35 : 0.25;
+        const cap = gItem.upgraded ? 2.8 : 2.0;
+        if (dropped > 0) {
+          nextNode.damage *= 1 + Math.min(cap, dropped * perShot);
+        }
+        activeSlots.push(gSlot);
+      } else if (gItem.archetypeId === 'crossfeed') {
+        const nextOrig = {
+          ignite: nextNode.appliesIgnite,
+          rime: nextNode.appliesRime,
+          acid: nextNode.appliesAcid,
+          charge: nextNode.appliesCharge,
+          chain: nextNode.chainTargets,
+        };
+        const carrierIgnite = activeCarriers.some((c) => c.appliesIgnite);
+        const carrierRime = Math.max(0, ...activeCarriers.map((c) => c.appliesRime));
+        const carrierAcid = Math.max(0, ...activeCarriers.map((c) => c.appliesAcid));
+        const carrierCharge = activeCarriers.some((c) => c.appliesCharge);
+        const carrierChain = Math.max(0, ...activeCarriers.map((c) => c.chainTargets));
+
+        if (carrierIgnite) nextNode.appliesIgnite = true;
+        if (carrierRime > 0) nextNode.appliesRime = Math.min(4, nextNode.appliesRime + carrierRime);
+        if (carrierAcid > 0) nextNode.appliesAcid = Math.min(4, nextNode.appliesAcid + carrierAcid);
+        if (carrierCharge) nextNode.appliesCharge = true;
+        if (carrierChain > 0) nextNode.chainTargets = Math.max(nextNode.chainTargets, carrierChain);
+
+        if (gItem.upgraded) {
+          for (const carrier of activeCarriers) {
+            if (nextOrig.ignite) carrier.appliesIgnite = true;
+            if (nextOrig.rime > 0) carrier.appliesRime = Math.min(4, carrier.appliesRime + nextOrig.rime);
+            if (nextOrig.acid > 0) carrier.appliesAcid = Math.min(4, carrier.appliesAcid + nextOrig.acid);
+            if (nextOrig.charge) carrier.appliesCharge = true;
+            if (nextOrig.chain > 0) carrier.chainTargets = Math.max(carrier.chainTargets, nextOrig.chain);
+          }
+        }
+        activeSlots.push(gSlot);
+      } else if (gItem.archetypeId === 'chain_letter') {
+        if (nextNode.depth > 0) {
+          const perTrig = gItem.upgraded ? 0.65 : 0.5;
+          const baseRatio = Math.max(0.1, 1 + nextModDamageBonus);
+          nextNode.damage = (nextNode.damage / baseRatio) * (baseRatio + nextNode.depth * perTrig);
+          activeSlots.push(gSlot);
+        } else {
+          unusedSlotIndices.push(gSlot);
+        }
+      } else if (gItem.archetypeId === 'alternator') {
+        if (!hasTriggerLink && currentBlock && activeCarriers.length > 0) {
+          alternator = {
+            stepBonus: gItem.upgraded ? 0.15 : 0.1,
+            maxBonus: gItem.upgraded ? 0.9 : 0.6,
+          };
+          activeSlots.push(gSlot);
+        } else {
+          unusedSlotIndices.push(gSlot);
+        }
+      } else {
+        unusedSlotIndices.push(gSlot);
+      }
+    }
+    return { activeSlots, handMeDownBonus, alternator };
   };
 
   for (let i = 0; i < workingEntries.length; i += 1) {
@@ -556,6 +676,7 @@ function compileSequence(
           fanOut: 1,
           branchPower: 1,
           rejoin: false,
+          handMeDownBonusPerSpare: 0,
           fired: [],
         };
         pendingMods.orbits = true;
@@ -601,6 +722,7 @@ function compileSequence(
         fanOut: 1,
         branchPower: 1,
         rejoin: false,
+        handMeDownBonusPerSpare: 0,
         fired: [],
       };
       currentBlockSlots.push(slotIndex);
@@ -624,15 +746,20 @@ function compileSequence(
         spreadReductionMult,
         weldedCarrier.depth + 1
       );
+      const gap = resolveGapEffects(i, node, true, pendingMods.damageBonus);
+      if (currentBlock && currentBlock.rootNodes.length > 0) {
+        currentBlock.fireIntervalSec = currentBlock.rootNodes[0].fireIntervalSec;
+      }
       const binding: TriggerBinding = {
         type: 'on_hit',
         event: 'onHit',
         sourceSlotIndex: 1,
         payload: node,
         powerMult: relics.has('shrapnel_fuse') ? 1.2 : 1.0,
+        ...(gap.handMeDownBonus > 0 ? { handMeDownBonusPerSpare: gap.handMeDownBonus } : {}),
       };
       weldedCarrier.triggers.push(binding);
-      currentBlockSlots.push(...pendingMods.slotIndices, ...gapEffects.map((g) => g.slotIndex), slotIndex);
+      currentBlockSlots.push(...pendingMods.slotIndices, ...gap.activeSlots, slotIndex);
       activeCarriers = [node];
       gapEffects = [];
       pendingMods = createMods();
@@ -664,6 +791,10 @@ function compileSequence(
         spreadReductionMult,
         nextDepth
       );
+      const gap = resolveGapEffects(i, payloadNode, true, pendingMods.damageBonus);
+      if (gap.handMeDownBonus > 0) {
+        pendingTrigger.handMeDownBonusPerSpare += gap.handMeDownBonus;
+      }
       const effectivePower = pendingTrigger.powerMult * pendingTrigger.branchPower;
       payloadNode.damage *= effectivePower;
       const binding: TriggerBinding = {
@@ -672,11 +803,14 @@ function compileSequence(
         sourceSlotIndex: pendingTrigger.slotIndex,
         payload: payloadNode,
         powerMult: effectivePower,
+        ...(pendingTrigger.handMeDownBonusPerSpare > 0
+          ? { handMeDownBonusPerSpare: pendingTrigger.handMeDownBonusPerSpare }
+          : {}),
       };
       for (const carrier of activeCarriers) {
         carrier.triggers.push(binding);
       }
-      currentBlockSlots.push(...pendingMods.slotIndices, ...gapEffects.map((g) => g.slotIndex), slotIndex);
+      currentBlockSlots.push(...pendingMods.slotIndices, ...gap.activeSlots, slotIndex);
       pendingTrigger.fired.push(payloadNode);
       if (currentBlock && currentBlock.rootNodes.length > 0) {
         currentBlock.fireIntervalSec = currentBlock.rootNodes[0].fireIntervalSec;
@@ -701,20 +835,38 @@ function compileSequence(
       spreadReductionMult,
       0
     );
+    const gap =
+      activeCarriers.length > 0
+        ? resolveGapEffects(i, rootNode, false, pendingMods.damageBonus)
+        : { activeSlots: [], handMeDownBonus: 0, alternator: undefined };
     if (currentBlock && currentBlock.rootNodes.length > 0) {
       currentBlock.fireIntervalSec = currentBlock.rootNodes[0].fireIntervalSec;
     }
-    const blockSlotIndices = [...pendingMods.slotIndices, ...gapEffects.map((g) => g.slotIndex), slotIndex];
+    const blockSlotIndices = [...pendingMods.slotIndices, ...gap.activeSlots, slotIndex];
     const block: CastBlock = {
       blockIndex: blocks.length,
       rootNodes: [rootNode],
       fireIntervalSec: rootNode.fireIntervalSec,
       slotIndices: blockSlotIndices,
     };
+    if (gap.alternator && currentBlock) {
+      const halfReload = Math.max(
+        0.14,
+        Math.max(currentBlock.fireIntervalSec, rootNode.fireIntervalSec) / 2
+      );
+      currentBlock.fireIntervalSec = halfReload;
+      block.fireIntervalSec = halfReload;
+      currentBlock.alternatorStepBonus = gap.alternator.stepBonus;
+      currentBlock.alternatorMaxBonus = gap.alternator.maxBonus;
+      block.alternatorStepBonus = gap.alternator.stepBonus;
+      block.alternatorMaxBonus = gap.alternator.maxBonus;
+      activeCarriers = [...activeCarriers, rootNode];
+    } else {
+      activeCarriers = [rootNode];
+    }
     blocks.push(block);
     currentBlock = block;
     currentBlockSlots = blockSlotIndices;
-    activeCarriers = [rootNode];
     gapEffects = [];
     pendingMods = createMods();
   }
@@ -834,6 +986,8 @@ function estimateNodeCycleDamage(
     rechargingHits: number;
     rechargingMinPower: number;
     nonRechargingPower: number;
+    handMeDownMultSum: number;
+    handMeDownWeight: number;
   }
 
   const acc = new Map<CastNode, NodeAcc>();
@@ -843,6 +997,8 @@ function estimateNodeCycleDamage(
     rechargingHits: 0,
     rechargingMinPower: 1,
     nonRechargingPower: 0,
+    handMeDownMultSum: 1,
+    handMeDownWeight: 1,
   });
 
   let total = 0;
@@ -868,7 +1024,10 @@ function estimateNodeCycleDamage(
 
       const critFactor = 1 + node.critChance * (node.critMult - 1);
       const throws = node.boomerangTurns > 0 ? BOOMERANG_EXPECTED_HITS : 1;
-      total += node.damage * node.count * node.burstRepeats * critFactor * nodePower * throws;
+      const spareMult =
+        state.handMeDownWeight > 0 ? state.handMeDownMultSum / state.handMeDownWeight : 1;
+      total +=
+        node.damage * node.count * node.burstRepeats * critFactor * nodePower * throws * spareMult;
 
       if (depth >= MAX_CHAIN_DEPTH || node.triggers.length === 0) continue;
       for (const t of node.triggers) {
@@ -881,9 +1040,18 @@ function estimateNodeCycleDamage(
             rechargingHits: 0,
             rechargingMinPower: 1,
             nonRechargingPower: 0,
+            handMeDownMultSum: 0,
+            handMeDownWeight: 0,
           };
           acc.set(t.payload, child);
         }
+        const expectedSpare = Math.min(8, node.pierce + node.bounces) * 0.75;
+        const hmdMult = t.handMeDownBonusPerSpare
+          ? 1 + expectedSpare * t.handMeDownBonusPerSpare
+          : 1;
+        const w = Math.max(0.01, stats.hitsPerCycle);
+        child.handMeDownMultSum += hmdMult * w;
+        child.handMeDownWeight += w;
         if (stats.recharges) {
           child.rechargingHits += stats.hitsPerCycle;
           child.rechargingMinPower = Math.min(child.rechargingMinPower, relayMinPower(t.type));
@@ -1046,7 +1214,8 @@ export function compileBarrelPlan(
     let totalCycleSec = 0;
     for (const b of blocks) totalCycleSec += b.fireIntervalSec;
     for (const b of blocks) {
-      for (const r of b.rootNodes) totalVolleyDmg += estimateNodeCycleDamage(r, totalCycleSec);
+      const altScale = b.alternatorMaxBonus ? 1 + b.alternatorMaxBonus * 0.75 : 1;
+      for (const r of b.rootNodes) totalVolleyDmg += estimateNodeCycleDamage(r, totalCycleSec) * altScale;
     }
     for (const n of wingNodes) {
       totalVolleyDmg += estimateNodeCycleDamage(n, totalCycleSec, blocks.length / WING_GUNS_EVERY);
