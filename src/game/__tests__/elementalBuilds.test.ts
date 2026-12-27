@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { compileBarrelPlan } from '../chainCompiler';
-import { createInitialWorldState, type EnemyUnit } from '../engineState';
+import { createInitialWorldState, rebuildEnemySpatialGrid, type EnemyUnit } from '../engineState';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { dealEnemyDamage } from '../ordnance/enemyDamage';
 import { createModuleItem } from '../ordnance/moduleCatalog';
-import { applyChargeStatus, applyRimeAndShatter, triggerChargeDischarge } from '../ordnanceCombat';
+import {
+  applyChargeStatus,
+  applyRimeAndShatter,
+  emitCastNode,
+  triggerChargeDischarge,
+  updatePlayerBullets,
+} from '../ordnanceCombat';
 import type { ModuleArchetypeId } from '../types';
 
 function makeEnemy(overrides: Partial<EnemyUnit> = {}): EnemyUnit {
@@ -75,8 +81,30 @@ describe('Elemental build identities (decision 0019)', () => {
 
   it('fires the advertised number of Blight Wasps at the advertised bonus', () => {
     const wasp = firstNode('blight_wasp');
-    expect(wasp.count * wasp.waspSwarmCount).toBe(2);
+    expect(wasp.count * wasp.waspSwarmCount).toBe(1);
     expect(wasp.waspCorrodedBonusPerStack * 5).toBeCloseTo(0.45);
+    const plus = compileBarrelPlan({
+      ...createStarterBarrel('terrier'),
+      slots: [createModuleItem('blight_wasp', true), null, null, null],
+    }).blocks[0].rootNodes[0];
+    expect(plus.count * plus.waspSwarmCount).toBe(2);
+    expect(plus.waspCorrodedBonusPerStack * 5).toBeCloseTo(0.75);
+    expect(plus.corrosiveStacksOnHit).toBe(1);
+  });
+
+  it('lets Blight Wasp build all 5 Corroded stacks alone, one hit at a time', () => {
+    const world = createInitialWorldState();
+    const boss = makeEnemy();
+    world.enemies.push(boss);
+    rebuildEnemySpatialGrid(world);
+    const wasp = firstNode('blight_wasp');
+    const seen: number[] = [];
+    for (let shot = 0; shot < 6; shot += 1) {
+      emitCastNode(world, wasp, 400, 260, 0, 1, -1, () => {});
+      for (let i = 0; i < 40; i += 1) updatePlayerBullets(world, 1 / 60, () => {});
+      seen.push(boss.corrodedStacks ?? 0);
+    }
+    expect(seen).toEqual([1, 2, 3, 4, 5, 5]);
   });
 
   it('gives lightning a payoff against a lone target', () => {

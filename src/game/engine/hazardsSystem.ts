@@ -19,6 +19,7 @@ import {
   WORLD_H,
   WORLD_W,
 } from '../engineState';
+import { getBouncePad, getReboundAngle, getReboundSpeed } from './bulletBounce';
 
 export type DamagePlayerFn = (
   rawDamage: number,
@@ -245,7 +246,7 @@ export function updateEnemyBullets(
     // Wall-Ricochet Sun-Discs & Ricochet Airspace Bounty heavy shell rebounds
     const bounds = world.arenaBounds;
     if (b.bouncesRemaining && b.bouncesRemaining > 0) {
-      const pad = Math.max(12, b.radius + 4);
+      const pad = getBouncePad(b.radius);
       let bouncedWall = false;
       if (b.x <= bounds.minX + pad && b.vx < 0) {
         b.x = bounds.minX + pad;
@@ -267,14 +268,9 @@ export function updateEnemyBullets(
       }
       if (bouncedWall) {
         b.bouncesRemaining -= 1;
-        // Subtle bank nudge toward Barnaby's altitude so wall-rebounds stay tactically relevant (clamped ±0.34 rad)
-        const spd = Math.max(180, Math.hypot(b.vx, b.vy) * 1.05);
-        let reflAng = Math.atan2(b.vy, b.vx);
-        const toPlayer = Math.atan2(p.y - b.y, p.x - b.x);
-        let diff = toPlayer - reflAng;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        reflAng += Math.max(-0.34, Math.min(0.34, diff * 0.4));
+        // Rebounds bend slightly toward Barnaby. The wall mark is drawn from the same math.
+        const spd = getReboundSpeed(b.vx, b.vy);
+        const reflAng = getReboundAngle(b.x, b.y, b.vx, b.vy, p.x, p.y);
         b.angle = reflAng;
         b.vx = Math.cos(reflAng) * spd;
         b.vy = Math.sin(reflAng) * spd;

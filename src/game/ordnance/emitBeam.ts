@@ -13,6 +13,7 @@ import {
 } from '../engineState';
 import { isActBossKind } from '../radioChatter';
 import type { ResolvedCast } from './castTypes';
+import { fireArcChain } from './arcChain';
 import { applyChargeStatus, triggerChargeDischarge, triggerStaticCoilArcs } from './chargeStatus';
 import { applyCorrosiveStatus } from './corrosiveStatus';
 import { applyRimeAndShatter } from './cryoStatus';
@@ -381,6 +382,10 @@ function strikeBeamTargets(
           overcharged,
           onEnemyDeath
         );
+      }
+
+      if (hitsDone === 1) {
+        fireArcChain(world, { ...node, sourceArchetype: 'beam', overcharged }, e, hitDmg, (victim) => onEnemyDeath?.(victim));
       }
 
       const beamSegAim = Math.atan2(sy2 - sy1, sx2 - sx1);

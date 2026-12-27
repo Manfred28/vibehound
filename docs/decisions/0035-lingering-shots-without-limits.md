@@ -1,8 +1,8 @@
-# 0032 — Lingering Shots Without Limits
+# 0035 — Lingering Shots Without Limits
 
 ## Metadata
 - **Date**: `2026-12-27`
-- **Game/Balance Version**: `1.18.25`
+- **Game/Balance Version**: `1.18.28`
 - **Status**: `Accepted` (replaces the vortex boss overlap cap of `0001`)
 - **Affected Files**: `src/game/ordnance/emitBullets.ts`, `src/game/ordnance/updateBullets.ts`, `src/game/ordnance/zones.ts`, `src/game/ordnance/moduleCatalog.ts`, `scripts/lib/simPilot.ts`
 
