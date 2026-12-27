@@ -512,8 +512,9 @@ export const magmaTortieHandler: EnemyArchetypeHandler = {
         } else {
           // Slag Bank-Shot (replaces the old splitting magma mortar, see Brief 03 / BACKLOG §9):
           // a heavy slag saw aimed at Barnaby's mirror image across a wall, so it ricochets once
-          // and comes back at him from a new angle. A wall glint marks the bounce point at launch.
-          // One read: watch the glint, then step off the rebound line.
+          // and comes back at him from a new angle. A wall mark shows the bounce point
+          // and the rebound line from launch (rendering/bounceMarkers.ts).
+          // One read: watch the mark, then step off the rebound line.
           const sawSpd = Math.min(215, 160 + e.level * 1.6);
           const sawStyle: EnemyBulletStyle = 'magma_glob';
           const shots = e.isMiniboss ? 2 : e.isElite ? 2 : 1;
@@ -536,10 +537,9 @@ export const magmaTortieHandler: EnemyArchetypeHandler = {
               undefined,
               false,
               undefined,
-              { bouncesRemaining: 1 }
+              { bouncesRemaining: 1, isBankShot: bank !== null }
             );
             if (bank) {
-              spawnBlastRing(ctx.world, bank.bx, bank.by, 30, '#FDBA74', false);
               spawnExplosionParticles(ctx.world, bank.bx, bank.by, '#FED7AA', 6);
             }
           }
