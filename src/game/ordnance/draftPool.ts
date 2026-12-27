@@ -106,6 +106,8 @@ export function findFusionTarget(
   barrel: BarrelState,
   archetypeId: ModuleArchetypeId
 ): { location: 'slot' | 'reserve'; index: number; item: ModuleItem } | null {
+  // Rare modules cannot fuse; upgrade them at the Hangar forge.
+  if (MODULE_BLUEPRINTS[archetypeId]?.rare) return null;
   for (let i = 0; i < barrel.slotCount; i += 1) {
     const m = barrel.slots[i];
     if (m && m.archetypeId === archetypeId && !m.upgraded) {
@@ -135,6 +137,8 @@ export function getEligibleDraftArchetypeIds(
   return pool.filter((id) => {
     const bp = MODULE_BLUEPRINTS[id];
     if (!bp) return false;
+    // Rare modules never appear in normal crates, rerolls, or Bazaar.
+    if (bp.rare) return false;
     // Link cards only appear once the run owns at least two guns.
     if (bp.link && ownedGunCount < 2) return false;
     // A payoff may come before its element, as long as this run can still find that element.
@@ -143,6 +147,21 @@ export function getEligibleDraftArchetypeIds(
     if (upgradedOwnedIds.has(id)) return false;
     return true;
   });
+}
+
+/** Rolls a rare module (20% chance at Ace Elites and Act 1–2 Bosses), never repeating in a run. */
+export function rollRareModuleOffer(
+  offeredRareIds: readonly ModuleArchetypeId[],
+  pool: readonly ModuleArchetypeId[] = ALL_MODULE_ARCHETYPE_IDS,
+  rng: () => number = Math.random,
+  chance = 0.2
+): ModuleItem | null {
+  if (rng() >= chance) return null;
+  const offered = new Set(offeredRareIds);
+  const candidates = pool.filter((id) => MODULE_BLUEPRINTS[id]?.rare && !offered.has(id));
+  if (candidates.length === 0) return null;
+  const chosen = candidates[Math.floor(rng() * candidates.length)];
+  return createModuleItem(chosen, false);
 }
 
 const ELEMENTAL_TAGS = new Set([

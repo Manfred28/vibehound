@@ -27,6 +27,7 @@ import {
   createStarterBarrel,
   expandBarrelSlots,
   rollModuleDraftChoices,
+  rollRareModuleOffer,
 } from '../game/ordnance/draftPool';
 import { upgradeModuleItem } from '../game/ordnance/moduleCatalog';
 import { recordRunStep } from '../game/persistence/choiceLog';
@@ -498,7 +499,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         nextBarrel = expanded;
       }
 
-      const moduleChoices = isBoss
+      const rawModuleChoices = isBoss
         ? []
         : rollModuleDraftChoices({
             barrel: nextBarrel,
@@ -509,6 +510,19 @@ export function useRoguelikeRun(): RoguelikeRunController {
             skirmishIntel: clearedNode?.skirmishIntel,
             guaranteeUpgraded: frontSpec?.upgradesDraftCard,
           });
+      const prevOfferedRares = run.offeredRareIds ?? [];
+      const rareOffer =
+        isElite || (isBoss && run.act < 3)
+          ? rollRareModuleOffer(prevOfferedRares, run.modulePool)
+          : null;
+      const nextOfferedRareIds = rareOffer
+        ? [...prevOfferedRares, rareOffer.archetypeId]
+        : prevOfferedRares;
+      const moduleChoices = rareOffer
+        ? isElite && rawModuleChoices.length > 0
+          ? [...rawModuleChoices.slice(0, -1), rareOffer]
+          : [...rawModuleChoices, rareOffer]
+        : rawModuleChoices;
 
       const [relicChoice = null, otherRelicChoice = null] = isElite
         ? rollEliteRelics({
@@ -553,6 +567,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
       clearedRun = {
         ...clearedRun,
         hull: nextHull,
+        offeredRareIds: nextOfferedRareIds,
         brassScrip: run.brassScrip + scripEarned,
         barrel: nextBarrel,
         relicIds: bossRelic ? [...run.relicIds, bossRelic.id] : run.relicIds,

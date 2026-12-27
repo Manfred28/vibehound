@@ -46,6 +46,8 @@ const MODULE_ART: Record<ModuleArchetypeId, ReactNode> = {
   glacial_pincer: <>{f('M11 3C2 6 2 18 11 21C7 15 7 9 11 3Z')}{f('M13 3C22 6 22 18 13 21C17 15 17 9 13 3Z')}</>,
   vitriol_ampoule: <>{f('M9 2H15V8L20 18C21 21 19 22 17 22H7C5 22 3 21 4 18L9 8Z', 0.4)}{f('M6.500 14H17.500L20 18.500C21 21 19 22 17 22H7C5 22 3 21 4 18.500Z')}</>,
   blight_wasp: <>{f(WASP)}{f('M9 9C7 4 11 2 13 8Z', 0.6)}{dot(5, 19, 1.8)}{dot(10, 21, 1.4)}{dot(2.500, 15.500, 1.2)}</>,
+  big_mine: <>{l('M12 1V23M1 12H23M4 4L20 20M20 4L4 20', 2.2)}{dot(12, 12, 7.6)}{ring(12, 12, 4.2, 1.6)}</>,
+  queen_wasp: <>{f(WASP)}{f('M9 9C6 3 11 1 14 8Z', 0.7)}{f('M9 15C6 21 11 23 14 16Z', 0.7)}{f('M10 3L12 1L14 3L12 5Z')}</>,
   // Modifiers
   heavy_brass: <>{f('M4 21L7 9H17L20 21Z')}{ring(12, 6, 3)}</>,
   rapid_breech: l('M3 5L9 12L3 19M9 5L15 12L9 19M15 5L21 12L15 19', 2.6),

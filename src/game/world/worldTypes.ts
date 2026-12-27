@@ -460,6 +460,8 @@ export interface EngineWorldState {
   /** Roll-Dump boss retrofit: timestamps enforcing 0.6s minimum roll and dump cadence. */
   lastRollAt: number;
   lastRollDumpAt: number;
+  /** Rare living weapons (Cryo-Spire, The Big One, Queen Wasp). */
+  livingWeapons: import('../ordnance/livingWeapons').LivingWeaponsState;
   metrics: {
     rootShotsFired: number;
     childVolleysByRootShot: Map<number, number>;

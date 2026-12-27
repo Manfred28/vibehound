@@ -32,6 +32,7 @@ import type {
   VortexZone,
 } from './ordnanceTypes';
 import { createBossRelicState } from '../relics/bossRelics';
+import { clearLivingWeapons, createLivingWeaponsState } from '../ordnance/livingWeapons';
 import { createDefaultPlayerBullet } from './playerBulletDefaults';
 import type { EngineWorldState } from './worldTypes';
 
@@ -501,6 +502,7 @@ export function createInitialWorldState(): EngineWorldState {
     prismaticVolleyIndex: 0,
     lastRollAt: -999,
     lastRollDumpAt: -999,
+    livingWeapons: createLivingWeaponsState(),
     metrics: {
       rootShotsFired: 0,
       childVolleysByRootShot: new Map<number, number>(),
@@ -559,6 +561,7 @@ export function clearWorldPools(world: EngineWorldState): void {
   world.prismaticVolleyIndex = 0;
   world.lastRollAt = -999;
   world.lastRollDumpAt = -999;
+  clearLivingWeapons(world.livingWeapons);
   world.metrics.rootShotsFired = 0;
   world.metrics.childVolleysByRootShot.clear();
   world.metrics.statusAppsTotal = 0;
