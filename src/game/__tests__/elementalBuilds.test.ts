@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { compileBarrelPlan } from '../chainCompiler';
-import { createInitialWorldState, type EnemyUnit } from '../engineState';
+import { createInitialWorldState, rebuildEnemySpatialGrid, type EnemyUnit } from '../engineState';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { dealEnemyDamage } from '../ordnance/enemyDamage';
 import { createModuleItem } from '../ordnance/moduleCatalog';
-import { applyChargeStatus, applyRimeAndShatter, triggerChargeDischarge } from '../ordnanceCombat';
+import {
+  applyChargeStatus,
+  applyRimeAndShatter,
+  emitCastNode,
+  triggerChargeDischarge,
+  updatePlayerBullets,
+} from '../ordnanceCombat';
 import type { ModuleArchetypeId } from '../types';
 
 function makeEnemy(overrides: Partial<EnemyUnit> = {}): EnemyUnit {
@@ -83,8 +89,22 @@ describe('Elemental build identities (decision 0019)', () => {
     }).blocks[0].rootNodes[0];
     expect(plus.count * plus.waspSwarmCount).toBe(2);
     expect(plus.waspCorrodedBonusPerStack * 5).toBeCloseTo(0.75);
-    // One stack per dart is what holds a lone wasp to 2 stacks (decision 0033)
     expect(plus.corrosiveStacksOnHit).toBe(1);
+  });
+
+  it('lets Blight Wasp build all 5 Corroded stacks alone, one hit at a time', () => {
+    const world = createInitialWorldState();
+    const boss = makeEnemy();
+    world.enemies.push(boss);
+    rebuildEnemySpatialGrid(world);
+    const wasp = firstNode('blight_wasp');
+    const seen: number[] = [];
+    for (let shot = 0; shot < 6; shot += 1) {
+      emitCastNode(world, wasp, 400, 260, 0, 1, -1, () => {});
+      for (let i = 0; i < 40; i += 1) updatePlayerBullets(world, 1 / 60, () => {});
+      seen.push(boss.corrodedStacks ?? 0);
+    }
+    expect(seen).toEqual([1, 2, 3, 4, 5, 5]);
   });
 
   it('gives lightning a payoff against a lone target', () => {
