@@ -39,10 +39,11 @@ const makeRun = (): RunState => ({
 });
 
 describe('Scrip pay', () => {
-  it('pays less for Act 1 stops, but not for its boss', () => {
-    expect(getClearScrip('skirmish', 1)).toBeLessThan(getClearScrip('skirmish', 2));
-    expect(getClearScrip('elite', 1)).toBeLessThan(getClearScrip('elite', 2));
-    expect(getClearScrip('boss', 1)).toBe(getClearScrip('boss', 2));
+  it('scales a clear with its Skirmish Intel and Airspace Front', () => {
+    const plain = getClearScrip('skirmish');
+    expect(getClearScrip('skirmish', { skirmishIntel: 'supply_convoy' })).toBeGreaterThan(plain);
+    expect(getClearScrip('skirmish', { airspaceFront: 'quiet_thermals' })).toBeLessThan(plain);
+    expect(getClearScrip('elite')).toBeGreaterThan(getClearScrip('event'));
   });
 
   it('never pays more for a module than for selling its whole crate', () => {

@@ -4,10 +4,7 @@ import type { BarrelState, ModuleItem, RunMapNode, RunState } from '../types';
 import { getModuleAt, type ModuleLocation, replaceModuleAt } from './hangar';
 import { getNodeScripMultiplier } from './routeFeatures';
 
-const STOP_PAY = { skirmish: 22, event: 30, eventMissed: 22, elite: 45, boss: 65 };
-
-/** Act 1 has one shop and no crate worth rerolling yet, so its stops before the boss pay less. */
-const ACT_1_PAY = 0.5;
+const STOP_PAY = { skirmish: 11, event: 15, eventMissed: 11, elite: 23, boss: 30 };
 
 const SELL_SHARE = 0.2;
 const UPGRADED_SELL_MULT = 1.5;
@@ -17,12 +14,10 @@ type PaidStop = keyof typeof STOP_PAY;
 /** Pay for clearing a stop, with its Skirmish Intel and Airspace Front. Coins and relics come on top. */
 export function getClearScrip(
   stop: PaidStop,
-  act: 1 | 2 | 3,
   node?: Pick<RunMapNode, 'skirmishIntel' | 'airspaceFront'>
 ): number {
-  const actMult = act === 1 && stop !== 'boss' ? ACT_1_PAY : 1;
   return Math.round(
-    STOP_PAY[stop] * actMult * getNodeScripMultiplier(node?.skirmishIntel, node?.airspaceFront)
+    STOP_PAY[stop] * getNodeScripMultiplier(node?.skirmishIntel, node?.airspaceFront)
   );
 }
 

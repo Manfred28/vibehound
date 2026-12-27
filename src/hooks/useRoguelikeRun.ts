@@ -438,7 +438,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
 
       const eventPay = stats.skyEventCompleted ? 'event' : 'eventMissed';
       const paidStop = isBoss ? 'boss' : isElite ? 'elite' : isSkyEvent ? eventPay : 'skirmish';
-      const clearScrip = getClearScrip(paidStop, run.act, clearedNode);
+      const clearScrip = getClearScrip(paidStop, clearedNode);
       const relicBonusScrip = getRelicNodeClearScripBonus(run.relicIds, isElite);
       const scripEarned = stats.scripCollected + clearScrip + relicBonusScrip;
 

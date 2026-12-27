@@ -305,7 +305,7 @@ function collectCombatRewards(
   if (isElite) r.elitesSlain += 1;
   const frontSpec = node.airspaceFront ? AIRSPACE_FRONT_SPECS[node.airspaceFront] : null;
   const stop = isBoss ? 'boss' : isElite ? 'elite' : stats.nodeType === 'sky_event' ? 'event' : 'skirmish';
-  const scrip = stats.scripCollected + getClearScrip(stop, act, node) + getRelicNodeClearScripBonus(r.relicIds, isElite);
+  const scrip = stats.scripCollected + getClearScrip(stop, node) + getRelicNodeClearScripBonus(r.relicIds, isElite);
   r.scrip += scrip;
 
   const maxHull = defenseOf(r).maxHull;
