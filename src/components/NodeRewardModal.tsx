@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import workbenchBg from '../assets/images/ui_bg_workbench_spoils_1798115711013.jpg';
 import { soundEngine } from '../game/audio';
+import type { ModuleLocation } from '../game/runMap/hangar';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { findFusionTarget, getMissingElement } from '../game/ordnance/draftPool';
 import { getDraftRerollCost } from '../game/runMap/draftReroll';
@@ -29,8 +30,7 @@ interface NodeRewardModalProps {
   onSwapSlots: (idxA: number, idxB: number) => void;
   onMoveSlotToReserve: (slotIdx: number) => void;
   onSwapSlotWithReserve: (slotIdx: number, reserveIdx: number) => void;
-  onDiscardReserve: (reserveIdx: number) => void;
-  onDiscardSlot: (slotIdx: number) => void;
+  onSellModule: (location: ModuleLocation, index: number) => void;
 }
 
 /** Must match the `card-slam` animation length in index.css. */
@@ -50,8 +50,7 @@ export function NodeRewardModal({
   onSwapSlots,
   onMoveSlotToReserve,
   onSwapSlotWithReserve,
-  onDiscardReserve,
-  onDiscardSlot,
+  onSellModule,
 }: NodeRewardModalProps) {
   const [fullNotice, setFullNotice] = useState(false);
   const [slammingUid, setSlammingUid] = useState<string | null>(null);
@@ -116,8 +115,7 @@ export function NodeRewardModal({
           onSwapSlots={onSwapSlots}
           onMoveSlotToReserve={onMoveSlotToReserve}
           onSwapSlotWithReserve={onSwapSlotWithReserve}
-          onDiscardReserve={onDiscardReserve}
-          onDiscardSlot={onDiscardSlot}
+          onSellModule={onSellModule}
           highlightSlotsForEnchant={Boolean(pendingSlotEnchant)}
           onSelectSlotForEnchant={(slotIdx) => {
             if (!pendingSlotEnchant) return;
@@ -239,7 +237,7 @@ export function NodeRewardModal({
 
             {fullNotice && (
               <p role="alert" className="wh-walnut-panel rounded-lg px-4 py-2.5 text-sm text-rose-200">
-                No room in the barrel or reserve. Throw out a module below, or sell the crate.
+                No room in the barrel or reserve. Sell a module below, or sell the crate.
               </p>
             )}
 

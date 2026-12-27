@@ -337,7 +337,7 @@ export function PostScreen({
             className="wh-ignition-btn w-full max-w-[420px] min-h-[56px] short:min-h-[44px] px-5 rounded-xl font-display font-bold text-xl short:text-base leading-tight cursor-pointer"
           >
             Fly {STARTER_PLANES[planeId].pilotName}
-            {rank > 0 && `, Ascension ${rank}`}
+            {rank > 0 && `, Altitude ${rank}`}
           </button>
         </footer>
       </div>

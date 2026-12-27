@@ -127,7 +127,7 @@ export function EndModal({
               </h2>
               <p className="text-sm sm:text-base">
                 {plane.pilotName} in {plane.name}
-                {run.ascension > 0 && `, Ascension ${run.ascension}`}
+                {run.ascension > 0 && `, Altitude ${run.ascension}`}
               </p>
             </div>
             <span

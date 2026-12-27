@@ -4,7 +4,6 @@ import {
   ChevronDown,
   ChevronUp,
   Sparkles,
-  Trash2,
   X,
 } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState, type DragEvent } from 'react';
@@ -12,8 +11,11 @@ import { soundEngine } from '../game/audio';
 import { twinBreechSplitAt } from '../game/chainCompiler';
 import { type ChainReadoutSummary, getBarrelChains } from '../game/chainReadout';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
+import type { ModuleLocation } from '../game/runMap/hangar';
+import { canSellModule, getModuleSalePrice } from '../game/runMap/scripPay';
 import type { BarrelState, CastPlan, ModuleItem } from '../game/types';
 import { AIRFRAME_RETROFITS } from '../game/upgrades/airframeRetrofits';
+import { BrassScripIcon } from './BrassScripIcon';
 import { ModuleIcon } from './ModuleIcon';
 
 interface PinnedBarrelDockProps {
@@ -23,8 +25,7 @@ interface PinnedBarrelDockProps {
   onSwapSlots: (idxA: number, idxB: number) => void;
   onMoveSlotToReserve: (slotIdx: number) => void;
   onSwapSlotWithReserve: (slotIdx: number, reserveIdx: number) => void;
-  onDiscardReserve: (reserveIdx: number) => void;
-  onDiscardSlot: (slotIdx: number) => void;
+  onSellModule: (location: ModuleLocation, index: number) => void;
   /** Optional interactive slot-picking mode (used when applying a Slot Enchantment). */
   highlightSlotsForEnchant?: boolean;
   onSelectSlotForEnchant?: (slotIdx: number) => void;
@@ -75,8 +76,7 @@ export function PinnedBarrelDock({
   onSwapSlots,
   onMoveSlotToReserve,
   onSwapSlotWithReserve,
-  onDiscardReserve,
-  onDiscardSlot,
+  onSellModule,
   highlightSlotsForEnchant = false,
   onSelectSlotForEnchant,
   canSelectSlotForEnchant = () => true,
@@ -217,7 +217,7 @@ export function PinnedBarrelDock({
     return item ? { item } : null;
   })();
 
-  // Prioritize selected module on touch & desktop so players can inspect & jettison cleanly
+  // Prioritize selected module on touch & desktop so players can inspect & sell cleanly
   const inspectedModule = selectedModuleInfo ?? hoveredModule;
   const inspectedBp = inspectedModule
     ? MODULE_BLUEPRINTS[inspectedModule.item.archetypeId]
@@ -227,12 +227,8 @@ export function PinnedBarrelDock({
       ? barrel.enchantments[inspectedModule.slotIdx]
       : null;
 
-  const canJettisonSelected =
-    selected !== null &&
-    (selected.location === 'reserve'
-      ? Boolean(barrel.reserve[selected.index])
-      : Boolean(barrel.slots[selected.index]) &&
-        barrel.slots.filter(Boolean).length > 1);
+  const canSellSelected =
+    selected !== null && canSellModule(barrel, selected.location, selected.index);
 
   // Twin Breech Split makes two barrels that fire together: show them as two.
   const allSlots = Array.from({ length: barrel.slotCount }, (_, i) => i);
@@ -289,21 +285,20 @@ export function PinnedBarrelDock({
                 <span>Tap another slot to swap</span>
               </span>
               <div className="flex items-center gap-1.5">
-                {canJettisonSelected && (
+                {canSellSelected && (
                   <button
                     type="button"
+                    data-sfx="none"
                     onClick={() => {
-                      if (selected.location === 'slot') {
-                        onDiscardSlot(selected.index);
-                      } else {
-                        onDiscardReserve(selected.index);
-                      }
+                      soundEngine.playCoinClink();
+                      onSellModule(selected.location, selected.index);
                       setSelected(null);
                     }}
                     className="wh-btn-crimson min-h-[36px] px-3 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Jettison</span>
+                    <span>Sell</span>
+                    <BrassScripIcon size={14} />
+                    <span className="text-[#FFD873]">+{getModuleSalePrice(selectedModuleInfo.item)}</span>
                   </button>
                 )}
                 <button

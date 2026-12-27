@@ -21,8 +21,8 @@ describe('Three-Tier Upgrades, 44 Relics & Horizontal Meta Progression', () => {
   it('ships all 44 relics with clean helper hook effects', () => {
     expect(Object.keys(RELIC_CATALOG)).toHaveLength(44);
     expect(getRelicEncounterClearHullHeal(['lucky_aviator_scarf'])).toBe(10);
-    expect(getRelicSkipDraftScripBonus(['scavengers_habit'])).toBe(40);
-    expect(getRelicSkipDraftScripBonus([])).toBe(25);
+    expect(getRelicSkipDraftScripBonus(['scavengers_habit'])).toBe(35);
+    expect(getRelicSkipDraftScripBonus([])).toBe(20);
     expect(getRelicBazaarDiscountPct(['barons_signet'])).toBe(20);
     expect(getRelicHangarRepairFraction([])).toBe(0.4);
     expect(getRelicHangarRepairFraction(['field_canteen'])).toBe(0.55);

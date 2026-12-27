@@ -5,6 +5,7 @@ import { soundEngine } from '../game/audio';
 import { twinBreechSplitAt } from '../game/chainCompiler';
 import { previewRetrofitOnBarrel, type ChainReadoutSummary } from '../game/chainReadout';
 import { getActMap } from '../game/runMap/mapGenerator';
+import type { ModuleLocation } from '../game/runMap/hangar';
 import type {
   CastPlan,
   NodeRewardState,
@@ -32,8 +33,7 @@ interface BossRewardModalProps {
   onSwapSlots: (idxA: number, idxB: number) => void;
   onMoveSlotToReserve: (slotIdx: number) => void;
   onSwapSlotWithReserve: (slotIdx: number, reserveIdx: number) => void;
-  onDiscardReserve: (reserveIdx: number) => void;
-  onDiscardSlot: (slotIdx: number) => void;
+  onSellModule: (location: ModuleLocation, index: number) => void;
 }
 
 /** Which slots end up in which barrel. */
@@ -74,8 +74,7 @@ export function BossRewardModal({
   onSwapSlots,
   onMoveSlotToReserve,
   onSwapSlotWithReserve,
-  onDiscardReserve,
-  onDiscardSlot,
+  onSellModule,
 }: BossRewardModalProps) {
   const nextAct = Math.min(3, run.act + 1);
   const actMap = getActMap(run.map, run.act);
@@ -101,8 +100,7 @@ export function BossRewardModal({
           onSwapSlots={onSwapSlots}
           onMoveSlotToReserve={onMoveSlotToReserve}
           onSwapSlotWithReserve={onSwapSlotWithReserve}
-          onDiscardReserve={onDiscardReserve}
-          onDiscardSlot={onDiscardSlot}
+          onSellModule={onSellModule}
           newChamberCount={granted}
         />
       }
