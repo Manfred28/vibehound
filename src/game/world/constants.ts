@@ -18,8 +18,6 @@ export const MAX_FIRE_ZONES = 24;
 
 export const MAX_VORTEX_ZONES = 6;
 
-export const MAX_ACTIVE_MINES = 18;
-
 export const MAX_ARC_BOLTS = 44;
 
 export const MAX_BLAST_RINGS = 24;

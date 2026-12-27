@@ -413,7 +413,6 @@ export interface CastNode {
   rippleStaggerSec: number;
   wingtipSpanPx: number;
   wingtipConvergeDeg?: number;
-  ballMaxActive?: number;
   sirenDropDelay?: number;
   sourceSlotIndex: number;
   upgraded: boolean;
