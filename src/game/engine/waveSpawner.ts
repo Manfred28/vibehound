@@ -1,6 +1,7 @@
 /**
  * Roguelike Wave Spawner, Edge Warnings, Sky Event Modifier Ticks, and Encounter Clear Flow.
  */
+import { getSquadRules } from '../ascension';
 import { createSeededRng } from '../runMap/mapGenerator';
 import { buildWaveRosterForEncounter } from '../runMap/nodeEncounters';
 import { AIRSPACE_FRONT_SPECS } from '../runMap/routeFeatures';
@@ -108,6 +109,15 @@ export function updateWaveSpawner(rt: EngineRuntime, dt: number): void {
   // Pop queued enemies onto edge warnings
   if (w.waveSpawnQueue.length > 0) {
     w.waveSpawnTimer -= dt;
+    const usesSquadRules =
+      !enc.isBossNode && !enc.flight && enc.skyEventModifier !== 'rival_ace_duel';
+    if (
+      usesSquadRules &&
+      getSquadRules(enc.ascension, enc.act).earlySpawn &&
+      w.enemies.length + w.spawnWarnings.length <= 3
+    ) {
+      w.waveSpawnTimer = Math.min(w.waveSpawnTimer, 0.15);
+    }
     if (w.waveSpawnTimer <= 0) {
       const next = w.waveSpawnQueue.shift()!;
       if (next.kind.startsWith('boss_')) {

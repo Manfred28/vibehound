@@ -12,10 +12,22 @@ export const SOLAR_CROWN_ASCENSIONS: Record<AscensionLevel, { title: string; sum
     title: 'Loose Parts',
     summary: 'Aces carry a stray relic: a shield, or a burst when they fall. Bosses give back 25% Hull, not 40%.',
   },
-  3: { title: 'Bad Weather', summary: 'One skirmish per act has flak or crosswind. Every hit costs 2 more Hull.' },
-  4: { title: 'Short Supply', summary: 'Bazaar prices are up 15%, hangars repair 30% less, and the spare ones are shut. The parts went to the cats: they have 12% more Hull.' },
-  5: { title: 'The Music Stops', summary: 'Every boss has one more attack at the end. Every hit costs 4 more Hull.' },
-  6: { title: 'New Tricks', summary: 'Every cat below a boss has learned one more attack.' },
+  3: {
+    title: 'Bad Weather',
+    summary: 'One skirmish per act has flak or crosswind. Every hit costs 2 more Hull. Cats arrive behind a brief shield.',
+  },
+  4: {
+    title: 'Short Supply',
+    summary: 'Bazaar prices are up 15%, hangars repair 30% less, and the spare ones are shut. The parts went to the cats: they have 12% more Hull.',
+  },
+  5: {
+    title: 'The Music Stops',
+    summary: 'Every boss has one more attack at the end. Every hit costs 4 more Hull. Later squads bring an extra scout.',
+  },
+  6: {
+    title: 'New Tricks',
+    summary: 'Every cat below a boss has learned one more attack, and late squads arrive tougher and in force.',
+  },
 };
 
 export const TOP_ASCENSION: AscensionLevel = 6;
@@ -45,6 +57,42 @@ export function getHangarSupply(rank: AscensionLevel): number {
  */
 export function getEnemyHullMult(rank: AscensionLevel): number {
   return rank >= 4 ? 1.12 : 1;
+}
+
+export interface SquadRules {
+  /** While <= 3 cats are alive or announced, call the next queued cat after 0.15 s. */
+  earlySpawn: boolean;
+  /** Arrival ward duration (seconds) for regular cats and elites. */
+  wardSec: number;
+  /** Extra light cats added per wave (skipped for bosses, duels, flight logs, armored_escort). */
+  extraLightCats: number;
+  /** Total hull multiplier for squad enemies (bosses still use `getEnemyHullMult`). */
+  squadHullMult: number;
+}
+
+/**
+ * Squad pacing and resilience ladder by Altitude (Acts 2 and 3 only; Act 1 never changes).
+ * Flight logs and rival ace duels never use this ladder.
+ */
+export function getSquadRules(rank: AscensionLevel, act: 1 | 2 | 3): SquadRules {
+  const baseHull = getEnemyHullMult(rank);
+  if (act === 1) {
+    return {
+      earlySpawn: false,
+      wardSec: 0,
+      extraLightCats: 0,
+      squadHullMult: baseHull,
+    };
+  }
+  const wardSec = rank >= 6 ? 1.2 : rank >= 5 ? 1.0 : rank >= 3 ? 0.8 : 0;
+  const extraLightCats = rank >= 6 ? 2 : rank >= 5 ? 1 : 0;
+  const squadHullMult = rank >= 6 ? 1.25 : baseHull;
+  return {
+    earlySpawn: true,
+    wardSec,
+    extraLightCats,
+    squadHullMult,
+  };
 }
 
 /** Rank 1: who strays into each act. None of them fly there otherwise. */
