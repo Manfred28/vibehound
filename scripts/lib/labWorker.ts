@@ -5,7 +5,7 @@ import { compileFlatDefenseProfile } from '../../src/game/flight/defense';
 import { MODULE_BLUEPRINTS } from '../../src/game/ordnance/moduleCatalog';
 import { createSeededRng, generateRunMap, getActMap } from '../../src/game/runMap/mapGenerator';
 import { buildCombatEncounter } from '../../src/game/runMap/nodeEncounters';
-import type { AscensionLevel, ModuleArchetypeId, ModuleBlueprint } from '../../src/game/types';
+import type { AscensionLevel, ModuleArchetypeId, ModuleBlueprint, RelicId, RetrofitId } from '../../src/game/types';
 import { flyUntilOver } from './flyFight';
 import { createHeadlessCanvas, installHeadlessBrowserGlobals } from './headlessEngine';
 import { type LabBuild, toBarrel } from './labBuilds';
@@ -20,8 +20,14 @@ export interface LabJob {
   bossSeeds: number[];
   squadSeeds: number[];
   patch?: BlueprintPatch;
+  retrofits?: RetrofitId[];
+  relics?: RelicId[];
+  reserve?: LabBuild;
+  retrofitSlots?: Record<string, number>;
   /** Hull of squad cats against today's. */
   squadHull?: number;
+  /** Seconds of arrival ward for squad cats. */
+  squadWard?: number;
 }
 
 export interface LabResult {
@@ -32,6 +38,8 @@ export interface LabResult {
   /** Share of cats dead within `POP_SEC` of entering. */
   popped: number;
   clearSec: number;
+  /** Mean hull damage taken across squad flights (plane is refilled each frame, so this counts hits). */
+  hullLost: number;
 }
 
 /** A cat that dies this soon after entering never got to do anything. */
@@ -40,7 +48,7 @@ const BOSS_ENTRANCE_FRAMES = 60 * 4;
 const BOSS_FRAMES = 60 * 22;
 const SQUAD_FRAMES = 60 * 60;
 
-const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const mean = (xs: number[]) => (xs.length > 0 ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
 function fly(job: LabJob, nodeType: 'boss' | 'skirmish', seed: number) {
   Math.random = createSeededRng(seed * 31 + 7);
@@ -48,7 +56,9 @@ function fly(job: LabJob, nodeType: 'boss' | 'skirmish', seed: number) {
   const found = actMap.nodes.find((n) => n.type === nodeType)!;
   // Intel and weather change the squad, and builds should differ by their barrel alone.
   const node = { ...found, skirmishIntel: undefined, airspaceFront: undefined, skyEventModifier: undefined };
-  const defense = compileFlatDefenseProfile('terrier', [], [], [], 0);
+  const retrofits = job.retrofits ?? [];
+  const relicIds = job.relics ?? [];
+  const defense = compileFlatDefenseProfile('terrier', relicIds, [], retrofits, 0);
 
   let ended = false;
   const end = () => {
@@ -61,9 +71,17 @@ function fly(job: LabJob, nodeType: 'boss' | 'skirmish', seed: number) {
     encounter: buildCombatEncounter(actMap, node, job.ascension),
     planeId: 'terrier',
     currentHull: defense.maxHull,
-    castPlan: compileBarrelPlan(toBarrel(job.build), [], defense.spreadReductionMult),
+    castPlan: compileBarrelPlan(
+      toBarrel(job.build, {
+        retrofits,
+        reserve: job.reserve,
+        retrofitSlots: job.retrofitSlots,
+      }),
+      relicIds,
+      defense.spreadReductionMult
+    ),
     defenseProfile: defense,
-    relicIds: [],
+    relicIds,
   });
 
   const w = engine.world;
@@ -85,6 +103,11 @@ function fly(job: LabJob, nodeType: 'boss' | 'skirmish', seed: number) {
         entered.set(e.id, frame);
         e.maxHp *= job.squadHull ?? 1;
         e.hp *= job.squadHull ?? 1;
+        if (job.squadWard && job.squadWard > 0) {
+          const ward = Math.max(e.spawnWardTimer ?? 0, job.squadWard);
+          e.spawnWardTimer = ward;
+          e.spawnWardMax = Math.max(e.spawnWardMax ?? 0, ward);
+        }
       }
       for (const [id, since] of entered) {
         if (since < 0 || alive.has(id)) continue;
@@ -103,8 +126,9 @@ function fly(job: LabJob, nodeType: 'boss' | 'skirmish', seed: number) {
     clearFrame = frame;
   }
   const dps = (w.stageDamageDealt - entranceDamage) / ((frame - BOSS_ENTRANCE_FRAMES) / 60);
+  const hullLost = w.stageDamageTakenHull;
   engine.destroy();
-  return { dps, lives, clearSec: clearFrame / 60 };
+  return { dps, lives, clearSec: clearFrame / 60, hullLost };
 }
 
 function flyBuild(job: LabJob): LabResult {
@@ -119,9 +143,10 @@ function flyBuild(job: LabJob): LabResult {
     const lives = squads.flatMap((s) => s.lives).sort((a, b) => a - b);
     return {
       bossDps: mean(bosses.map((b) => b.dps)),
-      catLife: lives[Math.floor(lives.length / 2)],
-      popped: lives.filter((s) => s < POP_SEC).length / lives.length,
+      catLife: lives.length > 0 ? lives[Math.floor(lives.length / 2)] : 0,
+      popped: lives.length > 0 ? lives.filter((s) => s < POP_SEC).length / lives.length : 0,
       clearSec: mean(squads.map((s) => s.clearSec)),
+      hullLost: mean(squads.map((s) => s.hullLost)),
     };
   } finally {
     for (const [id, blueprint] of originals) MODULE_BLUEPRINTS[id] = blueprint;
