@@ -44,8 +44,9 @@ export function isRechargingTrigger(type: TriggerType): type is RechargingTrigge
 export function spendRelayCharge(world: EngineWorldState, trig: TriggerBinding): number {
   if (!isRechargingTrigger(trig.type)) return 1;
   const now = world.totalTime;
-  const lastFiredAt = world.relayFiredAt.get(trig.sourceSlotIndex);
-  world.relayFiredAt.set(trig.sourceSlotIndex, now);
+  const key = trig.payload.sourceSlotIndex;
+  const lastFiredAt = world.relayFiredAt.get(key);
+  world.relayFiredAt.set(key, now);
   if (lastFiredAt === undefined) return 1;
   const charge = (now - lastFiredAt) / relayRechargeSec(trig.payload.fireIntervalSec);
   return Math.max(relayMinPower(trig.type), Math.min(1, charge));

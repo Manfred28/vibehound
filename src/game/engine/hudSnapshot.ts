@@ -17,12 +17,12 @@ function collectLinkCharge(rt: EngineRuntime): Record<number, number> | undefine
   const walk = (node: CastNode): void => {
     for (const trig of node.triggers) {
       if (isRechargingTrigger(trig.type)) {
-        const lastFiredAt = relayFiredAt.get(trig.sourceSlotIndex);
+        const slot = trig.payload.sourceSlotIndex;
+        const lastFiredAt = relayFiredAt.get(slot);
         const raw =
           lastFiredAt === undefined
             ? 1
             : Math.max(0, Math.min(1, (totalTime - lastFiredAt) / relayRechargeSec(trig.payload.fireIntervalSec)));
-        const slot = trig.payload.sourceSlotIndex;
         const rounded = Number(raw.toFixed(2));
         if (!linkCharge) linkCharge = {};
         linkCharge[slot] = linkCharge[slot] === undefined ? rounded : Math.min(linkCharge[slot], rounded);

@@ -159,6 +159,78 @@ function isReadyForTriggerLesson(barrel: BarrelState): boolean {
   );
 }
 
+/**
+ * Whether `id` fits the current barrel & relics for a guaranteed-fit reroll (Phase 4):
+ * 1. Trigger when barrel has more guns than triggers + 1.
+ * 2. Gun when a trigger is waiting for one, or barrel has 1 gun and a trigger.
+ * 3. Payoff whose element is owned, or enabler for a payoff that waits.
+ * 4. Upgrades an owned module to `+`.
+ * 5. Shares `crit_synergy` or `bounce_synergy` with an owned trigger or gun.
+ * 6. Link card when barrel owns at least two guns (Phase 5).
+ */
+export function isFittingDraftModule(
+  id: ModuleArchetypeId,
+  barrel: BarrelState,
+  relicIds: readonly RelicId[]
+): boolean {
+  const bp = MODULE_BLUEPRINTS[id];
+  if (!bp) return false;
+  const owned = getAllOwnedModules(barrel);
+  const gunCount = owned.filter((m) => m.kind === 'projectile').length;
+  const triggerCount = owned.filter((m) => m.kind === 'trigger').length;
+
+  // 1. Trigger when barrel has more guns than triggers + 1
+  if (bp.kind === 'trigger' && gunCount > triggerCount + 1) return true;
+
+  // 2. Gun when a trigger is waiting for one, or barrel has only one gun and a trigger
+  if (bp.kind === 'projectile') {
+    if (gunCount === 1 && triggerCount >= 1) return true;
+    if (triggerCount >= gunCount && triggerCount > 0) return true;
+    if (compileBarrelPlan(barrel, relicIds).unwiredTriggerIndices.length > 0) return true;
+  }
+
+  // 3. Payoff whose element is owned, or enabler for a payoff that waits
+  const isReady: Record<Element, () => boolean> = {
+    fire: () => hasFireEnabler(barrel, relicIds),
+    frost: () => hasFrostEnabler(barrel),
+    acid: () => hasAcidEnabler(barrel),
+  };
+  for (const el of ELEMENTS) {
+    if (bp.tags.includes(`${el}_payoff`) && isReady[el]()) return true;
+    if (
+      bp.tags.includes(`${el}_enabler`) &&
+      owned.some((m) => getMissingElement(m.archetypeId, barrel, relicIds) === el)
+    ) {
+      return true;
+    }
+  }
+
+  // 4. Upgrades an owned module to '+'
+  if (findFusionTarget(barrel, id) !== null) return true;
+
+  // 5. Shares crit_synergy or bounce_synergy with an owned trigger or gun
+  const ownedTriggersOrGuns = owned.filter(
+    (m) => m.kind === 'trigger' || m.kind === 'projectile'
+  );
+  if (
+    bp.tags.includes('crit_synergy') &&
+    ownedTriggersOrGuns.some((m) => m.tags.includes('crit_synergy'))
+  ) {
+    return true;
+  }
+  if (
+    bp.tags.includes('bounce_synergy') &&
+    ownedTriggersOrGuns.some((m) => m.tags.includes('bounce_synergy'))
+  ) {
+    return true;
+  }
+
+  // 6. Link card when barrel has at least two guns (Phase 5)
+  if ((bp as { link?: boolean }).link && gunCount >= 2) return true;
+
+  return false;
+}
+
 export interface RollDraftOptions {
   barrel: BarrelState;
   relicIds: readonly RelicId[];
@@ -172,6 +244,10 @@ export interface RollDraftOptions {
   teachTriggers?: boolean;
   skirmishIntel?: SkirmishIntelId;
   guaranteeUpgraded?: boolean;
+  /** Rerolled crates guarantee at least one card that fits the current barrel/relics. */
+  guaranteeFit?: boolean;
+  /** Module archetypes from the swapped-away crate to leave out of the reroll. */
+  excludeIds?: readonly ModuleArchetypeId[];
   count?: number;
   rng?: () => number;
 }
@@ -179,11 +255,16 @@ export interface RollDraftOptions {
 export function rollModuleDraftChoices(opts: RollDraftOptions): ModuleItem[] {
   const count = opts.count ?? DRAFT_CHOICES;
   const rng = opts.rng ?? Math.random;
-  const eligible = getEligibleDraftArchetypeIds(
+  const allEligible = getEligibleDraftArchetypeIds(
     opts.barrel,
     opts.relicIds,
     opts.pool
   );
+  const excludeSet = opts.excludeIds?.length ? new Set(opts.excludeIds) : null;
+  const filtered = excludeSet
+    ? allEligible.filter((id) => !excludeSet.has(id))
+    : allEligible;
+  const eligible = filtered.length >= count ? filtered : allEligible;
 
   const picked: ModuleArchetypeId[] = [];
   const pickFrom = (pool: ModuleArchetypeId[]): ModuleArchetypeId | null => {
@@ -198,16 +279,41 @@ export function rollModuleDraftChoices(opts: RollDraftOptions): ModuleItem[] {
     pickFrom(eligible.filter((id) => id === 'on_hit_trigger'));
   }
 
+  let fitIdx = -1;
+  if (opts.guaranteeFit && picked.length < count) {
+    const fitting = eligible.filter((id) =>
+      isFittingDraftModule(id, opts.barrel, opts.relicIds)
+    );
+    const alreadyFit = picked.findIndex((id) => fitting.includes(id));
+    if (alreadyFit >= 0) {
+      fitIdx = alreadyFit;
+    } else if (fitting.length > 0) {
+      const chosenFit = pickFrom(fitting);
+      if (chosenFit) fitIdx = picked.length - 1;
+    }
+  }
+
   // Room 1 Draft Safety: guarantee >= 1 Projectile and >= 1 Modifier/Multicast
   if (opts.isFirstDraft) {
-    pickFrom(eligible.filter((id) => MODULE_BLUEPRINTS[id].kind === 'projectile'));
-    pickFrom(
-      eligible.filter(
+    if (picked.length < count && !picked.some((id) => MODULE_BLUEPRINTS[id].kind === 'projectile')) {
+      pickFrom(eligible.filter((id) => MODULE_BLUEPRINTS[id].kind === 'projectile'));
+    }
+    if (
+      picked.length < count &&
+      !picked.some(
         (id) =>
           MODULE_BLUEPRINTS[id].kind === 'modifier' ||
           MODULE_BLUEPRINTS[id].kind === 'multicast'
       )
-    );
+    ) {
+      pickFrom(
+        eligible.filter(
+          (id) =>
+            MODULE_BLUEPRINTS[id].kind === 'modifier' ||
+            MODULE_BLUEPRINTS[id].kind === 'multicast'
+        )
+      );
+    }
   }
 
   // Skirmish Intel draft biases
@@ -241,7 +347,11 @@ export function rollModuleDraftChoices(opts: RollDraftOptions): ModuleItem[] {
     if (upgradedIdx < 0) upgradedIdx = 0;
   }
 
-  return picked.map((id, idx) => createModuleItem(id, idx === upgradedIdx));
+  return picked.map((id, idx) => {
+    const item = createModuleItem(id, idx === upgradedIdx);
+    if (idx === fitIdx) item.fitsBuild = true;
+    return item;
+  });
 }
 
 function countDeadChambers(barrel: BarrelState): number {

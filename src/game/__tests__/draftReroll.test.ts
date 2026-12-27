@@ -55,3 +55,70 @@ describe('Draft rerolls', () => {
     expect(describeRunStep(free, payForDraftReroll(free))).toMatchObject([{ kind: 'reroll', prices: [0] }]);
   });
 });
+
+import {
+  addOrFuseModuleInBarrel,
+  createStarterBarrel,
+  getEligibleDraftArchetypeIds,
+  isFittingDraftModule,
+  rollModuleDraftChoices,
+} from '../ordnance/draftPool';
+import { createSeededRng } from '../runMap/mapGenerator';
+import type { BarrelState, ModuleArchetypeId, StarterPlaneId } from '../types';
+
+describe('Fitting rerolls (Phase 4)', () => {
+  it('guarantees at least one fitting card across 500 seeded rerolls with <= 12% max share per module', () => {
+    const rng = createSeededRng(2026);
+    const planes: StarterPlaneId[] = ['terrier', 'broadhead', 'swift', 'moth'];
+
+    const seenCounts = new Map<ModuleArchetypeId, number>();
+    const totalCrates = 500;
+
+    for (let i = 0; i < totalCrates; i += 1) {
+      const plane = planes[i % planes.length];
+      let barrel: BarrelState = { ...createStarterBarrel(plane), slotCount: 6 };
+      barrel.slots = [...barrel.slots, null, null];
+      const draftsBefore = 1 + (i % 4);
+      for (let d = 0; d < draftsBefore; d += 1) {
+        const offer = rollModuleDraftChoices({ barrel, relicIds: [], rng });
+        const picked = offer[Math.floor(rng() * offer.length)];
+        if (picked) {
+          const added = addOrFuseModuleInBarrel(barrel, picked);
+          if (added.result !== 'full') barrel = added.barrel;
+        }
+      }
+
+      const initial = rollModuleDraftChoices({ barrel, relicIds: [], rng });
+      const excludeIds = initial.map((m) => m.archetypeId);
+      const rerolled = rollModuleDraftChoices({
+        barrel,
+        relicIds: [],
+        guaranteeFit: true,
+        excludeIds,
+        rng,
+      });
+
+      expect(rerolled).toHaveLength(3);
+      // Excludes cards from the swapped-away crate.
+      for (const card of rerolled) {
+        expect(excludeIds).not.toContain(card.archetypeId);
+        seenCounts.set(card.archetypeId, (seenCounts.get(card.archetypeId) ?? 0) + 1);
+      }
+
+      const eligibleAfterExclude = getEligibleDraftArchetypeIds(barrel, []).filter(
+        (id) => !excludeIds.includes(id)
+      );
+      const anyFitAvailable = eligibleAfterExclude.some((id) =>
+        isFittingDraftModule(id, barrel, [])
+      );
+      if (anyFitAvailable) {
+        const fitCards = rerolled.filter((c) => c.fitsBuild);
+        expect(fitCards).toHaveLength(1);
+        expect(isFittingDraftModule(fitCards[0].archetypeId, barrel, [])).toBe(true);
+      }
+    }
+
+    const maxShare = Math.max(...seenCounts.values()) / totalCrates;
+    expect(maxShare).toBeLessThanOrEqual(0.12);
+  });
+});

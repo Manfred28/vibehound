@@ -46,8 +46,19 @@ export function getBarrelChains(plan: CastPlan): BarrelChain[] {
     .sort((a, b) => a.first.sourceSlotIndex - b.first.sourceSlotIndex);
   let previousEnd = -1;
   return roots.map(({ first, slots }) => {
+    const seen = new Set<CastNode>([first]);
+    const queue: CastNode[] = [first];
     let last = first;
-    while (last.triggers.length > 0) last = last.triggers[last.triggers.length - 1].payload;
+    while (queue.length > 0) {
+      const cur = queue.shift()!;
+      if (cur.sourceSlotIndex > last.sourceSlotIndex) last = cur;
+      for (const trig of cur.triggers) {
+        if (!seen.has(trig.payload)) {
+          seen.add(trig.payload);
+          queue.push(trig.payload);
+        }
+      }
+    }
     // Looping Feed and Master Chamber lend a chain modifiers from elsewhere: those are not part of it.
     const own = slots.filter((s) => s > previousEnd && s <= first.sourceSlotIndex);
     const chain = {
@@ -80,16 +91,19 @@ export interface TriggerLink {
   binding: TriggerBinding;
 }
 
-/** Every trigger link across all chains in the plan. */
+/** Every trigger link across all chains in the plan (follows all branches, visits shared payloads once). */
 export function getAllTriggerLinks(plan: CastPlan): TriggerLink[] {
   const links: TriggerLink[] = [];
+  const seenNodes = new Set<CastNode>();
   for (const block of plan.blocks) {
     const queue = [...block.rootNodes];
     while (queue.length > 0) {
       const carrier = queue.shift()!;
+      if (seenNodes.has(carrier)) continue;
+      seenNodes.add(carrier);
       for (const binding of carrier.triggers) {
         links.push({ carrier, binding });
-        queue.push(binding.payload);
+        if (!seenNodes.has(binding.payload)) queue.push(binding.payload);
       }
     }
   }
@@ -240,6 +254,9 @@ export function describeIdleModule(plan: CastPlan, barrel: BarrelState, idx: num
   if (!item) return null;
   const isGunAt = (i: number) => barrel.slots[i]?.kind === 'projectile';
   if (plan.unusedSlotIndices.includes(idx)) {
+    if (MODULE_BLUEPRINTS[item.archetypeId]?.link) {
+      return 'Works only in the gap between two guns';
+    }
     const gun = barrel.slots.find((m, i) => i > idx && m?.kind === 'projectile');
     return gun && !modifierFitsGun(item.archetypeId, gun.archetypeId) ? `Does nothing for ${gun.name}` : null;
   }

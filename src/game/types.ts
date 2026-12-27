@@ -210,6 +210,8 @@ export interface ModuleBlueprint {
   upgradedBoomerangTurns?: number;
   triggerPowerMult?: number;
   upgradedTriggerPowerMult?: number;
+  /** True for link cards that sit in the gap between two guns (Phase 5). */
+  link?: boolean;
 }
 
 export interface ModuleItem {
@@ -224,6 +226,8 @@ export interface ModuleItem {
   upgraded: boolean;
   summary: string;
   price: number;
+  /** Marked true on the guaranteed-fit card of a rerolled crate. */
+  fitsBuild?: boolean;
 }
 
 export type SlotEnchantmentId =
