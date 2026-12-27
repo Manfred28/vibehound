@@ -13,6 +13,7 @@ import {
   spawnExplosionParticles,
   spawnParticle,
 } from '../engineState';
+import { arcChainOf, fireArcChain } from './arcChain';
 import { fireBounceTriggers, triggerBulletOnKill } from './bulletTriggers';
 import { applyChargeStatus, triggerChargeDischarge, triggerStaticCoilArcs } from './chargeStatus';
 import { applyCorrosiveStatus } from './corrosiveStatus';
@@ -108,6 +109,7 @@ export function tickBallLightning(
             handleZapKill
           );
         }
+        if (zi === 0) fireArcChain(world, arcChainOf(b), target, zapDmg, handleZapKill);
         if (b.igniteDpsMult > 0 && b.igniteDuration > 0 && target.hp > 0) {
           const dotThermalMult = b.burningBonusMult > 0 ? 1 + b.burningBonusMult * 0.65 : 1;
           target.igniteDps = Math.max(target.igniteDps, zapDmg * b.igniteDpsMult * dotThermalMult);

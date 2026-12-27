@@ -91,6 +91,10 @@ export function emitSirenDrops(world: EngineWorldState, cast: ResolvedCast): voi
     sd.staticChainRange = node.staticChainRange;
     sd.staticChainDamageMult = node.staticChainDamageMult;
     sd.chargeOnHit = node.chargeOnHit;
+    sd.chainJumps = node.chainJumps;
+    sd.chainRange = node.chainRange;
+    sd.chainFalloff = node.chainFalloff;
+    sd.loneBonusMult = node.loneBonusMult;
     sd.rimeStacksOnHit = node.rimeStacksOnHit;
     sd.shatterBonusMult = node.shatterBonusMult;
     sd.shatterSplintersAdd = node.shatterSplintersAdd;

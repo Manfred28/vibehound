@@ -21,4 +21,4 @@
    - **Lightning** is spiky crowd control: chains and crit Discharges. With no second enemy in range both arc back into the target, at a lower rate than Fire or Kinetic on bosses.
    - **Cryo** controls: Chill slows regular enemies and makes any target Brittle (`+8%` damage taken per stack, `+64%` while Frozen or Frostbound). It should deal the least damage of the four, but no more than about 25% less.
    - **Kinetic** has no status: raw, reliable damage.
-8. **Ordnance Role Invariants (`ORD-R1..R12`)**: Every module blueprint has an entry in `MODULE_ROLES`. Secondary damage (`ORD-R12`) never crits, applies Charge, or recurses.
+8. **Ordnance Role Invariants (`ORD-R1..R12`)**: Every module blueprint has an entry in `MODULE_ROLES`. Secondary damage (`ORD-R12`) never crits, applies Charge, or recurses. A weapon's own blast is not secondary: everything in it takes a direct hit, while links and chain lightning fire once per blast (`ordnance/blastHit.ts`, decision `0032`).
