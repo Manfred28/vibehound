@@ -8,35 +8,23 @@ import {
   findNearestEnemy,
   spawnExplosionParticles,
 } from '../engineState';
+import { flyBoomerang } from './boomerangFlight';
 import { releasePlayerBullet } from './bulletPool';
 import { detonateGlacialPincerClap, triggerCryoSpirePulse } from './cryoOrdnance';
+import { flyOrbit, isOrbiting } from './orbitFlight';
 
 /**
- * Resolved once per bullet per tick, before anything moves: a trigger fired mid-tick can detach an
- * orbiting escort, which must still finish this tick as an orbiter.
+ * Resolved once per bullet per tick, before anything moves: an orbiter can let go
+ * mid-tick and must still finish this tick as an orbiter.
  */
 export type BulletFlightKind = 'orbiting' | 'pincer' | 'spire' | 'ball' | 'standard';
 
 export function resolveBulletFlightKind(b: PlayerBullet): BulletFlightKind {
-  if (b.projectileType === 'orbital' && !b.orbitDetached) return 'orbiting';
+  if (isOrbiting(b)) return 'orbiting';
   if (b.pincerSide !== 0) return 'pincer';
   if (b.spireRadius > 0) return 'spire';
   if (b.projectileType === 'ball_lightning') return 'ball';
   return 'standard';
-}
-
-/** Clockwork Escort: circles Barnaby and can re-hit after each cooldown. */
-function orbitPlayer(world: EngineWorldState, b: PlayerBullet, dt: number): void {
-  b.orbitAngle += b.orbitAngularSpeed * dt;
-  b.x = world.player.x + Math.cos(b.orbitAngle) * b.orbitRadius;
-  b.y = world.player.y + Math.sin(b.orbitAngle) * b.orbitRadius;
-  b.angle = b.orbitAngle + Math.PI * 0.5;
-  b.orbitHitResetTimer += dt;
-  if (b.orbitHitResetTimer >= b.orbitHitCooldown) {
-    b.orbitHitResetTimer -= b.orbitHitCooldown;
-    b.lastHitEnemyId = -1;
-    b.hitEnemyIds.length = 0;
-  }
 }
 
 /** Gyro-Glaive: smooth outbound deceleration, single apex reversal (+25% Return Cut), and return sweep */
@@ -242,7 +230,10 @@ export function steerBullet(
   onEnemyDeath: (e: EnemyUnit) => void
 ): boolean {
   if (kind === 'orbiting') {
-    orbitPlayer(world, b, dt);
+    flyOrbit(world, b, dt);
+  } else if (b.boomerangThrowPx > 0) {
+    if (!flyBoomerang(world, b)) return false;
+    if (b.projectileType === 'blight_wasp' && !b.boomerangReturning) weaveWasp(world, b, dt);
   } else if (b.returnApexSec > 0) {
     flyGlaive(world, b);
   } else if (b.mineTriggerRadius > 0) {
@@ -270,13 +261,13 @@ export function applyBulletHoming(
   kind: BulletFlightKind,
   dt: number
 ): void {
-  const isOrbiting = kind === 'orbiting';
   const isGlacialPincer = kind === 'pincer';
   const isCryoSpire = kind === 'spire';
   if (
-    !isOrbiting &&
+    kind !== 'orbiting' &&
     !isGlacialPincer &&
     !isCryoSpire &&
+    !b.boomerangReturning &&
     b.projectileType !== 'blight_wasp' &&
     b.homing > 0 &&
     b.mineTriggerRadius <= 0 &&
@@ -308,10 +299,9 @@ export function applyBulletHoming(
 }
 
 export function moveBullet(b: PlayerBullet, kind: BulletFlightKind, dt: number): void {
-  const isOrbiting = kind === 'orbiting';
   const isGlacialPincer = kind === 'pincer';
   const isCryoSpire = kind === 'spire';
-  if (!isOrbiting && !isGlacialPincer) {
+  if (kind !== 'orbiting' && !isGlacialPincer) {
     b.x += b.vx * dt;
     b.y += b.vy * dt;
 

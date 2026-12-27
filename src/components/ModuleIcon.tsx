@@ -56,6 +56,8 @@ const MODULE_ART: Record<ModuleArchetypeId, ReactNode> = {
   voltaic_choke: <>{ring(12, 12, 9.500, 2)}{f('M13 5L7.500 13H11.500L10 19L16.500 11H12.500Z')}</>,
   cryo_choke: l('M12 2V22M3.300 7L20.700 17M20.700 7L3.300 17M9 3.500L12 6L15 3.500M9 20.500L12 18L15 20.500', 2),
   alkahest_catalyst: <>{f(DROP, 0.6)}{l('M12 10V18M8 14H16', 2.4)}</>,
+  orbit_gimbal: <>{dot(12, 12, 3.4)}{l('M3 14C1 6 12 1 19 6M21 10C23 18 12 23 5 18', 2.2)}{dot(20, 8, 2.4)}{dot(4, 16, 2.4)}</>,
+  boomerang_vane: <>{f('M3 3C13 3 21 11 21 21L16 21C15 14 10 9 3 8Z')}{l('M4 13V20H11M4 20L10 14', 2)}</>,
   // Multicast
   twin_barrel: <>{f('M2 5H20V10H2Z')}{f('M2 14H20V19H2Z')}{l('M22 7.500H23M22 16.500H23', 2)}</>,
   tri_fan: <>{l('M3 12L18 4M3 12H20M3 12L18 20', 2.2)}{dot(19, 3.500, 2)}{dot(21, 12, 2)}{dot(19, 20.500, 2)}</>,
@@ -68,6 +70,7 @@ const MODULE_ART: Record<ModuleArchetypeId, ReactNode> = {
   on_bounce_trigger: <>{l('M3 3L10 17L18 6', 2.4)}{f('M14 3L21 2L20 10Z')}{l('M3 21H19', 2.4)}</>,
   on_expire_trigger: <>{f('M5 2H19V5L13.500 12L19 19V22H5V19L10.500 12L5 5Z', 0.5)}{f('M8 20C9 17 15 17 16 20Z')}</>,
   on_shatter_trigger: <>{f('M11 2L4 8L8 13Z')}{f('M14 2L21 9L15 12Z')}{f('M9 15L3 15L8 22Z', 0.75)}{f('M13 15L21 14L15 22Z', 0.75)}</>,
+  in_flight_trigger: <>{l('M1 8H17', 2.2)}{f('M15 4L23 8L15 12Z')}{l('M4 11V18M9 11V18M14 14V20', 2)}{dot(4, 20, 1.6)}{dot(9, 20, 1.6)}{dot(14, 21, 1.6)}</>,
 };
 
 export { RelicCharm, type RelicCharmProps } from './RelicIcon';

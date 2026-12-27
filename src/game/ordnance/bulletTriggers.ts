@@ -366,6 +366,28 @@ export function spawnForkChildren(
   }
 }
 
+/** In-Flight Relay: fires the next gun each time the shot has flown this far. */
+export const FLIGHT_TRIGGER_EVERY_PX = 200;
+export const MAX_FLIGHT_TRIGGERS_PER_BULLET = 3;
+
+export function tickFlightTriggers(
+  world: EngineWorldState,
+  b: PlayerBullet,
+  onEnemyDeath: (e: EnemyUnit) => void
+): void {
+  if (b.isShrapnel || b.triggers.length === 0) return;
+  if (b.flightTriggersFired >= MAX_FLIGHT_TRIGGERS_PER_BULLET) return;
+  if (b.flownPx < (b.flightTriggersFired + 1) * FLIGHT_TRIGGER_EVERY_PX) return;
+  b.flightTriggersFired += 1;
+  for (const trig of b.triggers) {
+    if (trig.event !== 'onFlight') continue;
+    const target = findNearestEnemy(world, b.x, b.y, -1);
+    const aim = target ? Math.atan2(target.y - b.y, target.x - b.x) : b.angle;
+    fireTriggerPayload(world, trig, b.x, b.y, aim, -1, onEnemyDeath, b.rootShotId);
+    spawnExplosionParticles(world, b.x, b.y, '#A5F3FC', 4);
+  }
+}
+
 export function tickBulletPulseTriggers(
   world: EngineWorldState,
   b: PlayerBullet,

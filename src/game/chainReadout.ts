@@ -3,6 +3,7 @@
  */
 
 import { compileBarrelPlan, twinBreechSplitAt } from './chainCompiler';
+import { hasFlyingShot, modifierFitsGun } from './ordnance/gunFit';
 import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
 import type {
   BarrelState,
@@ -100,7 +101,27 @@ const TRIGGER_LABELS: Record<TriggerType, string> = {
   on_bounce: 'on bounce',
   on_expire: 'on expire',
   on_shatter: 'on shatter',
+  in_flight: 'in flight',
+  orbit: 'circled by',
 };
+
+/** Why a module in the barrel does nothing. */
+export function describeIdleModule(plan: CastPlan, barrel: BarrelState, idx: number): string | null {
+  const item = barrel.slots[idx];
+  if (!item) return null;
+  const isGunAt = (i: number) => barrel.slots[i]?.kind === 'projectile';
+  if (plan.unusedSlotIndices.includes(idx)) {
+    const gun = barrel.slots.find((m, i) => i > idx && m?.kind === 'projectile');
+    return gun && !modifierFitsGun(item.archetypeId, gun.archetypeId) ? `Does nothing for ${gun.name}` : null;
+  }
+  if (plan.unwiredTriggerIndices.includes(idx) && item.archetypeId === 'in_flight_trigger') {
+    let before = idx - 1;
+    while (before >= 0 && !isGunAt(before)) before -= 1;
+    const gun = barrel.slots[before];
+    return gun && !hasFlyingShot(gun.archetypeId) ? `Does nothing after ${gun.name}` : null;
+  }
+  return null;
+}
 
 function describeNode(node: CastNode, depth = 0): string {
   const bp = MODULE_BLUEPRINTS[node.archetypeId];
@@ -111,6 +132,8 @@ function describeNode(node: CastNode, depth = 0): string {
   if (node.burstRepeats > 1) tags.push(`${node.burstRepeats}-burst`);
   if (node.pierce > 0) tags.push(`pierce ${node.pierce}`);
   if (node.bounces > 0) tags.push(`${node.bounces} bounce`);
+  if (node.boomerangTurns > 0) tags.push('returns');
+  if (node.orbits) tags.push('orbits');
   if (node.appliesIgnite) tags.push('Ignite');
   if (node.appliesRime > 0) tags.push('Frost');
   if (node.appliesAcid > 0) tags.push('Acid');
@@ -121,6 +144,7 @@ function describeNode(node: CastNode, depth = 0): string {
 
   if (depth < 3 && node.triggers.length > 0) {
     const chainParts = node.triggers.map((t) => {
+      if (t.type === 'orbit') return `circled by ${describeNode(t.payload, depth + 1)}`;
       return `${TRIGGER_LABELS[t.type]} → fires ${describeNode(t.payload, depth + 1)}`;
     });
     phrase += ` — ${chainParts.join('; ')}`;
@@ -138,12 +162,22 @@ export function buildPlainLanguageChainReadout(
   for (const idx of plan.unwiredTriggerIndices) {
     const mod = barrel?.slots[idx];
     const label = mod ? mod.name : `Slot ${idx + 1}`;
+    const misfit = barrel && describeIdleModule(plan, barrel, idx);
+    if (misfit) {
+      warnings.push(`${label} (Slot ${idx + 1}): ${misfit}.`);
+      continue;
+    }
     warnings.push(`${label} (Slot ${idx + 1}) needs a Projectile before and after it.`);
   }
 
   for (const idx of plan.unusedSlotIndices) {
     const mod = barrel?.slots[idx];
     const label = mod ? mod.name : `Slot ${idx + 1}`;
+    const misfit = barrel && describeIdleModule(plan, barrel, idx);
+    if (misfit) {
+      warnings.push(`${label} (Slot ${idx + 1}): ${misfit}.`);
+      continue;
+    }
     warnings.push(`${label} (Slot ${idx + 1}) has no Projectile after it — move it left.`);
   }
 

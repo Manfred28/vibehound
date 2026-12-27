@@ -25,8 +25,14 @@ import {
 import { spawnBulletFlightSparks } from './bulletFlightSparks';
 import { BULLET_FUSE_HANDLERS, resolveBulletFuseKind } from './bulletFuses';
 import { releasePlayerBullet } from './bulletPool';
-import { fireExpireTriggers, tickBulletPulseTriggers, triggerBulletOnKill } from './bulletTriggers';
+import {
+  fireExpireTriggers,
+  tickBulletPulseTriggers,
+  tickFlightTriggers,
+  triggerBulletOnKill,
+} from './bulletTriggers';
 import { clearEnemyBulletsWithChaff } from './chaff';
+import { isOrbiting, launchOrbiter } from './orbitFlight';
 import { updateSirenDrops } from './sirenDrops';
 
 /** Fuse end: a Ball Lightning with re-aims left lives on, everything else detonates and is released. */
@@ -80,11 +86,17 @@ export function updatePlayerBullets(
       b.bounceTriggerIcd = Math.max(0, b.bounceTriggerIcd - dt);
     }
     if (b.age >= b.lifetime) {
+      if (isOrbiting(b) && b.orbitFlightSec > 0) {
+        launchOrbiter(world, b);
+        continue;
+      }
       expireBullet(world, b, onEnemyDeath);
       continue;
     }
 
     const kind = resolveBulletFlightKind(b);
+    const fromX = b.x;
+    const fromY = b.y;
     if (!steerBullet(world, b, kind, dt, onEnemyDeath)) continue;
 
     // Ensure special-flight projectiles (Glaive, Mine, Pincer, Spire, Bellows, Wasp) still ignite Delayed Afterburner damage bonus
@@ -99,9 +111,11 @@ export function updatePlayerBullets(
 
     applyBulletHoming(world, b, kind, dt);
     moveBullet(b, kind, dt);
+    b.flownPx += Math.hypot(b.x - fromX, b.y - fromY);
+    tickFlightTriggers(world, b, onEnemyDeath);
     clearEnemyBulletsWithChaff(world, b);
     spawnBulletFlightSparks(world, b, dt);
-    if (kind === 'ball') tickBallLightning(world, b, dt, onEnemyDeath);
+    if (b.projectileType === 'ball_lightning') tickBallLightning(world, b, dt, onEnemyDeath);
     if (!resolveArenaWalls(world, b, kind, onEnemyDeath)) continue;
 
     const consumed =

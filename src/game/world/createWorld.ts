@@ -477,6 +477,7 @@ export function createInitialWorldState(): EngineWorldState {
     hudEmitAccum: 0,
     totalTime: 0,
     nextRootShotId: 1,
+    nextBulletSerial: 1,
     relayFiredAt: new Map<number, number>(),
     metrics: {
       rootShotsFired: 0,

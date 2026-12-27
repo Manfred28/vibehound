@@ -6,13 +6,13 @@
  */
 import { soundEngine } from '../audio';
 import { MAX_CHAIN_DEPTH } from '../chainCompiler';
-import { EnemyUnit, EngineWorldState } from '../engineState';
+import { EnemyUnit, EngineWorldState, PlayerBullet } from '../engineState';
 import type { CastNode, TriggerBinding } from '../types';
 import type { EmitCastOptions, ResolvedCast } from './castTypes';
 import { emitBeams } from './emitBeam';
 import { emitBullets } from './emitBullets';
 import { emitSirenDrops } from './emitSiren';
-import { spendRelayCharge } from './relayCharge';
+import { RELAY_MIN_POWER, spendRelayCharge } from './relayCharge';
 
 export function emitCastNode(
   world: EngineWorldState,
@@ -113,6 +113,7 @@ export function emitCastNode(
     resolvedRootShotId,
     isGhost: Boolean(options?.isGhost),
     relayPower,
+    orbitCarrier: options?.orbitCarrier ?? null,
   };
   if (node.projectileType === 'beam') {
     emitBeams(world, cast);
@@ -145,6 +146,24 @@ export function fireTriggerPayload(
     { rootShotId, relayPower: spendRelayCharge(world, trig) }
   );
   soundEngine.playTriggerCascade(trig.payload.depth);
+}
+
+/** Orbit Gimbal between two guns: sends the next gun's shots off circling these ones. */
+export function launchCarriedOrbiters(
+  world: EngineWorldState,
+  trig: TriggerBinding,
+  carriers: readonly PlayerBullet[],
+  onEnemyDeath: ((e: EnemyUnit) => void) | undefined
+): void {
+  // One charge per volley, shared by its shots. More of them mean more cover, not more damage.
+  const relayPower = Math.max(RELAY_MIN_POWER, spendRelayCharge(world, trig) / carriers.length);
+  for (const carrier of carriers) {
+    emitCastNode(world, trig.payload, carrier.x, carrier.y, carrier.angle, 1.0, -1, onEnemyDeath, {
+      rootShotId: carrier.rootShotId,
+      relayPower,
+      orbitCarrier: carrier,
+    });
+  }
 }
 
 /**

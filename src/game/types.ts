@@ -64,7 +64,9 @@ export type ModifierArchetype =
   | 'armor_shredder'
   | 'voltaic_choke'
   | 'cryo_choke'
-  | 'alkahest_catalyst';
+  | 'alkahest_catalyst'
+  | 'orbit_gimbal'
+  | 'boomerang_vane';
 
 export type MulticastArchetype =
   | 'twin_barrel'
@@ -78,7 +80,8 @@ export type TriggerArchetype =
   | 'on_crit_trigger'
   | 'on_bounce_trigger'
   | 'on_expire_trigger'
-  | 'on_shatter_trigger';
+  | 'on_shatter_trigger'
+  | 'in_flight_trigger';
 
 export type ModuleArchetypeId =
   | ProjectileModuleId
@@ -104,7 +107,10 @@ export type TriggerType =
   | 'on_crit'
   | 'on_bounce'
   | 'on_expire'
-  | 'on_shatter';
+  | 'on_shatter'
+  | 'in_flight'
+  /** Not a trigger module: the link Orbit Gimbal makes between two guns. */
+  | 'orbit';
 
 export type LegacyTriggerEvent =
   | 'onHit'
@@ -113,7 +119,9 @@ export type LegacyTriggerEvent =
   | 'onBounce'
   | 'onTimer'
   | 'onExpire'
-  | 'onShatter';
+  | 'onShatter'
+  | 'onFlight'
+  | 'onLaunch';
 
 export interface ModuleBlueprint {
   id: ModuleArchetypeId;
@@ -192,6 +200,11 @@ export interface ModuleBlueprint {
 
   // Trigger fields
   triggerType?: TriggerType;
+  /** The next gun's shots circle the plane, or the shot of the gun before it. */
+  orbits?: boolean;
+  /** Times the next gun's shots turn around. */
+  boomerangTurns?: number;
+  upgradedBoomerangTurns?: number;
   triggerPowerMult?: number;
   upgradedTriggerPowerMult?: number;
 }
@@ -400,7 +413,6 @@ export interface CastNode {
   rippleStaggerSec: number;
   wingtipSpanPx: number;
   wingtipConvergeDeg?: number;
-  orbitMaxActive?: number;
   ballMaxActive?: number;
   sirenDropDelay?: number;
   sourceSlotIndex: number;
@@ -508,9 +520,8 @@ export interface CastNode {
   pincerClapRadius: number;
   pincerClapBonusMult: number;
   pincerShatterPotency: number;
-  orbitRadius: number;
-  orbitAngularSpeed: number;
-  orbitHitCooldown: number;
+  orbits: boolean;
+  boomerangTurns: number;
   spireRadius: number;
   spirePulseInterval: number;
   spirePulseCount: number;
