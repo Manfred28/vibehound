@@ -16,7 +16,8 @@ export const COLD_OPEN_SCENE: PostScene = {
   beats: ['S0'],
   lines: [
     narrate(
-      "Twilight sits heavy over the dispatch apron. On the dash, Buster Hound's brass compass needle points straight through the floorboards."
+      "Twilight sits heavy over the dispatch apron. On the dash, Buster Hound's brass compass needle points straight through the floorboards.",
+      'compass_dusk'
     ),
     say(
       'odile_fairweather',
@@ -24,7 +25,7 @@ export const COLD_OPEN_SCENE: PostScene = {
     ),
     say(
       'barnaby',
-      'Four years since Uncle Buster flew down into the twilight and never sent a wire. Four years since Nyx vanished with his charts.'
+      'Twelve years since Uncle Buster flew down into the twilight and never sent a wire. Four years since Nyx vanished with his charts.'
     ),
     say(
       'odile_fairweather',

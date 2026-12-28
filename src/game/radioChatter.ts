@@ -176,6 +176,10 @@ export const RADIO_SPEAKERS: Record<RadioSpeakerId, RadioSpeakerProfile> = {
     name: 'Arch-Baroness Nyx',
     role: 'Eclipse Cartographer',
     portraitUrl: './src/assets/images/portrait_nyx_void_1796389383079.jpg',
+    expressionPortraits: {
+      fierce: './src/assets/images/portrait_nyx_intense_1798450135909.jpg',
+      alert: './src/assets/images/portrait_nyx_intense_1798450135909.jpg',
+    },
     initials: 'AN',
     borderHex: '#C084FC',
     nameHex: '#E9D5FF',
@@ -715,6 +719,17 @@ export function hasSeenBossFirstIntro(
   seenChatterIds: ReadonlyArray<string>
 ): boolean {
   return seenChatterIds.includes(BOSS_SCRIPTS[bossKind].introStoryId);
+}
+
+export function getBossStoryIds(bossKind: ActBossKind): {
+  introStoryId: string;
+  defeatStoryId: string;
+} {
+  const script = BOSS_SCRIPTS[bossKind];
+  return {
+    introStoryId: script.introStoryId,
+    defeatStoryId: script.defeatStoryId,
+  };
 }
 
 export function getBossIntroChatter(
