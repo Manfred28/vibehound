@@ -118,6 +118,7 @@ export const THEMED_BUILDS: Record<LabTierId, Record<string, LabBuild>> = {
 export const REGRESSION_BUILDS: Record<LabTierId, Record<string, LabBuild>> = {
   early: {
     'flak-pincer': build('flak_canister tri_fan in_flight_trigger glacial_pincer'),
+    'orbit ring': build('orbit_gimbal ring_volley burst_clock hoarfrost_needle'),
   },
   mid: {
     'ring pincer': build('burst_clock rivet_bolt on_hit_trigger ring_volley heavy_brass+ glacial_pincer+'),
@@ -137,11 +138,17 @@ export const REGRESSION_BUILDS: Record<LabTierId, Record<string, LabBuild>> = {
     'lone orb': build(
       'ring_volley voltaic_choke homing_vane burst_clock+ ricochet_fins+ armor_shredder+ thermal_overpressure+ ball_lightning+'
     ),
+    'returning orbs': build(
+      'ring_volley voltaic_choke homing_vane thermal_overpressure+ ricochet_fins+ cryo_choke+ deadeye_lens+ ball_lightning+'
+    ),
     'spare rails': build(
       'ring_volley+ burst_clock ricochet_fins rivet_bolt+ on_bounce_trigger thermal_overpressure+ hand_me_down rail_slug+'
     ),
     'turn takers': build(
       'hoarfrost_needle alkahest_catalyst+ heavy_brass+ voltaic_choke+ rapid_breech alternator thermal_overpressure+ rail_slug+'
+    ),
+    'returning rails': build(
+      'hoarfrost_needle alkahest_catalyst+ heavy_brass+ voltaic_choke+ boomerang_vane alternator thermal_overpressure+ rail_slug+'
     ),
   },
 };

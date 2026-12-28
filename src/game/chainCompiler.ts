@@ -64,6 +64,8 @@ const LONG_BREECH_DAMAGE_MULT = 1.4;
 /** Wing Rack: damage of a gun that got a shot from the reserve. */
 const EXTRA_SHOT_DAMAGE_MULT = 0.75;
 const LONG_BREECH_RATE_MULT = 0.8;
+/** Split Manifold: what each of the two shots keeps. */
+const SPLIT_MANIFOLD_DAMAGE_MULT = 0.85;
 /** Wing Guns fire on every volley that is a multiple of this. */
 export const WING_GUNS_EVERY = 3;
 
@@ -341,6 +343,7 @@ function buildCastNode(
   // Split Manifold relic: single-shot projectiles gain +1 shot
   if (relics.has('split_manifold') && count === 1 && !bp.isBeam && !bp.isVortex) {
     count = 2;
+    damage *= SPLIT_MANIFOLD_DAMAGE_MULT;
     spreadDeg = Math.max(spreadDeg, 8);
   }
 
@@ -1445,6 +1448,16 @@ export function compileBarrelPlan(
       root.damage *= 0.8;
       root.fireIntervalSec = Math.max(0.35, root.fireIntervalSec);
       wingmanNode = root;
+    }
+    // The gun left behind by half an Alternator pair has nobody to take turns with.
+    if (removed?.alternatorStepBonus) {
+      let runStart = wingBlockIdx;
+      while (runStart > 0 && blocks[runStart - 1].alternatorStepBonus) runStart -= 1;
+      const isFirstOfPair = (wingBlockIdx - runStart) % 2 === 0;
+      const partner = blocks[isFirstOfPair ? wingBlockIdx : wingBlockIdx - 1];
+      partner.alternatorStepBonus = undefined;
+      partner.alternatorMaxBonus = undefined;
+      partner.fireIntervalSec = partner.rootNodes[0].fireIntervalSec;
     }
     blocks.forEach((b, idx) => {
       b.blockIndex = idx;

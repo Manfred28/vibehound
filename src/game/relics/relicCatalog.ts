@@ -148,7 +148,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     id: 'split_manifold',
     name: 'Split Manifold',
     bucket: 'barrel_order',
-    summary: 'Single-shot projectiles gain +1 extra shot with a slight spread.',
+    summary: 'Single-shot projectiles fire 2 shots at 85% damage with a slight spread.',
     accentColor: '#34D399',
     price: 105,
   },

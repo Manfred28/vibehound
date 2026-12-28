@@ -16,6 +16,7 @@ import {
 } from '../engineState';
 import type { CastNode } from '../types';
 import { startBoomerang } from './boomerangFlight';
+import { MAX_ORB_REAIMS } from './ballLightning';
 import { acquirePlayerBullet, releasePlayerBullet } from './bulletPool';
 import type { ResolvedCast } from './castTypes';
 import { launchCarriedOrbiters } from './emitCast';
@@ -430,7 +431,7 @@ function initBullet(
     slot.ballZapDamageMult = node.ballZapDamageMult || 0.45;
     slot.ballZapTimer = slot.ballZapInterval * 0.5;
     // ORD-R10: Bounce modifier converts into expiry re-aims; orb ignores walls & has infinite pierce
-    slot.ballReaimBounces = slot.bounces;
+    slot.ballReaimBounces = Math.min(MAX_ORB_REAIMS, slot.bounces);
     slot.bounces = 0;
     slot.pierce = 999;
   }
