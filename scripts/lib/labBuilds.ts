@@ -114,6 +114,28 @@ export const THEMED_BUILDS: Record<LabTierId, Record<string, LabBuild>> = {
   },
 };
 
+/** The build each element is known for. Each should clearly beat the plain stack (decision `0057`). */
+export const STANDOUT_BUILDS: Record<LabTierId, Record<LabElement, LabBuild>> = {
+  early: {
+    fire: build('burst_clock thermal_overpressure twin_barrel incendiary_flare'),
+    frost: build('hoarfrost_needle on_shatter_trigger burst_clock glacial_pincer'),
+    acid: build('burst_clock alkahest_catalyst twin_barrel vitriol_ampoule'),
+    lightning: build('ricochet_fins homing_vane voltaic_choke ball_lightning'),
+  },
+  mid: {
+    fire: build('twin_barrel burst_clock heavy_brass+ rapid_breech thermal_overpressure incendiary_flare+'),
+    frost: build('hoarfrost_needle+ armor_shredder chain_letter burst_clock on_shatter_trigger glacial_pincer+'),
+    acid: build('twin_barrel burst_clock heavy_brass+ rapid_breech alkahest_catalyst vitriol_ampoule+'),
+    lightning: build('heavy_brass+ orbit_gimbal ring_volley burst_clock voltaic_choke arc_spark+'),
+  },
+  late: {
+    fire: build('twin_barrel+ burst_clock heavy_brass+ rapid_breech tri_fan deadeye_lens thermal_overpressure+ incendiary_flare+'),
+    frost: build('twin_barrel+ cryo_choke hoarfrost_needle+ burst_clock on_shatter_trigger heavy_brass+ funnel+ glacial_pincer+'),
+    acid: build('orbit_gimbal+ burst_clock heavy_brass+ pierce_choke ring_volley deadeye_lens alkahest_catalyst+ vitriol_ampoule+'),
+    lightning: build('twin_barrel+ deadeye_lens+ burst_clock arc_spark+ on_crit_trigger voltaic_choke heavy_brass+ clockwork_mine+'),
+  },
+};
+
 /** Known high-leverage builds tracked across every lab run. */
 export const REGRESSION_BUILDS: Record<LabTierId, Record<string, LabBuild>> = {
   early: {
@@ -150,6 +172,22 @@ export const REGRESSION_BUILDS: Record<LabTierId, Record<string, LabBuild>> = {
     'returning rails': build(
       'hoarfrost_needle alkahest_catalyst+ heavy_brass+ voltaic_choke+ boomerang_vane alternator thermal_overpressure+ rail_slug+'
     ),
+    'funnel nova': build('ring_volley+ cryo_choke hoarfrost_needle+ burst_clock heavy_brass+ on_expire_trigger funnel+ brass_nova+'),
+    'acid ring': build(
+      'orbit_gimbal+ burst_clock heavy_brass+ voltaic_choke ring_volley cryo_choke thermal_overpressure+ vitriol_ampoule+'
+    ),
+    'acid turns': build(
+      'flak_canister alkahest_catalyst+ heavy_brass+ funnel+ pierce_choke alternator cryo_choke+ vitriol_ampoule+'
+    ),
+    'returning fan': build(
+      'hoarfrost_needle alkahest_catalyst+ tri_fan+ heavy_brass+ boomerang_vane on_shatter_trigger thermal_overpressure+ rail_slug+'
+    ),
+    'icy pincer': build(
+      'ring_volley+ rapid_breech hoarfrost_needle+ burst_clock on_shatter_trigger heavy_brass+ funnel+ glacial_pincer+'
+    ),
+    'ring beam': build(
+      'ring_volley+ burst_clock ricochet_fins rivet_bolt+ on_bounce_trigger thermal_overpressure+ chain_letter prism_beam+'
+    ),
   },
 };
 
@@ -169,11 +207,17 @@ export const RETROFIT_BUILDS: Record<LabTierId, Record<string, LabBuild>> = {
     'two guns': build('twin_barrel+ rapid_breech+ rivet_bolt+ heavy_brass+ tri_fan deadeye_lens cryo_choke rail_slug+'),
     'wide ending': build('burst_clock rapid_breech+ rivet_bolt+ on_hit_trigger+ heavy_brass+ rail_slug+ tri_fan flak_canister'),
     'mods behind': build('twin_barrel+ burst_clock rivet_bolt+ heavy_brass+ deadeye_lens+ voltaic_choke tri_fan hoarfrost_needle+'),
+    // Does nothing until Prismatic Chamber or Wing Rack brings the frost.
+    'icy nova': build('boomerang_vane burst_clock+ tri_fan+ rivet_bolt+ on_shatter_trigger deadeye_lens thermal_overpressure+ brass_nova+'),
   },
 };
 
-/** What Wing Rack finds in the pouch when a sweep names no reserve. */
-export const WING_RACK_RESERVE = build('cryo_choke twin_barrel');
+/** What a sweep puts in the pouches when it names no reserve: Wing Rack needs mods there and Wing Guns needs guns. */
+export function sweepReserve(retrofits: readonly RetrofitId[]): LabBuild {
+  const rack = retrofits.includes('wing_rack');
+  if (retrofits.includes('wing_guns')) return build(rack ? 'twin_barrel rail_slug+' : 'rail_slug+ heavy_brass+');
+  return rack ? build('cryo_choke twin_barrel') : [];
+}
 
 const baseId = (entry: string) => entry.replace(/\+$/, '') as ModuleArchetypeId;
 const kindOf = (entry: string): ModuleKind => MODULE_BLUEPRINTS[baseId(entry)].kind;
@@ -260,13 +304,34 @@ const isCommon = (id: string) => !MODULE_BLUEPRINTS[id as ModuleArchetypeId].rar
 /** Share of gaps with no trigger, so guns that take turns (and what works on them) are flown too. */
 const LOOSE_GAPS = 0.25;
 
+export const LAB_ELEMENTS = ['fire', 'frost', 'acid', 'lightning'] as const;
+export type LabElement = (typeof LAB_ELEMENTS)[number];
+
+const elementsOf = (entry: string): LabElement[] =>
+  LAB_ELEMENTS.filter((el) => MODULE_BLUEPRINTS[baseId(entry)].tags.some((tag) => tag.startsWith(`${el}_`)));
+
+/** Built on one element: a gun of it, one more module of it, and nothing of another. */
+export function isElementBuild(ids: LabBuild, element: LabElement): boolean {
+  const own = ids.filter((id) => elementsOf(id).includes(element));
+  return (
+    own.length >= 2 &&
+    own.some((id) => kindOf(id) === 'projectile') &&
+    ids.every((id) => own.includes(id) || elementsOf(id).length === 0)
+  );
+}
+
+const fitsElement = (ids: LabBuild, element?: LabElement) => !element || isElementBuild(ids, element);
+/** Whether a module belongs in a build of one element: its own, or none. */
+const mayHold = (id: string, element?: LabElement) =>
+  !element || elementsOf(id).every((el) => el === element);
+
 /** A barrel with every slot filled and no module twice, as a careful player would wire it. Holds all of `forced`. */
-export function randomBuild(tier: LabTier, rng: () => number, forced: LabBuild = []): LabBuild {
+export function randomBuild(tier: LabTier, rng: () => number, forced: LabBuild = [], element?: LabElement): LabBuild {
   for (;;) {
     const gunCount = 1 + Math.floor(rng() * tier.maxGuns);
     const draw = (from: readonly string[], count: number) => {
       const wanted = shuffle(forced.map(baseId).filter((id) => from.includes(id)), rng);
-      const left = shuffle(from.filter((id) => isCommon(id) && !wanted.includes(id as ModuleArchetypeId)), rng);
+      const left = shuffle(from.filter((id) => isCommon(id) && mayHold(id, element) && !wanted.includes(id as ModuleArchetypeId)), rng);
       return shuffle([...wanted, ...left].slice(0, count), rng);
     };
     const gaps = Array.from({ length: gunCount - 1 }, () => rng() >= LOOSE_GAPS);
@@ -278,7 +343,7 @@ export function randomBuild(tier: LabTier, rng: () => number, forced: LabBuild =
     const ids = guns.flatMap((gun, i) => [...(i > 0 && gaps[i - 1] ? [triggers.pop()!] : []), ...groups[i], gun]);
     const upgraded = new Set(draw(ids, tier.upgrades));
     const result = ids.map((id) => (upgraded.has(id) ? `${id}+` : id));
-    if (holdsAll(result, forced) && isWired(result)) return result;
+    if (holdsAll(result, forced) && fitsElement(result, element) && isWired(result)) return result;
   }
 }
 
@@ -309,7 +374,7 @@ export function withForced(ids: LabBuild, forced: LabBuild, rng: () => number): 
 }
 
 /** The same build with one module replaced by another of its kind, or two of them swapped. `forced` stays in. */
-export function mutateBuild(ids: LabBuild, rng: () => number, forced: LabBuild = []): LabBuild {
+export function mutateBuild(ids: LabBuild, rng: () => number, forced: LabBuild = [], element?: LabElement): LabBuild {
   for (;;) {
     const next = [...ids];
     const at = Math.floor(rng() * next.length);
@@ -318,11 +383,11 @@ export function mutateBuild(ids: LabBuild, rng: () => number, forced: LabBuild =
       [next[at], next[other]] = [next[other], next[at]];
     } else {
       const pool = [GUNS, TRIGGERS, MODIFIERS].find((group) => group.includes(baseId(next[at])))!;
-      const replacement = pick(pool.filter(isCommon), rng);
+      const replacement = pick(pool.filter((id) => isCommon(id) && mayHold(id, element)), rng);
       if (next.some((id) => baseId(id) === replacement)) continue;
       next[at] = next[at].endsWith('+') ? `${replacement}+` : replacement;
     }
-    if (next.join() !== ids.join() && holdsAll(next, forced) && isWired(next)) return next;
+    if (next.join() !== ids.join() && holdsAll(next, forced) && fitsElement(next, element) && isWired(next)) return next;
   }
 }
 

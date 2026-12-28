@@ -10,6 +10,7 @@ import {
   spawnFloatingText,
 } from '../engineState';
 import type { ProjectileArchetype } from '../types';
+import { stackDot } from './dotStacking';
 import { dealEnemyDamage } from './enemyDamage';
 
 /**
@@ -27,7 +28,8 @@ export function applyCorrosiveStatus(
   boilMult: number,
   archetype: ProjectileArchetype,
   depth: number,
-  onEnemyDeath?: (e: EnemyUnit) => void
+  onEnemyDeath?: (e: EnemyUnit) => void,
+  acidStackMax = 1
 ): void {
   if (stacksToAdd <= 0 || enemy.hp <= 0) return;
 
@@ -40,7 +42,7 @@ export function applyCorrosiveStatus(
 
   const alkahestDpsLift = boilMult > 0 ? 1 + Math.min(0.35, boilMult * 0.25) : 1;
   const baseDps = Math.max(4, hitDmg * Math.max(0.22, dpsMult || 0.3) * alkahestDpsLift);
-  enemy.corrodedDps = Math.max(enemy.corrodedDps ?? 0, baseDps);
+  enemy.corrodedDps = stackDot(enemy.corrodedDps ?? 0, baseDps, prevStacks >= 5 ? acidStackMax : 1);
   if (tickSpeedMult > 0) {
     enemy.corrodedTickSpeedMult = Math.max(enemy.corrodedTickSpeedMult ?? 0, tickSpeedMult);
   }

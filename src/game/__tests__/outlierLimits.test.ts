@@ -6,6 +6,7 @@ import { DISCHARGE_COOLDOWN_SEC, triggerChargeDischarge } from '../ordnance/char
 import { emitCastNode, updateDelayedMythicCasts } from '../ordnance/emitCast';
 import { updateLivingWeapons } from '../ordnance/livingWeapons';
 import { createModuleItem } from '../ordnance/moduleCatalog';
+import { RELAY_MIN_POWER, spendRelayCharge } from '../ordnance/relayCharge';
 import { getVolleyPower } from '../ordnance/volleyFalloff';
 import type { BarrelState, ModuleArchetypeId, RelicId } from '../types';
 import { createInitialWorldState } from '../world/createWorld';
@@ -38,6 +39,29 @@ describe('limits on what multiplies', () => {
     const powers = Array.from({ length: 25 }, () => getVolleyPower(world, 7, 1));
     expect([powers[11], powers[12], powers[23], powers[24]]).toEqual([1, 0.5, 0.5, 0.25]);
     expect(getVolleyPower(world, 7, 2)).toBe(1);
+  });
+
+  it('beams weaken like every other gun when one volley fires many of them', () => {
+    const world = createInitialWorldState();
+    const cat = addCat(world);
+    const node = { ...compileBarrelPlan(makeBarrel(['prism_beam']), []).blocks[0].rootNodes[0], critChance: 0 };
+    const dealt = Array.from({ length: 25 }, () => {
+      const before = cat.hp;
+      emitCastNode(world, node, 300, 300, 0, 1, -1, undefined, { rootShotId: 7 });
+      return before - cat.hp;
+    });
+    expect(dealt[0]).toBeGreaterThan(0);
+    expect(dealt[12] / dealt[0]).toBeCloseTo(0.5, 1);
+    expect(dealt[24] / dealt[0]).toBeCloseTo(0.25, 1);
+  });
+
+  it('On-Shatter recharges between icy hits', () => {
+    const world = createInitialWorldState();
+    const barrel = makeBarrel(['hoarfrost_needle', 'on_shatter_trigger', 'brass_nova']);
+    const link = compileBarrelPlan(barrel, []).blocks[0].rootNodes[0].triggers[0];
+    expect([spendRelayCharge(world, link), spendRelayCharge(world, link)]).toEqual([1, RELAY_MIN_POWER]);
+    world.totalTime += 5;
+    expect(spendRelayCharge(world, link)).toBe(1);
   });
 
   it('a delayed cast keeps the volley it belongs to', () => {

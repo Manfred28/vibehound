@@ -478,6 +478,8 @@ function initBullet(
   slot.waspCorrodedBonusPerStack = node.waspCorrodedBonusPerStack;
   slot.waspWeavePhase = Math.random() * Math.PI * 2;
   slot.corrosiveTickSpeedMult = node.corrosiveTickSpeedMult;
+  slot.burnStackMax = node.burnStackMax;
+  slot.acidStackMax = node.acidStackMax;
   slot.corrosiveBoilMult = node.corrosiveBoilMult;
 
   // Mythic Ordnance runtime fields

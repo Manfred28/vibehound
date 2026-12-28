@@ -2,7 +2,7 @@
 
 ## Metadata
 - **Date**: `2026-12-28`
-- **Game/Balance Version**: `1.18.45`
+- **Game/Balance Version**: `1.18.48`
 - **Status**: `Accepted`; supersedes where boss relics come from in `0023`
 - **Affected Files**: `src/game/meta/chartPages.ts`, `src/game/meta/metaProgression.ts`, `src/game/relics/relicOffers.ts`, `src/game/relics/relicCatalog.ts`, `src/hooks/useRoguelikeRun.ts`, `scripts/lib/combatRun.ts`
 
@@ -29,4 +29,5 @@
 ## Verification & Revisit Triggers
 - **Before / After Metrics** (test pilot, 240 runs per rank, all four planes, everything unlocked): rank 0 63% → 57%, rank 3 39% → 36%, rank 5 15% → 15%. Fresh chart 85% → 85% (180 runs). One sample is good to about 6 points either way.
 - **After merging `1.18.44`** (160 runs per rank, `1.18.44` alone → with this change): rank 0 66% → 62%, rank 3 44% → 36%, fresh chart 88% → 85% (120 runs). Both samples point the same way, so the drop is probably real, about 5 points.
+- **After merging `1.18.47`** (same sizes): rank 0 65% → 65%, rank 3 40% → 36%, fresh chart 88% → 86%. Smaller than before, and within noise.
 - **Revisit Triggers**: rank 0 fell by about as much as the sample can tell. If a larger sample or players confirm it, raise boss Scrip (30) first.

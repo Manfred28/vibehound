@@ -19,6 +19,7 @@ import { applyCorrosiveStatus } from './corrosiveStatus';
 import { applyRimeAndShatter } from './cryoStatus';
 import { fireTriggerPayload } from './emitCast';
 import { applyConcussiveVulnBonus, dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
+import { getVolleyPower } from './volleyFalloff';
 
 function pointToSegmentDistSq(
   px: number,
@@ -343,7 +344,9 @@ function strikeBeamTargets(
       hitCountByEnemy.set(e.id, prevHits + 1);
       hitsDone += 1;
 
-      const { hitDmg, isCrit } = rollBeamHitDamage(cast, world, e, baseDamage, prevHits, hitsDone);
+      const roll = rollBeamHitDamage(cast, world, e, baseDamage, prevHits, hitsDone);
+      const { isCrit } = roll;
+      const hitDmg = Math.max(1, Math.round(roll.hitDmg * getVolleyPower(world, resolvedRootShotId, e.id)));
       const armorBonusMult =
         node.pierce > 0 || resolvedArmorShred > 0
           ? 1 + Math.min(3, node.pierce) * 0.2 + resolvedArmorShred
