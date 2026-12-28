@@ -3,8 +3,9 @@ import chartRollUrl from '../assets/images/post_chart_unrolling_1798241410396.jp
 import { soundEngine } from '../game/audio';
 import { RADIO_SPEAKERS } from '../game/radioChatter';
 import type { PostScene as Scene } from '../game/story/postStory';
-import { ScenePicture } from './ScenePicture';
 import { SpeakerPortrait } from './RadioChatterOverlay';
+import { ScenePicture } from './ScenePicture';
+import { BrassCornerRivets } from './TactileChrome';
 
 /** A story scene at the desk. One line at a time, always skippable, kept in the logbook. */
 export function PostScene({ scene, onDone }: { scene: Scene; onDone: () => void }) {
@@ -15,11 +16,32 @@ export function PostScene({ scene, onDone }: { scene: Scene; onDone: () => void 
   const isLast = index + 1 >= scene.lines.length;
   const picture = scene.lines.slice(0, index + 1).filter((l) => l.picture).at(-1)?.picture;
   const showsChart = Boolean(scene.unrollsChart) && line.speaker === null;
+  const isLetterLine = Boolean(
+    line.via && (line.via.startsWith('A letter') || line.via.startsWith('To Barnaby'))
+  );
 
   useEffect(() => {
     nextRef.current?.focus({ preventScroll: true });
-    if (speaker) soundEngine.playRadioChirp(speaker.chirpPitchHz, speaker.chirpVoice);
-  }, [index, speaker]);
+    if (line.soundCue === 'compass_hum') {
+      soundEngine.playCompassHum();
+    } else if (line.soundCue === 'paper_rustle' || isLetterLine) {
+      soundEngine.playPaperRustle();
+    }
+    if (speaker && !isLetterLine) {
+      soundEngine.playRadioChirp(speaker.chirpPitchHz, speaker.chirpVoice);
+    }
+  }, [index, speaker, line.soundCue, isLetterLine]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onDone();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onDone]);
 
   return (
     <div
@@ -32,36 +54,82 @@ export function PostScene({ scene, onDone }: { scene: Scene; onDone: () => void 
         <img
           src={chartRollUrl}
           alt="Five chart sheets rolled out across the desk, most of them torn"
+          referrerPolicy="no-referrer"
           className="chart-unroll absolute left-1/2 top-[6%] h-[62%] max-w-[94vw] -translate-x-1/2 object-cover rounded-lg border-2 border-[#B88735] shadow-2xl shadow-black/80"
         />
       )}
       {picture && <ScenePicture id={picture} />}
       <section
         key={index}
-        className="radio-chatter-enter relative wh-walnut-panel w-full max-w-[860px] rounded-2xl p-4 sm:p-6 short:p-3"
+        className={`radio-chatter-enter relative w-full max-w-[860px] rounded-2xl p-4 sm:p-6 short:p-3 ${
+          isLetterLine
+            ? 'wh-parchment-card text-[#2B180A] shadow-2xl shadow-black/80'
+            : 'wh-walnut-panel'
+        }`}
       >
+        {isLetterLine && <BrassCornerRivets inset="inset-2" />}
+
+        {/* Quiet chapter header + tabular progress counter */}
+        <div
+          className={`mb-2.5 short:mb-1.5 pb-2 short:pb-1 flex items-center justify-between gap-4 border-b text-xs ${
+            isLetterLine
+              ? 'border-[#8A5E22]/35 text-[#7A4A1A]'
+              : 'border-[#B88735]/25 text-[#CDB994]'
+          }`}
+        >
+          <span className="font-display font-bold tracking-wide truncate">
+            {isLetterLine ? `Winghound Air Mail · ${scene.title}` : scene.title}
+          </span>
+          <span className="tabular-nums shrink-0 font-semibold">
+            {index + 1} / {scene.lines.length}
+          </span>
+        </div>
+
         <div className="flex items-start gap-4 sm:gap-6">
           {line.speaker && (
             <SpeakerPortrait
               speakerId={line.speaker}
-              speaking
+              mood={line.mood}
+              speaking={!isLetterLine}
               sizeClass="w-20 h-20 sm:w-40 sm:h-40 short:w-20 short:h-20"
             />
           )}
-          <div className="min-w-0 flex-1 sm:min-h-[160px] short:min-h-[80px]">
+          <div className="min-w-0 flex-1 sm:min-h-[152px] short:min-h-[76px]">
             {speaker && (
-              <p className="font-display text-lg sm:text-2xl short:text-base font-bold leading-tight" style={{ color: speaker.nameHex }}>
-                {speaker.name}
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <p
+                  className="font-display text-lg sm:text-2xl short:text-base font-bold leading-tight"
+                  style={{ color: isLetterLine ? '#6E1D1B' : speaker.nameHex }}
+                >
+                  {speaker.name}
+                </p>
+                {isLetterLine && (
+                  <span className="font-display text-xs font-bold tracking-wider text-[#8E1724]">
+                    POSTAGE DUE
+                  </span>
+                )}
+              </div>
+            )}
+            {line.via && (
+              <p
+                className={`text-xs sm:text-sm ${
+                  isLetterLine ? 'text-[#6B461B] italic' : 'text-[#CDB994]'
+                }`}
+              >
+                {line.via}
               </p>
             )}
-            {line.via && <p className="text-xs sm:text-sm text-[#CDB994]">{line.via}</p>}
             <p
               aria-live="polite"
-              className={`mt-1.5 text-base sm:text-xl short:text-base leading-snug text-[#FAF2E2] ${
-                line.speaker ? '' : 'font-display italic'
+              className={`mt-1.5 text-base sm:text-xl short:text-base leading-snug ${
+                isLetterLine
+                  ? 'font-display italic text-[#2B180A] leading-relaxed'
+                  : line.speaker
+                    ? 'text-[#FAF2E2]'
+                    : 'font-display italic text-[#FAF2E2]'
               }`}
             >
-              {line.text}
+              {isLetterLine ? `“${line.text}”` : line.text}
             </p>
           </div>
         </div>
@@ -69,7 +137,9 @@ export function PostScene({ scene, onDone }: { scene: Scene; onDone: () => void 
           <button
             type="button"
             onClick={onDone}
-            className="min-h-[44px] px-2 text-sm font-semibold text-[#CDB994] underline underline-offset-4 cursor-pointer"
+            className={`min-h-[44px] px-2 text-sm font-semibold underline underline-offset-4 cursor-pointer ${
+              isLetterLine ? 'text-[#6B461B]' : 'text-[#CDB994]'
+            }`}
           >
             Skip
           </button>
@@ -77,7 +147,7 @@ export function PostScene({ scene, onDone }: { scene: Scene; onDone: () => void 
             ref={nextRef}
             type="button"
             onClick={() => (isLast ? onDone() : setIndex(index + 1))}
-            className="wh-btn-brass min-h-[44px] px-7 rounded-lg text-base font-bold cursor-pointer"
+            className="wh-btn-brass min-h-[44px] px-7 rounded-lg text-base font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDE047]"
           >
             {isLast ? 'Done' : 'Next'}
           </button>

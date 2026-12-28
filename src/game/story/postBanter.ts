@@ -48,7 +48,7 @@ export const POST_BANTER: readonly PostBanterEntry[] = [
       lines: [
         narrate('Odile unlocks the bottom desk drawer and sets a pair of salt-scuffed brass goggles beside the kettle.'),
         say('barnaby', "Those are Buster's spares. Thought he packed them for the winter run."),
-        say('odile_fairweather', "Left them on the hook the morning he went south in '28. I kept the lenses clean."),
+        say('odile_fairweather', "Left them on the hook the morning he went south in '20. I kept the lenses clean."),
         say('barnaby', 'You never moved his hook either, did you?'),
         say('odile_fairweather', 'Good brass hook. Shame to waste it. Put them on your dash, dear.'),
       ],
@@ -234,14 +234,18 @@ export const POST_BANTER: readonly PostBanterEntry[] = [
     isAvailable: (m) => played(m, 'S7') && isRestored(m, 'P33'),
     scene: {
       id: 'banter_12',
-      title: 'Four Relics Too Late',
+      title: "The Post Bell's Pitch",
       beats: [],
       lines: [
-        say('dr_mottle', 'I owe you a quiet confession, Odile. Before I left the Assay Board, they sent me four brass pieces from the deep.'),
-        say('odile_fairweather', 'Let me guess, Doctor. You tested them.'),
-        say('dr_mottle', 'I dissolved all four to check the tin ratio. Only on the fourth did I notice the threaded collar matched the first.'),
-        say('odile_fairweather', 'Parts of one instrument.'),
-        say('dr_mottle', 'Precisely. I packed my carpetbag that same evening.'),
+        say('dr_mottle', 'Odile—may I tap the brass dispatch bell by your door? Just once, with a pencil.'),
+        say('odile_fairweather', 'If you dent it, Doctor, you are buying the next one.'),
+        narrate(
+          "A quiet, clear ring hangs over the sorting counter. Mottle holds Buster's compass a thumb's width from the rim, and both hum together.",
+          undefined,
+          'compass_hum'
+        ),
+        say('dr_mottle', "Same tin ratio. Same foundry mark inside the skirt. Wherever Buster went, he had a bell-founder's ear."),
+        say('odile_fairweather', 'He had a stubborn head, Doctor. The ear just got him into trouble.'),
       ],
     },
   },

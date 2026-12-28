@@ -1,5 +1,7 @@
-import type { RadioSpeakerId } from '../radioChatter';
+import type { PortraitMood, RadioSpeakerId } from '../radioChatter';
 import type { MetaSaveState } from '../types';
+
+export type SceneSoundCue = 'compass_hum' | 'paper_rustle';
 
 export interface SceneLine {
   /** Null for a line of narration. */
@@ -9,9 +11,18 @@ export interface SceneLine {
   via?: string;
   /** Shown above the words from this line until another line changes it. */
   picture?: ScenePictureId;
+  /** Optional portrait expression mood for speakers with expression variants. */
+  mood?: PortraitMood;
+  /** Optional subtle tactile story sound cue triggered when this line appears. */
+  soundCue?: SceneSoundCue;
 }
 
-export type ScenePictureId = 'platform' | 'kitchen';
+export type ScenePictureId =
+  | 'platform'
+  | 'kitchen'
+  | 'compass_dusk'
+  | 'cellar_letters'
+  | 'square_hole';
 
 export interface PostScene {
   id: string;
@@ -23,16 +34,27 @@ export interface PostScene {
   unrollsChart?: boolean;
 }
 
-export const say = (speaker: RadioSpeakerId, text: string, via?: string): SceneLine => ({
+export const say = (
+  speaker: RadioSpeakerId,
+  text: string,
+  via?: string,
+  mood?: PortraitMood
+): SceneLine => ({
   speaker,
   text,
   ...(via ? { via } : {}),
+  ...(mood ? { mood } : {}),
 });
 
-export const narrate = (text: string, picture?: ScenePictureId): SceneLine => ({
+export const narrate = (
+  text: string,
+  picture?: ScenePictureId,
+  soundCue?: SceneSoundCue
+): SceneLine => ({
   speaker: null,
   text,
   ...(picture ? { picture } : {}),
+  ...(soundCue ? { soundCue } : {}),
 });
 
 export const played = (meta: MetaSaveState, beat: string): boolean => meta.playedBeats.includes(beat);

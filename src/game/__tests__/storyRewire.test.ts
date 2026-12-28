@@ -5,7 +5,13 @@ import { FLIGHT_LOGS } from '../challenges/flightLogs';
 import { CHART_PAGES } from '../meta/chartPages';
 import { createDefaultMetaSave } from '../meta/metaProgression';
 import { migrateMetaSave } from '../persistence/saveMigration';
-import { getBossDefeatChatter, getBossIntroChatter, RADIO_SPEAKERS } from '../radioChatter';
+import {
+  getBossDefeatChatter,
+  getBossIntroChatter,
+  getBossStoryIds,
+  RADIO_SPEAKERS,
+  resolveSpeakerPortraitUrl,
+} from '../radioChatter';
 import { ACT_BOSS_POOLS, getBossEntry } from '../runMap/mapGenerator';
 import { COLD_OPEN_SCENE, getBiomeDispatch } from '../story/biomeDispatches';
 import {
@@ -16,7 +22,9 @@ import {
   resolveBossRematchTier,
 } from '../story/bossMeetings';
 import { hasMandatoryDefeatTag, holdsFirstMeeting, voiceForStory } from '../story/bossStoryLines';
+import { getSeenBossWireEntries } from '../story/bossWireArchive';
 import { getBaronGreeting, getBaronRumor, getHangarBenchNote } from '../story/hubChatter';
+import { MAIN_SCENES } from '../story/mainScenes';
 import { pickOdileLine } from '../story/odileLines';
 import { getAmbientDeskRemark, getPresentPostCast, POST_BANTER } from '../story/postBanter';
 import { getDueScene, getLogbook } from '../story/postStory';
@@ -316,5 +324,56 @@ describe('Story Rewire & Living Post', () => {
     expect(migrated.seenBanterIds).toEqual([]);
     expect(migrated.seenRelicLoreBadge).toBe(false);
     expect(migrated.seenWorldChatter).toEqual([]);
+  });
+
+  it('keeps the 1920/1928 timeline airtight, wires story illustrations & Nyx moods, and archives Boss Wires', () => {
+    // Timeline canon: Buster vanished 12 years ago ('20); Nyx took charts 4 years ago ('28)
+    const s0Text = COLD_OPEN_SCENE.lines.map((l) => l.text).join(' ');
+    expect(s0Text).toContain('Twelve years since Uncle Buster');
+    expect(s0Text).toContain('Four years since Nyx');
+    expect(COLD_OPEN_SCENE.lines[0].picture).toBe('compass_dusk');
+
+    const banter01 = POST_BANTER.find((b) => b.id === 'banter_01');
+    expect(banter01?.scene.lines.map((l) => l.text).join(' ')).toContain("'20");
+
+    // banter_12 must not duplicate Dr. Mottle's mottle_four confession about dissolving four relics
+    const banter12 = POST_BANTER.find((b) => b.id === 'banter_12');
+    const banter12Text = banter12?.scene.lines.map((l) => l.text).join(' ') ?? '';
+    expect(banter12Text).not.toMatch(/dissolved all four/i);
+    expect(banter12?.scene.lines.some((l) => l.soundCue === 'compass_hum')).toBe(true);
+
+    // S7 & S9 painted vignettes + compass hum cues
+    const s7 = MAIN_SCENES.S7(makeMeta({ playedBeats: ['S5'] }));
+    expect(s7.lines.some((l) => l.picture === 'cellar_letters')).toBe(true);
+    expect(s7.lines.some((l) => l.soundCue === 'compass_hum')).toBe(true);
+
+    const s9 = MAIN_SCENES.S9(makeMeta());
+    expect(s9.lines.some((l) => l.picture === 'square_hole')).toBe(true);
+    expect(s9.lines.some((l) => l.soundCue === 'compass_hum')).toBe(true);
+
+    // Nyx intense portrait resolves for fierce & alert moods
+    const nyxNeutral = resolveSpeakerPortraitUrl('nyx_void', 'neutral');
+    const nyxFierce = resolveSpeakerPortraitUrl('nyx_void', 'fierce');
+    const nyxAlert = resolveSpeakerPortraitUrl('nyx_void', 'alert');
+    expect(nyxFierce).toBeTruthy();
+    expect(nyxFierce).not.toBe(nyxNeutral);
+    expect(nyxAlert).toBe(nyxFierce);
+
+    // Logbook Boss Wires archive builds replayable scenes per pilot × boss
+    const zeppIds = getBossStoryIds('boss_zeppelin');
+    const arachneIds = getBossStoryIds('boss_arachne');
+    const wires = getSeenBossWireEntries([
+      zeppIds.introStoryId,
+      zeppIds.defeatStoryId,
+      `swift:${arachneIds.introStoryId}`,
+    ]);
+    expect(wires).toHaveLength(2);
+    expect(wires[0].bossKind).toBe('boss_zeppelin');
+    expect(wires[0].hasDefeat).toBe(true);
+    expect(wires[0].scene.lines.length).toBeGreaterThan(4);
+    expect(wires[1].bossKind).toBe('boss_arachne');
+    expect(wires[1].pilotName).toBe('Pippa Spark');
+    expect(wires[1].hasDefeat).toBe(false);
+    expect(wires[1].scene.lines).toHaveLength(4);
   });
 });
