@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { compileBarrelPlan } from '../chainCompiler';
 import type { EnemyUnit, EngineWorldState } from '../engineState';
-import { MAX_ZAPS, tickBallLightning } from '../ordnance/ballLightning';
+import { MAX_ORB_REAIMS, MAX_ZAPS, tickBallLightning } from '../ordnance/ballLightning';
 import { DISCHARGE_COOLDOWN_SEC, triggerChargeDischarge } from '../ordnance/chargeStatus';
 import { emitCastNode, updateDelayedMythicCasts } from '../ordnance/emitCast';
 import { updateLivingWeapons } from '../ordnance/livingWeapons';
 import { createModuleItem } from '../ordnance/moduleCatalog';
 import { getVolleyPower } from '../ordnance/volleyFalloff';
-import type { BarrelState, ModuleArchetypeId } from '../types';
+import type { BarrelState, ModuleArchetypeId, RelicId } from '../types';
 import { createInitialWorldState } from '../world/createWorld';
 import { createDefaultPlayerBullet } from '../world/playerBulletDefaults';
 
@@ -114,5 +114,36 @@ describe('limits on what multiplies', () => {
     const damage = (press: string) =>
       compileBarrelPlan(makeBarrel(['heavy_brass+', press, 'rivet_bolt']), []).blocks[0].rootNodes[0].damage;
     expect(damage('copy_press+')).toBeGreaterThan(damage('copy_press'));
+  });
+
+  it('Clockwork Wingman ends the Alternator pair it takes a gun from, and only that pair', () => {
+    const ids = ['rivet_bolt', 'alternator', 'rail_slug', 'arc_spark', 'alternator', 'sawtooth_disc'];
+    const compile = (slot: number) =>
+      compileBarrelPlan(
+        { ...makeBarrel(ids, ['clockwork_wingman']), retrofitSlots: { clockwork_wingman: slot } },
+        []
+      ).blocks;
+    const pairs = (slot: number) => compile(slot).map((b) => Boolean(b.alternatorStepBonus));
+    expect(pairs(0)).toEqual([false, true, true]);
+    expect(pairs(2)).toEqual([false, true, true]);
+    expect(pairs(3)).toEqual([true, true, false]);
+    expect(pairs(5)).toEqual([true, true, false]);
+    const left = compile(0)[0];
+    expect(left.fireIntervalSec).toBe(left.rootNodes[0].fireIntervalSec);
+  });
+
+  it('an orb turns back at most twice, however many bounces it has', () => {
+    const world = createInitialWorldState();
+    const node = compileBarrelPlan(makeBarrel(['ricochet_fins+', 'ball_lightning']), []).blocks[0].rootNodes[0];
+    emitCastNode(world, node, 480, 300, 0, 1, -1);
+    const orb = world.playerBullets.find((b) => b.active && b.projectileType === 'ball_lightning');
+    expect(node.bounces).toBeGreaterThan(MAX_ORB_REAIMS);
+    expect(orb?.ballReaimBounces).toBe(MAX_ORB_REAIMS);
+  });
+
+  it('Split Manifold trades some damage for its second shot', () => {
+    const node = (relics: RelicId[]) => compileBarrelPlan(makeBarrel(['rail_slug']), relics).blocks[0].rootNodes[0];
+    expect(node(['split_manifold']).count).toBe(2);
+    expect(node(['split_manifold']).damage / node([]).damage).toBeCloseTo(0.85, 1);
   });
 });

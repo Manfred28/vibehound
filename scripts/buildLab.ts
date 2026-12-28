@@ -7,6 +7,7 @@
  * Flags:
  *   --tier early,mid,late         picks tiers
  *   --hunt N                      random builds per tier (0 skips hunt)
+ *   --seed N                      hunts other random builds
  *   --with a,b                    every hunted build holds these modules (the only way to hunt with rares)
  *   --asc N                       Ascension rank 0..6
  *   --build "twin_barrel ..."     flies one barrel against each tier's reference
@@ -100,6 +101,7 @@ const flagsAll = (name: string): string[] => {
 
 const tierIds = (flag('--tier') ?? 'early,mid,late').split(',') as LabTierId[];
 const huntSize = Number(flag('--hunt') ?? 120);
+const huntSeed = Number(flag('--seed') ?? 4242);
 const ascension = Number(flag('--asc') ?? 0) as AscensionLevel;
 const squadHull = Number(flag('--squad-hull') ?? 1);
 const squadWard = Number(flag('--squad-ward') ?? 0);
@@ -298,7 +300,7 @@ interface HuntOutcome {
 }
 
 async function runHuntSearch(tier: LabTier): Promise<HuntOutcome> {
-  const rng = createSeededRng(4242 + tier.act);
+  const rng = createSeededRng(huntSeed + tier.act);
   const random = Array.from({ length: huntSize }, () => randomBuild(tier, rng, forced));
   const flown = new Map<string, { build: LabBuild; result: LabResult }>();
   const flyNew = async (builds: LabBuild[]) => {
@@ -449,19 +451,23 @@ async function runSweep(kind: 'retrofits' | 'relics'): Promise<void> {
       let maxGain = -Infinity;
       let bestGainIdx = 0;
       let peakRatio = 0;
+      let peakIdx = 0;
       for (let i = 0; i < gains.length; i += 1) {
         if (gains[i] > maxGain) {
           maxGain = gains[i];
           bestGainIdx = i;
         }
         const ratio = slice[i].bossDps / refBaseDps;
-        if (ratio > peakRatio) peakRatio = ratio;
+        if (ratio > peakRatio) {
+          peakRatio = ratio;
+          peakIdx = i;
+        }
       }
       const baseHull = baseResults.reduce((sum, r) => sum + r.hullLost, 0) / baseResults.length;
       const itemHull = slice.reduce((sum, r) => sum + r.hullLost, 0) / slice.length;
       const hullDelta = Math.round(itemHull - baseHull);
       const notes: string[] = [];
-      if (peakRatio > MAX_AUGMENTED_RATIO) notes.push(`>6x (${times(peakRatio)})`);
+      if (peakRatio > MAX_AUGMENTED_RATIO) notes.push(`>6x (${times(peakRatio)}: ${targets[peakIdx].name})`);
       if (maxGain > 1.8) notes.push('HIGH GAIN');
       const bestLabel = targets[bestGainIdx].name.length > 36
         ? `${targets[bestGainIdx].name.slice(0, 35)}…`

@@ -21,6 +21,9 @@ import { applyRimeAndShatter } from './cryoStatus';
 import { fireTriggerPayload } from './emitCast';
 import { applyConcussiveVulnBonus, dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
 
+/** An orb is slow and always comes back to its foe, so each turn is worth far more than a wall bounce. */
+export const MAX_ORB_REAIMS = 2;
+
 /** ORD-R10: the Bounce modifier re-aims the orb at expiry instead of bouncing it off walls. */
 export function reaimBallLightning(
   world: EngineWorldState,
