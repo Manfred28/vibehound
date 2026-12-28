@@ -22,7 +22,7 @@ import {
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import type { ModuleLocation } from '../game/runMap/hangar';
 import { canSellModule, getModuleSalePrice } from '../game/runMap/scripPay';
-import type { BarrelState, CastPlan, ModuleItem } from '../game/types';
+import type { BarrelState, CastPlan, ModuleItem, RetrofitId } from '../game/types';
 import { AIRFRAME_RETROFITS } from '../game/upgrades/airframeRetrofits';
 import { BrassScripIcon } from './BrassScripIcon';
 import { ModuleIcon } from './ModuleIcon';
@@ -87,6 +87,13 @@ const GAUGE_BAND_STYLE: Record<
   amber: { border: 'border-[#F59E0B]/90', text: 'text-[#FCD34D]', needle: '#F59E0B' },
   low: { border: 'border-[#94A3B8]/80', text: 'text-[#CBD5E1]', needle: '#94A3B8' },
 };
+
+/** Names of the slot-based retrofits on a chamber. */
+function collarsAt(barrel: BarrelState, slotIdx: number): string[] {
+  return (Object.entries(barrel.retrofitSlots ?? {}) as [RetrofitId, number][]).flatMap(([id, slot]) =>
+    slot === slotIdx ? [AIRFRAME_RETROFITS[id].name] : []
+  );
+}
 
 /** Small brass pressure gauge sitting on the overhead pipe above a linked trigger. */
 function LinkPressureGauge({
@@ -659,15 +666,15 @@ export function PinnedBarrelDock({
                       <div className="flex items-center gap-1">
                         {castPlan.doubledSlotIndex === idx && (
                           <span
-                            title="Lone Wolf: applies half again"
+                            title="Lone Wolf: works 40% better"
                             className="px-1 py-0.5 rounded bg-[#F59E0B] text-[#1D1104] font-black leading-none"
                           >
-                            ×1.5
+                            ×1.4
                           </span>
                         )}
-                        {Object.entries(barrel.retrofitSlots ?? {}).some(([, s]) => s === idx) && (
+                        {collarsAt(barrel, idx).length > 0 && (
                           <span
-                            title="Gold Retrofit Collar fitted on this chamber"
+                            title={`${collarsAt(barrel, idx).join(', ')} fitted on this chamber`}
                             className="px-1 py-0.5 rounded border border-[#FDE047] bg-[#B45309] text-[#FEF9C3] font-black leading-none"
                           >
                             ★

@@ -1240,6 +1240,26 @@ class SoundEngine {
     });
   }
 
+  /** A rare module is dealt: a slow music-box phrase that no common card plays. */
+  public playRareDealt(): void {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    [587.33, 880, 1108.73, 1479.98, 1760].forEach((freq, idx) => {
+      if (!this.ctx || !this.masterGain) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const start = now + 0.25 + idx * 0.12;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.13, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.7);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(start);
+      osc.stop(start + 0.72);
+    });
+  }
+
   public playEscrowUnlock(): void {
     if (this.muted || !this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
@@ -1513,6 +1533,35 @@ class SoundEngine {
     osc.start(now);
     osc.stop(now + 0.25);
     this.playNoiseBurst(now, 0.18, 0.14, 'bandpass', 1400, 480, 1.4);
+  }
+
+  /** Crisp parchment/envelope rustle for Biome Dispatches and Postage Due letters. */
+  public playPaperRustle(): void {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    this.playNoiseBurst(now, 0.085, 0.065, 'bandpass', 2400, 1150, 1.5);
+    this.playNoiseBurst(now + 0.055, 0.095, 0.045, 'bandpass', 1900, 920, 1.8);
+  }
+
+  /** Soft low antique brass resonance cue for S7 (The Hum), S9 (A Square Hole), and Mottle's bell check. */
+  public playCompassHum(): void {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    [146.83, 220.0, 440.0].forEach((freq, idx) => {
+      if (!this.ctx || !this.masterGain) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      const peak = idx === 0 ? 0.065 : idx === 1 ? 0.045 : 0.022;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 1.4);
+    });
   }
 
   public playPickup(): void {

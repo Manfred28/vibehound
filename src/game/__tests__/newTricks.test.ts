@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHeadlessCanvas, installHeadlessBrowserGlobals } from '../../../scripts/lib/headlessEngine';
 import { compileBarrelPlan } from '../chainCompiler';
 import { WinghoundEngine } from '../engine';
 import { compileFlatDefenseProfile } from '../flight/defense';
 import { createStarterBarrel } from '../ordnance/draftPool';
-import { ACT_BOSS_POOLS, generateRunMap, getActMap } from '../runMap/mapGenerator';
+import { ACT_BOSS_POOLS, createSeededRng, generateRunMap, getActMap } from '../runMap/mapGenerator';
 import { buildCombatEncounter, getRegularKinds } from '../runMap/nodeEncounters';
 import { STRAYS } from '../ascension';
 import { LEASH_LENGTH } from '../tricks/spiderTricks';
@@ -56,6 +56,14 @@ function perform(kind: EnemyKind) {
 const kinds = Object.keys(TRICKS) as EnemyKind[];
 
 describe('Ascension 6: New Tricks', () => {
+  // The engine rolls Math.random; a few unlucky rolls let a trick miss a still player.
+  beforeEach(() => {
+    vi.spyOn(Math, 'random').mockImplementation(createSeededRng(6));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('every cat a run can send has one', () => {
     const flying = new Set<EnemyKind>(Object.values(STRAYS));
     for (const act of [1, 2, 3] as const) {

@@ -128,7 +128,8 @@ describe('Recommended cards in rerolls', () => {
 
     const maxShare = Math.max(...seenCounts.values()) / totalCrates;
     expect(maxShare).toBeLessThanOrEqual(0.12);
-  });
+    // 500 crates take longer than the default 5 s on a CI runner.
+  }, 30_000);
 
   it('marks no card in a crate that is not a reroll', () => {
     const rng = createSeededRng(7);

@@ -33,6 +33,8 @@ import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import { PILOT_SPEAKER } from '../game/pilotRadio';
 import { getBossSpeakerId, type RadioSpeakerId } from '../game/radioChatter';
 import { getRelicDef } from '../game/relics/relicCatalog';
+import { loadSeenChatterIds } from '../game/persistence/seenChatter';
+import { getSeenBossWireEntries } from '../game/story/bossWireArchive';
 import { ODILE_SOLD_STRENGTH, ODILE_WAKES_BOSS } from '../game/story/odileLines';
 import {
   getAmbientDeskRemark,
@@ -752,9 +754,10 @@ function PersonRow({
 
 function Logbook({ meta, onClose }: { meta: MetaSaveState; onClose: () => void }) {
   const [reading, setReading] = useState<Scene | null>(null);
-  const [bookTab, setBookTab] = useState<'story' | 'banter' | 'ledger'>('story');
+  const [bookTab, setBookTab] = useState<'story' | 'banter' | 'wires' | 'ledger'>('story');
   const scenes = getLogbook(meta);
   const banterScenes = getSeenBanterScenes(meta);
+  const bossWires = getSeenBossWireEntries(loadSeenChatterIds());
   if (reading) return <PostScene scene={reading} onDone={() => setReading(null)} />;
   return (
     <div
@@ -763,16 +766,16 @@ function Logbook({ meta, onClose }: { meta: MetaSaveState; onClose: () => void }
       aria-label="Logbook"
       className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/65"
     >
-      <div className="wh-parchment-card relative w-full max-w-[540px] max-h-[88vh] flex flex-col rounded-xl p-6 short:p-4 space-y-3 text-[#2B180A]">
+      <div className="wh-parchment-card relative w-full max-w-[600px] max-h-[88vh] flex flex-col rounded-xl p-6 short:p-4 space-y-3 text-[#2B180A]">
         <BrassCornerRivets inset="inset-1.5" />
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
           <h2 className="font-display text-2xl font-bold">Logbook</h2>
-          <div className="inline-flex rounded-lg border-2 border-[#8A5E22]/55 bg-[#EFE1BD] p-0.5">
+          <div className="inline-flex flex-wrap rounded-lg border-2 border-[#8A5E22]/55 bg-[#EFE1BD] p-0.5">
             <button
               type="button"
               onClick={() => setBookTab('story')}
               aria-pressed={bookTab === 'story'}
-              className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+              className={`px-2.5 py-1 rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 bookTab === 'story'
                   ? 'bg-[#2B180A] text-[#FFF1CE]'
                   : 'text-[#5E3A12] hover:bg-[#FFF8E4]/70'
@@ -784,7 +787,7 @@ function Logbook({ meta, onClose }: { meta: MetaSaveState; onClose: () => void }
               type="button"
               onClick={() => setBookTab('banter')}
               aria-pressed={bookTab === 'banter'}
-              className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+              className={`px-2.5 py-1 rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 bookTab === 'banter'
                   ? 'bg-[#2B180A] text-[#FFF1CE]'
                   : 'text-[#5E3A12] hover:bg-[#FFF8E4]/70'
@@ -794,9 +797,21 @@ function Logbook({ meta, onClose }: { meta: MetaSaveState; onClose: () => void }
             </button>
             <button
               type="button"
+              onClick={() => setBookTab('wires')}
+              aria-pressed={bookTab === 'wires'}
+              className={`px-2.5 py-1 rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                bookTab === 'wires'
+                  ? 'bg-[#2B180A] text-[#FFF1CE]'
+                  : 'text-[#5E3A12] hover:bg-[#FFF8E4]/70'
+              }`}
+            >
+              Boss Wires ({bossWires.length})
+            </button>
+            <button
+              type="button"
               onClick={() => setBookTab('ledger')}
               aria-pressed={bookTab === 'ledger'}
-              className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+              className={`px-2.5 py-1 rounded-md text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 bookTab === 'ledger'
                   ? 'bg-[#2B180A] text-[#FFF1CE]'
                   : 'text-[#5E3A12] hover:bg-[#FFF8E4]/70'
@@ -835,6 +850,27 @@ function Logbook({ meta, onClose }: { meta: MetaSaveState; onClose: () => void }
                   className="block w-full min-h-[44px] px-3 rounded-lg border-2 border-[#8A5E22]/60 bg-[#FFF8E4] text-left font-display font-bold cursor-pointer hover:bg-white"
                 >
                   {s.title}
+                </button>
+              ))}
+            </>
+          ) : bookTab === 'wires' ? (
+            <>
+              {bossWires.length === 0 && (
+                <p className="text-sm">First meetings with bosses over the radio are filed here for every pilot.</p>
+              )}
+              {bossWires.map((w) => (
+                <button
+                  key={w.id}
+                  type="button"
+                  onClick={() => setReading(w.scene)}
+                  className="flex w-full min-h-[44px] items-center justify-between gap-3 px-3 rounded-lg border-2 border-[#8A5E22]/60 bg-[#FFF8E4] text-left cursor-pointer hover:bg-white"
+                >
+                  <span className="font-display font-bold">{w.bossName}</span>
+                  <span className="text-xs font-semibold text-[#6B461B] whitespace-nowrap shrink-0">
+                    {w.pilotName}
+                    <span className="mx-1" aria-hidden="true">·</span>
+                    {w.hasDefeat ? 'Meeting & Defeat' : 'First Meeting'}
+                  </span>
                 </button>
               ))}
             </>

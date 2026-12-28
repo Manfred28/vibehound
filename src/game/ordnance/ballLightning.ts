@@ -21,6 +21,9 @@ import { applyRimeAndShatter } from './cryoStatus';
 import { fireTriggerPayload } from './emitCast';
 import { applyConcussiveVulnBonus, dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
 
+/** An orb is slow and always comes back to its foe, so each turn is worth far more than a wall bounce. */
+export const MAX_ORB_REAIMS = 2;
+
 /** ORD-R10: the Bounce modifier re-aims the orb at expiry instead of bouncing it off walls. */
 export function reaimBallLightning(
   world: EngineWorldState,
@@ -39,6 +42,24 @@ export function reaimBallLightning(
   b.homingTurnUsedRad = 0;
   spawnExplosionParticles(world, b.x, b.y, '#7DD3FC', 6);
   fireBounceTriggers(world, b, reaimAngle, onEnemyDeath);
+}
+
+/** Zaps one foe takes in full per window, whatever number of orbs is around it. */
+export const FULL_ZAPS = 6;
+/** Further zaps up to this many deal 35%, the rest do not fire. */
+export const MAX_ZAPS = 32;
+export const ZAP_WINDOW_SEC = 0.25;
+const CROWDED_ZAP_MULT = 0.35;
+
+function getZapPower(world: EngineWorldState, target: EnemyUnit): number {
+  const age = world.totalTime - (target.zapWindowStart ?? -Infinity);
+  if (age < 0 || age >= ZAP_WINDOW_SEC) {
+    target.zapWindowStart = world.totalTime;
+    target.zapsInWindow = 0;
+  }
+  target.zapsInWindow = (target.zapsInWindow ?? 0) + 1;
+  if (target.zapsInWindow > MAX_ZAPS) return 0;
+  return target.zapsInWindow > FULL_ZAPS ? CROWDED_ZAP_MULT : 1;
 }
 
 /** Ball Lightning periodic zap pulse (every 0.30s -> up to ballZapTargets within ballZapRange; can crit & apply Charge) */
@@ -77,7 +98,9 @@ export function tickBallLightning(
       for (let zi = 0; zi < limit; zi += 1) {
         const target = candidates[zi].enemy;
         if (target.hp <= 0) continue;
-        let zapDmg = Math.max(2, Math.round(b.damage * (b.ballZapDamageMult || 0.45)));
+        const zapPower = getZapPower(world, target);
+        if (zapPower === 0) continue;
+        let zapDmg = Math.max(1, Math.round(b.damage * (b.ballZapDamageMult || 0.45) * zapPower));
         let isCrit = false;
         if (b.critChance > 0 && Math.random() < b.critChance) {
           isCrit = true;

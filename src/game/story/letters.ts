@@ -15,8 +15,10 @@ const TEXT = {
 
 export type LetterId = keyof typeof TEXT;
 
-export const letterLine = (id: LetterId): SceneLine =>
-  say('buster_hound', TEXT[id], id === 'letter_5' ? 'To Barnaby, care of the Post' : VIA);
+export const letterLine = (id: LetterId): SceneLine => ({
+  ...say('buster_hound', TEXT[id], id === 'letter_5' ? 'To Barnaby, care of the Post' : VIA),
+  soundCue: 'paper_rustle',
+});
 
 export const isLetter = (beat: string): beat is LetterId => beat in TEXT;
 

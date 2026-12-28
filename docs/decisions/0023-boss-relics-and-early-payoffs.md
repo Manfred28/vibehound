@@ -3,7 +3,7 @@
 ## Metadata
 - **Date**: `2026-12-26`
 - **Game/Balance Version**: `1.18.16`
-- **Status**: `Accepted`; where boss relics come from is superseded by `0052`
+- **Status**: `Accepted`; where boss relics come from is superseded by `0055`
 - **Affected Files**: `src/game/ordnance/draftPool.ts`, `src/game/relics/bossRelics.ts`, `src/game/relics/relicOffers.ts`, `src/game/upgrades/airframeRetrofits.ts`, `src/game/chainCompiler.ts`, `src/game/runMap/routeFeatures.ts`, `src/hooks/useRoguelikeRun.ts`
 
 ## Context & Observed Data

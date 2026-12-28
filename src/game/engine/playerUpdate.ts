@@ -167,6 +167,8 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
           }
         : node;
 
+    // Burst repeats belong to this volley, so its hits on one foe are counted together.
+    const rootShotId = w.nextRootShotId;
     emitCastNode(w, augmented, muzzleX, muzzleY, p.aimAngle, 1.0, -1, rt.onEnemyDeath, {
       damageScale: scale,
     });
@@ -184,6 +186,7 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
         originOffsetX: 0,
         originOffsetY: 0,
         fixedOrigin: false,
+        rootShotId,
       });
     }
   };

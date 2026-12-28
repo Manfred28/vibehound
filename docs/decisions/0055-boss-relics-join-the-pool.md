@@ -1,8 +1,8 @@
-# 0052 — Boss Relics Join the Pool
+# 0055 — Boss Relics Join the Pool
 
 ## Metadata
 - **Date**: `2026-12-28`
-- **Game/Balance Version**: `1.18.42`
+- **Game/Balance Version**: `1.18.45`
 - **Status**: `Accepted`; supersedes where boss relics come from in `0023`
 - **Affected Files**: `src/game/meta/chartPages.ts`, `src/game/meta/metaProgression.ts`, `src/game/relics/relicOffers.ts`, `src/game/relics/relicCatalog.ts`, `src/hooks/useRoguelikeRun.ts`, `scripts/lib/combatRun.ts`
 

@@ -7,6 +7,8 @@
  * Flags:
  *   --tier early,mid,late         picks tiers
  *   --hunt N                      random builds per tier (0 skips hunt)
+ *   --seed N                      hunts other random builds
+ *   --with a,b                    every hunted build holds these modules (the only way to hunt with rares)
  *   --asc N                       Ascension rank 0..6
  *   --build "twin_barrel ..."     flies one barrel against each tier's reference
  *   --patch '{...}'               tries catalog numbers without editing them
@@ -23,7 +25,7 @@ import { MODULE_BLUEPRINTS } from '../src/game/ordnance/moduleCatalog';
 import { RELIC_CATALOG } from '../src/game/relics/relicCatalog';
 import { createSeededRng } from '../src/game/runMap/mapGenerator';
 import type { AscensionLevel, ModuleArchetypeId, RelicId, RetrofitId } from '../src/game/types';
-import { AIRFRAME_RETROFITS, ALL_RETROFIT_IDS } from '../src/game/upgrades/airframeRetrofits';
+import { AIRFRAME_RETROFITS, ALL_RETROFIT_IDS, canFitRetrofitAt } from '../src/game/upgrades/airframeRetrofits';
 import { printTable } from './lib/combatReport';
 import { runJobs } from './lib/jobPool';
 import {
@@ -46,7 +48,11 @@ import {
   randomBuild,
   rankModulePositions,
   REGRESSION_BUILDS,
+  RETROFIT_BUILDS,
+  WING_RACK_RESERVE,
   THEMED_BUILDS,
+  toBarrel,
+  withForced,
 } from './lib/labBuilds';
 import { type BlueprintPatch, type LabJob, type LabResult, POP_SEC } from './lib/labWorker';
 
@@ -95,6 +101,7 @@ const flagsAll = (name: string): string[] => {
 
 const tierIds = (flag('--tier') ?? 'early,mid,late').split(',') as LabTierId[];
 const huntSize = Number(flag('--hunt') ?? 120);
+const huntSeed = Number(flag('--seed') ?? 4242);
 const ascension = Number(flag('--asc') ?? 0) as AscensionLevel;
 const squadHull = Number(flag('--squad-hull') ?? 1);
 const squadWard = Number(flag('--squad-ward') ?? 0);
@@ -173,6 +180,8 @@ const relics = readRelics();
 const reserve = readReserve();
 const retrofitSlots = readRetrofitSlots();
 const patch = readPatch();
+/** Modules every hunted build must hold. */
+const forced: LabBuild = flag('--with') ? parseBuild(flag('--with')!.replaceAll(',', ' ')) : [];
 
 interface FlyOverrides {
   retrofits?: RetrofitId[];
@@ -291,8 +300,8 @@ interface HuntOutcome {
 }
 
 async function runHuntSearch(tier: LabTier): Promise<HuntOutcome> {
-  const rng = createSeededRng(4242 + tier.act);
-  const random = Array.from({ length: huntSize }, () => randomBuild(tier, rng));
+  const rng = createSeededRng(huntSeed + tier.act);
+  const random = Array.from({ length: huntSize }, () => randomBuild(tier, rng, forced));
   const flown = new Map<string, { build: LabBuild; result: LabResult }>();
   const flyNew = async (builds: LabBuild[]) => {
     const fresh = [...new Map(builds.map((b) => [b.join(' '), b])).entries()].filter(([key]) => !flown.has(key));
@@ -305,10 +314,15 @@ async function runHuntSearch(tier: LabTier): Promise<HuntOutcome> {
 
   await flyNew(random);
   const sample = [...flown.values()];
-  await flyNew([...Object.values(THEMED_BUILDS[tier.id]), ...gunSweep(tier).map((s) => s.build)]);
+  const known = [
+    ...Object.values(THEMED_BUILDS[tier.id]),
+    ...Object.values(REGRESSION_BUILDS[tier.id]),
+    ...gunSweep(tier).map((s) => s.build),
+  ];
+  await flyNew(known.map((build) => withForced(build, forced, rng)).filter((build) => build !== null));
   for (let round = 0; round < HUNT_ROUNDS; round += 1) {
     const parents = [...strongest().slice(0, PARENTS / 2), ...quickest().slice(0, PARENTS / 2)];
-    await flyNew(parents.flatMap((p) => Array.from({ length: CHILDREN }, () => mutateBuild(p.build, rng))));
+    await flyNew(parents.flatMap((p) => Array.from({ length: CHILDREN }, () => mutateBuild(p.build, rng, forced))));
   }
 
   // The best builds are close relatives, so each set of guns and triggers is shown once.
@@ -334,7 +348,7 @@ async function hunt(tier: LabTier, reference: LabResult): Promise<void> {
   const ratios = sample.map((s) => s.result.bossDps / reference.bossDps).sort((a, b) => a - b);
   const at = (share: number) => times(ratios[Math.min(ratios.length - 1, Math.floor(share * ratios.length))]);
   console.log(
-    `\nRandom linked builds against the reference: lowest tenth ${at(0.1)}, middle ${at(0.5)}, best tenth ${at(0.9)}, best ${at(1)}`
+    `\nRandom builds against the reference: lowest tenth ${at(0.1)}, middle ${at(0.5)}, best tenth ${at(0.9)}, best ${at(1)}`
   );
   console.log(
     `Pop most squads: ${percent(sample.filter((s) => s.result.popped > MAX_POPPED).length / sample.length)} of them`
@@ -375,6 +389,8 @@ async function runSweep(kind: 'retrofits' | 'relics'): Promise<void> {
     const targets: { name: string; build: LabBuild }[] = [
       { name: 'reference', build: tier.reference },
       ...Object.entries(THEMED_BUILDS[id]).map(([name, build]) => ({ name, build })),
+      ...Object.entries(RETROFIT_BUILDS[id]).map(([name, build]) => ({ name, build })),
+      ...Object.entries(REGRESSION_BUILDS[id]).map(([name, build]) => ({ name, build })),
     ];
     if (huntSize > 0) {
       const { finalists } = await runHuntSearch(tier);
@@ -391,8 +407,18 @@ async function runSweep(kind: 'retrofits' | 'relics'): Promise<void> {
     const refBaseDps = baseResults[0].bossDps;
 
     const jobs: LabJob[] = [];
+    /** Which item and target each job belongs to. */
+    const owners: number[] = [];
     for (const item of items) {
-      for (const { build } of targets) {
+      for (const [target, { build }] of targets.entries()) {
+        // A player fits a slot-based retrofit where it helps most, so every chamber is flown.
+        const barrel = toBarrel(build, { slotCount: tier.slots });
+        const chambers =
+          kind === 'retrofits' && AIRFRAME_RETROFITS[item as RetrofitId].slotBased && !(item in retrofitSlots)
+            ? barrel.slots.flatMap((_, i) => (canFitRetrofitAt(item as RetrofitId, barrel, i) ? [i] : []))
+            : [null];
+        for (const chamber of chambers) {
+        owners.push(target + items.indexOf(item) * targets.length);
         jobs.push({
           build,
           act: tier.act,
@@ -402,14 +428,19 @@ async function runSweep(kind: 'retrofits' | 'relics'): Promise<void> {
           patch,
           retrofits: kind === 'retrofits' ? [...new Set([...retrofits, item as RetrofitId])] : retrofits,
           relics: kind === 'relics' ? [...new Set([...relics, item as RelicId])] : relics,
-          reserve,
-          retrofitSlots,
+          reserve: item === 'wing_rack' && reserve.length === 0 ? WING_RACK_RESERVE : reserve,
+          retrofitSlots: chamber === null ? retrofitSlots : { ...retrofitSlots, [item]: chamber },
           squadHull,
           squadWard,
         });
+        }
       }
     }
-    const allResults = await runJobs<LabJob, LabResult>('labWorker.ts', jobs);
+    const allResults: LabResult[] = [];
+    (await runJobs<LabJob, LabResult>('labWorker.ts', jobs)).forEach((result, i) => {
+      const best = allResults[owners[i]];
+      if (!best || result.bossDps > best.bossDps) allResults[owners[i]] = result;
+    });
 
     const rows = items.map((item, itemIdx) => {
       const slice = allResults.slice(itemIdx * targets.length, (itemIdx + 1) * targets.length);
@@ -420,19 +451,23 @@ async function runSweep(kind: 'retrofits' | 'relics'): Promise<void> {
       let maxGain = -Infinity;
       let bestGainIdx = 0;
       let peakRatio = 0;
+      let peakIdx = 0;
       for (let i = 0; i < gains.length; i += 1) {
         if (gains[i] > maxGain) {
           maxGain = gains[i];
           bestGainIdx = i;
         }
         const ratio = slice[i].bossDps / refBaseDps;
-        if (ratio > peakRatio) peakRatio = ratio;
+        if (ratio > peakRatio) {
+          peakRatio = ratio;
+          peakIdx = i;
+        }
       }
       const baseHull = baseResults.reduce((sum, r) => sum + r.hullLost, 0) / baseResults.length;
       const itemHull = slice.reduce((sum, r) => sum + r.hullLost, 0) / slice.length;
       const hullDelta = Math.round(itemHull - baseHull);
       const notes: string[] = [];
-      if (peakRatio > MAX_AUGMENTED_RATIO) notes.push(`>6x (${times(peakRatio)})`);
+      if (peakRatio > MAX_AUGMENTED_RATIO) notes.push(`>6x (${times(peakRatio)}: ${targets[peakIdx].name})`);
       if (maxGain > 1.8) notes.push('HIGH GAIN');
       const bestLabel = targets[bestGainIdx].name.length > 36
         ? `${targets[bestGainIdx].name.slice(0, 35)}…`

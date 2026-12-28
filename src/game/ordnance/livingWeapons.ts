@@ -1,12 +1,12 @@
 /**
- * Living Rare Weapons (Phase 8): Cryo-Spire, The Big One (`big_mine`), and Queen Wasp (`queen_wasp`).
+ * Rare guns that live on: Cryo-Spire, The Big One (`big_mine`) and Queen Wasp (`queen_wasp`).
  *
- * Shared rules:
- * - Only one instance of each rare weapon is active at a time; firing again feeds it.
- * - Each feed adds `damage * shots * relayPower`, batched over `0.12s` for clarity and FPS.
- * - Volley falloff does not apply to feeds (already summed).
- * - Tail Gun and Wing Guns never feed (`suppressTriggers`). Double-Stamped feeds twice.
- * - Never removes or redirects enemy bullets (ORD-R2).
+ * - One of each is out at a time. Firing again feeds it `damage * shots * power`.
+ * - Feeds within 0.12 s are added up. They ignore volley falloff, because they are one hit by then.
+ * - Each strikes through a bullet that is not in the pool (`hitter`), so crit, elements, armor shred and
+ *   links work as they do for every other blast.
+ * - Tail Gun and Wing Guns never feed. Double-Stamped feeds twice.
+ * - They never remove or redirect enemy bullets (ORD-R2).
  */
 
 import {
@@ -18,57 +18,63 @@ import {
   spawnFloatingText,
   type EnemyUnit,
   type EngineWorldState,
+  type PlayerBullet,
 } from '../engineState';
-import type { TriggerBinding } from '../types';
-import { applyRimeAndShatter } from './cryoStatus';
-import { dealEnemyDamage } from './enemyDamage';
-import { fireTriggerPayload } from './emitCast';
+import { createDefaultPlayerBullet } from '../world/playerBulletDefaults';
+import { blastEnemies, type Blast } from './blastHit';
+import { fireExpireTriggers, triggerBulletOnKill } from './bulletTriggers';
 import type { ResolvedCast } from './castTypes';
+import { writeCastToHitter } from './emitBullets';
+import { isLivingGun } from './gunFit';
 
 export const LIVING_FEED_BATCH_SEC = 0.12;
+const SPIRE_RADIUS = 115;
+const SPIRE_MAX_GROWTH = 0.8;
+const MINE_RADIUS = 130;
+const MINE_MAX_RADIUS = 240;
+const MINE_MAX_FEEDS = 12;
+const MINE_TRIP_RADIUS = 84;
+/** Share of an enemy's own radius that counts toward being inside a blast, as for the common blasts. */
+const BLAST_REACH = 0.45;
 
-export interface LivingCryoSpire {
+interface LivingGun {
   x: number;
   y: number;
-  baseRadius: number;
-  radiusBonus: number; // 0..0.80 (+80% cap)
-  unfedSec: number;
+  /** Carries the last cast's crit, elements and links. Never in the bullet pool. */
+  hitter: PlayerBullet;
   pendingDamage: number;
   batchTimer: number;
-  rimeStacks: number;
-  triggers: TriggerBinding[];
+}
+
+export interface LivingCryoSpire extends LivingGun {
+  baseRadius: number;
+  /** 0 to 0.8. */
+  radiusBonus: number;
+  unfedSec: number;
   buffedBulletSerials: Set<number>;
 }
 
-export interface LivingBigMine {
-  x: number;
-  y: number;
-  radius: number; // 130..240
+export interface LivingBigMine extends LivingGun {
+  /** 130 to 240. */
+  radius: number;
   baseDamage: number;
   storedDamage: number;
-  feedCount: number; // max 12
+  feedCount: number;
   ageSec: number;
   unfedSec: number;
-  armTimer: number; // > 0 once triggered within 84px, blows at 0
+  /** Counts down once a cat trips the mine. */
+  armTimer: number;
   armed: boolean;
-  pendingDamage: number;
-  batchTimer: number;
-  triggers: TriggerBinding[];
   absorbedBulletSerials: Set<number>;
 }
 
-export interface LivingQueenWasp {
-  x: number;
-  y: number;
+export interface LivingQueenWasp extends LivingGun {
   angle: number;
   baseDamage: number;
-  stingTimer: number; // 0.6s autonomous sting at 40%
+  stingTimer: number;
   drones: number;
-  maxDrones: number; // 6 base, 8 upgraded
-  sinceKillSec: number; // 1 drone leaves every 8s without a kill
-  pendingDamage: number;
-  batchTimer: number;
-  triggers: TriggerBinding[];
+  maxDrones: number;
+  sinceKillSec: number;
 }
 
 export interface LivingWeaponsState {
@@ -87,374 +93,299 @@ export function clearLivingWeapons(state: LivingWeaponsState): void {
   state.queenWasp = null;
 }
 
-export function isLivingWeaponArchetype(id: string): boolean {
-  return id === 'cryo_spire' || id === 'big_mine' || id === 'queen_wasp';
-}
-
-function clampArena(x: number, y: number): { x: number; y: number } {
+/** On the target: where the plane aims, or where the shot landed that set off a linked cast. */
+function getPlantPoint(world: EngineWorldState, cast: ResolvedCast): { x: number; y: number } {
+  const { node, originX, originY, baseAngle, ignoreEnemyId } = cast;
+  let dist = 0;
+  if (node.depth === 0) {
+    const { aimTargetX, aimTargetY } = world.player;
+    const near = findNearestEnemy(world, originX, originY, ignoreEnemyId);
+    const target =
+      aimTargetX > 0 || aimTargetY > 0 ? { x: aimTargetX, y: aimTargetY } : near;
+    dist = target ? Math.hypot(target.x - originX, target.y - originY) : 245;
+    dist = Math.max(115, Math.min(380, dist));
+  }
   return {
-    x: Math.max(48, Math.min(WORLD_W - 48, x)),
-    y: Math.max(48, Math.min(WORLD_H - 48, y)),
+    x: Math.max(48, Math.min(WORLD_W - 48, originX + Math.cos(baseAngle) * dist)),
+    y: Math.max(48, Math.min(WORLD_H - 48, originY + Math.sin(baseAngle) * dist)),
   };
 }
 
-/**
- * Hands a cast of a rare living weapon over to `world.livingWeapons` instead of spawning bullets.
- * Returns true if handled.
- */
-export function feedLivingWeapon(
-  world: EngineWorldState,
-  cast: ResolvedCast
-): boolean {
-  const { node, originX, originY, baseAngle, requested, conditionalDmgMult, effectiveTriggers } = cast;
-  if (!isLivingWeaponArchetype(node.archetypeId)) return false;
+function feed(gun: LivingGun, damage: number): void {
+  gun.pendingDamage += damage;
+  if (gun.batchTimer <= 0) gun.batchTimer = LIVING_FEED_BATCH_SEC;
+}
 
-  // Tail Gun and Wing Guns suppress triggers and never feed living weapons.
-  if (effectiveTriggers.length === 0 && node.triggers.length > 0) return true;
+/** Hands the cast of a rare gun over to `world.livingWeapons`. Returns false for every other gun. */
+export function feedLivingWeapon(world: EngineWorldState, cast: ResolvedCast): boolean {
+  const { node, baseAngle, requested, conditionalDmgMult, feedsLivingGuns } = cast;
+  if (!isLivingGun(node.archetypeId)) return false;
+  if (!feedsLivingGuns) return true;
 
-  const feedDamage = Math.max(1, node.damage * Math.max(1, requested) * conditionalDmgMult);
-  const aimDist = 210;
-  const targetPos = clampArena(
-    originX + Math.cos(baseAngle) * aimDist,
-    originY + Math.sin(baseAngle) * aimDist
-  );
+  const guns = world.livingWeapons;
+  const damage = Math.max(1, node.damage * requested * conditionalDmgMult);
+  const at = getPlantPoint(world, cast);
+  const plant = (): LivingGun => ({
+    x: at.x,
+    y: at.y,
+    hitter: createDefaultPlayerBullet(),
+    pendingDamage: damage,
+    batchTimer: 0,
+  });
 
+  let gun: LivingGun;
   if (node.archetypeId === 'cryo_spire') {
-    const existing = world.livingWeapons.cryoSpire;
-    if (!existing) {
-      world.livingWeapons.cryoSpire = {
-        x: targetPos.x,
-        y: targetPos.y,
-        baseRadius: 115,
+    let spire = guns.cryoSpire;
+    if (!spire) {
+      spire = guns.cryoSpire = {
+        ...plant(),
+        baseRadius: SPIRE_RADIUS,
         radiusBonus: 0,
         unfedSec: 0,
-        pendingDamage: feedDamage,
-        batchTimer: 0, // pulse immediately on plant
-        rimeStacks: Math.max(1, node.appliesRime),
-        triggers: effectiveTriggers,
-        buffedBulletSerials: new Set<number>(),
+        buffedBulletSerials: new Set(),
       };
-      spawnBlastRing(world, targetPos.x, targetPos.y, 115, '#38BDF8', true);
+      spawnBlastRing(world, at.x, at.y, SPIRE_RADIUS, '#38BDF8', true);
     } else {
-      const curRadius = existing.baseRadius * (1 + existing.radiusBonus);
-      const dist = Math.hypot(targetPos.x - existing.x, targetPos.y - existing.y);
-      if (dist > curRadius * 1.5) {
-        existing.x = targetPos.x;
-        existing.y = targetPos.y;
-      }
-      existing.radiusBonus = Math.min(0.8, existing.radiusBonus + 0.06);
-      existing.unfedSec = 0;
-      existing.pendingDamage += feedDamage;
-      existing.rimeStacks = Math.max(existing.rimeStacks, node.appliesRime);
-      existing.triggers = effectiveTriggers;
-      if (existing.batchTimer <= 0) existing.batchTimer = LIVING_FEED_BATCH_SEC;
+      const reach = spire.baseRadius * (1 + spire.radiusBonus) * 1.5;
+      if (Math.hypot(at.x - spire.x, at.y - spire.y) > reach) Object.assign(spire, at);
+      spire.radiusBonus = Math.min(SPIRE_MAX_GROWTH, spire.radiusBonus + 0.06);
+      spire.unfedSec = 0;
+      feed(spire, damage);
     }
-    return true;
-  }
-
-  if (node.archetypeId === 'big_mine') {
-    const existing = world.livingWeapons.bigMine;
-    if (!existing) {
-      world.livingWeapons.bigMine = {
-        x: targetPos.x,
-        y: targetPos.y,
-        radius: 130,
-        baseDamage: feedDamage,
-        storedDamage: feedDamage,
+    gun = spire;
+  } else if (node.archetypeId === 'big_mine') {
+    let mine = guns.bigMine;
+    if (!mine) {
+      mine = guns.bigMine = {
+        ...plant(),
+        pendingDamage: 0,
+        radius: MINE_RADIUS,
+        baseDamage: damage,
+        storedDamage: damage,
         feedCount: 1,
         ageSec: 0,
         unfedSec: 0,
         armTimer: 0,
         armed: false,
-        pendingDamage: 0,
-        batchTimer: 0,
-        triggers: effectiveTriggers,
-        absorbedBulletSerials: new Set<number>(),
+        absorbedBulletSerials: new Set(),
       };
-      spawnBlastRing(world, targetPos.x, targetPos.y, 64, '#F59E0B', true);
+      spawnBlastRing(world, at.x, at.y, 64, '#F59E0B', true);
     } else {
-      existing.unfedSec = 0;
-      existing.triggers = effectiveTriggers;
-      if (existing.feedCount < 12) {
-        existing.feedCount += 1;
-        existing.pendingDamage += feedDamage;
-        existing.radius = Math.min(240, existing.radius + 8);
-        if (existing.batchTimer <= 0) existing.batchTimer = LIVING_FEED_BATCH_SEC;
+      mine.unfedSec = 0;
+      // Left behind, it would wait out the fight where no cat goes.
+      if (!mine.armed && Math.hypot(at.x - mine.x, at.y - mine.y) > mine.radius * 1.5) {
+        Object.assign(mine, at);
+      }
+      if (mine.feedCount < MINE_MAX_FEEDS) {
+        mine.feedCount += 1;
+        mine.radius = Math.min(MINE_MAX_RADIUS, mine.radius + 8);
+        feed(mine, damage);
       }
     }
-    return true;
-  }
-
-  if (node.archetypeId === 'queen_wasp') {
-    const existing = world.livingWeapons.queenWasp;
-    const maxDrones = node.upgraded ? 8 : 6;
-    if (!existing) {
-      world.livingWeapons.queenWasp = {
-        x: originX,
-        y: originY,
+    gun = mine;
+  } else {
+    let queen = guns.queenWasp;
+    const baseDamage = node.damage * conditionalDmgMult;
+    if (!queen) {
+      queen = guns.queenWasp = {
+        ...plant(),
+        x: cast.originX,
+        y: cast.originY,
         angle: baseAngle,
-        baseDamage: node.damage * conditionalDmgMult,
+        baseDamage,
         stingTimer: 0.6,
         drones: 0,
-        maxDrones,
+        maxDrones: 0,
         sinceKillSec: 0,
-        pendingDamage: feedDamage,
-        batchTimer: 0, // dive immediately on first cast
-        triggers: effectiveTriggers,
       };
     } else {
-      existing.maxDrones = maxDrones;
-      existing.baseDamage = Math.max(existing.baseDamage, node.damage * conditionalDmgMult);
-      existing.pendingDamage += feedDamage;
-      existing.triggers = effectiveTriggers;
-      if (existing.batchTimer <= 0) existing.batchTimer = LIVING_FEED_BATCH_SEC;
+      queen.baseDamage = Math.max(queen.baseDamage, baseDamage);
+      feed(queen, damage);
     }
-    return true;
+    queen.maxDrones = node.upgraded ? 8 : 6;
+    gun = queen;
   }
 
-  return false;
+  writeCastToHitter(world, gun.hitter, cast);
+  gun.hitter.sourceArchetype = node.archetypeId;
+  gun.hitter.rootShotId = 0;
+  return true;
 }
 
-function fireLivingTriggers(
+/** One strike of a rare gun, with everything its last cast carried. */
+function strike(
   world: EngineWorldState,
-  triggers: readonly TriggerBinding[],
-  event: 'onHit' | 'onExpire',
-  x: number,
-  y: number,
-  angle: number,
-  onEnemyDeath?: (e: EnemyUnit) => void
+  gun: LivingGun,
+  blast: Pick<Blast, 'radius' | 'damage' | 'trippedBy' | 'firesLinks'>,
+  onEnemyDeath: (e: EnemyUnit) => void,
+  onKill?: () => void
 ): void {
-  for (const trig of triggers) {
-    if (trig.event === event) {
-      fireTriggerPayload(world, trig, x, y, angle, -1, onEnemyDeath, 0);
-    }
-  }
+  const { hitter } = gun;
+  hitter.x = gun.x;
+  hitter.y = gun.y;
+  hitter.onKillProcs = 0;
+  const alreadyDead = new Set<number>();
+  blastEnemies(world, hitter, {
+    x: gun.x,
+    y: gun.y,
+    reach: blast.radius > 0 ? BLAST_REACH : 0,
+    directHitEnemyId: -1,
+    ...blast,
+    damage: Math.max(1, Math.round(blast.damage)),
+    // One feed is many shots. Burns grow with the hit that starts them, so they start from one shot.
+    igniteSeedDamage: hitter.baseDamage,
+    corrosiveSeedDamage: hitter.baseDamage,
+    onEnemyDeath: (victim) => {
+      if (!alreadyDead.has(victim.id)) {
+        alreadyDead.add(victim.id);
+        onKill?.();
+        triggerBulletOnKill(world, hitter, victim, onEnemyDeath);
+      }
+      onEnemyDeath(victim);
+    },
+  });
+}
+
+/** Whether feeds are waiting and their 0.12 s are over. */
+function isBatchDue(gun: LivingGun, dt: number): boolean {
+  if (gun.pendingDamage <= 0) return false;
+  gun.batchTimer -= dt;
+  return gun.batchTimer <= 0;
 }
 
 export function updateLivingWeapons(
   world: EngineWorldState,
   dt: number,
-  onEnemyDeath?: (e: EnemyUnit) => void
+  onEnemyDeath: (e: EnemyUnit) => void = () => {}
 ): void {
-  const lw = world.livingWeapons;
+  updateSpire(world, dt, onEnemyDeath);
+  updateBigMine(world, dt, onEnemyDeath);
+  updateQueen(world, dt, onEnemyDeath);
+}
 
-  // 1. Cryo-Spire
-  const spire = lw.cryoSpire;
-  if (spire) {
-    spire.unfedSec += dt;
-    spire.radiusBonus = Math.max(0, spire.radiusBonus - 0.15 * dt);
-    const radius = spire.baseRadius * (1 + spire.radiusBonus);
-    const r2 = radius * radius;
+function updateSpire(world: EngineWorldState, dt: number, onEnemyDeath: (e: EnemyUnit) => void): void {
+  const spire = world.livingWeapons.cryoSpire;
+  if (!spire) return;
+  spire.unfedSec += dt;
+  spire.radiusBonus = Math.max(0, spire.radiusBonus - 0.15 * dt);
+  const radius = spire.baseRadius * (1 + spire.radiusBonus);
 
-    // Buff player shots flying through the spire field (+1 Chill and +30% damage, once each)
-    for (let i = 0; i < world.playerBullets.length; i += 1) {
-      const b = world.playerBullets[i];
-      if (!b.active || spire.buffedBulletSerials.has(b.serial)) continue;
-      const dx = b.x - spire.x;
-      const dy = b.y - spire.y;
-      if (dx * dx + dy * dy <= r2) {
-        spire.buffedBulletSerials.add(b.serial);
-        b.damage *= 1.3;
-        b.rimeStacksOnHit = Math.min(4, b.rimeStacksOnHit + 1);
-      }
-    }
-
-    if (spire.pendingDamage > 0) {
-      spire.batchTimer -= dt;
-      if (spire.batchTimer <= 0) {
-        const dmg = spire.pendingDamage;
-        spire.pendingDamage = 0;
-        let hitAny = false;
-        let aimA = 0;
-        for (let i = 0; i < world.enemies.length; i += 1) {
-          const e = world.enemies[i];
-          if (e.hp <= 0) continue;
-          const dx = e.x - spire.x;
-          const dy = e.y - spire.y;
-          if (dx * dx + dy * dy <= r2) {
-            hitAny = true;
-            aimA = Math.atan2(dy, dx);
-            applyRimeAndShatter(
-              world,
-              e,
-              dmg,
-              false,
-              spire.rimeStacks,
-              0,
-              0,
-              false,
-              1,
-              'cryo_spire',
-              0,
-              spire.triggers,
-              0,
-              onEnemyDeath
-            );
-            dealEnemyDamage(world, e, dmg, 'cryo_spire', 0, 'direct', true);
-            if (e.hp <= 0 && onEnemyDeath) onEnemyDeath(e);
-          }
-        }
-        spawnBlastRing(world, spire.x, spire.y, radius, '#7DD3FC', true);
-        if (hitAny) {
-          fireLivingTriggers(world, spire.triggers, 'onHit', spire.x, spire.y, aimA, onEnemyDeath);
-        }
-      }
-    }
-
-    if (spire.unfedSec >= 4.0) {
-      lw.cryoSpire = null;
-    }
+  // Your other shots gain a Chill and 30% damage on their way through, once each.
+  for (const b of world.playerBullets) {
+    if (!b.active || spire.buffedBulletSerials.has(b.serial)) continue;
+    if ((b.x - spire.x) ** 2 + (b.y - spire.y) ** 2 > radius * radius) continue;
+    spire.buffedBulletSerials.add(b.serial);
+    b.damage *= 1.3;
+    b.rimeStacksOnHit = Math.min(4, b.rimeStacksOnHit + 1);
   }
 
-  // 2. The Big One (`big_mine`)
-  const mine = lw.bigMine;
-  if (mine) {
-    mine.ageSec += dt;
-    mine.unfedSec += dt;
-
-    if (mine.pendingDamage > 0) {
-      mine.batchTimer -= dt;
-      if (mine.batchTimer <= 0) {
-        mine.storedDamage += mine.pendingDamage;
-        mine.pendingDamage = 0;
-        spawnBlastRing(world, mine.x, mine.y, 44, '#FBBF24', true);
-      }
-    }
-
-    // Grows by itself for the first 5s (+20% of base shot per second)
-    if (mine.ageSec <= 5.0) {
-      mine.storedDamage += mine.baseDamage * 0.2 * dt;
-    }
-    // Above base damage, drains 8%/s after 3s unfed
-    if (mine.unfedSec > 3.0 && mine.storedDamage > mine.baseDamage) {
-      mine.storedDamage = Math.max(
-        mine.baseDamage,
-        mine.storedDamage - (mine.storedDamage - mine.baseDamage) * 0.08 * dt
-      );
-    }
-
-    // Allied shots passing through add half their damage
-    const absorbR2 = 54 * 54;
-    for (let i = 0; i < world.playerBullets.length; i += 1) {
-      const b = world.playerBullets[i];
-      if (!b.active || mine.absorbedBulletSerials.has(b.serial)) continue;
-      const dx = b.x - mine.x;
-      const dy = b.y - mine.y;
-      if (dx * dx + dy * dy <= absorbR2) {
-        mine.absorbedBulletSerials.add(b.serial);
-        mine.storedDamage += b.damage * 0.5;
-        mine.unfedSec = 0;
-      }
-    }
-
-    // Proximity trigger within 84px -> arms in 0.4s
-    if (!mine.armed) {
-      const proxR2 = 84 * 84;
-      for (let i = 0; i < world.enemies.length; i += 1) {
-        const e = world.enemies[i];
-        if (e.hp <= 0) continue;
-        const dx = e.x - mine.x;
-        const dy = e.y - mine.y;
-        if (dx * dx + dy * dy <= proxR2) {
-          mine.armed = true;
-          mine.armTimer = 0.4;
-          break;
-        }
-      }
-    } else {
-      mine.armTimer -= dt;
-      if (mine.armTimer <= 0) {
-        const blastDmg = mine.storedDamage + mine.pendingDamage;
-        const blastR2 = mine.radius * mine.radius;
-        let hitAny = false;
-        let aimA = 0;
-        for (let i = 0; i < world.enemies.length; i += 1) {
-          const e = world.enemies[i];
-          if (e.hp <= 0) continue;
-          const dx = e.x - mine.x;
-          const dy = e.y - mine.y;
-          if (dx * dx + dy * dy <= blastR2) {
-            hitAny = true;
-            aimA = Math.atan2(dy, dx);
-            dealEnemyDamage(world, e, blastDmg, 'big_mine', 0, 'direct', true);
-            if (e.hp <= 0 && onEnemyDeath) onEnemyDeath(e);
-          }
-        }
-        spawnBlastRing(world, mine.x, mine.y, mine.radius, '#FB923C', true);
-        spawnExplosionParticles(world, mine.x, mine.y, '#FDE047', 16);
-        spawnFloatingText(world, mine.x, mine.y - 24, `BOOM ${Math.round(blastDmg)}`, '#FDE047', 0.85);
-        if (hitAny) {
-          fireLivingTriggers(world, mine.triggers, 'onHit', mine.x, mine.y, aimA, onEnemyDeath);
-        }
-        fireLivingTriggers(world, mine.triggers, 'onExpire', mine.x, mine.y, aimA, onEnemyDeath);
-        lw.bigMine = null;
-      }
-    }
+  if (isBatchDue(spire, dt)) {
+    const damage = spire.pendingDamage;
+    spire.pendingDamage = 0;
+    strike(world, spire, { radius, damage, firesLinks: true }, onEnemyDeath);
+    spawnBlastRing(world, spire.x, spire.y, radius, '#7DD3FC', true);
   }
 
-  // 3. Queen Wasp (`queen_wasp`)
-  const queen = lw.queenWasp;
-  if (queen) {
-    queen.sinceKillSec += dt;
-    if (queen.sinceKillSec >= 8.0 && queen.drones > 0) {
-      queen.drones -= 1;
-      queen.sinceKillSec = 0;
-    }
+  if (spire.unfedSec >= 4) {
+    world.livingWeapons.cryoSpire = null;
+    fireExpireTriggers(world, spire.hitter, spire.hitter.angle, -1, onEnemyDeath);
+  }
+}
 
-    const nearest = findNearestEnemy(world, queen.x, queen.y, -1);
-    if (nearest) {
-      const dx = nearest.x - queen.x;
-      const dy = nearest.y - queen.y;
-      const dist = Math.hypot(dx, dy);
-      queen.angle = Math.atan2(dy, dx);
-      if (dist > 34) {
-        const move = Math.min(dist - 24, 340 * dt);
-        queen.x += Math.cos(queen.angle) * move;
-        queen.y += Math.sin(queen.angle) * move;
-      }
-    }
+function updateBigMine(world: EngineWorldState, dt: number, onEnemyDeath: (e: EnemyUnit) => void): void {
+  const mine = world.livingWeapons.bigMine;
+  if (!mine) return;
+  mine.ageSec += dt;
+  mine.unfedSec += dt;
 
-    // Autonomous sting every 0.6s at 40%
-    queen.stingTimer -= dt;
-    if (queen.stingTimer <= 0 && nearest) {
-      queen.stingTimer = 0.6;
-      const stingDmg = queen.baseDamage * 0.4 * (1 + queen.drones * 0.08);
-      dealEnemyDamage(world, nearest, stingDmg, 'queen_wasp', 0, 'direct', true);
-      if (nearest.hp <= 0) {
+  if (isBatchDue(mine, dt)) {
+    mine.storedDamage += mine.pendingDamage;
+    mine.pendingDamage = 0;
+    spawnBlastRing(world, mine.x, mine.y, 44, '#FBBF24', true);
+  }
+  // Grows by itself for 5 s, by 20% of a shot per second.
+  if (mine.ageSec <= 5) mine.storedDamage += mine.baseDamage * 0.2 * dt;
+  // Unfed for 3 s, it loses 8% a second of what is above the base.
+  if (mine.unfedSec > 3 && mine.storedDamage > mine.baseDamage) {
+    mine.storedDamage -= (mine.storedDamage - mine.baseDamage) * 0.08 * dt;
+  }
+
+  // Your other shots pass through and leave half their damage.
+  for (const b of world.playerBullets) {
+    if (!b.active || mine.absorbedBulletSerials.has(b.serial)) continue;
+    if ((b.x - mine.x) ** 2 + (b.y - mine.y) ** 2 > 54 * 54) continue;
+    mine.absorbedBulletSerials.add(b.serial);
+    mine.storedDamage += b.damage * 0.5;
+    mine.unfedSec = 0;
+  }
+
+  if (!mine.armed) {
+    mine.armed = world.enemies.some(
+      (e) =>
+        e.hp > 0 &&
+        (e.x - mine.x) ** 2 + (e.y - mine.y) ** 2 <= (MINE_TRIP_RADIUS + e.radius * BLAST_REACH) ** 2
+    );
+    mine.armTimer = 0.4;
+    return;
+  }
+  mine.armTimer -= dt;
+  if (mine.armTimer > 0) return;
+
+  // Gone before it strikes, so a link it sets off plants a new one.
+  world.livingWeapons.bigMine = null;
+  const damage = mine.storedDamage + mine.pendingDamage;
+  strike(world, mine, { radius: mine.radius, damage, firesLinks: true }, onEnemyDeath);
+  fireExpireTriggers(world, mine.hitter, mine.hitter.angle, -1, onEnemyDeath);
+  spawnBlastRing(world, mine.x, mine.y, mine.radius, '#FB923C', true);
+  spawnExplosionParticles(world, mine.x, mine.y, '#FDE047', 16);
+  spawnFloatingText(world, mine.x, mine.y - 24, `BOOM ${Math.round(damage)}`, '#FDE047', 0.85);
+}
+
+function updateQueen(world: EngineWorldState, dt: number, onEnemyDeath: (e: EnemyUnit) => void): void {
+  const queen = world.livingWeapons.queenWasp;
+  if (!queen) return;
+  queen.sinceKillSec += dt;
+  if (queen.sinceKillSec >= 8 && queen.drones > 0) {
+    queen.drones -= 1;
+    queen.sinceKillSec = 0;
+  }
+
+  const prey = findNearestEnemy(world, queen.x, queen.y, -1);
+  queen.stingTimer -= dt;
+  const isDiveDue = isBatchDue(queen, dt);
+  if (!prey) return;
+
+  const dist = Math.hypot(prey.x - queen.x, prey.y - queen.y);
+  queen.angle = Math.atan2(prey.y - queen.y, prey.x - queen.x);
+  if (dist > 34) {
+    const move = Math.min(dist - 24, 340 * dt);
+    queen.x += Math.cos(queen.angle) * move;
+    queen.y += Math.sin(queen.angle) * move;
+  }
+
+  const hit = (damage: number, firesLinks: boolean) =>
+    strike(
+      world,
+      queen,
+      { radius: 0, trippedBy: prey, damage: damage * (1 + queen.drones * 0.08), firesLinks },
+      onEnemyDeath,
+      () => {
         queen.drones = Math.min(queen.maxDrones, queen.drones + 1);
         queen.sinceKillSec = 0;
-        if (onEnemyDeath) onEnemyDeath(nearest);
       }
-    }
+    );
 
-    // Batched feed dive
-    if (queen.pendingDamage > 0) {
-      queen.batchTimer -= dt;
-      if (queen.batchTimer <= 0) {
-        const diveDmg = queen.pendingDamage * (1 + queen.drones * 0.08);
-        queen.pendingDamage = 0;
-        if (nearest) {
-          queen.x = nearest.x - Math.cos(queen.angle) * 20;
-          queen.y = nearest.y - Math.sin(queen.angle) * 20;
-          dealEnemyDamage(world, nearest, diveDmg, 'queen_wasp', 0, 'direct', true);
-          spawnExplosionParticles(world, nearest.x, nearest.y, '#C084FC', 8);
-          fireLivingTriggers(
-            world,
-            queen.triggers,
-            'onHit',
-            nearest.x,
-            nearest.y,
-            queen.angle,
-            onEnemyDeath
-          );
-          if (nearest.hp <= 0) {
-            queen.drones = Math.min(queen.maxDrones, queen.drones + 1);
-            queen.sinceKillSec = 0;
-            if (onEnemyDeath) onEnemyDeath(nearest);
-          }
-        }
-      }
-    }
+  if (queen.stingTimer <= 0) {
+    queen.stingTimer = 0.6;
+    hit(queen.baseDamage * 0.4, false);
+  }
+  if (isDiveDue && prey.hp > 0) {
+    const damage = queen.pendingDamage;
+    queen.pendingDamage = 0;
+    queen.x = prey.x - Math.cos(queen.angle) * 20;
+    queen.y = prey.y - Math.sin(queen.angle) * 20;
+    hit(damage, true);
+    spawnExplosionParticles(world, prey.x, prey.y, '#C084FC', 8);
   }
 }
 

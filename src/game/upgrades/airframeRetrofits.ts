@@ -2,6 +2,7 @@
  * Tier 3 Upgrades: Boss-Only Structural Airframe Retrofits (docs/UPGRADE_RULES.md).
  */
 
+import { isLinkModule } from '../ordnance/gunFit';
 import { sampleWithoutRepeats } from '../random';
 import type { AirframeRetrofitDef, BarrelState, RetrofitId } from '../types';
 
@@ -81,7 +82,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     name: 'Full Salvo',
     shortTag: 'ALL FIRE TOGETHER',
     description:
-      'All guns that take turns fire together (reload is the longest +15%). With no triggers in the barrel, +20% damage.',
+      'All guns that take turns fire together (reload is the longest +25%). With no triggers in the barrel, +20% damage.',
     accentColor: '#FACC15',
   },
   forked_trigger: {
@@ -122,7 +123,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     name: 'Wing Rack',
     shortTag: 'RESERVE MODS',
     description:
-      'Modifiers and multicasts in the Wing Reserve boost every first gun of a chain at half strength (full elements, max +1 shot).',
+      'Modifiers and multicasts in the Wing Reserve boost every first gun of a chain at half strength (full elements). At most +1 shot, for 25% less damage.',
     accentColor: '#A3E635',
   },
   prismatic_chamber: {
@@ -130,7 +131,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     name: 'Prismatic Chamber',
     shortTag: 'CYCLE ELEMENT (SLOT)',
     description:
-      'The gun here cycles fire, frost (2 Chill), acid (2 Acid), and lightning each volley. Unlocks all elemental payoffs.',
+      'The gun here cycles fire, frost, acid and lightning each volley. Its shots deal 30% less damage. Unlocks all elemental payoffs.',
     accentColor: '#F472B6',
     slotBased: true,
   },
@@ -139,7 +140,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     name: 'Double-Stamped',
     shortTag: 'SLOT COUNTS TWICE',
     description:
-      'Whatever is in this chamber counts twice: guns echo at 70%, mods/multicasts apply twice, triggers echo at 60% sharing charge (link cards once).',
+      'Whatever is in this chamber counts twice: guns and triggers echo at 45%, mods and multicasts add 40% of themselves (link cards once).',
     accentColor: '#FDE047',
     slotBased: true,
   },
@@ -211,29 +212,30 @@ export function isRetrofitEligible(
   return true;
 }
 
-/** Picks a sensible default chamber index for a slot-based retrofit when none is specified. */
+/** Chambers a slot-based retrofit does something in. */
+export function canFitRetrofitAt(id: RetrofitId, barrel: BarrelState, slot: number): boolean {
+  const item = barrel.slots[slot];
+  if (!item) return false;
+  if (id === 'double_stamped') return !isLinkModule(item.archetypeId);
+  return item.kind === 'projectile';
+}
+
+/** The chamber a slot-based retrofit goes to when nobody picked one: the last gun, or the first module. */
 export function pickDefaultRetrofitSlot(id: RetrofitId, barrel: BarrelState): number {
-  const used = new Set(Object.values(barrel.retrofitSlots ?? {}).filter((v): v is number => v !== undefined));
-  if (id === 'clockwork_wingman') {
-    // Prefer the second root gun so the primary chain stays on the plane.
-    const rootGuns: number[] = [];
-    let afterTrigger = false;
-    for (let i = 0; i < barrel.slotCount; i += 1) {
-      const m = barrel.slots[i];
-      if (!m) continue;
-      if (m.kind === 'trigger') afterTrigger = true;
-      else if (m.kind === 'projectile') {
-        if (!afterTrigger && !used.has(i)) rootGuns.push(i);
-        afterTrigger = false;
-      }
-    }
-    if (rootGuns.length >= 2) return rootGuns[rootGuns.length - 1];
-    if (rootGuns.length === 1) return rootGuns[0];
-  }
-  for (let i = 0; i < barrel.slotCount; i += 1) {
-    if (barrel.slots[i] && !used.has(i)) return i;
-  }
-  return 0;
+  const fitting = barrel.slots.flatMap((_, i) => (canFitRetrofitAt(id, barrel, i) ? [i] : []));
+  return (id === 'double_stamped' ? fitting[0] : fitting[fitting.length - 1]) ?? 0;
+}
+
+/** The barrel with the retrofit bolted on. `slot` only matters for the slot-based ones. */
+export function fitRetrofit(barrel: BarrelState, id: RetrofitId, slot: number): BarrelState {
+  if (barrel.retrofits.includes(id)) return barrel;
+  return {
+    ...barrel,
+    retrofits: [...barrel.retrofits, id],
+    ...(AIRFRAME_RETROFITS[id].slotBased
+      ? { retrofitSlots: { ...barrel.retrofitSlots, [id]: slot } }
+      : {}),
+  };
 }
 
 export function rollAirframeRetrofitChoices(

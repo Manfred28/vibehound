@@ -99,8 +99,8 @@ describe('Phase 5c Link Cards (Funnel, Crossfeed, Chain Letter, Alternator)', ()
     const plan = compileBarrelPlan(barrel, []);
     expect(plan.blocks).toHaveLength(2);
     expect(plan.blocks[0].fireIntervalSec).toBeCloseTo(plan.blocks[1].fireIntervalSec, 4);
-    expect(plan.blocks[0].alternatorStepBonus).toBeCloseTo(0.1, 4);
-    expect(plan.blocks[1].alternatorMaxBonus).toBeCloseTo(0.6, 4);
+    expect(plan.blocks[0].alternatorStepBonus).toBeCloseTo(0.08, 4);
+    expect(plan.blocks[1].alternatorMaxBonus).toBeCloseTo(0.4, 4);
     // Downstream On-Hit -> Rail listens to BOTH Rivet and Flak and shares one payload node
     expect(plan.blocks[0].rootNodes[0].triggers).toHaveLength(1);
     expect(plan.blocks[1].rootNodes[0].triggers).toHaveLength(1);

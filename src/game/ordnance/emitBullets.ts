@@ -16,6 +16,7 @@ import {
 } from '../engineState';
 import type { CastNode } from '../types';
 import { startBoomerang } from './boomerangFlight';
+import { MAX_ORB_REAIMS } from './ballLightning';
 import { acquirePlayerBullet, releasePlayerBullet } from './bulletPool';
 import type { ResolvedCast } from './castTypes';
 import { launchCarriedOrbiters } from './emitCast';
@@ -261,6 +262,30 @@ function resolveDeployFocus(
   return { pincerFocusDist, pincerOriginX, pincerOriginY, spireFocusDist };
 }
 
+/**
+ * Fills a bullet that is not in the pool with everything a cast's hits carry (crit, elements, shred,
+ * links). Rare guns shoot nothing, and strike through one of these with the usual blast code.
+ */
+export function writeCastToHitter(world: EngineWorldState, slot: PlayerBullet, cast: ResolvedCast): void {
+  const volley: BulletVolley = {
+    count: 1,
+    subPerCast: 1,
+    compressed: false,
+    compressionRatio: 1,
+    pincerFocusDist: 0,
+    spireFocusDist: 0,
+    pincerCastId: 0,
+  };
+  const shot: BulletShot = {
+    index: 0,
+    angle: cast.baseAngle,
+    spawnX: cast.originX,
+    spawnY: cast.originY,
+    pincerSide: 0,
+  };
+  initBullet(world, slot, { ...cast, ignoreEnemyId: -1 }, volley, shot);
+}
+
 /** Writes the resolved cast into a pooled bullet. */
 function initBullet(
   world: EngineWorldState,
@@ -406,7 +431,7 @@ function initBullet(
     slot.ballZapDamageMult = node.ballZapDamageMult || 0.45;
     slot.ballZapTimer = slot.ballZapInterval * 0.5;
     // ORD-R10: Bounce modifier converts into expiry re-aims; orb ignores walls & has infinite pierce
-    slot.ballReaimBounces = slot.bounces;
+    slot.ballReaimBounces = Math.min(MAX_ORB_REAIMS, slot.bounces);
     slot.bounces = 0;
     slot.pierce = 999;
   }

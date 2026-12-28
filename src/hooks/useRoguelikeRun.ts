@@ -84,7 +84,7 @@ import type {
   StarterPlaneId,
 } from '../game/types';
 import {
-  AIRFRAME_RETROFITS,
+  fitRetrofit,
   pickDefaultRetrofitSlot,
   rollAirframeRetrofitChoices,
 } from '../game/upgrades/airframeRetrofits';
@@ -155,7 +155,8 @@ export interface RoguelikeRunController {
   skipRewardModule: () => void;
   claimRewardRelic: (id: RelicId) => void;
   pickRewardTuneUp: (tuneUp: FieldTuneUp, targetSlotIndex?: number) => void;
-  pickBossRetrofit: (retrofitId: RetrofitId) => void;
+  /** `slotIdx` is the chamber for a slot-based retrofit. */
+  pickBossRetrofit: (retrofitId: RetrofitId, slotIdx?: number) => void;
   finishRewardAndContinue: () => void;
   // Bazaar actions
   buyBazaarModule: (offerId: string) => 'fused' | 'slotted' | 'reserved' | 'full' | 'cant_afford';
@@ -858,21 +859,11 @@ export function useRoguelikeRun(): RoguelikeRunController {
   const pickBossRetrofit = useCallback((retrofitId: RetrofitId, slotIdx?: number) => {
     setRun((prev) => {
       if (!prev?.pendingReward || prev.pendingReward.retrofitPicked) return prev;
-      const nextRetrofits = prev.barrel.retrofits.includes(retrofitId)
-        ? prev.barrel.retrofits
-        : [...prev.barrel.retrofits, retrofitId];
-      const def = AIRFRAME_RETROFITS[retrofitId];
-      const nextRetrofitSlots = def?.slotBased
-        ? {
-            ...(prev.barrel.retrofitSlots ?? {}),
-            [retrofitId]: slotIdx ?? pickDefaultRetrofitSlot(retrofitId, prev.barrel),
-          }
-        : prev.barrel.retrofitSlots;
-      const nextBarrel = {
-        ...prev.barrel,
-        retrofits: nextRetrofits,
-        ...(nextRetrofitSlots ? { retrofitSlots: nextRetrofitSlots } : {}),
-      };
+      const nextBarrel = fitRetrofit(
+        prev.barrel,
+        retrofitId,
+        slotIdx ?? pickDefaultRetrofitSlot(retrofitId, prev.barrel)
+      );
       const nextDef = compileRunDefense({ ...prev, barrel: nextBarrel });
       return {
         ...prev,

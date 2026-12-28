@@ -12,6 +12,7 @@ import type { EmitCastOptions, ResolvedCast } from './castTypes';
 import { emitBeams } from './emitBeam';
 import { emitBullets } from './emitBullets';
 import { emitSirenDrops } from './emitSiren';
+import { withPrismaticElement } from './nodeElements';
 import { RELAY_MIN_POWER, spendRelayCharge } from './relayCharge';
 
 export function emitCastNode(
@@ -29,16 +30,8 @@ export function emitCastNode(
 
   let node = rawNode;
   if (rawNode.isPrismatic) {
-    const phase = world.prismaticVolleyIndex % 4;
+    node = withPrismaticElement(rawNode, world.prismaticVolleyIndex);
     world.prismaticVolleyIndex += 1;
-    node = {
-      ...rawNode,
-      appliesIgnite: phase === 0 ? true : rawNode.appliesIgnite,
-      appliesRime: phase === 1 ? Math.max(2, rawNode.appliesRime) : rawNode.appliesRime,
-      appliesAcid: phase === 2 ? Math.max(2, rawNode.appliesAcid) : rawNode.appliesAcid,
-      appliesCharge: phase === 3 ? true : rawNode.appliesCharge,
-      chainTargets: phase === 3 ? Math.max(1, rawNode.chainTargets) : rawNode.chainTargets,
-    };
   }
 
   let resolvedRootShotId = options?.rootShotId ?? 0;
@@ -125,6 +118,7 @@ export function emitCastNode(
     resolvedCritChance,
     effectiveCritMult,
     effectiveTriggers,
+    feedsLivingGuns: !options?.suppressTriggers,
     resolvedArmorShred,
     resolvedRootShotId,
     isGhost: Boolean(options?.isGhost),
@@ -136,7 +130,7 @@ export function emitCastNode(
       delay: 0.12,
       node: rawNode,
       spreadScale,
-      damageScale: (options?.damageScale ?? 1) * 0.7,
+      damageScale: (options?.damageScale ?? 1) * DOUBLE_STAMP_GUN_POWER,
       suppressTriggers: Boolean(options?.suppressTriggers),
       isGhost: Boolean(options?.isGhost),
       singleShotOnly: Boolean(options?.singleShotOnly),
@@ -162,6 +156,8 @@ export function emitCastNode(
 }
 
 const PAYLOAD_BURST_STAGGER_SEC = 0.07;
+const DOUBLE_STAMP_GUN_POWER = 0.45;
+const DOUBLE_STAMP_TRIGGER_POWER = 0.45;
 
 export function fireTriggerPayload(
   world: EngineWorldState,
@@ -196,7 +192,7 @@ export function fireTriggerPayload(
       delay: PAYLOAD_BURST_STAGGER_SEC,
       node: trig.payload,
       spreadScale: 1.0,
-      damageScale: totalScale * 0.6,
+      damageScale: totalScale * DOUBLE_STAMP_TRIGGER_POWER,
       suppressTriggers: false,
       isGhost: false,
       singleShotOnly: false,

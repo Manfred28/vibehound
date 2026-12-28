@@ -3,8 +3,14 @@
  */
 
 import { compileBarrelPlan, computeLinkPowerStats, twinBreechSplitAt } from './chainCompiler';
-import { hasFlyingShot, modifierFitsGun } from './ordnance/gunFit';
+import { modifierFitsGun, triggerFitsGun } from './ordnance/gunFit';
 import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
+import {
+  AIRFRAME_RETROFITS,
+  canFitRetrofitAt,
+  fitRetrofit,
+  pickDefaultRetrofitSlot,
+} from './upgrades/airframeRetrofits';
 import type {
   BarrelState,
   CastNode,
@@ -278,6 +284,9 @@ export function describeIdleModule(plan: CastPlan, barrel: BarrelState, idx: num
   if (!item) return null;
   const isGunAt = (i: number) => barrel.slots[i]?.kind === 'projectile';
   if (plan.unusedSlotIndices.includes(idx)) {
+    if (item.archetypeId === 'counterweight' && barrel.slots.some((m) => m?.archetypeId === 'alternator')) {
+      return 'Does nothing next to an Alternator';
+    }
     if (item.archetypeId === 'y_pipe') {
       return 'Needs a trigger in the gap and two guns after it';
     }
@@ -296,11 +305,11 @@ export function describeIdleModule(plan: CastPlan, barrel: BarrelState, idx: num
     const gun = barrel.slots.find((m, i) => i > idx && m?.kind === 'projectile');
     return gun && !modifierFitsGun(item.archetypeId, gun.archetypeId) ? `Does nothing for ${gun.name}` : null;
   }
-  if (plan.unwiredTriggerIndices.includes(idx) && item.archetypeId === 'in_flight_trigger') {
+  if (plan.unwiredTriggerIndices.includes(idx)) {
     let before = idx - 1;
     while (before >= 0 && !isGunAt(before)) before -= 1;
     const gun = barrel.slots[before];
-    return gun && !hasFlyingShot(gun.archetypeId) ? `Does nothing after ${gun.name}` : null;
+    return gun && !triggerFitsGun(item.archetypeId, gun.archetypeId) ? `Does nothing after ${gun.name}` : null;
   }
   return null;
 }
@@ -363,6 +372,16 @@ export function buildPlainLanguageChainReadout(
     warnings.push(`${label} (Slot ${idx + 1}) has no Projectile after it — move it left.`);
   }
 
+  if (barrel) {
+    for (const [id, slot] of Object.entries(barrel.retrofitSlots ?? {}) as [RetrofitId, number][]) {
+      if (barrel.retrofits.includes(id) && !canFitRetrofitAt(id, barrel, slot)) {
+        warnings.push(
+          `${AIRFRAME_RETROFITS[id].name} (Slot ${slot + 1}) needs ${id === 'double_stamped' ? 'a module' : 'a gun'} in its chamber.`
+        );
+      }
+    }
+  }
+
   if (plan.blocks.length === 0) {
     return {
       steps: [],
@@ -414,7 +433,9 @@ export function previewRetrofitOnBarrel(
   const readoutFor = (b: BarrelState) =>
     buildPlainLanguageChainReadout(compileBarrelPlan(b, relicIds), b);
   const current = readoutFor(barrel);
-  const next = readoutFor({ ...barrel, retrofits: [...barrel.retrofits, retrofitId] });
+  const next = readoutFor(
+    fitRetrofit(barrel, retrofitId, pickDefaultRetrofitSlot(retrofitId, barrel))
+  );
   return {
     headline: next.headline,
     changesChain: next.headline !== current.headline,

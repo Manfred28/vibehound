@@ -141,7 +141,7 @@ describe('Phase 1 outlier reins and Burst Clock fix', () => {
     expect(dmg2).toBe(Math.round(80 * PINCER_REPEAT_CLAP_MULT));
   });
 
-  it('recharges On-Bounce Relay with a 40% minimum floor', () => {
+  it('recharges On-Bounce Relay with a 20% minimum floor', () => {
     const plan = compileBarrelPlan(makeBarrel(['sawtooth_disc', 'on_bounce_trigger', 'rail_slug']));
     const trig = plan.blocks[0].rootNodes[0].triggers[0];
 
@@ -154,7 +154,7 @@ describe('Phase 1 outlier reins and Burst Clock fix', () => {
     fireTriggerPayload(world, trig, 300, 300, 0, -1, () => {}, 1);
     const immediate = world.playerBullets.find((b) => b.active)!;
     expect(immediate.visualPower).toBe(ON_BOUNCE_MIN_POWER);
-    expect(immediate.visualPower).toBe(0.4);
+    expect(immediate.visualPower).toBe(0.2);
   });
 
   it('stops homing once a shot has bounced', () => {
