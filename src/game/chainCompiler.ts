@@ -1121,8 +1121,15 @@ function compileSequence(
 
 /** Share of a chaining shot's hit that arcs back into the target when no second enemy is in range. */
 const CORRODED_MAX_STACKS = 5;
-/** How often one carrier shot fires a recharging link. */
-export const RECHARGING_LINK_RATE = { on_hit: 0.85, on_expire: 0.7, in_flight: 1.5, orbit: 1, on_bounce: 1.3 };
+/** How often one carrier shot fires a recharging link. Foes are iced for about a quarter of a fight. */
+export const RECHARGING_LINK_RATE = {
+  on_hit: 0.85,
+  on_expire: 0.7,
+  in_flight: 1.5,
+  orbit: 1,
+  on_bounce: 1.3,
+  on_shatter: 0.25,
+};
 /** Full-power hits one boomerang shot is worth against a single target. */
 const BOOMERANG_EXPECTED_HITS = 1.4;
 

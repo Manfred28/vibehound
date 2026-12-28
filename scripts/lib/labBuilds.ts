@@ -150,6 +150,9 @@ export const REGRESSION_BUILDS: Record<LabTierId, Record<string, LabBuild>> = {
     'returning rails': build(
       'hoarfrost_needle alkahest_catalyst+ heavy_brass+ voltaic_choke+ boomerang_vane alternator thermal_overpressure+ rail_slug+'
     ),
+    'ring beam': build(
+      'ring_volley+ burst_clock ricochet_fins rivet_bolt+ on_bounce_trigger thermal_overpressure+ chain_letter prism_beam+'
+    ),
   },
 };
 
@@ -169,11 +172,17 @@ export const RETROFIT_BUILDS: Record<LabTierId, Record<string, LabBuild>> = {
     'two guns': build('twin_barrel+ rapid_breech+ rivet_bolt+ heavy_brass+ tri_fan deadeye_lens cryo_choke rail_slug+'),
     'wide ending': build('burst_clock rapid_breech+ rivet_bolt+ on_hit_trigger+ heavy_brass+ rail_slug+ tri_fan flak_canister'),
     'mods behind': build('twin_barrel+ burst_clock rivet_bolt+ heavy_brass+ deadeye_lens+ voltaic_choke tri_fan hoarfrost_needle+'),
+    // Does nothing until Prismatic Chamber or Wing Rack brings the frost.
+    'icy nova': build('boomerang_vane burst_clock+ tri_fan+ rivet_bolt+ on_shatter_trigger deadeye_lens thermal_overpressure+ brass_nova+'),
   },
 };
 
-/** What Wing Rack finds in the pouch when a sweep names no reserve. */
-export const WING_RACK_RESERVE = build('cryo_choke twin_barrel');
+/** What a sweep puts in the pouches when it names no reserve: Wing Rack needs mods there and Wing Guns needs guns. */
+export function sweepReserve(retrofits: readonly RetrofitId[]): LabBuild {
+  const rack = retrofits.includes('wing_rack');
+  if (retrofits.includes('wing_guns')) return build(rack ? 'twin_barrel rail_slug+' : 'rail_slug+ heavy_brass+');
+  return rack ? build('cryo_choke twin_barrel') : [];
+}
 
 const baseId = (entry: string) => entry.replace(/\+$/, '') as ModuleArchetypeId;
 const kindOf = (entry: string): ModuleKind => MODULE_BLUEPRINTS[baseId(entry)].kind;
