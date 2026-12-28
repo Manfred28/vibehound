@@ -63,7 +63,10 @@ type EdgeWeights = Record<SpawnEdge, number>;
 /** Stage-weighted edge mix: Act 1 eases new players in from the top, Act 3+ is fully even. */
 export function getStageEdgeWeights(world: EngineWorldState): EdgeWeights {
   if (world.activeWaveModifier?.id === 'airship_escort') {
-    return { top: 0.14, right: 0.72, bottom: 0.14, left: 0 };
+    // Raiders come head-on, then from the flanks once the airship nears the east edge
+    return (world.airshipEscort?.x ?? 0) < WORLD_W * 0.6
+      ? { top: 0.14, right: 0.72, bottom: 0.14, left: 0 }
+      : { top: 0.4, right: 0.1, bottom: 0.4, left: 0.1 };
   }
   const stage = world.activeStage;
   const even: EdgeWeights = { top: 1, right: 1, bottom: 1, left: 1 };

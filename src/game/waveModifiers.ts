@@ -4,6 +4,7 @@ import { TREASURE_CAT_SPEED } from './enemyRegistry';
 import {
   CROSSWIND_MAX_STRENGTH,
   CROSSWIND_TURN_SEC,
+  type AirshipEscortState,
   distToPlayerHitbox,
   EnemyKind,
   EngineWorldState,
@@ -18,6 +19,8 @@ import {
   WORLD_W,
 } from './engineState';
 import type { ScenarioId } from './moduleRoles';
+import { drawAirshipRoute, drawPostalAirship } from './rendering/postalAirshipRenderer';
+import { drawStormWall } from './rendering/stormGateRenderer';
 import { WaveModifierHudInfo, WaveModifierId } from './types';
 
 export interface WaveModifierSpec {
@@ -145,9 +148,9 @@ export const WAVE_MODIFIERS: Record<WaveModifierId, WaveModifierSpec> = {
   airship_escort: {
     id: 'airship_escort',
     name: 'Airship Escort',
-    shortRule: 'Protect the postal dirigible cruising east — slipstream recharges Barrel-Roll faster',
-    bannerSubtitle: 'Sideways convoy flight — screen incoming raiders from the postal dirigible',
-    lootSummary: 'Field Tune-Up Reward (if dirigible survives)',
+    shortRule: 'Fly close to move the postal airship. It takes far less damage while you do',
+    bannerSubtitle: 'Stay close to the postal airship and see it off the east edge',
+    lootSummary: 'Field Tune-Up (if the airship gets away)',
     threatTags: ['pack_front', 'divers'],
     dropChanceMult: 1.2,
     rarityLuckBoost: 0.55,
@@ -1247,113 +1250,184 @@ const crosswindModifierHandler: WaveModifierHandler = {
   },
 };
 
+/** Speed beside the player. The whole crossing takes about 20 s of close flying. */
+const ESCORT_CRUISE_SPEED = 60;
+const ESCORT_ENTER_SPEED = 150;
+/** With nobody left to fight, or the edge in reach, it opens the throttle by itself. */
+const ESCORT_LEAVE_SPEED = 240;
+/** Shots meant for the player land on it too, so the guard has to be worth more than that. */
+const ESCORT_GUARDED_DAMAGE_MULT = 0.3;
+const ESCORT_RAM_INTERVAL_SEC = 0.8;
+/** Half-size of the hull for hits. */
+const ESCORT_HALF_L = 80;
+const ESCORT_HALF_W = 36;
+
+function getEscortRoute(world: EngineWorldState) {
+  const ab = world.arenaBounds;
+  return {
+    /** Where it stops coming in by itself and waits for the player. */
+    waitX: ab.minX + 170,
+    /** Past here the player cannot keep up, so it needs nobody. */
+    freeX: ab.maxX - 90,
+    exitX: Math.max(WORLD_W, ab.maxX) + 115,
+  };
+}
+
+/** The route winds: one long bend each way with a smaller one laid over it. */
+function getEscortRouteY(world: EngineWorldState, bend: number, x: number): number {
+  const ab = world.arenaBounds;
+  const { waitX, exitX } = getEscortRoute(world);
+  const t = (x - waitX) / (exitX - waitX);
+  const swing = Math.max(0, Math.min(125, (ab.maxY - ab.minY) * 0.5 - 130));
+  const wave = Math.sin(t * Math.PI * 2.3) * 0.82 + Math.sin(t * Math.PI * 5.2) * 0.18;
+  return (ab.minY + ab.maxY) * 0.5 + bend * swing * (t > 0 ? wave : 0);
+}
+
+function touchesEscort(escort: AirshipEscortState, x: number, y: number, radius: number): boolean {
+  // In the hull's own frame, so a banked airship is hit where it is drawn
+  const dx = x - escort.x;
+  const dy = y - escort.y;
+  const cos = Math.cos(escort.tilt);
+  const sin = Math.sin(escort.tilt);
+  const along = (dx * cos + dy * sin) / (ESCORT_HALF_L + radius);
+  const across = (dy * cos - dx * sin) / (ESCORT_HALF_W + radius);
+  return along * along + across * across <= 1;
+}
+
 const airshipEscortHandler: WaveModifierHandler = {
   spec: WAVE_MODIFIERS.airship_escort,
   alertTone: 'event',
 
   setupWave({ world }) {
     const act = world.activeEncounter?.act ?? world.activeStage?.actNumber ?? 1;
-    const maxHp = 120 + act * 30;
+    const maxHp = 150 + act * 50;
     world.airshipEscort = {
-      x: 225,
+      x: -110,
       y: WORLD_H * 0.5,
-      vy: 42,
+      speed: ESCORT_ENTER_SPEED,
+      bend: Math.random() < 0.5 ? 1 : -1,
+      tilt: 0,
+      propAngle: 0,
       hp: maxHp,
       maxHp,
-      radius: 44,
-      auraRadius: 150,
+      auraRadius: 160,
       hitFlash: 0,
+      guardFlash: 0,
+      guard: 0,
       scrollX: 0,
       playerInSlipstream: false,
       destroyed: false,
-      raiderShotTimer: 2.2,
+      delivered: false,
+      raiderShotTimer: 3.4,
+      ramTimer: 0,
     };
     return false;
   },
 
   update({ world }, dt) {
     const escort = world.airshipEscort;
-    if (!escort) return;
+    if (!escort || escort.delivered) return;
 
-    // Continuous right-to-left parallax scroll for sideways convoy flight feel
-    escort.scrollX = (escort.scrollX + 260 * dt) % WORLD_W;
-    if (escort.hitFlash > 0) escort.hitFlash = Math.max(0, escort.hitFlash - dt);
-
+    escort.hitFlash = Math.max(0, escort.hitFlash - dt);
+    escort.guardFlash = Math.max(0, escort.guardFlash - dt);
+    escort.ramTimer = Math.max(0, escort.ramTimer - dt);
     if (escort.destroyed) {
       escort.playerInSlipstream = false;
       return;
     }
 
-    const ab = world.arenaBounds;
-    const minY = ab.minY + 135;
-    const maxY = ab.maxY - 135;
-    escort.y += escort.vy * dt;
-    if (escort.y <= minY) {
-      escort.y = minY;
-      escort.vy = Math.abs(escort.vy);
-    } else if (escort.y >= maxY) {
-      escort.y = maxY;
-      escort.vy = -Math.abs(escort.vy);
-    }
-
-    // Slipstream aura: staying near the dirigible recharges Barrel-Roll 60% faster
     const p = world.player;
-    const playerDist = Math.hypot(p.x - escort.x, p.y - escort.y);
-    escort.playerInSlipstream = playerDist <= escort.auraRadius;
-    if (escort.playerInSlipstream && p.dashCharges < p.maxDashCharges) {
+    escort.playerInSlipstream = Math.hypot(p.x - escort.x, p.y - escort.y) <= escort.auraRadius;
+    const guarded = escort.playerInSlipstream;
+    escort.guard += ((guarded ? 1 : 0) - escort.guard) * Math.min(1, dt * 7);
+    if (guarded && p.dashCharges < p.maxDashCharges) {
+      // Flying in its slipstream recharges Barrel-Roll 60% faster
       p.dashCooldownTimer = Math.max(0, p.dashCooldownTimer - dt * 0.6);
     }
 
-    const damageEscort = (amount: number) => {
-      if (escort.destroyed) return;
-      escort.hp = Math.max(0, escort.hp - amount);
-      escort.hitFlash = 0.25;
-      spawnFloatingText(world, escort.x, escort.y - escort.radius - 8, `-${amount}`, '#FCA5A5', 14);
-      if (escort.hp <= 0) {
-        escort.destroyed = true;
-        spawnExplosionParticles(world, escort.x, escort.y, '#F59E0B', 26);
-        spawnBlastRing(world, escort.x, escort.y, 120, '#F59E0B', false, 'circle', 0.45);
-        spawnFloatingText(
+    // It only makes way beside the player
+    const { waitX, freeX, exitX } = getEscortRoute(world);
+    const skyIsClear =
+      world.wave >= world.totalStageWaves &&
+      world.enemies.length + world.waveSpawnQueue.length + world.spawnWarnings.length === 0;
+    const wantedSpeed =
+      escort.x < waitX
+        ? ESCORT_ENTER_SPEED
+        : skyIsClear || escort.x > freeX
+          ? ESCORT_LEAVE_SPEED
+          : guarded
+            ? ESCORT_CRUISE_SPEED
+            : 0;
+    escort.speed += (wantedSpeed - escort.speed) * Math.min(1, dt * 2.6);
+    const ahead = getEscortRouteY(world, escort.bend, escort.x + 8);
+    const heading = Math.atan2(ahead - getEscortRouteY(world, escort.bend, escort.x), 8);
+    escort.x += Math.cos(heading) * escort.speed * dt;
+    escort.y = getEscortRouteY(world, escort.bend, escort.x);
+    escort.tilt += (heading * 0.8 - escort.tilt) * Math.min(1, dt * 3);
+    escort.propAngle += dt * (7 + escort.speed * 0.45);
+    escort.scrollX += dt * (50 + escort.speed * 3);
+
+    if (escort.x >= exitX) {
+      escort.delivered = true;
+      soundEngine.playBeaconSecured();
+      return;
+    }
+
+    /** The hull bar and the sparks tell the story: no numbers. */
+    const damageEscort = (amount: number, x: number, y: number) => {
+      escort.hp = Math.max(0, escort.hp - amount * (guarded ? ESCORT_GUARDED_DAMAGE_MULT : 1));
+      if (guarded) escort.guardFlash = 0.3;
+      else escort.hitFlash = 0.25;
+      for (let i = 0; i < 4; i += 1) {
+        const angle = Math.atan2(y - escort.y, x - escort.x) + (i - 1.5) * 0.45;
+        spawnParticle(
           world,
-          escort.x,
-          escort.y - 24,
-          'AIRSHIP LOST · BONUS FORFEITED',
-          '#FCA5A5',
-          15
+          x,
+          y,
+          Math.cos(angle) * 130,
+          Math.sin(angle) * 130,
+          0.32,
+          3.5,
+          guarded ? '#A7F3D0' : '#FB923C'
         );
-        soundEngine.playExplosion();
       }
+      if (escort.hp > 0) return;
+      escort.destroyed = true;
+      for (const dx of [-48, 0, 48]) {
+        spawnExplosionParticles(world, escort.x + dx, escort.y, '#F59E0B', 14);
+      }
+      spawnBlastRing(world, escort.x, escort.y, 120, '#F59E0B', false, 'circle', 0.45);
+      spawnFloatingText(world, escort.x, escort.y - 24, 'AIRSHIP LOST · NO TUNE-UP', '#FCA5A5', 1.2);
+      soundEngine.playExplosion();
     };
 
-    // Intercept enemy bullets hitting the dirigible
     for (const eb of world.enemyBullets) {
-      if (!eb.active) continue;
-      if (Math.hypot(eb.x - escort.x, eb.y - escort.y) <= escort.radius + eb.radius) {
-        eb.active = false;
-        spawnParticle(world, eb.x, eb.y, -eb.vx * 0.15, -eb.vy * 0.15, 0.28, 3.5, '#FDE68A');
-        damageEscort(12);
-        if (escort.destroyed) return;
-      }
+      if (!eb.active || !touchesEscort(escort, eb.x, eb.y, eb.radius)) continue;
+      eb.active = false;
+      damageEscort(12, eb.x, eb.y);
+      if (escort.destroyed) return;
     }
 
-    // Repel colliding raiders
+    // Raiders that ram it bounce off
     for (const e of world.enemies) {
-      if (e.hp <= 0) continue;
-      const dist = Math.hypot(e.x - escort.x, e.y - escort.y);
-      if (dist <= escort.radius + e.radius) {
-        const pushAngle = Math.atan2(e.y - escort.y, e.x - escort.x);
-        e.x = escort.x + Math.cos(pushAngle) * (escort.radius + e.radius + 14);
-        e.y = escort.y + Math.sin(pushAngle) * (escort.radius + e.radius + 14);
-        damageEscort(16);
-        if (escort.destroyed) return;
+      if (e.hp <= 0 || !touchesEscort(escort, e.x, e.y, e.radius)) continue;
+      const pushAngle = Math.atan2(e.y - escort.y, e.x - escort.x);
+      const along = Math.cos(pushAngle - escort.tilt) / (ESCORT_HALF_L + e.radius);
+      const across = Math.sin(pushAngle - escort.tilt) / (ESCORT_HALF_W + e.radius);
+      const reach = 1 / Math.hypot(along, across) + 14;
+      if (escort.ramTimer <= 0) {
+        escort.ramTimer = ESCORT_RAM_INTERVAL_SEC;
+        damageEscort(16, e.x, e.y);
       }
+      e.x = escort.x + Math.cos(pushAngle) * reach;
+      e.y = escort.y + Math.sin(pushAngle) * reach;
+      if (escort.destroyed) return;
     }
 
-    // Periodic aimed raider shot toward the dirigible to reward active screening
+    // The nearest raider takes a shot at it, so screening it pays
     escort.raiderShotTimer -= dt;
-    if (escort.raiderShotTimer <= 0 && world.enemies.length > 0) {
-      escort.raiderShotTimer = 2.4;
-      let closest = world.enemies[0];
+    if (escort.raiderShotTimer <= 0) {
+      let closest: (typeof world.enemies)[number] | null = null;
       let bestDist = Infinity;
       for (const e of world.enemies) {
         if (e.hp <= 0) continue;
@@ -1363,15 +1437,14 @@ const airshipEscortHandler: WaveModifierHandler = {
           closest = e;
         }
       }
-      if (closest && closest.hp > 0) {
-        const angle = Math.atan2(escort.y - closest.y, escort.x - closest.x);
-        const speed = 215;
+      if (closest) {
+        escort.raiderShotTimer = 2.4;
         spawnEnemyBullet(
           world,
           closest.x,
           closest.y,
-          angle,
-          speed,
+          Math.atan2(escort.y - closest.y, escort.x - closest.x),
+          215,
           6,
           'crimson_orb',
           { damage: 10, accuracy: 0.9, isHeavy: false, isBoss: false },
@@ -1381,27 +1454,32 @@ const airshipEscortHandler: WaveModifierHandler = {
     }
   },
 
-  isBlockingWaveClear() {
-    return false;
+  isBlockingWaveClear(world) {
+    const escort = world.airshipEscort;
+    return Boolean(escort && !escort.destroyed && !escort.delivered);
   },
 
   getHudInfo(world) {
     const mod = this.spec;
     const escort = world.airshipEscort;
-    const pct = escort ? Math.round((escort.hp / Math.max(1, escort.maxHp)) * 100) : 100;
+    const hull = escort ? Math.ceil((escort.hp / Math.max(1, escort.maxHp)) * 100) : 100;
+    const { waitX, exitX } = getEscortRoute(world);
+    const crossed = escort ? Math.max(0, Math.min(1, (escort.x - waitX) / (exitX - waitX))) : 0;
     return {
       id: mod.id,
       name: mod.name,
       shortRule: mod.shortRule,
       lootSummary: mod.lootSummary,
       accentHex: mod.accentHex,
-      progressPct: escort?.destroyed ? 0 : pct,
+      progress: escort?.destroyed ? undefined : crossed,
       failed: escort?.destroyed ?? false,
       statusLabel: escort?.destroyed
-        ? 'DIRIGIBLE LOST · CLEAR RAIDERS'
-        : escort?.playerInSlipstream
-          ? `AIRSHIP ${pct}% · SLIPSTREAM`
-          : `AIRSHIP HULL ${pct}%`,
+        ? 'AIRSHIP LOST · CLEAR RAIDERS'
+        : escort?.delivered
+          ? 'AWAY SAFE'
+          : escort && escort.speed < 20 && !escort.playerInSlipstream
+            ? `WAITING FOR YOU · HULL ${hull}%`
+            : `UNDER WAY · HULL ${hull}%`,
     };
   },
 
@@ -1410,7 +1488,7 @@ const airshipEscortHandler: WaveModifierHandler = {
     if (!escort) return;
 
     ctx.save();
-    // Sideways cruising wind streaks & cloud wisps (right-to-left)
+    // Wind streaks, faster while the airship makes way
     const ab = world.arenaBounds;
     ctx.strokeStyle = 'rgba(254, 243, 199, 0.18)';
     ctx.lineWidth = 1.6;
@@ -1425,90 +1503,10 @@ const airshipEscortHandler: WaveModifierHandler = {
       ctx.stroke();
     }
 
-    if (escort.destroyed) {
-      ctx.restore();
-      return;
+    if (!escort.destroyed && !escort.delivered) {
+      drawAirshipRoute(ctx, escort, (x) => getEscortRouteY(world, escort.bend, x), ab.maxX);
+      drawPostalAirship(ctx, escort, world.totalTime);
     }
-
-    // Slipstream aura ring
-    ctx.save();
-    ctx.translate(escort.x, escort.y);
-    ctx.strokeStyle = escort.playerInSlipstream
-      ? 'rgba(52, 211, 153, 0.62)'
-      : 'rgba(251, 191, 36, 0.28)';
-    ctx.lineWidth = escort.playerInSlipstream ? 2.4 : 1.5;
-    ctx.setLineDash([10, 7]);
-    ctx.beginPath();
-    ctx.arc(0, 0, escort.auraRadius, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Brass Postal Dirigible body (facing east / right)
-    const flash = escort.hitFlash > 0;
-    // Tail fins
-    ctx.fillStyle = flash ? '#FEE2E2' : '#92400E';
-    ctx.beginPath();
-    ctx.moveTo(-34, -10);
-    ctx.lineTo(-50, -24);
-    ctx.lineTo(-26, -14);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-34, 10);
-    ctx.lineTo(-50, 24);
-    ctx.lineTo(-26, 14);
-    ctx.closePath();
-    ctx.fill();
-
-    // Main envelope
-    const envGrad = ctx.createLinearGradient(0, -26, 0, 26);
-    envGrad.addColorStop(0, flash ? '#FFFFFF' : '#FDE68A');
-    envGrad.addColorStop(0.5, flash ? '#FCA5A5' : '#D97706');
-    envGrad.addColorStop(1, flash ? '#EF4444' : '#78350F');
-    ctx.fillStyle = envGrad;
-    ctx.strokeStyle = '#FEF3C7';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(0, -4, 44, 24, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Envelope brass ribs
-    ctx.strokeStyle = 'rgba(120, 53, 15, 0.45)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(-38, -4);
-    ctx.lineTo(38, -4);
-    ctx.stroke();
-
-    // Gondola underneath
-    ctx.fillStyle = '#451A03';
-    ctx.strokeStyle = '#FCD34D';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.roundRect(-14, 20, 28, 11, 4);
-    ctx.fill();
-    ctx.stroke();
-
-    // Spinning stern propeller blur
-    const propH = 7 + Math.sin(world.totalTime * 48) * 5;
-    ctx.strokeStyle = '#FEF9C3';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(-47, -propH);
-    ctx.lineTo(-47, propH);
-    ctx.stroke();
-
-    // Compact hull bar beneath gondola
-    const barW = 56;
-    const barH = 5;
-    const hpFrac = Math.max(0, escort.hp / Math.max(1, escort.maxHp));
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
-    ctx.fillRect(-barW / 2, 36, barW, barH);
-    ctx.fillStyle = hpFrac > 0.45 ? '#34D399' : hpFrac > 0.2 ? '#FBBF24' : '#F87171';
-    ctx.fillRect(-barW / 2, 36, barW * hpFrac, barH);
-
-    ctx.restore();
     ctx.restore();
   },
 };
@@ -1597,7 +1595,7 @@ const stormfrontSlalomHandler: WaveModifierHandler = {
             world.scripCollectedInEncounter += 5;
             p.dashCharges = Math.min(p.maxDashCharges, p.dashCharges + 1);
             spawnBlastRing(world, p.x, p.y, 76, '#FBBF24', true, 'circle', 0.35);
-            spawnFloatingText(world, p.x, p.y - 26, '+5 SCRIP · TAILWIND!', '#FDE047', 14);
+            spawnFloatingText(world, p.x, p.y - 26, '+5 SCRIP · TAILWIND!', '#FDE047', 1.1);
             soundEngine.playPickup();
           }
         } else if (p.dashTimer <= 0 && wall.hitIcd <= 0) {
@@ -1633,64 +1631,9 @@ const stormfrontSlalomHandler: WaveModifierHandler = {
   },
 
   renderUnderLayer(world, ctx) {
-    const slalom = world.stormfrontSlalom;
-    if (!slalom || slalom.walls.length === 0) return;
-
-    const ab = world.arenaBounds;
-    ctx.save();
-    for (const wall of slalom.walls) {
-      const gateTop = wall.gapY - wall.gapHalfHeight;
-      const gateBot = wall.gapY + wall.gapHalfHeight;
-
-      if (!wall.active) {
-        const pulse = 0.35 + 0.45 * Math.sin(world.totalTime * 16);
-        const edgeX = wall.vx < 0 ? ab.maxX - 10 : ab.minX + 10;
-        ctx.strokeStyle = `rgba(56, 189, 248, ${pulse})`;
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(edgeX, ab.minY);
-        ctx.lineTo(edgeX, gateTop);
-        ctx.moveTo(edgeX, gateBot);
-        ctx.lineTo(edgeX, ab.maxY);
-        ctx.stroke();
-
-        ctx.strokeStyle = `rgba(251, 191, 36, ${Math.min(1, pulse + 0.25)})`;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(edgeX, gateTop);
-        ctx.lineTo(edgeX, gateBot);
-        ctx.stroke();
-        continue;
-      }
-
-      const halfW = wall.width * 0.5;
-      // Top & bottom electrified storm columns
-      ctx.fillStyle = 'rgba(14, 116, 144, 0.36)';
-      ctx.fillRect(wall.x - halfW, ab.minY, wall.width, Math.max(0, gateTop - ab.minY));
-      ctx.fillRect(wall.x - halfW, gateBot, wall.width, Math.max(0, ab.maxY - gateBot));
-
-      ctx.strokeStyle = '#38BDF8';
-      ctx.lineWidth = 2.2;
-      ctx.strokeRect(wall.x - halfW, ab.minY, wall.width, Math.max(0, gateTop - ab.minY));
-      ctx.strokeRect(wall.x - halfW, gateBot, wall.width, Math.max(0, ab.maxY - gateBot));
-
-      // Amber Slalom Gate corridor & twin brass pylons
-      ctx.fillStyle = wall.passed
-        ? 'rgba(52, 211, 153, 0.16)'
-        : 'rgba(251, 191, 36, 0.14)';
-      ctx.fillRect(wall.x - halfW * 0.6, gateTop, wall.width * 0.6 * 2, gateBot - gateTop);
-
-      for (const py of [gateTop, gateBot]) {
-        ctx.fillStyle = wall.passed ? '#34D399' : '#FBBF24';
-        ctx.strokeStyle = '#FFFBEB';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(wall.x, py, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
+    for (const wall of world.stormfrontSlalom?.walls ?? []) {
+      drawStormWall(ctx, wall, world.arenaBounds, world.totalTime);
     }
-    ctx.restore();
   },
 };
 
@@ -1741,7 +1684,7 @@ const rivalAceDuelHandler: WaveModifierHandler = {
           rival.y - rival.radius - 16,
           `${duel.callsign.toUpperCase()} CHALLENGES YOU!`,
           '#F9A8D4',
-          14
+          1.2
         );
       }
       return;

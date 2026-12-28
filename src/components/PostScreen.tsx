@@ -574,15 +574,11 @@ function PageDetail({
         </p>
       )}
       {hasUnlock && (
-        <p className="text-sm font-bold text-[#35501A]">
-          {status.state === 'restored'
-            ? 'Yours for good'
-            : log
-              ? 'Clear it once to unlock for good'
-              : 'Restore it to unlock for good'}
+        <p className="mb-1! text-[13px] font-semibold text-[#6B4A1F]">
+          {status.state === 'restored' ? 'Unlocked:' : 'Unlocks:'}
         </p>
       )}
-      <ul className="space-y-2 text-[13px] leading-snug">
+      <ul className="space-y-2 text-sm leading-snug">
         {page.pilot && (
           <PersonRow
             speakerId={PILOT_SPEAKER[page.pilot]}
@@ -608,7 +604,9 @@ function PageDetail({
             </span>
           </li>
         ))}
-        {page.strength && <li>{page.strength.summary}</li>}
+        {page.strength && (
+          <li className="text-lg font-bold leading-tight text-[#35501A]">{page.strength.summary}</li>
+        )}
         {page.gives && <li>{page.gives}</li>}
       </ul>
       {(page.modules || page.relics) && (

@@ -5,6 +5,7 @@
 import { soundEngine } from '../audio';
 import {
   clearEnemyBulletsNear,
+  type EngineWorldState,
   updateFloatingTexts,
   updateParticles,
   updateTransientFx,
@@ -34,6 +35,15 @@ export function beginVictoryExit(rt: EngineRuntime, beatSec: number): void {
   w.waveBannerText = 'SKIES CLEAR';
   w.waveBannerTimer = w.victoryExitSec;
   clearEnemyBulletsNear(w, WORLD_W * 0.5, WORLD_H * 0.5, 4000);
+}
+
+/** Raiders still up when the fight is won turn tail for the nearest side. */
+function scatterStragglers(w: EngineWorldState, dt: number): void {
+  for (const e of w.enemies) {
+    const away = e.x < WORLD_W * 0.5 ? -1 : 1;
+    e.vx += (away * 760 - e.vx) * Math.min(1, dt * 3);
+    e.x += e.vx * dt;
+  }
 }
 
 /** Returns true while the plane is leaving and the rest of the simulation must stay still. */
@@ -77,6 +87,7 @@ export function tickVictoryExit(rt: EngineRuntime, dt: number): boolean {
   }
   p.x = Math.max(w.arenaBounds.minX + 22, Math.min(w.arenaBounds.maxX - 22, p.x));
 
+  scatterStragglers(w, dt);
   updateWorldClouds(w, dt);
   updatePlayerBullets(w, dt, rt.onEnemyDeath);
   updateFireZonesAndStatus(w, dt, rt.onEnemyDeath);
