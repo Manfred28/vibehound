@@ -25,7 +25,7 @@ const getPippaJoinLines = (meta: MetaSaveState): SceneLine[] => [
 ];
 
 const MOTTLE_JOIN_LINES: readonly SceneLine[] = [
-  say('dr_mottle', 'I assayed brass for the Baroness. One sample hummed when I warmed it. I resigned by post that evening, and did not say why. I have felt rather small about that.'),
+  say('dr_mottle', 'I tested metals for the Baroness. One piece hummed when I warmed it. I resigned by post that evening, and did not say why. I have felt rather small about that.'),
 ];
 
 export function getJoinScene(planeId: StarterPlaneId, meta: MetaSaveState): PostScene | null {
@@ -33,7 +33,7 @@ export function getJoinScene(planeId: StarterPlaneId, meta: MetaSaveState): Post
   const id = beats[0];
   if (planeId === 'broadhead') return { id, title: 'Escort Papers', beats, lines: getBruiserJoinLines(meta) };
   if (planeId === 'swift') return { id, title: 'It Ticks', beats, lines: getPippaJoinLines(meta) };
-  if (planeId === 'moth') return { id, title: 'One Sample Hummed', beats, lines: MOTTLE_JOIN_LINES };
+  if (planeId === 'moth') return { id, title: 'One Piece Hummed', beats, lines: MOTTLE_JOIN_LINES };
   return null;
 }
 

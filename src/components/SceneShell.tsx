@@ -148,7 +148,7 @@ export function ModuleCard({
               {upgraded && !mod.upgraded ? ' +' : ''}
             </span>
             {reloadSec !== null && (
-              <span className="inline-block rounded border border-[#9E6E24]/70 bg-[#E8C882]/75 px-1.5 py-0.5 text-[10.5px] font-mono-tabular font-bold text-[#3B2106] whitespace-nowrap">
+              <span className="inline-block rounded border border-[#9E6E24]/70 bg-[#E8C882]/75 px-1.5 py-0.5 text-[11px] font-mono-tabular font-bold text-[#3B2106] whitespace-nowrap">
                 <GlossaryText text={`Reload ${reloadSec.toFixed(2)}s`} />
               </span>
             )}

@@ -125,7 +125,7 @@ function LinkPressureGauge({
         </g>
         <circle cx="9" cy="10" r="1.3" fill="#E8C782" />
       </svg>
-      <span className={`text-[9.5px] font-mono-tabular font-bold leading-none ${style.text}`}>
+      <span className={`text-[11px] font-mono-tabular font-bold leading-none ${style.text}`}>
         {info.label}
       </span>
     </div>
@@ -367,7 +367,7 @@ export function PinnedBarrelDock({
             </span>
             <div className="flex items-center gap-2 shrink-0">
               {inspectedReload && (
-                <span className="inline-flex items-baseline gap-1 rounded border border-[#9E6E24]/70 bg-[#E8C882]/75 px-1.5 py-0.5 text-[10.5px] font-mono-tabular font-bold text-[#3B2106]">
+                <span className="inline-flex items-baseline gap-1 rounded border border-[#9E6E24]/70 bg-[#E8C882]/75 px-1.5 py-0.5 text-[11px] font-mono-tabular font-bold text-[#3B2106]">
                   <GlossaryText text={`Reload ${inspectedReload.compiledSec.toFixed(2)}s`} />
                   {inspectedReload.differs && (
                     <span className="line-through opacity-60 font-medium">
@@ -376,13 +376,13 @@ export function PinnedBarrelDock({
                   )}
                 </span>
               )}
-              <span className="text-[10.5px] sm:text-[11px] font-mono-tabular uppercase tracking-wider font-bold text-[#6E4514]">
+              <span className="text-[11px] font-mono-tabular uppercase tracking-wider font-bold text-[#6E4514]">
                 {inspectedModule.item.kind}
                 {inspectedModule.item.upgraded ? ' · +' : ''}
               </span>
             </div>
           </div>
-          <p className="mt-1.5 text-xs text-[#3A240E] leading-relaxed font-medium">
+          <p className="mt-1.5 text-[13px] text-[#2B190B] leading-snug font-medium">
             <GlossaryText
               text={
                 inspectedModule.item.upgraded
@@ -392,12 +392,12 @@ export function PinnedBarrelDock({
             />
           </p>
           {inspectedLinkPower && (
-            <p className="mt-1.5 pt-1.5 border-t border-[#8A5E22]/30 text-[11.5px] text-[#3A240E] font-semibold">
+            <p className="mt-1.5 pt-1.5 border-t border-[#8A5E22]/30 text-xs text-[#3A240E] font-semibold">
               <GlossaryText text={inspectedLinkPower.summary} />
             </p>
           )}
           {inspectedCounterweightWarning && (
-            <p className="mt-1.5 pt-1.5 border-t border-[#8A5E22]/30 text-[11.5px] text-[#8A4600] font-semibold">
+            <p className="mt-1.5 pt-1.5 border-t border-[#8A5E22]/30 text-xs text-[#8A4600] font-semibold">
               {inspectedCounterweightWarning}
             </p>
           )}
@@ -659,7 +659,7 @@ export function PinnedBarrelDock({
                     }`}
                   >
                     {/* Brass Chamber Bore Header */}
-                    <div className="short:absolute short:top-0.5 short:left-0.5 short:z-10 flex items-center justify-between gap-1 text-[10px] font-mono-tabular leading-none">
+                    <div className="short:absolute short:top-0.5 short:left-0.5 short:z-10 flex items-center justify-between gap-1 text-[11px] font-mono-tabular leading-none">
                       <span className="px-1 py-0.5 rounded bg-[#181009]/85 text-[#E8C782] font-bold">
                         {idx + 1}
                       </span>
@@ -700,20 +700,20 @@ export function PinnedBarrelDock({
                         <ModuleIcon id={item.archetypeId} className="w-5 h-5 sm:w-6 sm:h-6 short:w-5 short:h-5" />
                         <div className="min-w-0 flex-1">
                           <div
-                            className="text-[10.5px] sm:text-[11.5px] short:text-[10.5px] font-bold tracking-tight leading-[1.15] line-clamp-2"
+                            className="text-[11px] sm:text-xs short:text-[11px] font-bold tracking-tight leading-[1.15] line-clamp-2"
                             style={{ color: KIND_ACCENT[item.kind] }}
                           >
                             {item.name.replace(/\s*\+$/, '')}
                           </div>
                           {enchant && (
-                            <div className="text-[9.5px] font-bold text-emerald-300 truncate">
+                            <div className="text-[11px] font-bold text-emerald-300 truncate">
                               {enchant.shortTag}
                             </div>
                           )}
                         </div>
                       </div>
                     ) : (
-                      <div className="wh-chamber-bore rounded-lg flex-1 mt-1 flex items-center justify-center text-[10px] font-mono-tabular text-[#8C7654]">
+                      <div className="wh-chamber-bore rounded-lg flex-1 mt-1 flex items-center justify-center text-[11px] font-mono-tabular text-[#8C7654]">
                         Empty
                       </div>
                     )}
@@ -761,7 +761,7 @@ export function PinnedBarrelDock({
                     }`}
                   >
                     <div className="wh-leather-stitch rounded-lg w-full h-full px-1.5 py-1 flex flex-col justify-between">
-                      <div className="short:hidden flex items-center justify-between text-[9.5px] font-mono-tabular text-[#E8CCA0]">
+                      <div className="short:hidden flex items-center justify-between text-[11px] font-mono-tabular text-[#E8CCA0]">
                         <span>Pouch {resIdx + 1}</span>
                         {item?.upgraded && (
                           <span className="text-[#FDE047] font-black">+</span>
@@ -775,14 +775,14 @@ export function PinnedBarrelDock({
                         >
                           <ModuleIcon id={item.archetypeId} className="w-5 h-5" />
                           <span
-                            className="text-[10.5px] sm:text-[11.5px] short:text-[10.5px] font-bold leading-[1.15] line-clamp-2"
+                            className="text-[11px] sm:text-xs short:text-[11px] font-bold leading-[1.15] line-clamp-2"
                             style={{ color: KIND_ACCENT[item.kind] }}
                           >
                             {item.name.replace(/\s*\+$/, '')}
                           </span>
                         </div>
                       ) : (
-                        <div className="text-[10px] font-mono-tabular text-[#B69469]/80 text-center pb-1">
+                        <div className="text-[11px] font-mono-tabular text-[#B69469]/80 text-center pb-1">
                           Reserve
                         </div>
                       )}

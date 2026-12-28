@@ -393,33 +393,33 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     repeatIntros: [
       {
         speaker: 'baron_whiskers',
-        text: 'Back without a permit, terrier? Sound the brass horns.',
+        text: 'Back again without paying, terrier? Sound the horns!',
       },
       {
         speaker: 'baron_whiskers',
-        text: 'Same tattered biplane, same unpaid tariff. Man the broadsides.',
+        text: 'Same scruffy plane, same unpaid bill. Man the guns!',
       },
     ],
     phase2: [
       {
         speaker: 'baron_whiskers',
-        text: 'Full steam to the turbines. Bring the forward batteries to bear.',
+        text: 'Full steam ahead! Bring out the big guns!',
       },
     ],
     phase3: [
       {
         speaker: 'baron_whiskers',
-        text: 'You dented the brass crest. Fire everything on the deck!',
+        text: 'You dented my ship! Fire everything!',
       },
     ],
     repeatDefeats: [
       {
         speaker: 'barnaby',
-        text: "Dirigible's down. Good brass on that hull, at least.",
+        text: "Airship's down. Shame, it was a nice one.",
       },
       {
         speaker: 'baron_whiskers',
-        text: 'Not the starboard trim again. Do you know what copper leaf costs?',
+        text: 'Not again! Do you know what this ship costs?',
       },
     ],
   },
@@ -433,13 +433,13 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
       },
       {
         speaker: 'arachne',
-        text: 'Your propeller shreds my curtains every visit. Come closer.',
+        text: 'You tear my curtains every time you visit. Come closer.',
       },
     ],
     phase2: [
       {
         speaker: 'arachne',
-        text: 'Clumsy wing-work. Tighten the upper looms.',
+        text: 'Clumsy. More webs, children.',
       },
     ],
     phase3: [
@@ -451,11 +451,11 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     repeatDefeats: [
       {
         speaker: 'barnaby',
-        text: 'Clear of the looms. Best move before she patches the ceiling.',
+        text: 'Out of the webs. Let’s go before she makes more.',
       },
       {
         speaker: 'arachne',
-        text: 'Terrier fur in my crystal work. Dreadful guest.',
+        text: 'Dog hair, all over my silk. Dreadful guest.',
       },
     ],
   },
@@ -465,17 +465,17 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     repeatIntros: [
       {
         speaker: 'ignis',
-        text: "Back to test the rivets, terrier? Let's see how your hull holds temper.",
+        text: "Back for more, terrier? Let's see how much heat you can take.",
       },
       {
         speaker: 'ignis',
-        text: "Stoke the lower flue. The little dog's back for scrap.",
+        text: "Light the fires. The little dog's back.",
       },
     ],
     phase2: [
       {
         speaker: 'ignis',
-        text: 'Tough little frame. Open the draft dampers.',
+        text: 'Tough little thing. Turn up the heat!',
       },
     ],
     phase3: [
@@ -487,11 +487,11 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     repeatDefeats: [
       {
         speaker: 'barnaby',
-        text: 'Bellows are quiet. Best brass in the mantle.',
+        text: 'That’s his fires out. Good fight.',
       },
       {
         speaker: 'ignis',
-        text: 'Take your salvage and clear my chimney.',
+        text: 'Take what you want and get out of my foundry.',
       },
     ],
   },
@@ -501,17 +501,17 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     repeatIntros: [
       {
         speaker: 'purrdition',
-        text: 'An unannounced encore. Dim the braziers and strike the organ.',
+        text: 'You again, and uninvited. Strike up the organ!',
       },
       {
         speaker: 'purrdition',
-        text: 'The soot-stained hound returns to scuff my marble.',
+        text: 'The dirty hound is back to scratch my floors.',
       },
     ],
     phase2: [
       {
         speaker: 'purrdition',
-        text: 'You chipped the sovereign filigree. Unforgivable.',
+        text: 'You chipped my crown. Unforgivable.',
       },
     ],
     phase3: [
@@ -523,11 +523,11 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     repeatDefeats: [
       {
         speaker: 'barnaby',
-        text: 'Curtain call. Compass still pulls straight down.',
+        text: 'Show’s over. Compass still points straight down.',
       },
       {
         speaker: 'purrdition',
-        text: 'Take the spoils and stay off the candelabras.',
+        text: 'Take what you want, and do not touch the candles.',
       },
     ],
   },
@@ -537,17 +537,17 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     repeatIntros: [
       {
         speaker: 'nyx_void',
-        text: 'Back for another bearing check, Barnaby? My astrolabe is calibrated.',
+        text: 'Back again, Barnaby? I’m ready for you this time.',
       },
       {
         speaker: 'barnaby',
-        text: 'Just passing through your meridian, Nyx. Try not to scratch the cowl.',
+        text: 'Just passing through, Nyx. Try not to scratch the paint.',
       },
     ],
     phase2: [
       {
         speaker: 'nyx_void',
-        text: 'Still flying like a county barnstormer. Align the outer rings.',
+        text: 'You still fly like you’re at the circus. Turn the rings.',
       },
     ],
     phase3: [
@@ -559,11 +559,11 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     repeatDefeats: [
       {
         speaker: 'nyx_void',
-        text: 'Clean flying. Ten fathoms deeper next time.',
+        text: 'Good flying. It gets harder further down.',
       },
       {
         speaker: 'barnaby',
-        text: "Astrolabe's down. Still can't believe she kept a grudge for four years.",
+        text: "That's Nyx down. Still can't believe she kept a grudge for four years.",
       },
     ],
   },
@@ -573,7 +573,7 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     repeatIntros: [
       {
         speaker: 'charybdis',
-        text: 'The little wing returns to the deep current.',
+        text: 'The little wings come back to the deep.',
       },
       {
         speaker: 'barnaby',
@@ -599,7 +599,7 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
       },
       {
         speaker: 'charybdis',
-        text: 'The current spares you. The deeper trench waits.',
+        text: 'The deep lets you go, this time.',
       },
     ],
   },
@@ -609,29 +609,29 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     repeatIntros: [
       {
         speaker: 'solarius',
-        text: 'The choir bells announce your climb, little hound. Let us measure your trim against the Zenith.',
+        text: 'The bells told me you were coming, little hound. Let us see how you fly today.',
       },
       {
         speaker: 'barnaby',
-        text: 'Fresh oil in the engine, Solarius. Ready for another choir rehearsal.',
+        text: 'Morning, Solarius. Ready for another choir practice.',
       },
     ],
     phase2: [
       {
         speaker: 'solarius',
-        text: 'Set the prisms. Let no shadow linger in the nave.',
+        text: 'Set the mirrors. Leave no shadow anywhere.',
       },
     ],
     phase3: [
       {
         speaker: 'solarius',
-        text: 'Full zenith. Show the Spire how a mail hound flies.',
+        text: 'All the light we have! Show us how a mail hound flies.',
       },
     ],
     repeatDefeats: [
       {
         speaker: 'barnaby',
-        text: 'The Spire rang clear today, Solarius. Hold the chord until I am back.',
+        text: 'That sounded good today, Solarius. Keep it going until I’m back.',
       },
       {
         speaker: 'barnaby',
@@ -645,33 +645,33 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     repeatIntros: [
       {
         speaker: 'vault_king',
-        text: 'Your airspace arrears have compounded, hound. Time to liquidate.',
+        text: 'Your debt has grown, hound. Time to pay.',
       },
       {
         speaker: 'barnaby',
-        text: "Never met a strongbox that couldn't use a little ventilation.",
+        text: "Never met a safe that couldn't use a few holes.",
       },
     ],
     phase2: [
       {
         speaker: 'vault_king',
-        text: 'Seal the vault doors. Bring the Treasury Dial to bear.',
+        text: 'Shut the vault doors! Turn the great dial!',
       },
     ],
     phase3: [
       {
         speaker: 'vault_king',
-        text: 'Full reserve release. Bury him in bullion.',
+        text: 'Open every vault. Bury him in gold!',
       },
     ],
     repeatDefeats: [
       {
         speaker: 'vault_king',
-        text: 'Audit adjourned. Stay out of the bullion lanes.',
+        text: 'We are closed. Stay away from my gold.',
       },
       {
         speaker: 'barnaby',
-        text: "Vault door's sprung. Clean payday.",
+        text: "The vault's open. Good payday.",
       },
     ],
   },
@@ -693,7 +693,7 @@ const BOSS_SCRIPTS: Record<ActBossKind, BossChatterScript> = {
     phase3: [
       {
         speaker: 'rook_calloway',
-        text: 'Last ante. Everything I have goes on the table.',
+        text: 'Last hand. Everything I have goes on the table.',
       },
     ],
     repeatDefeats: [
@@ -799,7 +799,7 @@ const BOSS_SPECIAL_ATTACK_LINES: Partial<
 > = {
   boss_zeppelin: {
     imperial_yarn_ball: {
-      first: 'Clear the deck. Release the Imperial Sphere.',
+      first: 'Stand back! Release the giant yarn ball!',
     },
   },
   boss_arachne: {
@@ -807,37 +807,37 @@ const BOSS_SPECIAL_ATTACK_LINES: Partial<
       first: 'Hold still. Let me take your measure.',
     },
     brood_hatch: {
-      first: 'Wake up, little ones. Clip his rudder.',
+      first: 'Wake up, little ones. Bite his tail.',
     },
   },
   boss_ignis: {
     crucible_slam: {
-      first: 'Clear the gantry. Crucible drop!',
+      first: 'Mind your heads! Hot iron coming down!',
     },
     tectonic_caldera: {
-      first: "Floor's splitting. Keep your wings high.",
+      first: "The floor's splitting! Hah!",
     },
   },
   boss_purrdition: {
     crimson_lightning: {
-      first: 'Strike the choir-coils. Burn him from the nave.',
+      first: 'Lightning! Burn him out of my church!',
     },
     bone_cage_smash: {
-      first: 'Nowhere to bank. Sovereign sentence!',
+      first: 'Nowhere to run. Down comes the cage!',
     },
   },
   boss_nyx_void: {
     void_wells: {
-      first: 'Pulling you off bearing.',
+      first: 'Come here.',
     },
     astrolabe_beams: {
-      first: 'Meridians locked. Sweep the deck.',
+      first: 'Rings, turn. Light them up.',
     },
     rift_step: {
-      first: 'Behind your rudder, Barnaby.',
+      first: 'Behind you, Barnaby.',
     },
     lunar_cleave: {
-      first: 'No hiding on the margins.',
+      first: 'No hiding at the edges.',
     },
   },
   boss_maw_leviathan: {
@@ -850,7 +850,7 @@ const BOSS_SPECIAL_ATTACK_LINES: Partial<
   },
   boss_solarius_light: {
     prism_relays: {
-      first: 'Align the glass.',
+      first: 'Turn the mirrors.',
     },
     pendulum_curtain: {
       first: 'Keep time with the choir.',
@@ -861,13 +861,13 @@ const BOSS_SPECIAL_ATTACK_LINES: Partial<
   },
   boss_vault_king: {
     coin_cascade: {
-      first: 'Release the mint.',
+      first: 'Coins! All of them!',
     },
     vault_lockbox: {
-      first: 'Collateral seized.',
+      first: 'I shall take that.',
     },
     treasury_dial: {
-      first: 'Balance the books.',
+      first: 'Time to pay up.',
     },
   },
 };

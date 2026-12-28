@@ -25,6 +25,7 @@ import {
   CrimsonRibbonBanner,
   WaxSealStamp,
 } from './TactileChrome';
+import { RuleText } from './Term';
 
 interface BossRewardModalProps {
   run: RunState;
@@ -240,7 +241,7 @@ export function BossRewardModal({
                       {ret.name}
                     </span>
                     <span className="text-sm short:text-xs text-sky-50 leading-snug">
-                      {ret.description}
+                      <RuleText text={ret.description} />
                     </span>
                     {ret.slotBased && !reward.retrofitPicked && (
                       <span className="text-[13px] short:text-xs font-bold text-[#FCE09B] leading-snug">

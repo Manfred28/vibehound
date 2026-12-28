@@ -502,7 +502,7 @@ function PageCard({
       type="button"
       aria-pressed={selected}
       onClick={onSelect}
-      className={`relative min-h-[76px] short:min-h-[60px] p-2.5 rounded-md border-2 text-left flex flex-col justify-between gap-1 cursor-pointer transition-transform hover:-translate-y-0.5 ${
+      className={`relative min-h-[76px] short:min-h-[60px] p-2 rounded-md border-2 text-left flex flex-col justify-between gap-1 cursor-pointer transition-transform hover:-translate-y-0.5 ${
         restored
           ? 'bg-[#DDE5C4] border-[#4F6B2C]'
           : status.affordable || canFly
@@ -514,7 +514,7 @@ function PageCard({
       {isNew && <NewMark />}
       <span className="flex items-center justify-between gap-1 text-[13px] font-bold">
         {restored ? (
-          <span className="inline-flex items-center gap-1 text-[#35501A]">
+          <span className="inline-flex items-center gap-0.5 text-xs text-[#35501A]">
             <Check className="w-4 h-4" /> Restored
           </span>
         ) : status.state === 'sealed' ? (

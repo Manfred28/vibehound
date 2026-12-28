@@ -129,9 +129,9 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
   prismatic_chamber: {
     id: 'prismatic_chamber',
     name: 'Prismatic Chamber',
-    shortTag: 'CYCLE ELEMENT (SLOT)',
+    shortTag: 'ALL ELEMENTS (SLOT)',
     description:
-      'The gun here cycles fire, frost, acid and lightning each volley. Its shots deal 30% less damage. Unlocks all elemental payoffs.',
+      'Every hit from this gun carries fire, frost, acid and lightning at once, for 25% less damage. Unlocks all elemental payoffs.',
     accentColor: '#F472B6',
     slotBased: true,
   },

@@ -2,7 +2,7 @@
 
 - **Date**: 2026-12-27
 - **Balance Version**: `1.18.38`
-- **Status**: Implemented
+- **Status**: Implemented; Prismatic Chamber's cycle replaced by `0058`
 
 ## Decisions
 1. **Sympathetic Breech** (`sympathetic_breech`): Linked payload guns inherit the directly-prior carrier's own non-link modifiers — full pierce, bounce, homing, and elements; half of damage, crit, shred, and status bonuses; no fire rate, no multicasts. Tracked by slot so no modifier applies twice to the same gun.

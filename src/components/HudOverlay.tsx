@@ -36,7 +36,7 @@ function TouchRollButton({
         onTriggerDash();
       }}
       aria-label={`Barrel-Roll Dodge (${dashCharges} charges ready)`}
-      className={`pointer-events-auto relative shrink-0 w-[68px] h-[68px] rounded-full flex flex-col items-center justify-center font-mono-tabular text-[10px] font-extrabold overflow-hidden touch-none ${
+      className={`pointer-events-auto relative shrink-0 w-[68px] h-[68px] rounded-full flex flex-col items-center justify-center font-mono-tabular text-[11px] font-extrabold overflow-hidden touch-none ${
         dashCharges > 0 ? 'wh-ignition-btn' : 'wh-lamp-dim text-[#9A7E56]'
       }`}
     >
@@ -193,12 +193,12 @@ export function HudOverlay({
 
               {/* Sky-Blue Start Shield Enamel Tube */}
               {hud.maxShield > 0 && (
-                <div className="relative w-full h-3 sm:h-3.5 rounded-sm bg-[#101C29] border border-[#3E240B] overflow-hidden shadow-[inset_0_2px_3px_rgba(0,0,0,0.85)]">
+                <div className="relative w-full h-3.5 sm:h-4 rounded-sm bg-[#101C29] border border-[#3E240B] overflow-hidden shadow-[inset_0_2px_3px_rgba(0,0,0,0.85)]">
                   <div
                     className="h-full wh-enamel-shield transition-[width] duration-75"
                     style={{ width: `${shieldPct}%` }}
                   />
-                  <div className="absolute inset-0 px-1.5 flex items-center justify-between text-[9px] sm:text-[9.5px] font-mono-tabular font-bold text-[#F8FCFF] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                  <div className="absolute inset-0 px-1.5 flex items-center justify-between text-[11px] font-mono-tabular font-bold text-[#F8FCFF] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                     <span>SHIELD</span>
                     <span>
                       {hud.shield}/{hud.maxShield}
@@ -255,7 +255,7 @@ export function HudOverlay({
             </div>
 
             {hud.overchargeCellTimer > 0 && (
-              <div className="inline-flex items-center gap-1 px-2 py-0.5 sm:py-1 rounded-full bg-[#0F2A40]/92 border-2 border-sky-300 text-[10px] sm:text-[10.5px] font-mono-tabular font-bold text-sky-100 shadow-[0_3px_10px_rgba(0,0,0,0.65)]">
+              <div className="inline-flex items-center gap-1 px-2 py-0.5 sm:py-1 rounded-full bg-[#0F2A40]/92 border-2 border-sky-300 text-[11px] font-mono-tabular font-bold text-sky-100 shadow-[0_3px_10px_rgba(0,0,0,0.65)]">
                 <Zap className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-sky-300" />
                 <span>{hud.overchargeCellTimer.toFixed(1)}s</span>
               </div>
@@ -285,7 +285,7 @@ export function HudOverlay({
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
                       {hud.boss.isMiniboss && (
-                        <span className="shrink-0 rounded-xs bg-amber-400/20 border border-amber-300/70 px-1 py-0.2 text-[9px] sm:text-[10px] font-mono-tabular font-bold uppercase tracking-wider text-amber-200">
+                        <span className="shrink-0 rounded-xs bg-amber-400/20 border border-amber-300/70 px-1 py-0.2 text-[11px] font-mono-tabular font-bold uppercase tracking-wider text-amber-200">
                           ACE
                         </span>
                       )}
@@ -294,16 +294,16 @@ export function HudOverlay({
                       </div>
                     </div>
                     {hud.boss.arenaName && (
-                      <div className="font-display italic text-[10px] sm:text-xs tracking-wide text-[#F3D89A]/90 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] truncate">
+                      <div className="font-display italic text-[11px] sm:text-xs tracking-wide text-[#F3D89A]/90 leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] truncate">
                         {hud.boss.arenaName}
                       </div>
                     )}
                   </div>
                   <div className="flex flex-col items-end shrink-0 pt-0.5 leading-tight">
-                    <span className="font-mono-tabular text-[10px] sm:text-[11px] font-bold text-[#FDE092]">
+                    <span className="font-mono-tabular text-[11px] font-bold text-[#FDE092]">
                       {hud.boss.staggered ? 'ARMOR BROKEN' : `Phase ${hud.boss.phase}`}
                     </span>
-                    <span className="font-mono-tabular text-[9px] sm:text-[10px] font-semibold text-[#FFF2D2]/85">
+                    <span className="font-mono-tabular text-[11px] font-semibold text-[#FFF2D2]/85">
                       {hud.boss.hp}/{hud.boss.maxHp}
                     </span>
                   </div>
@@ -364,13 +364,13 @@ export function HudOverlay({
                   {activeModifier.name}
                 </span>
                 {activeModifier.statusLabel && (
-                  <span className="font-mono-tabular text-[10px] sm:text-[11px] font-bold text-[#FFF6E0] shrink-0">
+                  <span className="font-mono-tabular text-[11px] font-bold text-[#FFF6E0] shrink-0">
                     {activeModifier.statusLabel}
                   </span>
                 )}
               </div>
               {activeModifier.shortRule && !plaqueVis.hideRule && (
-                <div className="hidden sm:block text-[11px] text-[#E6D4B8]">
+                <div className="hidden sm:block text-xs text-[#FFF6E0]">
                   {activeModifier.shortRule}
                 </div>
               )}

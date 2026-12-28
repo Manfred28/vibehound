@@ -119,7 +119,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
         <header className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#9B6E2A]/45 flex items-center justify-between gap-3 bg-[#1E130B]/70">
           <div className="flex items-center gap-2.5 min-w-0">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-[#FFF6E0] leading-tight">
-              Cockpit Switchboard
+              Settings
             </h2>
           </div>
 
@@ -385,25 +385,25 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
               {telemetrySummary.totalEncounters > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono-tabular">
                   <div>
-                    <div className="text-[10px] uppercase text-[#C7B08A]">Logged</div>
+                    <div className="text-[11px] uppercase text-[#C7B08A]">Logged</div>
                     <div className="text-sm font-bold text-[#FFF4DC]">
                       {telemetrySummary.totalEncounters} fights
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] uppercase text-[#C7B08A]">Avg Time</div>
+                    <div className="text-[11px] uppercase text-[#C7B08A]">Avg Time</div>
                     <div className="text-sm font-bold text-[#FFF4DC]">
                       {telemetrySummary.avgDurationSec}s
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] uppercase text-[#C7B08A]">Avg Hull Lost</div>
+                    <div className="text-[11px] uppercase text-[#C7B08A]">Avg Hull Lost</div>
                     <div className="text-sm font-bold text-rose-300">
                       -{telemetrySummary.avgHullTaken}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] uppercase text-[#C7B08A]">Avg Rivets</div>
+                    <div className="text-[11px] uppercase text-[#C7B08A]">Avg Rivets</div>
                     <div className="text-sm font-bold text-emerald-300">
                       {telemetrySummary.avgRivetsDropped}
                     </div>

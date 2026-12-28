@@ -170,7 +170,7 @@ export function TitleScreen({
                     },
                   ]
                 : []),
-              { label: 'New Sortie', onSelect: onNewSortie },
+              { label: 'New Run', onSelect: onNewSortie },
               ...(meta.totalRuns > 0
                 ? [
                     {

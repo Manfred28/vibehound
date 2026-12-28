@@ -386,11 +386,11 @@ export function RunMapScreen({
                           />
                         )}
                         {(tightRow && copy.shortName) || copy.name}
-                        {copy.weather && <span className="block text-[10.5px]">{copy.weather}</span>}
+                        {copy.weather && <span className="block text-[11px]">{copy.weather}</span>}
                       </span>
                       {!node.visited && (
                         <span
-                          className={`block text-[10.5px] font-sans font-semibold ${
+                          className={`block text-[11px] font-sans font-semibold ${
                             reachable ? 'text-[#6B3A12]' : ''
                           }`}
                         >

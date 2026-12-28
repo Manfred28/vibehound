@@ -10,6 +10,8 @@
 6. **The Painting Is the Interface**: Places (Bazaar, Field Hangar, plane select) put choices on things in the scene. Do not cover the painting with a dark overlay and a grid of cards.
 7. **Every Menu Works Without a Mouse**: Arrow keys move between controls, `1`-`9` press the control with that `data-hotkey`, `Enter` confirms (`useMenuNavigation`). Full-screen layers carry `data-ui-layer` or `role="dialog"` so keys reach only the front one.
 8. **Nothing Hides Behind Motion**: Motion never delays input by more than a second, can be skipped, and turns off with the system's reduced-motion setting. Buttons click through `useUiSounds`; a control with its own sound sets `data-sfx="none"`.
+9. **Bold What Is Compared**: Rule text goes through `RuleText` or `GlossaryText` (`Term.tsx`), which set the figures in bold. The effect of a thing outranks its flavour text, the free or main action outranks a paid one, and no text is under 11px.
+10. **Plain Words**: Characters talk like people, not manuals. No aircraft parts, instruments or trade terms unless the scene is about them ("scratched the paint", not "scuffed the cowling").
 
 ---
 

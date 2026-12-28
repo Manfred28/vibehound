@@ -16,20 +16,20 @@ export const COLD_OPEN_SCENE: PostScene = {
   beats: ['S0'],
   lines: [
     narrate(
-      "Twilight sits heavy over the dispatch apron. On the dash, Buster Hound's brass compass needle points straight through the floorboards.",
+      "Evening at the Winghound Post. On the dashboard of the plane, Buster Hound's old compass is pointing straight down.",
       'compass_dusk'
     ),
     say(
       'odile_fairweather',
-      'That needle has pointed east for twenty years, Barnaby. If it wants the floor tonight, something beneath the clouds is pulling.'
+      'That needle has pointed east for twenty years, Barnaby. If it points down tonight, then something under the clouds is pulling on it.'
     ),
     say(
       'barnaby',
-      'Twelve years since Uncle Buster flew down into the twilight and never sent a wire. Four years since Nyx vanished with his charts.'
+      'Twelve years since Uncle Buster flew down there and never came back. Four years since Nyx vanished with his charts.'
     ),
     say(
       'odile_fairweather',
-      'Then fly low, keep your oil warm, and come back before the kettle boils dry. The airmail waits for nobody, dear.'
+      'Then go and see what it wants, dear. And come back before the kettle boils dry.'
     ),
   ],
 };
@@ -50,92 +50,92 @@ const DISPATCH_DATA: Record<
 > = {
   boss_zeppelin: {
     worldNote:
-      'Customs buoys and brass patrol craft hang along the dusk shelf. Baron von Whiskers taxes every crate that crosses his sunset.',
+      'The sunset sky belongs to Baron von Whiskers, or so he says. Everyone who crosses it pays him a toll.',
     pilotReactions: {
-      terrier: 'Brass bells, waxed moustaches, and a toll gate in the clouds. Feels like home.',
-      broadhead: 'Tall balloons make slow turns. Keep the sun at your back.',
-      swift: 'Look at all those customs buoys! Bet I can thread three before they ring the bell.',
-      moth: 'Hydrogen at twilight pressure. One stray spark and the paperwork files itself.',
+      terrier: 'A toll gate in the clouds, run by a cat with a moustache. Feels like home.',
+      broadhead: 'Big balloons turn slowly. We don’t.',
+      swift: 'A toll? For the sky? He’ll have to catch me first!',
+      moth: 'That airship is one big bag of gas. One spark would do it.',
     },
   },
   boss_arachne: {
     worldNote:
-      "Below the cloud floor, stone chimneys drop into warm updrafts strung with braided silk. Lady Arachne's looms hum from wall to wall.",
+      "Under the clouds, warm caves run deep into the rock. Lady Arachne has strung her webs from wall to wall.",
     pilotReactions: {
-      terrier: 'Warm draft, fine silk, and eyes in the rafters. Buster wrote to knock first.',
-      broadhead: 'Tight granite, tangled rigging. Fly heavy and cut straight through.',
-      swift: "Whoa—watch the guy-wires! One clip and we're a fly in a chandelier.",
-      moth: 'Structural spider-silk annealed by volcanic soot. Astonishing tensile work.',
+      terrier: 'Warm air, fine silk, and a lot of eyes. Buster’s note says to knock first.',
+      broadhead: 'Tight walls and sticky webs. Go straight through.',
+      swift: "Whoa, webs everywhere! Touch one and we're a fly.",
+      moth: 'Spider silk, baked hard by the heat. It must be stronger than steel.',
     },
   },
   boss_rook: {
     worldNote:
-      "Lantern-lit hangar decks cut into an old windbreak, stacked with unmarked crates and smugglers' chalk tallies. Rook Calloway deals the lanes.",
+      "A smugglers' den, full of card tables and crates nobody asks about. Rook Calloway runs the place.",
     pilotReactions: {
-      terrier: "Smugglers' lanterns and greased runners. Rook always did like a roof over his deals.",
-      broadhead: 'Card sharks with tail-guns. Keep your pockets buttoned and your nose up.',
-      swift: 'Ooh, unmarked beacons! Nobody flies faster than someone ducking a warrant.',
-      moth: 'Coal-oil lamps in an enclosed canyon. Poor ventilation, fascinating company.',
+      terrier: "Smugglers. Rook always did like to do business in the dark.",
+      broadhead: 'Card cheats with guns. Watch your pockets.',
+      swift: 'Ooh, smugglers! Nobody flies faster than somebody running from the law.',
+      moth: 'Oil lamps in a closed room. Bad air, fascinating company.',
     },
   },
   boss_ignis: {
     worldNote:
-      'Slag rivers light the underside of the iron catwalks where Ignis von Vulcan pours heavy castings for anyone who pays in brass.',
+      'Rivers of melted iron run through the foundry. Ignis von Vulcan will make anything for anyone who can pay.',
     pilotReactions: {
-      terrier: "Heat's curling the paint off my cowling. Buster's compass is humming like a kettle.",
-      broadhead: "Smells like an ordnance foundry. Good. Means the metal's honest.",
-      swift: "Updrafts like a chimney! My magneto's practically singing down here.",
-      moth: 'Twelve hundred degrees at the crucible lip. Mind the thermal expansion on your struts.',
+      terrier: "It's hot enough to peel paint. Buster's compass is humming like a kettle.",
+      broadhead: "Smells like hot iron. Good. I like it here.",
+      swift: "It's like flying up a chimney! Wheee!",
+      moth: 'Over a thousand degrees by the furnace. Do not touch anything.',
     },
   },
   boss_purrdition: {
     worldNote:
-      'Soot-black vaults and iron organ pipes rise from the ash shelf. Lord Purrdition holds court beneath a crown heavy enough to bend steel.',
+      'A huge black church, with organ pipes as tall as towers. Lord Purrdition rules here, under a very heavy crown.',
     pilotReactions: {
-      terrier: 'Cathedral pipes in a coal pit. Buster said his crown hummed when he sulked.',
-      broadhead: 'Choir boys with flamethrowers. Seen worse in the trench lines.',
-      swift: 'Everything echoes down here! Wonder what happens if I crack the throttle wide open.',
-      moth: 'Lead-plated vaulting and sulfur haze. Somebody is hiding acoustics behind theatrics.',
+      terrier: 'A church in a coal pit. Buster wrote that his crown hums when he sulks.',
+      broadhead: 'Choir boys with flamethrowers. I’ve seen worse.',
+      swift: 'Everything echoes down here! HELLO! Hear that? HELLO!',
+      moth: 'A lot of smoke and a lot of show. I wonder what he is hiding.',
     },
   },
   boss_vault_king: {
     worldNote:
-      'Vault doors the size of hangar aprons flank an airborne bullion rail. The Vault King counts every rivet that enters his ledger.',
+      'The Sky-Treasury, where every door is a vault door. The Vault King counts every coin himself.',
     pilotReactions: {
-      terrier: 'Even the clouds look audited down here. Keep both hands on the throttle.',
-      broadhead: "Armed guards and brass doors. Same as a paymaster's train, just higher up.",
-      swift: "Look at all that copper busbar! It's like flying inside a dynamo.",
-      moth: 'An airship clad in twenty-karat plate. Appalling weight-to-lift ratio, exquisite target.',
+      terrier: 'I bet he’s counted the clouds, too. Don’t touch anything.',
+      broadhead: "Armed guards and thick doors. It's a bank. I know banks.",
+      swift: "Look at all that copper! One spark and the whole place lights up!",
+      moth: 'An airship covered in gold. A terrible way to fly, and a lovely target.',
     },
   },
   boss_nyx_void: {
     worldNote:
-      'No sky, no floor—only brass meridian rings turning slowly in the cold dark, lit by pale navigation lamps that never blink.',
+      'No sky and no ground. Only big brass rings, turning slowly in the dark, and lamps that never blink.',
     pilotReactions: {
       terrier: "Buster's compass isn't pointing down anymore. It's spinning straight at her lamps.",
-      broadhead: 'No horizon, no landmarks. Trust your instruments and shoot what moves.',
-      swift: "Cold enough to frost my goggles! Let's make our own lightning.",
-      moth: 'Near-zero barometric drift and artificial starlight. Nyx always loved a clean darkroom.',
+      broadhead: 'Can’t tell up from down. If it moves, shoot it.',
+      swift: "So dark! So cold! Let's make our own light.",
+      moth: 'Not a breath of wind, and the stars are lamps. Nyx always did like the dark.',
     },
   },
   boss_maw_leviathan: {
     worldNote:
-      'A slow, warm current drags loose wreckage into a gullet lit by hanging salvage lanterns. Something colossal breathes below the shelf.',
+      'Everything that falls out of the sky ends up here, among the wrecks. Something huge is breathing in the dark.',
     pilotReactions: {
-      terrier: "Hold your breath. Even the wind sounds like it's tiptoeing down here.",
-      broadhead: 'Feels like flying down a cannon barrel. Keep your nose straight.',
-      swift: "Okay, yeah—I'm not doing loops in here. Too quiet.",
-      moth: 'A living acoustic chamber the size of a drydock. Remarkable, and deeply unwise.',
+      terrier: "Hold your breath. Even the wind is tiptoeing down here.",
+      broadhead: 'Feels like flying down a throat. Stay calm and keep going.',
+      swift: "Okay, yeah, no loops in here. Too quiet.",
+      moth: 'We are inside something, and it is alive. Remarkable, and very unwise.',
     },
   },
   boss_solarius_light: {
     worldNote:
-      'Past the bottom of the dark, the compass flips upside-down into a blinding gold spire where tuned bells hang from sunlit cables.',
+      'Below the very bottom of the dark, down turns into up. A golden tower stands in the sunlight, hung with bells.',
     pilotReactions: {
-      terrier: "Down turned into up. Buster wasn't joking—he checked twice.",
-      broadhead: 'Brass bells and blinding glare. Pull your visor down and punch through.',
-      swift: 'Sunlight below the abyss?! My needles are pegging the dial!',
-      moth: 'Inverted refraction and pure bronze resonance. At last, the top of the instrument.',
+      terrier: "Down turned into up. Buster wrote that it would. I thought he was joking.",
+      broadhead: 'Loud and bright. Squint and shoot.',
+      swift: 'Sunshine, at the bottom of everything?! This is the best place yet!',
+      moth: 'Sunlight, and bells in perfect tune. How very beautiful.',
     },
   },
 };

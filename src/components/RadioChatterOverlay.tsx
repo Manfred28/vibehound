@@ -286,16 +286,16 @@ export function RadioChatterOverlay({
               </span>
               <span
                 aria-hidden="true"
-                className="hidden sm:inline text-[10px] text-[#475569]"
+                className="hidden sm:inline text-[11px] text-[#475569]"
               >
                 ·
               </span>
-              <span className="hidden sm:inline text-[10.5px] text-[#9AA5B8] truncate">
+              <span className="hidden sm:inline text-[11px] text-[#9AA5B8] truncate">
                 {speaker.role}
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0 text-[9.5px] font-mono-tabular text-[#9AA5B8]">
+            <div className="flex items-center gap-1.5 shrink-0 text-[11px] font-mono-tabular text-[#9AA5B8]">
               {/* Subtle analog transceiver VU signal bars */}
               <span
                 aria-hidden="true"
@@ -340,7 +340,7 @@ export function RadioChatterOverlay({
             </div>
           </div>
 
-          <p className="text-[12px] sm:text-[12.5px] leading-[1.38] text-[#F4EFE6] tracking-[0.005em]">
+          <p className="text-[13px] sm:text-sm leading-snug text-[#FFFBF2]">
             {chatter.line.text}
           </p>
         </div>

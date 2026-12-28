@@ -502,7 +502,6 @@ export function createInitialWorldState(): EngineWorldState {
     wingmanY: 0,
     wingmanAngle: 0,
     wingmanFireTimer: 0,
-    prismaticVolleyIndex: 0,
     lastRollAt: -999,
     lastRollDumpAt: -999,
     livingWeapons: createLivingWeaponsState(),
@@ -562,7 +561,6 @@ export function clearWorldPools(world: EngineWorldState): void {
   world.alternatorBonus = 0;
   world.alternatorResetTimer = 0;
   world.wingmanFireTimer = 0;
-  world.prismaticVolleyIndex = 0;
   world.lastRollAt = -999;
   world.lastRollDumpAt = -999;
   clearLivingWeapons(world.livingWeapons);

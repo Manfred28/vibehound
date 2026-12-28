@@ -85,7 +85,7 @@ describe('Phase 7b Boss Retrofits (Sympathetic Breech, Two-Way Manifold, Wing Ra
     expect(rackNode.appliesRime).toBeGreaterThan(0); // full element
   });
 
-  it('Prismatic Chamber marks the collared gun isPrismatic and unlocks all elemental payoffs in drafts', () => {
+  it('Prismatic Chamber gives the collared gun every element and unlocks all elemental payoffs in drafts', () => {
     const barrel = makeBarrel(
       [createModuleItem('rivet_bolt'), null, null, null],
       ['prismatic_chamber'],
@@ -96,6 +96,11 @@ describe('Phase 7b Boss Retrofits (Sympathetic Breech, Two-Way Manifold, Wing Ra
     expect(hasFrostEnabler(barrel)).toBe(true);
     expect(hasAcidEnabler(barrel)).toBe(true);
     const plan = compileBarrelPlan(barrel, []);
-    expect(plan.blocks[0].rootNodes[0].isPrismatic).toBe(true);
+    expect(plan.blocks[0].rootNodes[0]).toMatchObject({
+      appliesIgnite: true,
+      appliesRime: 1,
+      appliesAcid: 1,
+      appliesCharge: true,
+    });
   });
 });

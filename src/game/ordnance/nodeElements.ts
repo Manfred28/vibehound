@@ -67,14 +67,17 @@ export function addNodeElements(node: CastNode, extra: NodeElements): void {
   );
 }
 
-/** Prismatic Chamber: the node as it fires on this volley (fire, frost, acid, lightning). */
-export function withPrismaticElement(node: CastNode, volleyIndex: number): CastNode {
+/** Prismatic Chamber: every hit carries fire, frost, acid and lightning, at one stack each unless the gun has more. */
+export function giveAllElements(node: CastNode): void {
   const own = getNodeElements(node);
-  const phases: NodeElements[] = [
-    { ...own, ignite: true },
-    { ...own, rime: Math.max(1, own.rime) },
-    { ...own, acid: Math.max(1, own.acid) },
-    { ...own, charge: true },
-  ];
-  return { ...node, ...getElementFields(phases[volleyIndex % phases.length]) };
+  Object.assign(
+    node,
+    getElementFields({
+      ignite: true,
+      rime: Math.max(1, own.rime),
+      acid: Math.max(1, own.acid),
+      charge: true,
+      chainTargets: own.chainTargets,
+    })
+  );
 }

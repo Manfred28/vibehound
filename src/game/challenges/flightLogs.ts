@@ -240,7 +240,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
         name: 'Off the walls',
         kind: 'skirmish',
         rules: { ...EDGES_ONLY, ...PRESSED, enemyPace: 1.2, damageMult: 1.5, enemyHullMult: 0.42 },
-        radio: [say('barnaby', 'Wind’s boxing us in—every stray shell is coming right back across the bow.')],
+        radio: [say('barnaby', 'The wind’s throwing everything back at us. Watch out behind you!')],
       },
       {
         name: 'Baron von Whiskers',
@@ -337,13 +337,13 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
           enemyPace: 1.4,
           edges: ['left', 'right'],
         },
-        radio: [say('sgt_bruiser', 'Heavies on both beams. Don’t chase ’em—keep your wings between them and the barge.')],
+        radio: [say('sgt_bruiser', 'Big ones on both sides. Don’t chase ’em. Stay between them and the barge.')],
       },
       {
         name: 'Ace squadron',
         kind: 'elite',
         rules: escortOf('The aces only shoot at the barge. Get in the way.', 'elite'),
-        radio: [say('sgt_bruiser', 'Aces diving out of the clouds. Hold the line—every mailbag gets home tonight.')],
+        radio: [say('sgt_bruiser', 'Aces, coming out of the clouds! Hold on. Every mailbag gets home tonight.')],
       },
     ],
     opening: {
@@ -353,7 +353,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     cleared: [
       say('sgt_bruiser', "That's the whole job. I only got it wrong the once."),
       say('sgt_bruiser', 'Brought them all in this time. Every one.'),
-      { speaker: null, text: 'He paints the number on his cowling.' },
+      { speaker: null, text: 'He paints the number on the nose of his plane.' },
     ],
   },
   C2: {
@@ -411,7 +411,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
           ...PRESSED,
           enemyHullMult: 0.6,
         },
-        radio: [say('barnaby', 'Magneto’s cutting out again. Roll through the slipstream—just keep the prop turning.')],
+        radio: [say('barnaby', 'Engine’s cutting out again. Keep rolling. Just keep her going.')],
       },
       {
         name: 'Ace squadron',
@@ -534,7 +534,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
           damageMult: 3,
           twist: { name: 'Bad Chemistry', rule: 'An open plate grows back in three seconds.' },
         },
-        radio: [say('dr_mottle', 'Curious. The alloy seals itself back over in three seconds. Keep the acid flowing.')],
+        radio: [say('dr_mottle', 'Curious. The hole closes again in three seconds. Keep the acid coming.')],
       },
       {
         name: 'Ignis',
@@ -546,7 +546,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
           enemyPace: 1.5,
           twist: { name: 'Bad Chemistry', rule: 'Three plates. A new one is sealed for ten seconds.' },
         },
-        radio: [say('dr_mottle', 'The Baroness called this sample slag. Slag does not resonate like a tuning fork.')],
+        radio: [say('dr_mottle', 'The Baroness told me this was scrap. Scrap does not hum.')],
       },
     ],
     opening: {
@@ -706,19 +706,19 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     fights: [
       {
         ...watchFight('boss_zeppelin', 'Baron von Whiskers', 4.4),
-        radio: [say('baron_whiskers', 'Courtesy inspection on the watch shift, Hound! Show me your trim!')],
+        radio: [say('baron_whiskers', 'An inspection, Hound! Show me how you fly!')],
       },
       {
         ...watchFight('boss_arachne', 'Lady Arachne', 2),
-        radio: [say('arachne', 'Even my anchor silk keeps time with the spring now. Pass cleanly, dear.')],
+        radio: [say('arachne', 'Even my webs hum along with the tune now. Mind them on your way through, dear.')],
       },
       {
         ...watchFight('boss_ignis', 'Ignis', 4.3),
-        radio: [say('ignis', 'Dampers wide open! Let’s see if your barrels still hold a beat!')],
+        radio: [say('ignis', 'All my fires are lit! Let’s see if you can keep the beat!')],
       },
       {
         ...watchFight('boss_purrdition', 'Lord Purrdition', 4.4),
-        radio: [say('purrdition', 'On pitch, pilot! The choir hears every beat you drop!')],
+        radio: [say('purrdition', 'Keep in time, pilot! The choir hears every mistake!')],
       },
       {
         ...watchFight('boss_nyx_void', 'Arch-Baroness Nyx', 3),

@@ -7,6 +7,7 @@ import type { MetaSaveState, RelicBucket, RelicDef, RelicId } from '../game/type
 import { BrassScripIcon } from './BrassScripIcon';
 import { RelicCharm } from './RelicIcon';
 import { BrassCornerRivets } from './TactileChrome';
+import { RuleText } from './Term';
 
 interface RelicCabinetModalProps {
   onClose: () => void;
@@ -17,7 +18,6 @@ interface RelicCabinetModalProps {
 }
 
 type BucketFilter = 'all' | RelicBucket;
-type PreviewScale = 'strip' | 'card' | 'loupe';
 
 const BUCKET_ORDER: readonly RelicBucket[] = [
   'starter',
@@ -39,17 +39,10 @@ const BUCKET_LABELS: Record<RelicBucket, string> = {
   boss: 'Boss',
 };
 
-const SCALE_CLASSES: Record<PreviewScale, string> = {
-  strip: 'w-9 h-9',
-  card: 'w-12 h-12',
-  loupe: 'w-16 h-16',
-};
-
 const ALL_RELICS: readonly RelicDef[] = Object.values(RELIC_CATALOG);
 
 export function RelicCabinetModal({ onClose, showsLore, bossKills }: RelicCabinetModalProps) {
   const [bucketFilter, setBucketFilter] = useState<BucketFilter>('all');
-  const [scale, setScale] = useState<PreviewScale>('card');
   const [selectedId, setSelectedId] = useState<RelicId>('lucky_aviator_scarf');
 
   const visibleRelics = useMemo(
@@ -95,13 +88,13 @@ export function RelicCabinetModal({ onClose, showsLore, bossKills }: RelicCabine
         <BrassCornerRivets inset="inset-2" />
 
         {/* Header */}
-        <header className="px-4 sm:px-6 py-3.5 border-b border-[#9B6E2A]/45 flex items-center justify-between gap-3 bg-[#1E130B]/75 shrink-0">
+        <header className="px-4 sm:px-6 py-3.5 short:py-1.5 border-b border-[#9B6E2A]/45 flex items-center justify-between gap-3 bg-[#1E130B]/75 shrink-0">
           <div className="min-w-0">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-[#FFF6E0] leading-tight">
               Relic Cabinet
             </h2>
-            <p className="text-xs text-[#D9C49E] mt-0.5">
-              {ALL_RELICS.length} aviation charms across {BUCKET_ORDER.length} families
+            <p className="text-xs text-[#D9C49E] mt-0.5 short:hidden">
+              {ALL_RELICS.length} relics in {BUCKET_ORDER.length} families
             </p>
           </div>
 
@@ -115,19 +108,10 @@ export function RelicCabinetModal({ onClose, showsLore, bossKills }: RelicCabine
           </button>
         </header>
 
-        {/* Inspection Loupe + Controls */}
-        <div className="px-4 sm:px-6 py-3.5 border-b border-[#9B6E2A]/35 bg-[#191009]/70 space-y-3 shrink-0">
-          <div className="wh-parchment-card rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="rounded-xl bg-[#1E120A] border border-[#9B6E2A]/60 px-3 py-2 flex items-center gap-3">
-                <RelicCharm id={selectedRelic.id} className="w-8 h-8" />
-                <RelicCharm id={selectedRelic.id} className="w-11 h-11" />
-                <RelicCharm id={selectedRelic.id} className="w-16 h-16" />
-              </div>
-              <div className="hidden md:flex items-center justify-center rounded-xl bg-[#F4E6C5] border border-[#B88B44]/50 px-3 py-2">
-                <RelicCharm id={selectedRelic.id} className="w-14 h-14" />
-              </div>
-            </div>
+        {/* The chosen relic + family tabs */}
+        <div className="px-4 sm:px-6 py-3.5 short:py-2 border-b border-[#9B6E2A]/35 bg-[#191009]/70 space-y-3 short:space-y-2 shrink-0">
+          <div className="wh-parchment-card rounded-xl px-4 py-3 short:py-1.5 flex items-center gap-4 min-h-[112px] short:min-h-0">
+            <RelicCharm id={selectedRelic.id} className="w-16 h-16 sm:w-20 sm:h-20 short:w-12 short:h-12 shrink-0" />
 
             <div className="min-w-0 flex-1">
               <div className="font-display text-lg font-bold text-[#2B190B] leading-tight">
@@ -137,7 +121,7 @@ export function RelicCabinetModal({ onClose, showsLore, bossKills }: RelicCabine
                 <span>{BUCKET_LABELS[selectedRelic.bucket]}</span>
                 <span aria-hidden="true">·</span>
                 {selectedRelic.isStarter ? (
-                  <span>Starter Airframe Charm</span>
+                  <span>Comes with a plane</span>
                 ) : selectedRelic.boss && !bossKills[selectedRelic.boss] ? (
                   <span>Beat {getBossEntry(selectedRelic.boss).name} to unlock</span>
                 ) : (
@@ -147,8 +131,8 @@ export function RelicCabinetModal({ onClose, showsLore, bossKills }: RelicCabine
                   </span>
                 )}
               </div>
-              <p className="text-sm text-[#3E2610] leading-snug mt-1">
-                {selectedRelic.summary}
+              <p className="text-base font-medium text-[#2B190B] leading-snug mt-1">
+                <RuleText text={selectedRelic.summary} />
               </p>
               {showsLore && (
                 <p className="font-display italic text-sm text-[#5E3A12] leading-snug mt-1">
@@ -158,7 +142,7 @@ export function RelicCabinetModal({ onClose, showsLore, bossKills }: RelicCabine
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex">
             {/* Family Filter Tabs */}
             <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#120A05] border border-[#9B6E2A]/40">
               <button
@@ -184,30 +168,6 @@ export function RelicCabinetModal({ onClose, showsLore, bossKills }: RelicCabine
                   }`}
                 >
                   {BUCKET_LABELS[bucket]}
-                </button>
-              ))}
-            </div>
-
-            {/* Grid Size Selector */}
-            <div className="flex items-center gap-1 p-1 rounded-lg bg-[#120A05] border border-[#9B6E2A]/40">
-              {(
-                [
-                  ['strip', '36px'],
-                  ['card', '48px'],
-                  ['loupe', '64px'],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setScale(value)}
-                  className={`px-2.5 py-1.5 text-xs font-mono-tabular font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    scale === value
-                      ? 'bg-[#D4A048] text-[#1E1106]'
-                      : 'text-[#DFC89F] hover:text-[#FFF7E4]'
-                  }`}
-                >
-                  {label}
                 </button>
               ))}
             </div>
@@ -243,7 +203,7 @@ export function RelicCabinetModal({ onClose, showsLore, bossKills }: RelicCabine
                     >
                       <RelicCharm
                         id={relic.id}
-                        className={`${SCALE_CLASSES[scale]} transition-transform group-hover:scale-105`}
+                        className="w-14 h-14 transition-transform group-hover:scale-105"
                       />
                       <span className="font-display text-xs sm:text-[13px] font-bold text-[#FFF6E0] text-center leading-tight">
                         {relic.name}

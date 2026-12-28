@@ -30,21 +30,21 @@ type NyxStage = 'start' | 'S2' | 'S3' | 'S7' | 'S8' | 'S9' | 'S11';
 const STAGES: readonly NyxStage[] = ['S11', 'S9', 'S8', 'S7', 'S3', 'S2'];
 
 const NYX_OPENS: Record<NyxStage, readonly string[]> = {
-  start: ['Barnaby. Still flying out of formation. Turn round.'],
+  start: ['Barnaby. Still can’t do as you’re told. Turn round.'],
   S2: ['Did you ask? No. You brought guns instead.'],
-  S3: ['So the weaver talked. Then you know which way he was going.'],
+  S3: ['So Arachne talked. Then you know which way he was going.'],
   S7: ['You shake it loose a piece at a time. At least I do it on purpose.'],
-  S8: ["The helm's gone deaf again. I'm sorry about this."],
+  S8: ["My ship won't listen to me again. I'm sorry about this."],
   S9: [
     'They asked me first. I want that on the record.',
-    "I didn't cut you up at the third pylon, Barnaby. I saw it tick.",
+    "I didn't hit you on purpose in that race, Barnaby. I saw your compass tick.",
   ],
   S11: ['New hand on the watch? Past me first.'],
 };
 
 /** Only the lines that would make no sense to another pilot. */
 const NYX_OPENS_GUEST: Partial<Record<NyxStage, readonly string[]>> = {
-  start: ['Hound. Still flying out of formation. Turn round.'],
+  start: ['Hound. Still can’t do as you’re told. Turn round.'],
   S9: ['They asked me first. I want that on the record.'],
 };
 
@@ -63,11 +63,11 @@ const NYX_LEAVES_GUEST: Partial<Record<NyxStage, string>> = {
 
 /** Her parting shot on the first win ever. It sets up scene S2, so it always plays. */
 const FIRST_WIN_TAG =
-  'Cracked my meridian ring... fine. You want your uncle? Ask him why he never came home.';
+  'You cracked my ring... fine. You want your uncle? Ask him why he never came home.';
 const FIRST_WIN_TAG_BY_GUEST: Record<Exclude<StarterPlaneId, 'terrier'>, string> = {
-  broadhead: 'Stubborn as boiler plate... tell the pup to ask his uncle why he never came home.',
-  swift: 'Hmph. Too quick for my sights... fine. Go tell Barnaby to ask his uncle why he never came home.',
-  moth: 'Even in the cold you find a reaction... tell Barnaby to ask his uncle why he never came home.',
+  broadhead: 'Stubborn as a mule... tell the pup to ask his uncle why he never came home.',
+  swift: 'Hmph. Too quick for me... fine. Go tell Barnaby to ask his uncle why he never came home.',
+  moth: 'You and your bottles... tell Barnaby to ask his uncle why he never came home.',
 };
 
 const FIRST_WIN_REPLY: Record<StarterPlaneId, string> = {
@@ -95,24 +95,24 @@ const VAGUE: Partial<
     intro: [
       {
         speaker: 'vault_king',
-        text: 'State your business, hound. Briefly. The Imperial Sky-Treasury bills trespassers by the minute.',
+        text: 'State your business, hound, and be quick. The Sky-Treasury charges trespassers by the minute.',
         mood: 'smug',
       },
       {
         speaker: 'barnaby',
-        text: "Just checking a compass reading, Your Majesty. Put it on the Post's tab.",
+        text: "Just following my compass, Your Majesty. Put it on the Post's tab.",
         mood: 'neutral',
       },
     ],
     defeat: [
       {
         speaker: 'vault_king',
-        text: 'My outer vault—scuffed! The account stays open until you learn proper accounting.',
+        text: 'My vault! You scratched it! You will be hearing from my clerks.',
         mood: 'alert',
       },
       {
         speaker: 'barnaby',
-        text: "Send the invoice to Odile. She's sharper with a pencil than you are.",
+        text: "Send the bill to Odile. She's better with a pencil than you are.",
         mood: 'proud',
       },
     ],
@@ -128,7 +128,7 @@ const VAGUE: Partial<
       },
       {
         speaker: 'barnaby',
-        text: "I'm not wreckage yet, old girl. Just passing through.",
+        text: "I'm not a wreck yet, old girl. Just passing through.",
         mood: 'fierce',
       },
     ],
@@ -140,7 +140,7 @@ const VAGUE: Partial<
       },
       {
         speaker: 'barnaby',
-        text: "Something moved right underneath her... I'm getting back to Odile.",
+        text: "Something moved right underneath her... I need to tell Odile.",
         mood: 'alert',
       },
     ],
@@ -151,24 +151,24 @@ const VAGUE: Partial<
     intro: [
       {
         speaker: 'solarius',
-        text: 'Who let a soot-streaked mail plane climb into the choir? Mind the bells, little hound.',
+        text: 'Who let a dirty little mail plane in here? Mind the bells, little hound.',
         mood: 'smug',
       },
       {
         speaker: 'barnaby',
-        text: "Compass flipped straight up, Your Grace. Don't blame the pilot—blame the magnet.",
+        text: "My compass pointed up, Your Grace. Don't blame me, blame the compass.",
         mood: 'neutral',
       },
     ],
     defeat: [
       {
         speaker: 'solarius',
-        text: 'You came in on pitch, pilot. I did not expect that.',
+        text: 'Your engine hums in tune, pilot. I did not expect that.',
         mood: 'proud',
       },
       {
         speaker: 'barnaby',
-        text: 'Every bell up here is vibrating with my compass. Odile needs to hear this.',
+        text: 'Every bell up here is humming along with my compass. Odile needs to hear this.',
         mood: 'alert',
       },
     ],
@@ -194,10 +194,10 @@ const TAGS: Partial<
     speaker: 'charybdis',
     text: 'Hush. You will wake it.',
     replyByPlane: {
-      terrier: "Wait—the whole trench just rolled over. That wasn't her...",
-      broadhead: 'Whole canyon just groaned under us. Odile needs to hear this.',
+      terrier: "Wait, the whole sea floor just rolled over. That wasn't her...",
+      broadhead: 'Something big just groaned under us. Odile needs to hear this.',
       swift: 'Whoa—did the dark just move underneath her?!',
-      moth: 'That was not the leviathan. Something immense just shifted below.',
+      moth: 'That was not her. Something enormous just moved below us.',
     },
   },
   boss_solarius_light: {
@@ -207,9 +207,9 @@ const TAGS: Partial<
     text: 'The Keeper is flat by a quarter tone, hound. He has been since the winter. I ought to have said.',
     replyByPlane: {
       terrier: "The Keeper...? Buster's been down there holding that note since winter?!",
-      broadhead: 'The Keeper—since winter. Flying this straight back to Odile.',
+      broadhead: 'The Keeper. Since winter. I’m taking this straight back to Odile.',
       swift: 'Wait—Keeper?! Hold everything, Barnaby needs to hear that word!',
-      moth: 'Flat by a quarter tone since winter... oh, my word. Back to the Post at once.',
+      moth: 'The Keeper, out of tune since winter... oh, my word. Back to the Post at once.',
     },
   },
 };
