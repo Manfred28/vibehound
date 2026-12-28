@@ -61,6 +61,8 @@ export interface ChartPage {
   gate?: Gate;
   /** Buster's pencil on the back of the page. */
   note?: string;
+  /** Odile's ink margin note on pages she filed or kept. */
+  odileNote?: string;
 }
 
 export interface ChartSheet {
@@ -132,7 +134,7 @@ const FIRST_WIN_OR_SEVEN_RUNS: Gate = {
   ignoresSheet: true,
 };
 const IGNIS_BEATEN: Gate = {
-  text: 'Baron Ignis is beaten',
+  text: 'Ignis von Vulcan is beaten',
   isMet: (m) => hasBeaten(m, 'boss_ignis'),
 };
 const PIPPA_FLIES: Gate = {
@@ -237,6 +239,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
       text: `you win a run, or after ${RUNS_UNTIL_ESCORT} runs`,
       isMet: (m) => m.totalWins > 0 || m.totalRuns >= RUNS_UNTIL_ESCORT,
     },
+    odileNote: 'Kept his commission pressed in the ledger for six years. Knew he would walk back through the door.',
   },
   {
     id: 'C10',
@@ -263,6 +266,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     cost: 7,
     strength: { id: 'spare_plating', summary: '+5 max Hull on every run.' },
     gate: IGNIS_BEATEN,
+    odileNote: 'Bought the plate off the yard before the Baron could tax it.',
   },
   {
     id: 'T1b',
@@ -271,6 +275,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     cost: 7,
     strength: { id: 'second_look', summary: 'Once per run, swap a crate of modules for a new one.' },
     gate: IGNIS_BEATEN,
+    odileNote: 'Always inspect the second crate before signing the docket.',
   },
   // Sheet 2: Silk Shafts
   {
@@ -317,6 +322,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     pilot: 'swift',
     modules: ['arc_spark', 'ball_lightning', 'voltaic_choke'],
     gate: { text: 'Lady Arachne is beaten', isMet: (m) => hasBeaten(m, 'boss_arachne') },
+    odileNote: 'Three blown fuses on her first morning. Still delivered the Ridge bag an hour early.',
   },
   {
     id: 'P34',
@@ -381,6 +387,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     cost: 13,
     relics: ['conductive_coupling', 'thermal_shock'],
     gate: PIPPA_FLIES,
+    odileNote: 'Buster drew this circuit on a tea napkin. Pippa refuses to give the napkin back.',
   },
   {
     id: 'P32',
@@ -399,6 +406,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     pilot: 'moth',
     modules: ['vitriol_ampoule', 'blight_wasp', 'alkahest_catalyst'],
     gate: PURRDITION_BEATEN,
+    odileNote: 'Polite man. Terrible for my desk varnish.',
   },
   {
     id: 'P35',
@@ -452,6 +460,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     title: 'The Hum',
     cost: 18,
     modules: ['prism_beam', 'ring_volley'],
+    odileNote: 'Hold the torn edges together and you can almost feel the paper buzz.',
   },
   {
     id: 'P24',
@@ -460,6 +469,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     cost: 24,
     wakes: 'boss_maw_leviathan',
     gate: { text: 'The Hum has been heard', isMet: (m) => m.playedBeats.includes('S7') },
+    note: 'N. checked the anchor chains ahead of me. Left a lamp lit so I would not clip the jaw.',
   },
   {
     id: 'C6',
@@ -481,6 +491,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     title: 'The Highest Bell',
     cost: 25,
     wakes: 'boss_solarius_light',
+    note: 'N. swore down turned into up past the trench. She was right. Do not tell her.',
   },
   {
     id: 'C8',
@@ -507,6 +518,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     title: 'Post Crew',
     cost: 18,
     strength: { id: 'post_crew', summary: 'Repair 5% more Hull after the bosses of Act 1 and 2.' },
+    odileNote: 'Good hands on the spanners between acts. Paid in tea and ginger snaps.',
   },
   {
     id: 'T2b',
@@ -514,6 +526,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     title: 'Mail Float',
     cost: 14,
     strength: { id: 'mail_float', summary: 'Start every run with 25 more Scrip.' },
+    odileNote: 'Petty cash. Bring back receipts.',
   },
   {
     id: 'T3a',
@@ -522,6 +535,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     cost: 22,
     strength: { id: 'spare_plating_2', summary: '+5 max Hull on every run.' },
     gate: wonAt(2),
+    odileNote: 'Double-riveted along the cowling. Worth every ounce of lift.',
   },
   {
     id: 'T3b',
@@ -530,6 +544,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     cost: 22,
     strength: { id: 'bigger_mailbag', summary: 'One more Wing Reserve pouch.' },
     gate: wonAt(2),
+    odileNote: 'Stitched an extra canvas pouch beneath the port strut.',
   },
   {
     id: 'T4a',
@@ -538,6 +553,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     cost: 26,
     strength: { id: 'third_look', summary: 'Swap a crate of modules once more per run.' },
     gate: wonAt(3),
+    odileNote: 'Measure thrice, bolt once.',
   },
   {
     id: 'T4b',
@@ -549,6 +565,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
       text: 'you have won at Altitude 3 and some act has two bosses',
       isMet: (m) => m.highestAscensionCleared >= 3 && getRouteChoices(m).length > 0,
     },
+    odileNote: 'A straight chart saves fuel and nerves.',
   },
   {
     id: 'T5',
@@ -557,6 +574,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     cost: 34,
     strength: { id: 'safe_return', summary: 'Once per run, a killing blow leaves you with 10 Hull.' },
     gate: wonAt(4),
+    odileNote: 'Because I am not writing another letter to a next of kin.',
   },
 ];
 

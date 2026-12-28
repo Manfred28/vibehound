@@ -129,6 +129,11 @@ export interface RoguelikeRunController {
   toggleStrength: (id: StrengthUpgradeId) => void;
   chooseRoute: (boss: BossKindId | null) => void;
   seePages: (ids: ChartPageId[]) => void;
+  markColdOpenPlayed: () => void;
+  markBiomeSeen: (biomeKey: string) => void;
+  markBanterSeen: (banterId: string) => void;
+  markRelicLoreSeen: () => void;
+  markWorldChatterSeen: (id: string) => void;
   rerollRewardModules: () => void;
   resetMetaProgress: () => void;
   enterMapNode: (
@@ -331,6 +336,44 @@ export function useRoguelikeRun(): RoguelikeRunController {
     setMeta((prev) => ({ ...prev, seenPages: [...new Set([...prev.seenPages, ...ids])] }));
   }, []);
 
+  const markColdOpenPlayed = useCallback(() => {
+    setMeta((prev) =>
+      prev.playedBeats.includes('S0')
+        ? prev
+        : { ...prev, playedBeats: [...prev.playedBeats, 'S0'] }
+    );
+  }, []);
+
+  const markBiomeSeen = useCallback((biomeKey: string) => {
+    setMeta((prev) =>
+      prev.seenBiomes.includes(biomeKey)
+        ? prev
+        : { ...prev, seenBiomes: [...prev.seenBiomes, biomeKey] }
+    );
+  }, []);
+
+  const markBanterSeen = useCallback((banterId: string) => {
+    setMeta((prev) =>
+      prev.seenBanterIds.includes(banterId)
+        ? prev
+        : { ...prev, seenBanterIds: [...prev.seenBanterIds, banterId] }
+    );
+  }, []);
+
+  const markRelicLoreSeen = useCallback(() => {
+    setMeta((prev) =>
+      prev.seenRelicLoreBadge ? prev : { ...prev, seenRelicLoreBadge: true }
+    );
+  }, []);
+
+  const markWorldChatterSeen = useCallback((id: string) => {
+    setMeta((prev) =>
+      prev.seenWorldChatter.includes(id)
+        ? prev
+        : { ...prev, seenWorldChatter: [...prev.seenWorldChatter, id] }
+    );
+  }, []);
+
   const resetMetaProgress = useCallback(() => {
     const fresh = createDefaultMetaSave();
     setMeta(fresh);
@@ -413,6 +456,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         const { nextMeta, newlyUnlocked } = landRun(meta, lostRun, {
           outcome: 'lost',
           lostTo: stats.nodeType === 'boss' ? getActMap(run.map, run.act).bossKind : null,
+          bossLowestHpPct: stats.nodeType === 'boss' ? stats.bossLowestHpPct : undefined,
         });
         setMeta(nextMeta);
         setLastRunUnlocks(newlyUnlocked);
@@ -463,6 +507,12 @@ export function useRoguelikeRun(): RoguelikeRunController {
         Math.max(1, stats.remainingHull) + totalHeal
       );
 
+      const nextFlawlessBossKind =
+        isBoss && stats.damageTakenHull === 0
+          ? actMap.bossKind
+          : (run.flawlessBossKind ?? null);
+      const nextBaronCracked = Boolean(run.baronCracked || stats.baronDefeated);
+
       // Act 3 Boss Victory!
       if (isBoss && run.act === 3) {
         let clearedRun = markNodeState(run, stats.nodeId, { cleared: true });
@@ -477,6 +527,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
           score: nextScore,
           totalKills: run.totalKills + stats.kills,
           elapsedCombatSec: nextElapsedCombatSec,
+          flawlessBossKind: nextFlawlessBossKind,
+          baronCracked: nextBaronCracked,
           status: 'victory',
           pendingReward: null,
         };
@@ -578,6 +630,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
         score: nextScore,
         totalKills: run.totalKills + stats.kills,
         elapsedCombatSec: nextElapsedCombatSec,
+        flawlessBossKind: nextFlawlessBossKind,
+        baronCracked: nextBaronCracked,
         safeReturnLeft: Boolean(run.safeReturnLeft) && !stats.safeReturnUsed,
         pendingReward: reward,
       };
@@ -1059,6 +1113,11 @@ export function useRoguelikeRun(): RoguelikeRunController {
     toggleStrength,
     chooseRoute,
     seePages,
+    markColdOpenPlayed,
+    markBiomeSeen,
+    markBanterSeen,
+    markRelicLoreSeen,
+    markWorldChatterSeen,
     rerollRewardModules,
     resetMetaProgress,
     enterMapNode,

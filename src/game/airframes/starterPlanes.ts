@@ -60,7 +60,7 @@ export const STARTER_PLANES: Record<StarterPlaneId, StarterPlaneDef> = {
     heavyRoll: false,
     startingModules: ['rapid_breech', 'vitriol_ampoule'],
     starterRelicId: 'alchemical_condenser',
-    unlockRequirementText: 'Win one full 3-Act run to unlock.',
+    unlockRequirementText: "Restore House Call on Buster's Chart after beating Lord Purrdition.",
   },
 };
 

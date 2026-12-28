@@ -39,18 +39,18 @@ export interface BossEntry {
 export const ACT_BOSS_POOLS: Record<1 | 2 | 3, readonly BossEntry[]> = {
   1: [
     { kind: 'boss_zeppelin', name: 'Baron von Whiskers', subtitle: 'Brass Dreadnought' },
-    { kind: 'boss_rook', name: 'The Iron Rook', subtitle: 'Ace Interceptor' },
+    { kind: 'boss_rook', name: 'Rook Calloway', subtitle: 'The Sable Lurcher' },
     { kind: 'boss_arachne', name: 'Lady Arachne', subtitle: 'Silk-Rigged Weaver' },
   ],
   2: [
-    { kind: 'boss_ignis', name: 'Baron Ignis', subtitle: 'Molten Foundry Sovereign' },
-    { kind: 'boss_purrdition', name: 'Arch-Inquisitor Purrdition', subtitle: 'Ashen Sanctum Bell-Keeper' },
-    { kind: 'boss_vault_king', name: 'The Vault King', subtitle: 'Gilded Bullion Cruiser' },
+    { kind: 'boss_ignis', name: 'Ignis von Vulcan', subtitle: 'Foundry Master' },
+    { kind: 'boss_purrdition', name: 'Lord Purrdition', subtitle: 'The Crimson Sovereign' },
+    { kind: 'boss_vault_king', name: 'The Vault King', subtitle: 'Grand Sovereign Bullion' },
   ],
   3: [
-    { kind: 'boss_nyx_void', name: 'Arch-Baroness Nyx', subtitle: 'Abyssal Eclipse Weaver' },
+    { kind: 'boss_nyx_void', name: 'Arch-Baroness Nyx', subtitle: 'Eclipse Cartographer' },
     { kind: 'boss_maw_leviathan', name: 'Charybdis, the Maw', subtitle: 'Trench Leviathan' },
-    { kind: 'boss_solarius_light', name: 'Arch-Seraph Solarius', subtitle: 'Solar Crown Sovereign' },
+    { kind: 'boss_solarius_light', name: 'Arch-Seraph Solarius', subtitle: 'Cantor of the Eternal Light' },
   ],
 };
 

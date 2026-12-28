@@ -288,8 +288,8 @@ export class WinghoundEngine {
   }
 
   /** Freezes the fight while a blocking conversation is on screen. */
-  public setDialogueHold(held: boolean): void {
-    setDialogueHold(this.rt, held);
+  public setDialogueHold(held: boolean, glideEntry = true): void {
+    setDialogueHold(this.rt, held, glideEntry);
   }
 
   public stop(): void {

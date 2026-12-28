@@ -8,6 +8,7 @@
 import { FLIGHT_LOGS, getFlightLog, type FlightLogId } from '../challenges/flightLogs';
 import { getChartPage, hasBeaten, isRestored } from '../meta/chartPages';
 import type { MetaSaveState, StarterPlaneId } from '../types';
+import { COLD_OPEN_SCENE } from './biomeDispatches';
 import { getLetterScene, isLetter, type LetterId } from './letters';
 import { isMainBeat, MAIN_SCENES, type MainBeat } from './mainScenes';
 import { getArcScene, getDueArc, getJoinScene, NOTEBOOK } from './pilotScenes';
@@ -69,6 +70,28 @@ const S1_S2: PostScene = {
   ],
 };
 
+/** Bridges Act 2 (Ignis von Vulcan) into the mystery without spoiling Buster is alive today. */
+const S2B: PostScene = {
+  id: 'S2b',
+  title: 'Paid in Stamps',
+  beats: ['S2b'],
+  lines: [
+    narrate("A soot-blackened foundry slip lies on Odile's blotter, pinned down by a heavy brass washer."),
+    say(
+      'odile_fairweather',
+      "Master Vulcan wired this up from the Molten Core. An old order in your uncle's hand—bellows plates, thick gauge, paid in Winghound stamps."
+    ),
+    say(
+      'barnaby',
+      'Bellows plates? Uncle Buster ran an air-mail terrier, not a pipe organ. What was he building down there?'
+    ),
+    say(
+      'odile_fairweather',
+      'He never told me, dear. He only asked for three crates of brass rivets and a quiet goodbye. Keep looking down.'
+    ),
+  ],
+};
+
 const S3: PostScene = {
   id: 'S3',
   title: 'Forty Yards of Line',
@@ -85,12 +108,72 @@ const S3: PostScene = {
   ],
 };
 
+/**
+ * When a guest pilot actually flew the fight that triggers S2, S8, or S9,
+ * they hand off their field report at the top of the scene before Barnaby and Odile react.
+ */
+const GUEST_HANDOFF_OPENERS: Partial<Record<string, Partial<Record<StarterPlaneId, SceneLine>>>> = {
+  S2: {
+    broadhead: say(
+      'sgt_bruiser',
+      'Nyx went down hard, kid, and she left a message for you. Said to ask your uncle why he never came home.'
+    ),
+    swift: say(
+      'pippa_spark',
+      'I clipped her ring and she stopped racing—just told me to ask Buster why he never came home.'
+    ),
+    moth: say(
+      'dr_mottle',
+      'An unusually pointed farewell from the Baroness. She suggested we ask your uncle why he never returned.'
+    ),
+  },
+  S8: {
+    broadhead: say(
+      'sgt_bruiser',
+      'Brought the leviathan down in the trench, Odile—then the whole floor underneath her rolled over.'
+    ),
+    swift: say(
+      'pippa_spark',
+      'Cleared Charybdis and her lantern went out, then something huge shifted right below my wingtips!'
+    ),
+    moth: say(
+      'dr_mottle',
+      'The leviathan yielded, Postmistress, though the acoustic tremor that followed came from beneath the trench itself.'
+    ),
+  },
+  S9: {
+    broadhead: say(
+      'sgt_bruiser',
+      'Got through the bells up top. Solarius sent a line down the wire about somebody called a Keeper.'
+    ),
+    swift: say(
+      'pippa_spark',
+      'Outran the noon beam and Solarius dropped his choir—said a Keeper has been flat since winter!'
+    ),
+    moth: say(
+      'dr_mottle',
+      'Arch-Seraph Solarius broke pitch on descent and named a Keeper—flat by a quarter tone since winter.'
+    ),
+  },
+};
+
+const GUEST_SHORT_NAME: Record<Exclude<StarterPlaneId, 'terrier'>, string> = {
+  broadhead: 'Bruiser',
+  swift: 'Pippa',
+  moth: 'Mottle',
+};
+
 /** What another pilot adds when they were the one who landed. */
 const GUEST_LINES: Partial<Record<string, Partial<Record<StarterPlaneId, SceneLine>>>> = {
   S2: {
     broadhead: say('sgt_bruiser', "I'd like to hear him answer it."),
     swift: say('pippa_spark', 'She went quiet after. She never goes quiet.'),
     moth: say('dr_mottle', 'A rhetorical question, one hopes.'),
+  },
+  S2b: {
+    broadhead: say('sgt_bruiser', 'Thick gauge bellows plate. That is no mail-plane patch.'),
+    swift: say('pippa_spark', 'Paid in Winghound stamps? Odile, how many sheets did he take?!'),
+    moth: say('dr_mottle', 'Annealed foundry brass. Remarkable acoustic properties, if you ask me.'),
   },
   S3: {
     broadhead: say('sgt_bruiser', 'Forty yards is a heavy load. He should have asked for an escort.'),
@@ -145,11 +228,14 @@ function pickMainScene(meta: MetaSaveState): PostScene | null {
     if (meta.totalRuns === 0) return null;
     return meta.totalRuns === 1 && meta.totalWins === 1 ? S1_S2 : S1;
   }
-  if (!played(meta, 'S2')) {
-    if (meta.totalWins === 0) return null;
+  if (!played(meta, 'S2') && meta.totalWins > 0) {
     const hadEarlyPages = ['P09', 'P30', 'C1'].some((id) => meta.restoredPages.includes(id));
     return hadEarlyPages ? S2_AFTER_EARLY_PAGES : S2;
   }
+  if (!played(meta, 'S2b') && !played(meta, 'S6') && hasBeaten(meta, 'boss_ignis')) {
+    return S2B;
+  }
+  if (!played(meta, 'S2')) return null;
   const beat = BEAT_WAITS_FOR.find(([id, isReady]) => !played(meta, id) && isReady(meta))?.[0];
   if (!beat) return null;
   return beat === 'S3' ? S3 : MAIN_SCENES[beat](meta);
@@ -161,6 +247,28 @@ function pickLetter(meta: MetaSaveState): PostScene | null {
   return played(meta, 'letter_2') ? null : getLetterScene('letter_2');
 }
 
+function withGuestFraming(scene: PostScene, planeId: StarterPlaneId): PostScene {
+  if (planeId === 'terrier') return scene;
+  const opener = GUEST_HANDOFF_OPENERS[scene.id]?.[planeId];
+  const closer = GUEST_LINES[scene.id]?.[planeId];
+  if (!opener && !closer) return scene;
+
+  let lines = [...scene.lines];
+  if (opener) {
+    if (scene.id === 'S2' && lines[0]?.speaker === 'barnaby') {
+      lines[0] = say(
+        'barnaby',
+        `She told ${GUEST_SHORT_NAME[planeId]} to ask him why he never came home. Like he could answer.`
+      );
+    }
+    lines = [opener, ...lines];
+  }
+  if (closer) {
+    lines = [...lines, closer];
+  }
+  return { ...scene, lines };
+}
+
 /** The scene waiting on the desk for this landing, if any. */
 export function getDueScene(meta: MetaSaveState): PostScene | null {
   if (!meta.lastLanding) return null;
@@ -170,8 +278,7 @@ export function getDueScene(meta: MetaSaveState): PostScene | null {
   if (meta.lastLanding.scenePlayed && !(isRevealSitting && main)) return null;
   const scene = main ?? getDueArc(meta) ?? pickLetter(meta);
   if (!scene) return null;
-  const guest = GUEST_LINES[scene.id]?.[meta.lastLanding.planeId];
-  return guest ? { ...scene, lines: [...scene.lines, guest] } : scene;
+  return withGuestFraming(scene, meta.lastLanding.planeId);
 }
 
 export function markScenePlayed(meta: MetaSaveState, scene: PostScene): MetaSaveState {
@@ -228,8 +335,10 @@ export function getMetaBefore(meta: MetaSaveState, beat: string): MetaSaveState 
 }
 
 function recallScene(beat: string, meta: MetaSaveState): PostScene | null {
+  if (beat === 'S0') return COLD_OPEN_SCENE;
   if (beat === 'S1') return S1;
   if (beat === 'S2') return S2;
+  if (beat === 'S2b') return S2B;
   if (beat === 'S3') return S3;
   const then = getMetaBefore(meta, beat);
   if (isMainBeat(beat)) return MAIN_SCENES[beat](then);

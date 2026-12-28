@@ -137,8 +137,8 @@ export function useWinghoundEngine(params: UseWinghoundEngineParams) {
     engineRef.current?.setPaused(paused);
   }, []);
 
-  const setDialogueHold = useCallback((held: boolean) => {
-    engineRef.current?.setDialogueHold(held);
+  const setDialogueHold = useCallback((held: boolean, glideEntry = true) => {
+    engineRef.current?.setDialogueHold(held, glideEntry);
   }, []);
 
   const stop = useCallback(() => {

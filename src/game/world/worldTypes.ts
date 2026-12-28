@@ -283,6 +283,12 @@ export interface EngineWorldState {
   victoryExitSec: number;
   /** Where the climb out of the arena began, once it has. */
   victoryExitFromY: number | null;
+  /** Boss defeated and waiting for the 1.2s loot/explosion breath before firing defeat talk. */
+  pendingDefeatedBossKind: EngineActBossKind | null;
+  /** True while combat is held for a blocking boss-defeat conversation before victory fly-out. */
+  awaitingDefeatTalk: boolean;
+  /** Lowest HP fraction (0..1) reached by the active boss in this encounter. */
+  bossLowestHpPct: number;
   enableBossIntroHold: boolean;
   bossIntroSeenIds: Set<string>;
 

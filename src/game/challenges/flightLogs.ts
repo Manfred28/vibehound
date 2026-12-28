@@ -236,12 +236,18 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     prep: 'none',
     fights: [
       { name: 'Headwind', kind: 'skirmish', rules: { ...PALE_SKY, waves: SHORT } },
-      { name: 'Off the walls', kind: 'skirmish', rules: { ...EDGES_ONLY, ...PRESSED, enemyPace: 1.2, damageMult: 1.5, enemyHullMult: 0.42 } },
+      {
+        name: 'Off the walls',
+        kind: 'skirmish',
+        rules: { ...EDGES_ONLY, ...PRESSED, enemyPace: 1.2, damageMult: 1.5, enemyHullMult: 0.42 },
+        radio: [say('barnaby', 'Wind’s boxing us in—every stray shell is coming right back across the bow.')],
+      },
       {
         name: 'Baron von Whiskers',
         kind: 'boss',
         boss: { kind: 'boss_zeppelin', name: 'Baron von Whiskers', hullMult: 0.36 },
         rules: { ...EDGES_ONLY, damageMult: 1.5, skipEveryBossShell: 4 },
+        radio: [say('baron_whiskers', 'Undelivered post, terrier? Let the wind settle the postage!')],
       },
     ],
     opening: {
@@ -282,6 +288,16 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       kind: 'boss',
       boss: { kind: 'boss_rook', name: 'Rook Calloway', hullMult },
       rules: { twist: TABLE_TWIST, damageMult: 1.4 },
+      radio: [
+        say(
+          'rook_calloway',
+          [
+            'Small blind, kid. Let’s see how you read a crooked table.',
+            'Still sitting? Your uncle had the same deadpan when the pot doubled.',
+            'All in, pup. Beat me clean and I’ll tell you why I tore up my own badge.',
+          ][i]
+        ),
+      ],
     })),
     opening: { speaker: 'rook_calloway', text: 'House rules. Nobody leaves the table early.' },
     cleared: [
@@ -321,11 +337,13 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
           enemyPace: 1.4,
           edges: ['left', 'right'],
         },
+        radio: [say('sgt_bruiser', 'Heavies on both beams. Don’t chase ’em—keep your wings between them and the barge.')],
       },
       {
         name: 'Ace squadron',
         kind: 'elite',
         rules: escortOf('The aces only shoot at the barge. Get in the way.', 'elite'),
+        radio: [say('sgt_bruiser', 'Aces diving out of the clouds. Hold the line—every mailbag gets home tonight.')],
       },
     ],
     opening: {
@@ -393,6 +411,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
           ...PRESSED,
           enemyHullMult: 0.6,
         },
+        radio: [say('barnaby', 'Magneto’s cutting out again. Roll through the slipstream—just keep the prop turning.')],
       },
       {
         name: 'Ace squadron',
@@ -402,6 +421,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
           enemyHullMult: 0.6,
           enemyPace: 1.4,
         },
+        radio: [say('barnaby', 'Come on, old girl. One more climb and we’re back over the Post roof.')],
       },
     ],
     opening: {
@@ -514,6 +534,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
           damageMult: 3,
           twist: { name: 'Bad Chemistry', rule: 'An open plate grows back in three seconds.' },
         },
+        radio: [say('dr_mottle', 'Curious. The alloy seals itself back over in three seconds. Keep the acid flowing.')],
       },
       {
         name: 'Ignis',
@@ -525,6 +546,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
           enemyPace: 1.5,
           twist: { name: 'Bad Chemistry', rule: 'Three plates. A new one is sealed for ten seconds.' },
         },
+        radio: [say('dr_mottle', 'The Baroness called this sample slag. Slag does not resonate like a tuning fork.')],
       },
     ],
     opening: {
@@ -682,10 +704,22 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     modules: ['twin_barrel', 'rivet_bolt', 'on_hit_trigger', 'heavy_brass', 'flak_canister'],
     prep: 'crew',
     fights: [
-      watchFight('boss_zeppelin', 'Baron von Whiskers', 4.4),
-      watchFight('boss_arachne', 'Lady Arachne', 2),
-      watchFight('boss_ignis', 'Ignis', 4.3),
-      watchFight('boss_purrdition', 'Lord Purrdition', 4.4),
+      {
+        ...watchFight('boss_zeppelin', 'Baron von Whiskers', 4.4),
+        radio: [say('baron_whiskers', 'Courtesy inspection on the watch shift, Hound! Show me your trim!')],
+      },
+      {
+        ...watchFight('boss_arachne', 'Lady Arachne', 2),
+        radio: [say('arachne', 'Even my anchor silk keeps time with the spring now. Pass cleanly, dear.')],
+      },
+      {
+        ...watchFight('boss_ignis', 'Ignis', 4.3),
+        radio: [say('ignis', 'Dampers wide open! Let’s see if your barrels still hold a beat!')],
+      },
+      {
+        ...watchFight('boss_purrdition', 'Lord Purrdition', 4.4),
+        radio: [say('purrdition', 'On pitch, pilot! The choir hears every beat you drop!')],
+      },
       {
         ...watchFight('boss_nyx_void', 'Arch-Baroness Nyx', 3),
         radio: [say('nyx_void', 'Shift change. Show me.')],

@@ -2,10 +2,12 @@ import { AlertTriangle } from 'lucide-react';
 import { useEffect } from 'react';
 import workbenchBg from '../assets/images/ui_bg_workbench_spoils_1798115711013.jpg';
 import { soundEngine } from '../game/audio';
+import { getBossPlace } from '../game/biomes';
 import { twinBreechSplitAt } from '../game/chainCompiler';
 import { previewRetrofitOnBarrel, type ChainReadoutSummary } from '../game/chainReadout';
 import { getActMap } from '../game/runMap/mapGenerator';
 import type { ModuleLocation } from '../game/runMap/hangar';
+import { RELIC_LORE } from '../game/story/relicLore';
 import type {
   CastPlan,
   NodeRewardState,
@@ -16,6 +18,7 @@ import { BrassScripIcon } from './BrassScripIcon';
 import { BossTrophy } from './MapTokens';
 import { RelicCharm } from './ModuleIcon';
 import { PinnedBarrelDock } from './PinnedBarrelDock';
+import { LastWireStrip, type LastBossWire } from './RadioChatterOverlay';
 import { SceneShell } from './SceneShell';
 import {
   BrassCornerRivets,
@@ -34,6 +37,8 @@ interface BossRewardModalProps {
   onMoveSlotToReserve: (slotIdx: number) => void;
   onSwapSlotWithReserve: (slotIdx: number, reserveIdx: number) => void;
   onSellModule: (location: ModuleLocation, index: number) => void;
+  lastBossWire?: LastBossWire | null;
+  showsLore?: boolean;
 }
 
 /** Which slots end up in which barrel. */
@@ -75,9 +80,17 @@ export function BossRewardModal({
   onMoveSlotToReserve,
   onSwapSlotWithReserve,
   onSellModule,
+  lastBossWire = null,
+  showsLore = false,
 }: BossRewardModalProps) {
-  const nextAct = Math.min(3, run.act + 1);
+  const nextAct = Math.min(3, run.act + 1) as 1 | 2 | 3;
   const actMap = getActMap(run.map, run.act);
+  const nextActMap = getActMap(run.map, nextAct);
+  const nextBiome = getBossPlace(nextActMap.bossKind);
+  const nextActCta =
+    nextActMap.bossKind === 'boss_solarius_light'
+      ? `Ascend to ${nextBiome.name}`
+      : `Descend to ${nextBiome.name}`;
 
   // One hammer blow per new chamber, in time with `chamber-rivet-on`.
   const granted = reward.slotsGranted;
@@ -129,6 +142,8 @@ export function BossRewardModal({
           </div>
         </div>
 
+        {lastBossWire && <LastWireStrip wire={lastBossWire} tone="dark" />}
+
         {reward.bossRelic && (
           <section
             aria-label="Boss relic"
@@ -143,13 +158,18 @@ export function BossRewardModal({
               <p className="text-[13px] sm:text-sm short:text-xs text-[#EBDCC0] leading-snug">
                 {reward.bossRelic.summary}
               </p>
+              {showsLore && (
+                <p className="font-display italic text-xs sm:text-[13px] text-[#D4B886] leading-snug mt-1">
+                  {RELIC_LORE[reward.bossRelic.id]}
+                </p>
+              )}
             </div>
           </section>
         )}
 
         <section className="space-y-3 short:space-y-2">
           <h3 className="font-display text-lg sm:text-2xl short:text-base font-bold text-[#FFF6E0] text-center drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)]">
-            {reward.retrofitPicked ? 'Rewire your barrel, then climb' : 'Pick a permanent refit'}
+            {reward.retrofitPicked ? 'Rewire your barrel, then press on' : 'Pick a permanent refit'}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5 short:gap-3">
             {reward.retrofitChoices.map((ret, i) => {
@@ -227,7 +247,7 @@ export function BossRewardModal({
                 : 'wh-btn-steel opacity-50 cursor-not-allowed'
             }`}
           >
-            Climb to Act {nextAct}
+            {nextActCta}
           </button>
         </div>
       </div>

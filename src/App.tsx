@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BiomeDispatchModal } from './components/BiomeDispatchModal';
 import { BossRewardModal } from './components/BossRewardModal';
 import { EndModal, PauseMenu } from './components/EndModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -7,7 +8,9 @@ import { FlightLogScreen } from './components/FlightLogScreen';
 import { HudOverlay } from './components/HudOverlay';
 import { NodeRewardModal } from './components/NodeRewardModal';
 import { PlaneSelectScreen } from './components/PlaneSelectScreen';
+import { PostScene } from './components/PostScene';
 import { PostScreen } from './components/PostScreen';
+import type { LastBossWire } from './components/RadioChatterOverlay';
 import { RelicCabinetModal } from './components/RelicCabinetModal';
 import { RunBazaarModal } from './components/RunBazaarModal';
 import { RunMapScreen } from './components/RunMapScreen';
@@ -32,8 +35,22 @@ import {
   getBossPhaseChatter,
   getBossSpecialAttackChatter,
 } from './game/radioChatter';
+import { getActMap, getBossEntry } from './game/runMap/mapGenerator';
+import {
+  COLD_OPEN_SCENE,
+  getBiomeDispatch,
+  getBiomeDispatchKey,
+} from './game/story/biomeDispatches';
+import {
+  buildFirstAltitudeChatter,
+  buildFirstSkyEventChatter,
+} from './game/story/bossMeetings';
 import type { AscensionLevel, RunStats, StarterPlaneId } from './game/types';
-import { holdsFirstMeeting, voiceForStory } from './game/story/bossStoryLines';
+import {
+  hasMandatoryDefeatTag,
+  holdsFirstMeeting,
+  voiceForStory,
+} from './game/story/bossStoryLines';
 import { useAutoPauseOnBlur } from './hooks/useAutoPauseOnBlur';
 import { useFlightLog } from './hooks/useFlightLog';
 import { useMenuNavigation } from './hooks/useMenuNavigation';
@@ -56,6 +73,8 @@ export function App() {
   const [screen, setScreen] = useState<AppScreen>('title');
   const [paused, setPaused] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [coldOpenPending, setColdOpenPending] = useState(false);
+  const [lastBossWire, setLastBossWire] = useState<LastBossWire | null>(null);
   const [showRelicCabinet, setShowRelicCabinet] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -144,10 +163,12 @@ export function App() {
   );
 
   const pilotPlane = runCtrl.run?.planeId ?? 'terrier';
+  const showsLore = runCtrl.meta.playedBeats.includes('S7');
   const story = {
     playedBeats: runCtrl.meta.playedBeats,
     totalWins: runCtrl.meta.totalWins,
     planeId: pilotPlane,
+    bossKills: runCtrl.meta.bossKills,
   };
   const touchDodge = useMemo(
     () => ({
@@ -179,8 +200,13 @@ export function App() {
       if (markSeenId) {
         // First meeting: stop the fight until the conversation is over.
         markChatterSeen(seenIdForPilot(markSeenId, pilotPlane));
-        engine.setDialogueHold(true);
-        radio.interruptChatter({ ...transmission, blocking: true });
+        engine.setDialogueHold(true, true);
+        radio.interruptChatter({
+          ...transmission,
+          blocking: true,
+          blockingMode: 'intro',
+          blockingCtaLabel: 'Fight',
+        });
       } else {
         radio.enqueueChatter(transmission);
       }
@@ -205,25 +231,56 @@ export function App() {
         bossKind,
         seenByPilot(loadSeenChatterIds(), pilotPlane)
       );
-      const markSeenId = holdsFirstMeeting(bossKind, story) ? undefined : defeat.markSeenId;
+      const held = holdsFirstMeeting(bossKind, story);
+      const markSeenId = held ? undefined : defeat.markSeenId;
       const moment = markSeenId ? 'defeat' : 'defeat_again';
       if (markSeenId) markChatterSeen(seenIdForPilot(markSeenId, pilotPlane));
-      radio.enqueueChatter(
-        voiceForStory(
-          voiceForPilot(defeat.transmission, bossKind, moment, pilotPlane),
-          bossKind,
-          moment,
-          story
-        )
+      const transmission = voiceForStory(
+        voiceForPilot(defeat.transmission, bossKind, moment, pilotPlane),
+        bossKind,
+        moment,
+        story
       );
+      const isMandatoryTag = hasMandatoryDefeatTag(bossKind, story);
+      const shouldBlock = Boolean(markSeenId) || isMandatoryTag;
+      if (shouldBlock) {
+        const ctaLabel = runCtrl.run?.act === 3 ? 'Fly Home' : 'Press On';
+        setLastBossWire(null);
+        engine.setDialogueHold(true, false);
+        radio.interruptChatter({
+          ...transmission,
+          blocking: true,
+          blockingMode: 'defeat',
+          blockingCtaLabel: ctaLabel,
+        });
+      } else {
+        radio.enqueueChatter(transmission);
+        const pilotSpeakers = new Set([
+          'barnaby',
+          'sgt_bruiser',
+          'pippa_spark',
+          'dr_mottle',
+        ]);
+        const bossLine =
+          [...transmission.lines].reverse().find((l) => !pilotSpeakers.has(l.speaker)) ??
+          transmission.lines[transmission.lines.length - 1];
+        if (bossLine) {
+          setLastBossWire({
+            speaker: bossLine.speaker,
+            text: bossLine.text,
+            bossName: getBossEntry(bossKind).name,
+          });
+        }
+      }
     },
   });
 
   const talkBlocksFight = Boolean(radio.activeChatter?.blocking);
+  const talkGlideEntry = radio.activeChatter?.blockingMode !== 'defeat';
   const { setDialogueHold, setPaused: setEnginePaused } = engine;
   useEffect(() => {
-    setDialogueHold(talkBlocksFight);
-  }, [setDialogueHold, talkBlocksFight]);
+    setDialogueHold(talkBlocksFight, talkGlideEntry);
+  }, [setDialogueHold, talkBlocksFight, talkGlideEntry]);
 
   const pauseCombat = useCallback(() => {
     setPaused(true);
@@ -293,7 +350,11 @@ export function App() {
   const handleLaunchNewRun = useCallback(
     (planeId: StarterPlaneId, ascension: AscensionLevel) => {
       soundEngine.unlock();
+      const needsColdOpen =
+        runCtrl.meta.totalRuns === 0 && !runCtrl.meta.playedBeats.includes('S0');
       runCtrl.startNewRun(planeId, ascension);
+      setLastBossWire(null);
+      setColdOpenPending(needsColdOpen);
       setPaused(false);
       setScreen('map');
     },
@@ -315,8 +376,23 @@ export function App() {
           def.spreadReductionMult
         );
         radio.clearChatter();
+        setLastBossWire(null);
         const link = runCtrl.meta.triggerLinked ? null : findTriggerLink(plan, nextRun.barrel);
-        if (link) radio.enqueueChatter(buildFirstLinkChatter(link, nextRun.planeId));
+        if (link) {
+          radio.enqueueChatter(buildFirstLinkChatter(link, nextRun.planeId));
+        } else if (
+          result.encounter.nodeType === 'sky_event' &&
+          !runCtrl.meta.seenWorldChatter.includes('world_first_sky_event')
+        ) {
+          radio.enqueueChatter(buildFirstSkyEventChatter(nextRun.planeId));
+          runCtrl.markWorldChatterSeen('world_first_sky_event');
+        } else if (
+          nextRun.ascension >= 1 &&
+          !runCtrl.meta.seenWorldChatter.includes('world_first_altitude_1')
+        ) {
+          radio.enqueueChatter(buildFirstAltitudeChatter(nextRun.planeId));
+          runCtrl.markWorldChatterSeen('world_first_altitude_1');
+        }
         setPaused(false);
         setScreen('combat');
         engine.startEncounter({
@@ -336,6 +412,8 @@ export function App() {
 
   const handleReturnTitle = useCallback(() => {
     engine.stop();
+    setLastBossWire(null);
+    setColdOpenPending(false);
     setPaused(false);
     setScreen('title');
   }, [engine]);
@@ -343,9 +421,16 @@ export function App() {
   const handleAbandonRun = useCallback(() => {
     engine.stop();
     const landed = runCtrl.abandonRun();
+    setLastBossWire(null);
+    setColdOpenPending(false);
     setPaused(false);
     setScreen(landed ? 'post' : 'title');
   }, [engine, runCtrl]);
+
+  const handleOpenRelicCabinet = useCallback(() => {
+    if (showsLore) runCtrl.markRelicLoreSeen();
+    setShowRelicCabinet(true);
+  }, [showsLore, runCtrl]);
 
   const activeRun = runCtrl.run;
   // A stop is a place layered over the chart: rewards, the Bazaar or the Hangar.
@@ -359,6 +444,16 @@ export function App() {
           : activeRun.activeHangarNodeId
             ? 'hangar'
             : null;
+  const activeActMap = activeRun ? getActMap(activeRun.map, activeRun.act) : null;
+  const biomeDispatchKey = activeActMap ? getBiomeDispatchKey(activeActMap.bossKind) : null;
+  const showBiomeDispatch =
+    screen === 'map' &&
+    Boolean(activeRun) &&
+    !coldOpenPending &&
+    activeStop === null &&
+    !settings.saved.skipBriefings &&
+    Boolean(biomeDispatchKey) &&
+    !runCtrl.meta.seenBiomes.includes(biomeDispatchKey!);
 
   const flightBarrel = flight && getFiringBarrel(flight.barrel, getFight(flight).sorting ?? 'free');
   const hudLoadout = flightBarrel
@@ -399,7 +494,7 @@ export function App() {
                   soundEngine.unlock();
                   setScreen('post');
                 }}
-                onOpenRelicCabinet={() => setShowRelicCabinet(true)}
+                onOpenRelicCabinet={handleOpenRelicCabinet}
                 onOpenSettings={() => setShowSettings(true)}
                 isTouchDevice={isTouchDevice}
               />
@@ -425,9 +520,11 @@ export function App() {
                 meta={runCtrl.meta}
                 onRestorePage={runCtrl.restoreChartPage}
                 onSceneDone={runCtrl.finishScene}
+                onBanterSeen={runCtrl.markBanterSeen}
                 onToggleStrength={runCtrl.toggleStrength}
                 onChooseRoute={runCtrl.chooseRoute}
                 onSeePages={runCtrl.seePages}
+                onOpenRelicCabinet={handleOpenRelicCabinet}
                 onFlyLog={(id) => {
                   soundEngine.unlock();
                   flightLog.open(id, runCtrl.meta.flightLogs[id]);
@@ -466,14 +563,22 @@ export function App() {
             runCtrl.defenseProfile &&
             runCtrl.chainReadout && (
               <div className="absolute inset-0 z-20">
-                <div inert={activeStop !== null} className="w-full h-full">
+                <div
+                  inert={activeStop !== null || coldOpenPending || showBiomeDispatch}
+                  className="w-full h-full"
+                >
                 <RunMapScreen
                   run={activeRun}
                   castPlan={runCtrl.castPlan}
                   defenseProfile={runCtrl.defenseProfile}
                   chainReadout={runCtrl.chainReadout}
                   reachableNodeIds={runCtrl.reachableNodeIds}
-                  active={activeStop === null && !showSettings}
+                  active={
+                    activeStop === null &&
+                    !coldOpenPending &&
+                    !showBiomeDispatch &&
+                    !showSettings
+                  }
                   onSelectNode={handleSelectMapNode}
                   onOpenSettings={() => setShowSettings(true)}
                   onAbandonRun={handleAbandonRun}
@@ -484,6 +589,27 @@ export function App() {
                 />
                 </div>
 
+                {/* Run 1 Cold Open (S0: The Dusk Run) */}
+                {coldOpenPending && (
+                  <PostScene
+                    scene={COLD_OPEN_SCENE}
+                    onDone={() => {
+                      runCtrl.markColdOpenPlayed();
+                      setColdOpenPending(false);
+                    }}
+                  />
+                )}
+
+                {/* First-Time Biome Arrival Dispatch Card */}
+                {showBiomeDispatch && activeActMap && biomeDispatchKey && (
+                  <BiomeDispatchModal
+                    dispatch={getBiomeDispatch(activeActMap.bossKind)}
+                    act={activeRun.act}
+                    planeId={activeRun.planeId}
+                    onLaunch={() => runCtrl.markBiomeSeen(biomeDispatchKey)}
+                  />
+                )}
+
                 {/* Post-Combat Node Reward / Draft Modal */}
                 {activeRun.pendingReward &&
                   activeRun.pendingReward.nodeType !== 'boss' && (
@@ -492,9 +618,10 @@ export function App() {
                       reward={activeRun.pendingReward}
                       castPlan={runCtrl.castPlan}
                       chainReadout={runCtrl.chainReadout}
+                      showsLore={showsLore}
                       onDraftModule={runCtrl.draftRewardModule}
                       onSkipModule={runCtrl.skipRewardModule}
-                    onRerollModules={runCtrl.rerollRewardModules}
+                      onRerollModules={runCtrl.rerollRewardModules}
                       onClaimRelic={runCtrl.claimRewardRelic}
                       onPickTuneUp={runCtrl.pickRewardTuneUp}
                       onContinue={runCtrl.finishRewardAndContinue}
@@ -513,8 +640,13 @@ export function App() {
                       reward={activeRun.pendingReward}
                       castPlan={runCtrl.castPlan}
                       chainReadout={runCtrl.chainReadout}
+                      lastBossWire={lastBossWire}
+                      showsLore={showsLore}
                       onPickRetrofit={runCtrl.pickBossRetrofit}
-                      onAdvanceAct={runCtrl.finishRewardAndContinue}
+                      onAdvanceAct={() => {
+                        setLastBossWire(null);
+                        runCtrl.finishRewardAndContinue();
+                      }}
                       onSwapSlots={runCtrl.swapBarrelSlots}
                       onMoveSlotToReserve={runCtrl.moveSlotToReserve}
                       onSwapSlotWithReserve={runCtrl.swapSlotWithReserve}
@@ -530,6 +662,8 @@ export function App() {
                     castPlan={runCtrl.castPlan}
                     defenseProfile={runCtrl.defenseProfile}
                     chainReadout={runCtrl.chainReadout}
+                    playedBeats={runCtrl.meta.playedBeats}
+                    showsLore={showsLore}
                     onBuyModule={runCtrl.buyBazaarModule}
                     onBuyRelic={runCtrl.buyBazaarRelic}
                     onBuyRepair={runCtrl.buyBazaarRepair}
@@ -636,11 +770,14 @@ export function App() {
               chainReadout={runCtrl.chainReadout}
               newlyUnlocked={runCtrl.lastRunUnlocks}
               landing={runCtrl.meta.lastLanding}
+              lastBossWire={screen === 'victory' ? lastBossWire : null}
               onNewSortie={() => {
+                setLastBossWire(null);
                 runCtrl.abandonRun();
                 setScreen('post');
               }}
               onReturnTitle={() => {
+                setLastBossWire(null);
                 runCtrl.abandonRun();
                 setScreen('title');
               }}

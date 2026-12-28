@@ -1,4 +1,4 @@
-import { BookOpen, Check, Lock, Plane } from 'lucide-react';
+import { Archive, BookOpen, Check, Lock, Plane } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import deskUrl from '../assets/images/post_desk_backdrop_1798241410391.jpg';
 import chartUrl from '../assets/images/ui_bg_warroom_chart_1798115715862.jpg';
@@ -34,6 +34,12 @@ import { PILOT_SPEAKER } from '../game/pilotRadio';
 import { getBossSpeakerId, type RadioSpeakerId } from '../game/radioChatter';
 import { getRelicDef } from '../game/relics/relicCatalog';
 import { ODILE_SOLD_STRENGTH, ODILE_WAKES_BOSS } from '../game/story/odileLines';
+import {
+  getAmbientDeskRemark,
+  getPresentPostCast,
+  getSeenBanterScenes,
+  type PostCastMemberId,
+} from '../game/story/postBanter';
 import { getDueScene, getLogbook, getPageScene, type PostScene as Scene } from '../game/story/postStory';
 import type { AscensionLevel, BossKindId, MetaSaveState, StarterPlaneId } from '../game/types';
 import { LEVEL_NAME } from './FlightLogScreen';
@@ -47,9 +53,11 @@ interface PostScreenProps {
   meta: MetaSaveState;
   onRestorePage: (id: ChartPageId) => void;
   onSceneDone: (scene: Scene) => void;
+  onBanterSeen: (banterId: string) => void;
   onToggleStrength: (id: StrengthUpgradeId) => void;
   onChooseRoute: (boss: BossKindId | null) => void;
   onSeePages: (ids: ChartPageId[]) => void;
+  onOpenRelicCabinet: () => void;
   onFlyLog: (id: FlightLogId) => void;
   onFly: (planeId: StarterPlaneId, ascension: AscensionLevel) => void;
   onChangePlane: () => void;
@@ -68,9 +76,11 @@ export function PostScreen({
   meta,
   onRestorePage,
   onSceneDone,
+  onBanterSeen,
   onToggleStrength,
   onChooseRoute,
   onSeePages,
+  onOpenRelicCabinet,
   onFlyLog,
   onFly,
   onChangePlane,
@@ -82,15 +92,22 @@ export function PostScreen({
   const [seenBefore] = useState(meta.seenPages);
   const [odileSays, setOdileSays] = useState<string | null>(null);
   const [pageScene, setPageScene] = useState<Scene | null>(null);
+  const [banterScene, setBanterScene] = useState<Scene | null>(null);
+  const [deskRemark, setDeskRemark] = useState<string | null>(null);
+  const [remarkClicks, setRemarkClicks] = useState<Partial<Record<PostCastMemberId, number>>>({});
   const [logbookOpen, setLogbookOpen] = useState(false);
 
-  const scene = getDueScene(meta) ?? pageScene;
+  const dueScene = getDueScene(meta);
+  const scene = dueScene ?? pageScene ?? banterScene;
   const landing = meta.lastLanding;
   const suggestion = getSuggestion(meta);
   const sheet = tab === 'logs' ? null : CHART_SHEETS[tab - 1];
   const pages = CHART_PAGES.filter((p) => getPageTab(p) === tab);
   const newPages = getNewPages(meta);
   const selected = pages.find((p) => p.id === selectedId && isVisible(p, meta)) ?? null;
+  const presentCast = getPresentPostCast(meta);
+  const unreadBanterCount = presentCast.filter((m) => m.unreadBanter !== null).length;
+  const hasNewRelicLore = meta.playedBeats.includes('S7') && !meta.seenRelicLoreBadge;
 
   const tabs: ChartTab[] = [1, 2, 3, 4, 5, 'logs', ...(meta.maxUnlockedAscension > 0 ? [LEDGER_SHEET] : [])];
 
@@ -130,8 +147,23 @@ export function PostScreen({
   };
 
   const finishScene = (done: Scene) => {
+    if (banterScene && done.id === banterScene.id) {
+      onBanterSeen(done.id);
+      setBanterScene(null);
+      return;
+    }
     onSceneDone(done);
     setPageScene(null);
+  };
+
+  const handleCastClick = (member: (typeof presentCast)[number]) => {
+    if (member.unreadBanter) {
+      setBanterScene(member.unreadBanter.scene);
+      return;
+    }
+    const nextCount = (remarkClicks[member.speakerId] ?? 0) + 1;
+    setRemarkClicks((prev) => ({ ...prev, [member.speakerId]: nextCount }));
+    setDeskRemark(getAmbientDeskRemark(member.speakerId, nextCount - 1));
   };
 
   return (
@@ -155,6 +187,16 @@ export function PostScreen({
               <span className="font-display text-xl">{meta.postmarks}</span>
               <span className="hidden sm:inline text-sm">{meta.postmarks === 1 ? 'Postmark' : 'Postmarks'}</span>
             </span>
+            <button
+              type="button"
+              onClick={onOpenRelicCabinet}
+              aria-label={hasNewRelicLore ? 'Relic Cabinet, new lore notes' : 'Relic Cabinet'}
+              className="relative wh-btn-steel min-h-[44px] short:min-h-[40px] px-3 rounded-lg text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <Archive className="w-4 h-4" />
+              <span className="hidden md:inline">Relic Cabinet</span>
+              {hasNewRelicLore && <NewMark />}
+            </button>
             <button
               type="button"
               onClick={() => setLogbookOpen(true)}
@@ -190,6 +232,67 @@ export function PostScreen({
                   <p className="mt-2 short:mt-0 text-sm text-[#FFD873]">{suggestion.text}</p>
                 </div>
               </section>
+
+              <section
+                aria-label="At the Post"
+                className="wh-walnut-panel rounded-xl p-3 space-y-2.5"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="font-display text-sm font-bold text-[#FDBA9F]">
+                    At the Post
+                  </h2>
+                  <span className="text-xs text-[#C7B492]">
+                    {unreadBanterCount > 0
+                      ? `${unreadBanterCount} waiting to talk`
+                      : `${presentCast.length} on deck`}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {presentCast.map((member) => {
+                    const hasUnread = member.unreadBanter !== null;
+                    return (
+                      <button
+                        key={member.speakerId}
+                        type="button"
+                        onClick={() => handleCastClick(member)}
+                        aria-label={
+                          hasUnread
+                            ? `Talk with ${member.shortLabel} — ${member.unreadBanter!.scene.title}`
+                            : `Check in with ${member.shortLabel}`
+                        }
+                        className={`relative min-w-[54px] min-h-[54px] px-1.5 py-1 rounded-lg border flex flex-col items-center justify-center gap-1 cursor-pointer transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#FFD873] ${
+                          hasUnread
+                            ? 'bg-[#2E1C0D] border-[#E0A94F]'
+                            : 'bg-[#1D1209]/85 border-[#9B6E2A]/45 hover:border-[#C99A49]'
+                        }`}
+                      >
+                        <SpeakerPortrait
+                          speakerId={member.speakerId}
+                          sizeClass="w-10 h-10"
+                        />
+                        <span className="text-[11px] font-semibold leading-none text-[#F4E3BC]">
+                          {member.shortLabel}
+                        </span>
+                        {hasUnread && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-[#B3202F] border border-[#FFF1CE]"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                {deskRemark && (
+                  <p
+                    aria-live="polite"
+                    className="pt-2 border-t border-[#9B6E2A]/35 text-xs italic leading-snug text-[#EAD7B2]"
+                  >
+                    {deskRemark}
+                  </p>
+                )}
+              </section>
+
               {landing && landing.payout.length > 0 && (
                 <section
                   aria-label="Last run"
@@ -529,6 +632,15 @@ function PageDetail({
           </blockquote>
         </figure>
       )}
+      {!page.note && page.odileNote && (
+        <figure className="flex items-start gap-2.5 pt-1 border-t border-[#8A5E22]/40">
+          <SpeakerPortrait speakerId="odile_fairweather" sizeClass="w-12 h-12" />
+          <blockquote className="font-display italic text-sm leading-snug text-[#5E3A12]">
+            “{page.odileNote}”
+            <figcaption className="not-italic text-xs">In Odile's ink</figcaption>
+          </blockquote>
+        </figure>
+      )}
       {status.reason && <p className="text-sm font-semibold text-[#8E1724]">{status.reason}</p>}
       {log && status.state !== 'sealed' && (
         <FlightLogOffer id={log.id} meta={meta} onFly={() => onFlyLog(log.id)} />
@@ -640,8 +752,9 @@ function PersonRow({
 
 function Logbook({ meta, onClose }: { meta: MetaSaveState; onClose: () => void }) {
   const [reading, setReading] = useState<Scene | null>(null);
-  const [bookTab, setBookTab] = useState<'story' | 'ledger'>('story');
+  const [bookTab, setBookTab] = useState<'story' | 'banter' | 'ledger'>('story');
   const scenes = getLogbook(meta);
+  const banterScenes = getSeenBanterScenes(meta);
   if (reading) return <PostScene scene={reading} onDone={() => setReading(null)} />;
   return (
     <div
@@ -650,16 +763,16 @@ function Logbook({ meta, onClose }: { meta: MetaSaveState; onClose: () => void }
       aria-label="Logbook"
       className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/65"
     >
-      <div className="wh-parchment-card relative w-full max-w-[520px] max-h-[88vh] flex flex-col rounded-xl p-6 short:p-4 space-y-3 text-[#2B180A]">
+      <div className="wh-parchment-card relative w-full max-w-[540px] max-h-[88vh] flex flex-col rounded-xl p-6 short:p-4 space-y-3 text-[#2B180A]">
         <BrassCornerRivets inset="inset-1.5" />
-        <div className="flex items-center justify-between gap-2 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
           <h2 className="font-display text-2xl font-bold">Logbook</h2>
           <div className="inline-flex rounded-lg border-2 border-[#8A5E22]/55 bg-[#EFE1BD] p-0.5">
             <button
               type="button"
               onClick={() => setBookTab('story')}
               aria-pressed={bookTab === 'story'}
-              className={`px-3 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+              className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
                 bookTab === 'story'
                   ? 'bg-[#2B180A] text-[#FFF1CE]'
                   : 'text-[#5E3A12] hover:bg-[#FFF8E4]/70'
@@ -669,9 +782,21 @@ function Logbook({ meta, onClose }: { meta: MetaSaveState; onClose: () => void }
             </button>
             <button
               type="button"
+              onClick={() => setBookTab('banter')}
+              aria-pressed={bookTab === 'banter'}
+              className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                bookTab === 'banter'
+                  ? 'bg-[#2B180A] text-[#FFF1CE]'
+                  : 'text-[#5E3A12] hover:bg-[#FFF8E4]/70'
+              }`}
+            >
+              Post Banter ({banterScenes.length})
+            </button>
+            <button
+              type="button"
               onClick={() => setBookTab('ledger')}
               aria-pressed={bookTab === 'ledger'}
-              className={`px-3 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
+              className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${
                 bookTab === 'ledger'
                   ? 'bg-[#2B180A] text-[#FFF1CE]'
                   : 'text-[#5E3A12] hover:bg-[#FFF8E4]/70'
@@ -687,6 +812,22 @@ function Logbook({ meta, onClose }: { meta: MetaSaveState; onClose: () => void }
             <>
               {scenes.length === 0 && <p className="text-sm">Nothing written down yet.</p>}
               {scenes.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setReading(s)}
+                  className="block w-full min-h-[44px] px-3 rounded-lg border-2 border-[#8A5E22]/60 bg-[#FFF8E4] text-left font-display font-bold cursor-pointer hover:bg-white"
+                >
+                  {s.title}
+                </button>
+              ))}
+            </>
+          ) : bookTab === 'banter' ? (
+            <>
+              {banterScenes.length === 0 && (
+                <p className="text-sm">Talk with the crew at the Post to record their chatter here.</p>
+              )}
+              {banterScenes.map((s) => (
                 <button
                   key={s.id}
                   type="button"

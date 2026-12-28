@@ -46,6 +46,10 @@ export function createDefaultMetaSave(): MetaSaveState {
     lastLanding: null,
     flightLogs: {},
     runHistory: [],
+    seenBiomes: [],
+    seenBanterIds: [],
+    seenRelicLoreBadge: false,
+    seenWorldChatter: [],
   };
 }
 
@@ -124,7 +128,12 @@ function buildRunHistoryEntry(
 export function landRun(
   prev: MetaSaveState,
   run: RunState,
-  end: { outcome: RunEndOutcome; hullShare?: number; lostTo?: BossKindId | null },
+  end: {
+    outcome: RunEndOutcome;
+    hullShare?: number;
+    lostTo?: BossKindId | null;
+    bossLowestHpPct?: number;
+  },
   now = Date.now()
 ): { nextMeta: MetaSaveState; newlyUnlocked: string[] } {
   if (end.outcome === 'quit' && run.nodesCleared === 0) {
@@ -186,6 +195,14 @@ export function landRun(
       lostToNewcomer: lostTo !== null && lostTo === getNewcomer(prev),
       beatenThisRun: run.bossesBeaten,
       now,
+      planeId: run.planeId,
+      ascension: run.ascension,
+      bossLowestHpPct: end.bossLowestHpPct,
+      flawlessBossKind: run.flawlessBossKind ?? null,
+      baronCracked: Boolean(run.baronCracked),
+      firstAltitudeLanding:
+        run.ascension >= 1 &&
+        !prev.runHistory.some((h) => h.ascension >= 1),
     }),
   };
   return { nextMeta, newlyUnlocked };

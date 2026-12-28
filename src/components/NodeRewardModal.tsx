@@ -6,6 +6,7 @@ import type { ModuleLocation } from '../game/runMap/hangar';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { findFusionTarget, getMissingElement } from '../game/ordnance/draftPool';
 import { getDraftRerollCost } from '../game/runMap/draftReroll';
+import { RELIC_LORE } from '../game/story/relicLore';
 import type { CastPlan, FieldTuneUp, NodeRewardState, RelicId, RunState } from '../game/types';
 import { prefersReducedMotion } from '../ui/motion';
 import { BrassScripIcon } from './BrassScripIcon';
@@ -32,6 +33,7 @@ interface NodeRewardModalProps {
   onMoveSlotToReserve: (slotIdx: number) => void;
   onSwapSlotWithReserve: (slotIdx: number, reserveIdx: number) => void;
   onSellModule: (location: ModuleLocation, index: number) => void;
+  showsLore?: boolean;
 }
 
 /** Must match the `card-slam` animation length in index.css. */
@@ -52,6 +54,7 @@ export function NodeRewardModal({
   onMoveSlotToReserve,
   onSwapSlotWithReserve,
   onSellModule,
+  showsLore = false,
 }: NodeRewardModalProps) {
   const { saved } = useSettings();
   const [fullNotice, setFullNotice] = useState(false);
@@ -175,6 +178,11 @@ export function NodeRewardModal({
                   <p className="text-[13px] sm:text-sm short:text-xs text-[#EBDCC0] leading-snug">
                     {relic.summary}
                   </p>
+                  {showsLore && (
+                    <p className="font-display italic text-xs text-[#D4B886] leading-snug mt-1">
+                      {RELIC_LORE[relic.id]}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"

@@ -952,6 +952,10 @@ export interface RunState {
   elapsedCombatSec?: number;
   /** The Act 3 boss was beaten in an earlier run, so its first ace carries its relic. */
   finalBossRelicOut?: boolean;
+  /** Most recent boss defeated without taking hull damage this run (for Post debriefs). */
+  flawlessBossKind?: BossKindId | null;
+  /** True if the Gilded Baron was defeated in combat during this run. */
+  baronCracked?: boolean;
 }
 
 export type RunEndOutcome = 'won' | 'lost' | 'quit';
@@ -1031,6 +1035,14 @@ export interface MetaSaveState {
   flightLogs: Record<string, FlightRecord>;
   /** Last 10 finished runs, newest first. */
   runHistory: RunHistoryEntry[];
+  /** Biome ids (`biomes.ts`) whose Arrival Dispatch Card has been shown. */
+  seenBiomes: string[];
+  /** Living Post cross-cast banter vignette ids already played (`story/postBanter.ts`). */
+  seenBanterIds: string[];
+  /** True once the player has opened the Relic Cabinet after S7 unlocked relic lore. */
+  seenRelicLoreBadge: boolean;
+  /** One-time world radio event ids (first Sky Event, first Altitude 1+ climb). */
+  seenWorldChatter: string[];
 }
 
 export interface FlightRecord {
@@ -1127,6 +1139,8 @@ export interface RunStats {
   safeReturnUsed?: boolean;
   /** The Gilded Baron was shot down before he got away. */
   baronDefeated?: boolean;
+  /** Lowest remaining HP fraction (0..1) reached on the boss during this encounter. */
+  bossLowestHpPct?: number;
   flight?: FlightReport;
 }
 

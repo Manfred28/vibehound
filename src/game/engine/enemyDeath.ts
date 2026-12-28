@@ -75,8 +75,9 @@ export function handleEnemyDeath(rt: EngineRuntime, enemy: EnemyUnit): void {
   if (isBoss) {
     w.bossFinishedByBounce = w.lastHitBounced;
     w.bossesDefeated += 1;
+    w.bossLowestHpPct = 0;
     clearEnemyBulletsNear(w, WORLD_W * 0.5, WORLD_H * 0.5, 2000);
-    w.bossLootWindowSec = 1.6;
-    rt.callbacks.onBossDefeated?.({ bossKind: enemy.kind as EngineActBossKind });
+    w.bossLootWindowSec = 1.2;
+    w.pendingDefeatedBossKind = enemy.kind as EngineActBossKind;
   }
 }

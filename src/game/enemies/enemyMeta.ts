@@ -33,13 +33,13 @@ export function isBossKind(kind: EnemyKind): kind is BossKind {
 /** Canonical display names (Solarius's aspect is applied by callers). */
 export const BOSS_DISPLAY_NAMES: Record<BossKind, string> = {
   boss_zeppelin: 'Baron von Whiskers',
-  boss_arachne: 'Arachne von Silk',
+  boss_arachne: 'Lady Arachne',
   boss_ignis: 'Ignis von Vulcan',
-  boss_purrdition: 'Lord Purr-dition',
+  boss_purrdition: 'Lord Purrdition',
   boss_nyx_void: 'Arch-Baroness Nyx',
-  boss_maw_leviathan: 'Leviathan-Cat Charybdis',
+  boss_maw_leviathan: 'Charybdis, the Maw',
   boss_solarius_light: 'Arch-Seraph Solarius',
-  boss_vault_king: 'Grand Sovereign Bullion',
+  boss_vault_king: 'The Vault King',
   boss_rook: 'Rook Calloway',
 };
 

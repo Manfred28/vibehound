@@ -49,6 +49,7 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
     setTouchDodgeButton,
     toggleTouchDoubleTapDodge,
     toggleTouchSwipeDodge,
+    toggleSkipBriefings,
   } = useSettings();
   const [confirmReset, setConfirmReset] = useState(false);
   const [telemetryEntries, setTelemetryEntries] = useState<EncounterTelemetryRecord[]>(
@@ -244,6 +245,20 @@ export function SettingsModal({ onClose, onResetMeta }: SettingsModalProps) {
                   checked={saved.recommendedCards}
                   onToggle={toggleRecommendedCards}
                   ariaLabel="Toggle recommended label"
+                />
+              </div>
+
+              <div className="wh-crate-tile rounded-xl border border-[#9B6E2A]/45 p-3 flex items-center justify-between gap-2 sm:col-span-2">
+                <div>
+                  <div className="text-sm font-semibold text-[#FFF4DC]">Skip flight briefings</div>
+                  <div className="text-xs text-[#D8C5A2]">
+                    Skips one-time biome arrival dispatch slips before the Sky Chart
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={saved.skipBriefings}
+                  onToggle={toggleSkipBriefings}
+                  ariaLabel="Toggle skip flight briefings"
                 />
               </div>
             </div>
