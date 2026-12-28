@@ -177,8 +177,14 @@ function Preparation({ flight, meta, onChange, onTakeOff, onStartOver, onLeave }
           {fight.rules?.twist && <p className="text-sm sm:text-base short:text-sm">{fight.rules.twist.rule}</p>}
         </div>
       )}
-      {!isFirst &&
-        fight.radio?.map(
+      {fight.radio
+        ?.filter(
+          (line) =>
+            !isFirst ||
+            line.speaker !== log.opening.speaker ||
+            line.text !== log.opening.text
+        )
+        .map(
           (line) =>
             line.speaker && (
               <div key={line.text} className="flex items-center gap-3 font-display italic text-base sm:text-xl short:text-sm leading-snug">
