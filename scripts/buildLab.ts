@@ -9,6 +9,7 @@
  *   --hunt N                      random builds per tier (0 skips hunt)
  *   --seed N                      hunts other random builds
  *   --with a,b                    every hunted build holds these modules (the only way to hunt with rares)
+ *   --element fire|frost|acid|lightning  hunts builds of that element alone, by boss damage
  *   --asc N                       Ascension rank 0..6
  *   --build "twin_barrel ..."     flies one barrel against each tier's reference
  *   --patch '{...}'               tries catalog numbers without editing them
@@ -37,9 +38,12 @@ import {
   type FixedSlotRule,
   getFixedRulePositions,
   gunSweep,
+  isElementBuild,
   isWired,
+  LAB_ELEMENTS,
   LAB_TIERS,
   type LabBuild,
+  type LabElement,
   type LabTier,
   type LabTierId,
   mutateBuild,
@@ -50,6 +54,7 @@ import {
   randomBuild,
   rankModulePositions,
   REGRESSION_BUILDS,
+  STANDOUT_BUILDS,
   RETROFIT_BUILDS,
   sweepReserve,
   THEMED_BUILDS,
@@ -64,6 +69,8 @@ const MAX_BOSS_RATIO = 5;
 const MAX_AUGMENTED_RATIO = 6;
 /** A build that reads well on the cards should not fall further below the stack than this. */
 const MIN_THEME_RATIO = 0.8;
+/** The build an element is known for should beat the stack by this much. */
+const MIN_STANDOUT_RATIO = 1.5;
 /** Share of cats that may die before they get to do anything. */
 const MAX_POPPED = 0.8;
 /** How far one gun may be from the middle gun in the same barrel. */
@@ -186,6 +193,9 @@ const patch = readPatch();
 /** Modules every hunted build must hold. */
 const forced: LabBuild = flag('--with') ? parseBuild(flag('--with')!.replaceAll(',', ' ')) : [];
 
+const element = flag('--element') as LabElement | undefined;
+if (element && !LAB_ELEMENTS.includes(element)) fail('--element takes fire, frost, acid or lightning.');
+
 interface FlyOverrides {
   retrofits?: RetrofitId[];
   relics?: RelicId[];
@@ -304,12 +314,12 @@ interface HuntOutcome {
 
 async function runHuntSearch(tier: LabTier): Promise<HuntOutcome> {
   const rng = createSeededRng(huntSeed + tier.act);
-  const random = Array.from({ length: huntSize }, () => randomBuild(tier, rng, forced));
+  const random = Array.from({ length: huntSize }, () => randomBuild(tier, rng, forced, element));
   const flown = new Map<string, { build: LabBuild; result: LabResult }>();
   const flyNew = async (builds: LabBuild[]) => {
     const fresh = [...new Map(builds.map((b) => [b.join(' '), b])).entries()].filter(([key]) => !flown.has(key));
     if (fresh.length === 0) return;
-    const results = await fly(tier, fresh.map(([, build]) => build), HUNT_SEEDS, HUNT_SEEDS.slice(0, 1));
+    const results = await fly(tier, fresh.map(([, build]) => build), element ? HUNT_SEEDS.slice(0, 2) : HUNT_SEEDS, element ? [] : HUNT_SEEDS.slice(0, 1));
     fresh.forEach(([key, build], i) => flown.set(key, { build, result: results[i] }));
   };
   const strongest = () => [...flown.values()].sort((a, b) => b.result.bossDps - a.result.bossDps);
@@ -319,13 +329,17 @@ async function runHuntSearch(tier: LabTier): Promise<HuntOutcome> {
   const sample = [...flown.values()];
   const known = [
     ...Object.values(THEMED_BUILDS[tier.id]),
+    ...Object.values(STANDOUT_BUILDS[tier.id]),
     ...Object.values(REGRESSION_BUILDS[tier.id]),
     ...gunSweep(tier).map((s) => s.build),
   ];
-  await flyNew(known.map((build) => withForced(build, forced, rng)).filter((build) => build !== null));
+  const seeds = known.map((build) => withForced(build, forced, rng)).filter((build) => build !== null);
+  await flyNew(element ? seeds.filter((build) => isElementBuild(build, element)) : seeds);
   for (let round = 0; round < HUNT_ROUNDS; round += 1) {
-    const parents = [...strongest().slice(0, PARENTS / 2), ...quickest().slice(0, PARENTS / 2)];
-    await flyNew(parents.flatMap((p) => Array.from({ length: CHILDREN }, () => mutateBuild(p.build, rng, forced))));
+    const parents = element
+      ? strongest().slice(0, PARENTS)
+      : [...strongest().slice(0, PARENTS / 2), ...quickest().slice(0, PARENTS / 2)];
+    await flyNew(parents.flatMap((p) => Array.from({ length: CHILDREN }, () => mutateBuild(p.build, rng, forced, element))));
   }
 
   // The best builds are close relatives, so each set of guns and triggers is shown once.
@@ -392,6 +406,7 @@ async function runSweep(kind: 'retrofits' | 'relics'): Promise<void> {
     const targets: { name: string; build: LabBuild }[] = [
       { name: 'reference', build: tier.reference },
       ...Object.entries(THEMED_BUILDS[id]).map(([name, build]) => ({ name, build })),
+      ...Object.entries(STANDOUT_BUILDS[id]).map(([name, build]) => ({ name: `${name} standout`, build })),
       ...Object.entries(RETROFIT_BUILDS[id]).map(([name, build]) => ({ name, build })),
       ...Object.entries(REGRESSION_BUILDS[id]).map(([name, build]) => ({ name, build })),
     ];
@@ -749,6 +764,17 @@ if (bestSlotArg !== undefined) {
         ...themes.map(([name], i) => [name, ...cells(themed[i], reference.bossDps), verdict(themed[i], reference, true)]),
       ]
     );
+    const standouts = Object.entries(STANDOUT_BUILDS[id]);
+    const standoutResults = await fly(tier, standouts.map(([, b]) => b));
+    console.log('\nThe standout build of each element (ratio: to the reference)');
+    printTable(
+      ['element', ...COLUMNS, ''],
+      standouts.map(([name], i) => {
+        const result = standoutResults[i];
+        const isWeak = result.bossDps < reference.bossDps * MIN_STANDOUT_RATIO;
+        return [name, ...cells(result, reference.bossDps), isWeak ? 'NO STANDOUT' : verdict(result, reference)];
+      })
+    );
     if (regressions.length > 0) {
       console.log('\nRegression builds (ratio: to the reference)');
       printTable(
@@ -764,7 +790,7 @@ if (bestSlotArg !== undefined) {
         })
       );
     }
-    await reportGuns(tier);
+    if (!element) await reportGuns(tier);
     if (huntSize > 0) await hunt(tier, reference);
   }
   if (checkFlag && checkFailed) {

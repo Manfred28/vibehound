@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { compileBarrelPlan } from '../chainCompiler';
 import { buildPlainLanguageChainReadout } from '../chainReadout';
 import { createInitialWorldState, type EngineWorldState, type EnemyUnit, type PlayerBullet } from '../engineState';
+import { BOOMERANG_TURN_POWER } from '../ordnance/boomerangFlight';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { emitCastNode } from '../ordnance/emitCast';
 import { createModuleItem } from '../ordnance/moduleCatalog';
@@ -141,7 +142,7 @@ describe('Orbit, Boomerang and In-Flight', () => {
       if (enemy.hp < hp) hits.push(hp - enemy.hp);
       hp = enemy.hp;
     });
-    expect(hits).toEqual([damage, Math.round(damage * 0.6)]);
+    expect(hits).toEqual([damage, Math.round(damage * BOOMERANG_TURN_POWER)]);
     expect(live()).toHaveLength(0);
   });
 

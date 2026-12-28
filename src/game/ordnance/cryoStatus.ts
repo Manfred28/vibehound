@@ -33,6 +33,9 @@ export const FROSTBOUND_DURATION_SEC = 1.5;
 
 export const FROSTBOUND_IMMUNITY_SEC = 6.0;
 
+/** Full Chill: the next step is Freeze, or Frostbound on a boss. */
+export const MAX_CHILL_STACKS = 5;
+
 export const SHATTER_HP_THRESHOLD = 0.12;
 
 export function spawnCryoSplinters(
@@ -266,16 +269,20 @@ export function applyRimeAndShatter(
     return true;
   }
 
-  // 1b. On-Shatter Relay also cracks ice that is still holding, so it works on bosses (which never Freeze)
-  const isIced = wasFrozen || (enemy.frostboundTimer ?? 0) > 0;
+  // 1b. On-Shatter Relay also cracks ice that is still holding, and full Chill. Bosses never Freeze, and are
+  // Frostbound for only a fifth of the fight.
+  const isIced =
+    wasFrozen ||
+    (enemy.frostboundTimer ?? 0) > 0 ||
+    ((enemy.rimeStacks ?? 0) >= MAX_CHILL_STACKS && (enemy.rimeTimer ?? 0) > 0);
   if (isIced && enemy.hp > 0 && triggers.length > 0 && shouldFireTriggerOnEnemy(world, enemy)) {
     for (const trig of triggers) {
       if (trig.event === 'onShatter') {
         fireTriggerPayload(
           world,
           trig,
-          enemy.x,
-          enemy.y,
+          enemy.x - Math.cos(aimAngle) * enemy.radius,
+          enemy.y - Math.sin(aimAngle) * enemy.radius,
           aimAngle,
           -1,
           onEnemyDeath ?? (() => {}),
@@ -288,7 +295,7 @@ export function applyRimeAndShatter(
   // 2. Apply fresh Chill stacks if not currently Frozen
   if (rimeStacksToAdd > 0 && enemy.hp > 0 && !wasFrozen) {
     const prevStacks = enemy.rimeStacks ?? 0;
-    const nextStacks = Math.min(5, prevStacks + rimeStacksToAdd);
+    const nextStacks = Math.min(MAX_CHILL_STACKS, prevStacks + rimeStacksToAdd);
     const added = Math.max(0, nextStacks - prevStacks);
     enemy.rimeStacks = nextStacks;
     enemy.rimeTimer = 5.0;
@@ -306,7 +313,7 @@ export function applyRimeAndShatter(
   // 3. Freeze (non-boss) or Frostbound (boss) at 5 Chill stacks (or 3+ on Glacial Pincers clap)
   const stacksNow = enemy.rimeStacks ?? 0;
   const shouldTriggerFreeze =
-    !wasFrozen && enemy.hp > 0 && (stacksNow >= 5 || (forceShatter && stacksNow >= 3));
+    !wasFrozen && enemy.hp > 0 && (stacksNow >= MAX_CHILL_STACKS || (forceShatter && stacksNow >= 3));
 
   if (shouldTriggerFreeze) {
     if (isBossKind(enemy.kind)) {

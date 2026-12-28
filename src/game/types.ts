@@ -168,6 +168,12 @@ export interface ModuleBlueprint {
   upgradedCritChance?: number;
   homingTurnRate?: number;
   isBeam?: boolean;
+  /** How many burns of this gun add up on one foe (default 1). */
+  burnStackMax?: number;
+  upgradedBurnStackMax?: number;
+  /** The same for acid, once the foe holds full Acid stacks. */
+  acidStackMax?: number;
+  upgradedAcidStackMax?: number;
   isZone?: boolean;
   isMine?: boolean;
   isVortex?: boolean;
@@ -590,6 +596,10 @@ export interface CastNode {
   waspSwarmCount: number;
   waspCorrodedBonusPerStack: number;
   corrosiveTickSpeedMult: number;
+  /** How many of its hits' burns add up on one foe. 1: only the strongest counts. */
+  burnStackMax: number;
+  /** The same for acid, once the foe holds full Acid stacks. */
+  acidStackMax: number;
   corrosiveBoilMult: number;
   corrodeDuration: number;
   corrodeDpsMult: number;

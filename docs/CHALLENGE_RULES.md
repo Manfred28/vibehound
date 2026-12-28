@@ -48,8 +48,8 @@ Flight logs are short sets of prepared stages, opened from their page on Buster'
 | C2 | Normal | 85% | 4% | 22/26/33 | 0/7/35 |
 | C9 | Normal | 95% | 1% | 18/40/51 | 1/32/53 |
 | C11 | Normal | 91% | 0% | 15/22/31 | 1/6/43 |
-| C4 | Normal | 64% | 56% | 15/36/39 | 0/10/78 |
-| C3 | Normal | 64% | 53% | 16/32/43 | 0/11/79 |
+| C4 | Normal | 69% | 69% | 16/36/31 | 0/12/77 |
+| C3 | Normal | 59% | 56% | 16/30/38 | 0/6/78 |
 | C6 | Takes nothing | 55% | 22% | 29/28/52 | 13/11/101 |
 | C6 | Takes every marked one | 67% | 33% | 29/28/49 | 15/16/94 |
 | C6 | Takes only the first marked | 52% | 13% | 29/29/54 | 15/16/106 |
@@ -59,9 +59,9 @@ Flight logs are short sets of prepared stages, opened from their page on Buster'
 | C12 | Barnaby | 29% | 29% | 42/27/48/44/45 | 75/82/48/50/57 |
 | C12 | Bruiser | 27% | 0% | 51/29/53/51/51 | 72/87/43/37/78 |
 | C12 | Pippa | 32% | 31% | 37/27/45/40/47 | 66/78/40/33/48 |
-| C12 | Mottle | 27% | 27% | 39/25/47/42/44 | 68/79/35/56/63 |
+| C12 | Mottle | 38% | 38% | 40/25/46/44/44 | 68/72/32/44/58 |
 
-100 attempts per row, 2026-12-26, so a clear rate is good to about 10 points either way. Each stage starts from a slightly different spot. Without that, spawns are seeded and the pilot never hesitates, so most attempts were the same flight and the rates meant little.
+100 attempts per row, 2026-12-26 (C3, C4 and Mottle 2026-12-28), so a clear rate is good to about 10 points either way. Each stage starts from a slightly different spot. Without that, spawns are seeded and the pilot never hesitates, so most attempts were the same flight and the rates meant little.
 
 **Known gaps**
 - Nobody has flown the three-stage versions by hand yet.

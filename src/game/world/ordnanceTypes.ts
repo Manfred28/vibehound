@@ -142,6 +142,8 @@ export interface PlayerBullet {
   waspWingPhase: number;
   waspWeavePhase: number;
   corrosiveTickSpeedMult: number;
+  burnStackMax: number;
+  acidStackMax: number;
   corrosiveBoilMult: number;
   corkscrewAmplitude: number;
   corkscrewFrequency: number;

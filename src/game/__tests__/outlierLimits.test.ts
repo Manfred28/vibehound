@@ -6,7 +6,7 @@ import { DISCHARGE_COOLDOWN_SEC, triggerChargeDischarge } from '../ordnance/char
 import { emitCastNode, updateDelayedMythicCasts } from '../ordnance/emitCast';
 import { updateLivingWeapons } from '../ordnance/livingWeapons';
 import { createModuleItem } from '../ordnance/moduleCatalog';
-import { ON_SHATTER_MIN_POWER, spendRelayCharge } from '../ordnance/relayCharge';
+import { RELAY_MIN_POWER, spendRelayCharge } from '../ordnance/relayCharge';
 import { getVolleyPower } from '../ordnance/volleyFalloff';
 import type { BarrelState, ModuleArchetypeId, RelicId } from '../types';
 import { createInitialWorldState } from '../world/createWorld';
@@ -55,11 +55,11 @@ describe('limits on what multiplies', () => {
     expect(dealt[24] / dealt[0]).toBeCloseTo(0.25, 1);
   });
 
-  it('On-Shatter recharges between icy hits but keeps a third of its power', () => {
+  it('On-Shatter recharges between icy hits', () => {
     const world = createInitialWorldState();
     const barrel = makeBarrel(['hoarfrost_needle', 'on_shatter_trigger', 'brass_nova']);
     const link = compileBarrelPlan(barrel, []).blocks[0].rootNodes[0].triggers[0];
-    expect([spendRelayCharge(world, link), spendRelayCharge(world, link)]).toEqual([1, ON_SHATTER_MIN_POWER]);
+    expect([spendRelayCharge(world, link), spendRelayCharge(world, link)]).toEqual([1, RELAY_MIN_POWER]);
     world.totalTime += 5;
     expect(spendRelayCharge(world, link)).toBe(1);
   });
