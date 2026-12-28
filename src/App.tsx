@@ -640,6 +640,7 @@ export function App() {
                       reward={activeRun.pendingReward}
                       castPlan={runCtrl.castPlan}
                       chainReadout={runCtrl.chainReadout}
+                      onDraftModule={runCtrl.draftRewardModule}
                       lastBossWire={lastBossWire}
                       showsLore={showsLore}
                       onPickRetrofit={runCtrl.pickBossRetrofit}

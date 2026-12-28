@@ -5,6 +5,7 @@ import { isBossKind } from '../enemies/enemyMeta';
 import { EnemyUnit, EngineWorldState, NAPALM_TICK_INTERVAL, spawnParticle } from '../engineState';
 import { FROSTBOUND_IMMUNITY_SEC } from './cryoStatus';
 import { keepChillAfterThaw } from '../engine/flightSky';
+import type { CastNode, CastPlan, TriggerBinding } from '../types';
 import { dealEnemyDamage } from './enemyDamage';
 import { fireTriggerPayload } from './emitCast';
 import {
@@ -134,6 +135,26 @@ function decayEnemyStatuses(world: EngineWorldState, e: EnemyUnit, dt: number): 
 }
 
 /** Incendiary Flare target-sticking Ignite ticks (amplified by Scorched, Sunder & Fracture!) */
+/** The On-Hit link of the gun Slow Burn is fitted to, wherever that gun sits in its chain. */
+function findSlowBurnLink(plan: CastPlan): TriggerBinding | undefined {
+  const search = (node: CastNode): TriggerBinding | undefined => {
+    const own = node.slowBurn ? node.triggers.find((t) => t.event === 'onHit') : undefined;
+    if (own) return own;
+    for (const t of node.triggers) {
+      const found = search(t.payload);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  const roots = plan.blocks.flatMap((b) => b.rootNodes);
+  if (plan.wingmanNode) roots.push(plan.wingmanNode);
+  for (const root of roots) {
+    const found = search(root);
+    if (found) return found;
+  }
+  return undefined;
+}
+
 function tickIgnite(
   world: EngineWorldState,
   e: EnemyUnit,
@@ -169,21 +190,11 @@ function tickIgnite(
       e.hitFlash = Math.max(e.hitFlash, 0.035);
       // Slow Burn rare modifier (ADR-0051 ORD-R12 exception): burn ticks trigger On-Hit at recharge power, max 3/s.
       if (world.castPlan && world.totalTime - world.slowBurnLastAt >= 1 / 3) {
-        for (const block of world.castPlan.blocks) {
-          let fired = false;
-          for (const root of block.rootNodes) {
-            if (!root.slowBurn) continue;
-            for (const trig of root.triggers) {
-              if (trig.event !== 'onHit') continue;
-              world.slowBurnLastAt = world.totalTime;
-              const aim = Math.atan2(e.y - world.player.y, e.x - world.player.x);
-              fireTriggerPayload(world, trig, e.x, e.y, aim, -1, onEnemyDeath, 0);
-              fired = true;
-              break;
-            }
-            if (fired) break;
-          }
-          if (fired) break;
+        const link = findSlowBurnLink(world.castPlan);
+        if (link) {
+          world.slowBurnLastAt = world.totalTime;
+          const aim = Math.atan2(e.y - world.player.y, e.x - world.player.x);
+          fireTriggerPayload(world, link, e.x, e.y, aim, -1, onEnemyDeath, 0);
         }
       }
       if (e.hp <= 0) {

@@ -12,7 +12,7 @@ import { prefersReducedMotion } from '../ui/motion';
 import { BrassScripIcon } from './BrassScripIcon';
 import { RelicCharm } from './ModuleIcon';
 import { PinnedBarrelDock } from './PinnedBarrelDock';
-import { ModuleCard, SceneShell } from './SceneShell';
+import { ModuleCard, SceneShell, useRareDealtSound } from './SceneShell';
 import { BrassCornerRivets, CrimsonRibbonBanner } from './TactileChrome';
 import { useTuneUpFitting } from './TuneUpOverwriteDialog';
 import { TuneUpSheets } from './TuneUpSheets';
@@ -57,6 +57,7 @@ export function NodeRewardModal({
   showsLore = false,
 }: NodeRewardModalProps) {
   const { saved } = useSettings();
+  useRareDealtSound(reward.modulePicked ? [] : reward.moduleChoices);
   const [fullNotice, setFullNotice] = useState(false);
   const [slammingUid, setSlammingUid] = useState<string | null>(null);
   const [pendingSlotEnchant, setPendingSlotEnchant] = useState<FieldTuneUp | null>(null);

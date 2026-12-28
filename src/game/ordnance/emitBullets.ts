@@ -261,6 +261,30 @@ function resolveDeployFocus(
   return { pincerFocusDist, pincerOriginX, pincerOriginY, spireFocusDist };
 }
 
+/**
+ * Fills a bullet that is not in the pool with everything a cast's hits carry (crit, elements, shred,
+ * links). Rare guns shoot nothing, and strike through one of these with the usual blast code.
+ */
+export function writeCastToHitter(world: EngineWorldState, slot: PlayerBullet, cast: ResolvedCast): void {
+  const volley: BulletVolley = {
+    count: 1,
+    subPerCast: 1,
+    compressed: false,
+    compressionRatio: 1,
+    pincerFocusDist: 0,
+    spireFocusDist: 0,
+    pincerCastId: 0,
+  };
+  const shot: BulletShot = {
+    index: 0,
+    angle: cast.baseAngle,
+    spawnX: cast.originX,
+    spawnY: cast.originY,
+    pincerSide: 0,
+  };
+  initBullet(world, slot, { ...cast, ignoreEnemyId: -1 }, volley, shot);
+}
+
 /** Writes the resolved cast into a pooled bullet. */
 function initBullet(
   world: EngineWorldState,

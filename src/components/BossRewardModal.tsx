@@ -1,11 +1,13 @@
 import { AlertTriangle } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import workbenchBg from '../assets/images/ui_bg_workbench_spoils_1798115711013.jpg';
 import { soundEngine } from '../game/audio';
 import { getBossPlace } from '../game/biomes';
 import { twinBreechSplitAt } from '../game/chainCompiler';
 import { previewRetrofitOnBarrel, type ChainReadoutSummary } from '../game/chainReadout';
 import { getActMap } from '../game/runMap/mapGenerator';
+import { canFitRetrofitAt } from '../game/upgrades/airframeRetrofits';
+import { findFusionTarget, getMissingElement } from '../game/ordnance/draftPool';
 import type { ModuleLocation } from '../game/runMap/hangar';
 import { RELIC_LORE } from '../game/story/relicLore';
 import type {
@@ -18,8 +20,8 @@ import { BrassScripIcon } from './BrassScripIcon';
 import { BossTrophy } from './MapTokens';
 import { RelicCharm } from './ModuleIcon';
 import { PinnedBarrelDock } from './PinnedBarrelDock';
+import { ModuleCard, SceneShell, useRareDealtSound } from './SceneShell';
 import { LastWireStrip, type LastBossWire } from './RadioChatterOverlay';
-import { SceneShell } from './SceneShell';
 import {
   BrassCornerRivets,
   CrimsonRibbonBanner,
@@ -31,7 +33,8 @@ interface BossRewardModalProps {
   reward: NodeRewardState;
   castPlan: CastPlan;
   chainReadout: ChainReadoutSummary;
-  onPickRetrofit: (retrofitId: RetrofitId) => void;
+  onDraftModule: (uid: string) => 'fused' | 'slotted' | 'reserved' | 'full';
+  onPickRetrofit: (retrofitId: RetrofitId, slotIdx?: number) => void;
   onAdvanceAct: () => void;
   onSwapSlots: (idxA: number, idxB: number) => void;
   onMoveSlotToReserve: (slotIdx: number) => void;
@@ -74,6 +77,7 @@ export function BossRewardModal({
   reward,
   castPlan,
   chainReadout,
+  onDraftModule,
   onPickRetrofit,
   onAdvanceAct,
   onSwapSlots,
@@ -85,6 +89,16 @@ export function BossRewardModal({
 }: BossRewardModalProps) {
   const nextAct = Math.min(3, run.act + 1) as 1 | 2 | 3;
   const actMap = getActMap(run.map, run.act);
+  /** A slot-based retrofit waiting for its chamber. */
+  const [pendingRetrofit, setPendingRetrofit] = useState<RetrofitId | null>(null);
+  const [fullNotice, setFullNotice] = useState(false);
+  const rares = reward.modulePicked ? [] : reward.moduleChoices;
+  useRareDealtSound(rares);
+  const install = (id: RetrofitId, slotIdx?: number) => {
+    soundEngine.playWarrantStamp();
+    onPickRetrofit(id, slotIdx);
+    setPendingRetrofit(null);
+  };
   const nextActMap = getActMap(run.map, nextAct);
   const nextBiome = getBossPlace(nextActMap.bossKind);
   const nextActCta =
@@ -115,6 +129,12 @@ export function BossRewardModal({
           onSwapSlotWithReserve={onSwapSlotWithReserve}
           onSellModule={onSellModule}
           newChamberCount={granted}
+          highlightSlotsForEnchant={pendingRetrofit !== null}
+          canSelectSlotForEnchant={(slotIdx) =>
+            pendingRetrofit !== null && canFitRetrofitAt(pendingRetrofit, run.barrel, slotIdx)
+          }
+          onSelectSlotForEnchant={(slotIdx) => pendingRetrofit && install(pendingRetrofit, slotIdx)}
+          enchantHint={pendingRetrofit === 'double_stamped' ? 'Tap a chamber' : 'Tap a gun'}
         />
       }
     >
@@ -167,6 +187,36 @@ export function BossRewardModal({
           </section>
         )}
 
+        {rares.length > 0 && (
+          <section aria-label="Rare find" className="w-full max-w-[760px] mx-auto space-y-3 short:space-y-2">
+            <h3 className="font-display text-lg sm:text-2xl short:text-base font-bold text-[#FFF6E0] text-center drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)]">
+              A rare find in the wreck
+            </h3>
+            {fullNotice && (
+              <p role="alert" className="wh-walnut-panel rounded-lg px-4 py-2.5 text-sm text-rose-200">
+                No room in the barrel or reserve. Sell a module below first.
+              </p>
+            )}
+            {rares.map((mod) => (
+              <ModuleCard
+                key={mod.uid}
+                module={mod}
+                compact
+                dealIndex={0}
+                sfx="none"
+                upgraded={Boolean(findFusionTarget(run.barrel, mod.archetypeId)) || mod.upgraded}
+                missingElement={getMissingElement(mod.archetypeId, run.barrel, run.relicIds)}
+                footer={<span className="text-xs font-bold text-[#3730A3]">Tap to take it, or leave it here</span>}
+                onClick={() => {
+                  const isFull = onDraftModule(mod.uid) === 'full';
+                  setFullNotice(isFull);
+                  if (!isFull) soundEngine.playCraftOrbStrike();
+                }}
+              />
+            ))}
+          </section>
+        )}
+
         <section className="space-y-3 short:space-y-2">
           <h3 className="font-display text-lg sm:text-2xl short:text-base font-bold text-[#FFF6E0] text-center drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)]">
             {reward.retrofitPicked ? 'Rewire your barrel, then press on' : 'Pick a permanent refit'}
@@ -174,7 +224,8 @@ export function BossRewardModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5 short:gap-3">
             {reward.retrofitChoices.map((ret, i) => {
               const isInstalled = run.barrel.retrofits.includes(ret.id);
-              const preview = reward.retrofitPicked
+              // What a slot-based one does depends on the chamber, which is not picked yet.
+              const preview = reward.retrofitPicked || ret.slotBased
                 ? null
                 : previewRetrofitOnBarrel(run.barrel, ret.id, run.relicIds);
               return (
@@ -184,13 +235,18 @@ export function BossRewardModal({
                     disabled={reward.retrofitPicked}
                     data-hotkey={i + 1}
                     data-sfx="none"
+                    aria-pressed={ret.slotBased ? pendingRetrofit === ret.id : undefined}
                     onClick={() => {
-                      soundEngine.playWarrantStamp();
-                      onPickRetrofit(ret.id);
+                      if (!ret.slotBased) {
+                        install(ret.id);
+                        return;
+                      }
+                      soundEngine.playUiLatch();
+                      setPendingRetrofit(pendingRetrofit === ret.id ? null : ret.id);
                     }}
                     className={`wh-blueprint-sheet relative w-full h-full text-left rounded-xl p-4 sm:p-5 short:p-3 transition-transform flex flex-col gap-2 ${
-                      isInstalled
-                        ? 'ring-2 ring-[#FCE09B]'
+                      isInstalled || pendingRetrofit === ret.id
+                        ? 'outline-3 outline-[#FCE09B]'
                         : reward.retrofitPicked
                           ? 'opacity-40 cursor-default'
                           : 'hover:-translate-y-1 hover:ring-2 hover:ring-[#F5C563] cursor-pointer'
@@ -213,6 +269,15 @@ export function BossRewardModal({
                     <span className="text-sm short:text-xs text-sky-50 leading-snug">
                       {ret.description}
                     </span>
+                    {ret.slotBased && !reward.retrofitPicked && (
+                      <span className="text-[13px] short:text-xs font-bold text-[#FCE09B] leading-snug">
+                        {pendingRetrofit === ret.id
+                          ? ret.id === 'double_stamped'
+                            ? 'Now tap a chamber in your barrel'
+                            : 'Now tap a gun in your barrel'
+                          : 'You choose the chamber'}
+                      </span>
+                    )}
                     {ret.id === 'twin_breech_split' && <TwinBarrelSketch slotCount={run.barrel.slotCount} />}
                     {preview?.changesChain && (
                       <span className="text-[13px] short:text-xs text-[#FFF9EC] leading-snug">

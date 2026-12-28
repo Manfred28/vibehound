@@ -4,7 +4,8 @@
  */
 
 import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
-import { canOrbit, canReturn, hasFlyingShot, modifierFitsGun } from './ordnance/gunFit';
+import { canOrbit, canReturn, hasFlyingShot, isLivingGun, modifierFitsGun, triggerFitsGun } from './ordnance/gunFit';
+import { addNodeElements, getElementFields, getNodeElements } from './ordnance/nodeElements';
 import { isRechargingTrigger, relayMinPower, relayRechargeSec } from './ordnance/relayCharge';
 import type {
   BarrelState,
@@ -391,11 +392,13 @@ function buildCastNode(
     isSiren: Boolean(bp.isSiren),
     isBallLightning: Boolean(bp.isBallLightning),
     isPincer: Boolean(bp.isPincer),
-    appliesIgnite,
-    appliesRime: baseRime + mods.extraRime,
-    appliesAcid: baseAcid + mods.extraAcid,
-    appliesCharge: Boolean(bp.appliesCharge) || mods.appliesCharge,
-    chainTargets: totalChain,
+    ...getElementFields({
+      ignite: appliesIgnite,
+      rime: baseRime + mods.extraRime,
+      acid: baseAcid + mods.extraAcid,
+      charge: Boolean(bp.appliesCharge) || mods.appliesCharge,
+      chainTargets: totalChain,
+    }),
     bonusVsBurning: mods.bonusVsBurning,
     bonusVsAcid: mods.bonusVsAcid,
     // Runtime geometry / status fields gated strictly to matching archetypes
@@ -407,11 +410,7 @@ function buildCastNode(
     shrapnelCount: 0,
     shrapnelDamageMult: 0,
     burningBonusMult: mods.bonusVsBurning,
-    chainJumps: totalChain,
-    chainRange: totalChain > 0 ? 210 : 0,
     chainFalloff: 0.78,
-    chainDamageMult: totalChain > 0 ? 0.72 : 0,
-    loneBonusMult: totalChain > 0 ? LONE_TARGET_ARC_MULT : 0,
     bounceDamageRamp: archetypeId === 'sawtooth_disc' ? 0.2 : 0,
     bounceSpeedRamp: archetypeId === 'sawtooth_disc' ? 0.08 : 0,
     maxBounceStacks: archetypeId === 'sawtooth_disc' ? 4 : 0,
@@ -479,9 +478,6 @@ function buildCastNode(
     rimeFractureDmgMult: 0,
     shatterBonusMult: 0,
     shatterSplintersAdd: 0,
-    chargeOnHit: Boolean(bp.appliesCharge) || mods.appliesCharge ? 1 : 0,
-    igniteDpsMult: appliesIgnite ? 0.36 : 0,
-    igniteDuration: appliesIgnite ? 3.0 : 0,
     scorchedDuration: 0,
     scorchedBonusMult: 0,
     sunderDuration: mods.armorShredBonus > 0 ? 3.5 : 0,
@@ -492,8 +488,6 @@ function buildCastNode(
     pierceDamageRampMax: 0,
     eliteBossBonusMult: 0,
     resonantStatusBonusMult: 0,
-    corrosiveStacksOnHit: baseAcid + mods.extraAcid,
-    corrosiveDpsMult: baseAcid + mods.extraAcid > 0 ? 0.34 : 0,
     corrosiveSplashRadius: archetypeId === 'vitriol_ampoule' ? (up ? 96 : 74) : 0,
     bellowsMaxRadius: 0,
     // Darts already come from `count`; a swarm multiplier here would triple them
@@ -504,9 +498,6 @@ function buildCastNode(
     // Alkahest Catalyst only: faster acid ticks, and Boil from 3 Corroded stacks
     corrosiveTickSpeedMult: mods.bonusVsAcid,
     corrosiveBoilMult: mods.bonusVsAcid,
-    corrodeDuration: baseAcid + mods.extraAcid > 0 ? 3.6 : 0,
-    corrodeDpsMult: baseAcid + mods.extraAcid > 0 ? 0.28 : 0,
-    rimeStacksOnHit: baseRime + mods.extraRime,
     accentColor: bp.accentColor,
     triggers: [],
     ...(mods.slowBurn ? { slowBurn: true } : {}),
@@ -767,34 +758,16 @@ function compileSequence(
         }
         activeSlots.push(gSlot);
       } else if (gItem.archetypeId === 'crossfeed') {
-        const nextOrig = {
-          ignite: nextNode.appliesIgnite,
-          rime: nextNode.appliesRime,
-          acid: nextNode.appliesAcid,
-          charge: nextNode.appliesCharge,
-          chain: nextNode.chainTargets,
-        };
-        const carrierIgnite = activeCarriers.some((c) => c.appliesIgnite);
-        const carrierRime = Math.max(0, ...activeCarriers.map((c) => c.appliesRime));
-        const carrierAcid = Math.max(0, ...activeCarriers.map((c) => c.appliesAcid));
-        const carrierCharge = activeCarriers.some((c) => c.appliesCharge);
-        const carrierChain = Math.max(0, ...activeCarriers.map((c) => c.chainTargets));
-
-        if (carrierIgnite) nextNode.appliesIgnite = true;
-        if (carrierRime > 0) nextNode.appliesRime = Math.min(4, nextNode.appliesRime + carrierRime);
-        if (carrierAcid > 0) nextNode.appliesAcid = Math.min(4, nextNode.appliesAcid + carrierAcid);
-        if (carrierCharge) nextNode.appliesCharge = true;
-        if (carrierChain > 0) nextNode.chainTargets = Math.max(nextNode.chainTargets, carrierChain);
-
-        if (gItem.upgraded) {
-          for (const carrier of activeCarriers) {
-            if (nextOrig.ignite) carrier.appliesIgnite = true;
-            if (nextOrig.rime > 0) carrier.appliesRime = Math.min(4, carrier.appliesRime + nextOrig.rime);
-            if (nextOrig.acid > 0) carrier.appliesAcid = Math.min(4, carrier.appliesAcid + nextOrig.acid);
-            if (nextOrig.charge) carrier.appliesCharge = true;
-            if (nextOrig.chain > 0) carrier.chainTargets = Math.max(carrier.chainTargets, nextOrig.chain);
-          }
-        }
+        const nextOwn = getNodeElements(nextNode);
+        const carriers = activeCarriers.map(getNodeElements);
+        addNodeElements(nextNode, {
+          ignite: carriers.some((c) => c.ignite),
+          rime: Math.max(0, ...carriers.map((c) => c.rime)),
+          acid: Math.max(0, ...carriers.map((c) => c.acid)),
+          charge: carriers.some((c) => c.charge),
+          chainTargets: Math.max(0, ...carriers.map((c) => c.chainTargets)),
+        });
+        if (gItem.upgraded) for (const carrier of activeCarriers) addNodeElements(carrier, nextOwn);
         activeSlots.push(gSlot);
       } else if (gItem.archetypeId === 'chain_letter') {
         if (nextNode.depth > 0) {
@@ -907,7 +880,7 @@ function compileSequence(
         continue;
       }
       const bp = MODULE_BLUEPRINTS[item.archetypeId];
-      if (bp.triggerType === 'in_flight' && !activeCarriers.some((c) => hasFlyingShot(c.archetypeId))) {
+      if (!activeCarriers.some((c) => triggerFitsGun(item.archetypeId, c.archetypeId))) {
         unwiredTriggerIndices.push(slotIndex);
         continue;
       }
@@ -1125,7 +1098,6 @@ function compileSequence(
 }
 
 /** Share of a chaining shot's hit that arcs back into the target when no second enemy is in range. */
-const LONE_TARGET_ARC_MULT = 0.45;
 const CORRODED_MAX_STACKS = 5;
 /** How often one carrier shot fires a recharging link. */
 export const RECHARGING_LINK_RATE = { on_hit: 0.85, on_expire: 0.7, in_flight: 1.5, orbit: 1, on_bounce: 1.3 };
@@ -1496,7 +1468,9 @@ export function compileBarrelPlan(
       barrel.retrofits,
       globalFireRateMult,
       spreadReductionMult,
-      allowLoneWolf
+      allowLoneWolf,
+      barrel.reserve,
+      barrel.retrofitSlots
     );
     reversedBlocks = reversed.blocks;
   }
@@ -1504,7 +1478,8 @@ export function compileBarrelPlan(
   // Wing Guns retrofit: reserve projectiles, bare of the barrel's modifiers and enchantments
   const wingNodes = barrel.retrofits.includes('wing_guns')
     ? barrel.reserve.flatMap((item, i) =>
-        item.kind === 'projectile'
+        // Wing Guns never feed a rare gun, so one in the reserve stays quiet.
+        item.kind === 'projectile' && !isLivingGun(item.archetypeId)
           ? [
               buildCastNode(
                 item,
