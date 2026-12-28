@@ -666,10 +666,10 @@ export function PinnedBarrelDock({
                       <div className="flex items-center gap-1">
                         {castPlan.doubledSlotIndex === idx && (
                           <span
-                            title="Lone Wolf: applies half again"
+                            title="Lone Wolf: works 40% better"
                             className="px-1 py-0.5 rounded bg-[#F59E0B] text-[#1D1104] font-black leading-none"
                           >
-                            ×1.5
+                            ×1.4
                           </span>
                         )}
                         {collarsAt(barrel, idx).length > 0 && (

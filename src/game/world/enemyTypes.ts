@@ -141,6 +141,11 @@ export interface EnemyUnit {
   /** Phase 1 Lightning crit-spread: Charge stacks (max 3, 4s decay). */
   chargeStacks?: number;
   chargeTimer?: number;
+  /** World time of the last Discharge. */
+  dischargedAt?: number;
+  /** Ball Lightning zaps taken since `zapWindowStart`. */
+  zapWindowStart?: number;
+  zapsInWindow?: number;
   corrodedStacks?: number;
   /** Boss relics (`relics/bossRelics.ts`): Silk Spinneret's web, and the wait for the next Noon Prism burst. */
   webbedTimer?: number;

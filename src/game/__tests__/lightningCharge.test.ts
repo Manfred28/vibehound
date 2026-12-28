@@ -148,13 +148,14 @@ describe('Lightning Charge / Discharge & Ball Lightning (Phase 1 §5.2 / ORD-R12
     expect(e1.chargeStacks).toBeGreaterThan(0);
     expect(e2.chargeStacks).toBeGreaterThan(0);
 
-    // Critical zaps discharge it all again
+    // Critical zaps discharge it
     roll.mockReturnValue(0);
     for (let s = 0; s < 22; s += 1) {
       updatePlayerBullets(world, 1 / 60, () => {});
     }
-    expect(e1.chargeStacks).toBe(0);
-    expect(e2.chargeStacks).toBe(0);
+    expect(e1.dischargedAt).toBeDefined();
+    expect(e2.dischargedAt).toBeDefined();
+    roll.mockRestore();
   });
 
   it('sets off the On-Expire payload of an orb inside the arena, however many follow it', () => {

@@ -49,7 +49,7 @@ Flight logs are short sets of prepared stages, opened from their page on Buster'
 | C9 | Normal | 95% | 1% | 18/40/51 | 1/32/53 |
 | C11 | Normal | 91% | 0% | 15/22/31 | 1/6/43 |
 | C4 | Normal | 64% | 56% | 15/36/39 | 0/10/78 |
-| C3 | Normal | 64% | 39% | 16/34/42 | 0/18/80 |
+| C3 | Normal | 64% | 53% | 16/32/43 | 0/11/79 |
 | C6 | Takes nothing | 55% | 22% | 29/28/52 | 13/11/101 |
 | C6 | Takes every marked one | 67% | 33% | 29/28/49 | 15/16/94 |
 | C6 | Takes only the first marked | 52% | 13% | 29/29/54 | 15/16/106 |

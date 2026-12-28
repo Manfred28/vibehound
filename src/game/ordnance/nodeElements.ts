@@ -4,7 +4,8 @@
  */
 import type { CastNode } from '../types';
 
-const LONE_TARGET_ARC_MULT = 0.45;
+/** Share of a hit the arc earths back when no other foe is in reach. */
+const LONE_TARGET_ARC_MULT = 0.3;
 
 export interface NodeElements {
   ignite: boolean;
@@ -24,7 +25,7 @@ export function getElementFields({ ignite, rime, acid, charge, chainTargets }: N
     rimeStacksOnHit: rime,
     appliesAcid: acid,
     corrosiveStacksOnHit: acid,
-    corrosiveDpsMult: acid > 0 ? 0.34 : 0,
+    corrosiveDpsMult: acid > 0 ? 0.4 : 0,
     corrodeDuration: acid > 0 ? 3.6 : 0,
     corrodeDpsMult: acid > 0 ? 0.28 : 0,
     appliesCharge: charge,
@@ -71,9 +72,9 @@ export function withPrismaticElement(node: CastNode, volleyIndex: number): CastN
   const own = getNodeElements(node);
   const phases: NodeElements[] = [
     { ...own, ignite: true },
-    { ...own, rime: Math.max(2, own.rime) },
-    { ...own, acid: Math.max(2, own.acid) },
-    { ...own, charge: true, chainTargets: Math.max(1, own.chainTargets) },
+    { ...own, rime: Math.max(1, own.rime) },
+    { ...own, acid: Math.max(1, own.acid) },
+    { ...own, charge: true },
   ];
   return { ...node, ...getElementFields(phases[volleyIndex % phases.length]) };
 }

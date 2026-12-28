@@ -232,6 +232,9 @@ function strike(
     directHitEnemyId: -1,
     ...blast,
     damage: Math.max(1, Math.round(blast.damage)),
+    // One feed is many shots. Burns grow with the hit that starts them, so they start from one shot.
+    igniteSeedDamage: hitter.baseDamage,
+    corrosiveSeedDamage: hitter.baseDamage,
     onEnemyDeath: (victim) => {
       if (!alreadyDead.has(victim.id)) {
         alreadyDead.add(victim.id);

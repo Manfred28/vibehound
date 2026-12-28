@@ -121,6 +121,7 @@ export const REGRESSION_BUILDS: Record<LabTierId, Record<string, LabBuild>> = {
   },
   mid: {
     'ring pincer': build('burst_clock rivet_bolt on_hit_trigger ring_volley heavy_brass+ glacial_pincer+'),
+    'copied burst': build('burst_clock+ ring_volley copy_press glacial_pincer+ in_flight_trigger flak_canister'),
   },
   late: {
     'ring saw': build(
@@ -129,8 +130,43 @@ export const REGRESSION_BUILDS: Record<LabTierId, Record<string, LabBuild>> = {
     'rivet bounce': build(
       'twin_barrel+ burst_clock ricochet_fins rivet_bolt+ on_bounce_trigger heavy_brass+ tri_fan rail_slug+'
     ),
+    'homing needles': build(
+      'twin_barrel+ armor_shredder homing_vane+ voltaic_choke deadeye_lens+ burst_clock+ thermal_overpressure+ hoarfrost_needle+'
+    ),
+    'orb storm': build('twin_barrel burst_clock ring_volley+ rivet_bolt+ on_bounce_trigger+ heavy_brass tri_fan ball_lightning+'),
+    'lone orb': build(
+      'ring_volley voltaic_choke homing_vane burst_clock+ ricochet_fins+ armor_shredder+ thermal_overpressure+ ball_lightning+'
+    ),
+    'spare rails': build(
+      'ring_volley+ burst_clock ricochet_fins rivet_bolt+ on_bounce_trigger thermal_overpressure+ hand_me_down rail_slug+'
+    ),
+    'turn takers': build(
+      'hoarfrost_needle alkahest_catalyst+ heavy_brass+ voltaic_choke+ rapid_breech alternator thermal_overpressure+ rail_slug+'
+    ),
   },
 };
+
+/** Barrels that give the wiring retrofits something to work on. The themed ones have a single chain. */
+export const RETROFIT_BUILDS: Record<LabTierId, Record<string, LabBuild>> = {
+  early: {
+    'two guns': build('rivet_bolt heavy_brass twin_barrel hoarfrost_needle'),
+    'wide ending': build('rivet_bolt on_hit_trigger rail_slug flak_canister'),
+    'mods behind': build('rivet_bolt heavy_brass deadeye_lens rail_slug'),
+  },
+  mid: {
+    'two guns': build('twin_barrel rivet_bolt+ heavy_brass+ deadeye_lens cryo_choke rail_slug'),
+    'wide ending': build('rapid_breech rivet_bolt on_hit_trigger rail_slug+ heavy_brass+ flak_canister'),
+    'mods behind': build('twin_barrel rivet_bolt+ heavy_brass+ deadeye_lens voltaic_choke hoarfrost_needle'),
+  },
+  late: {
+    'two guns': build('twin_barrel+ rapid_breech+ rivet_bolt+ heavy_brass+ tri_fan deadeye_lens cryo_choke rail_slug+'),
+    'wide ending': build('burst_clock rapid_breech+ rivet_bolt+ on_hit_trigger+ heavy_brass+ rail_slug+ tri_fan flak_canister'),
+    'mods behind': build('twin_barrel+ burst_clock rivet_bolt+ heavy_brass+ deadeye_lens+ voltaic_choke tri_fan hoarfrost_needle+'),
+  },
+};
+
+/** What Wing Rack finds in the pouch when a sweep names no reserve. */
+export const WING_RACK_RESERVE = build('cryo_choke twin_barrel');
 
 const baseId = (entry: string) => entry.replace(/\+$/, '') as ModuleArchetypeId;
 const kindOf = (entry: string): ModuleKind => MODULE_BLUEPRINTS[baseId(entry)].kind;
@@ -212,27 +248,61 @@ export function gunSweep(tier: LabTier): { label: string; gun: ModuleArchetypeId
   );
 }
 
-/** A linked chain with every slot filled and no module twice, as a careful player would wire it. */
-export function randomBuild(tier: LabTier, rng: () => number): LabBuild {
+/** Rares are left out unless a hunt asks for them: a run cannot count on one. */
+const isCommon = (id: string) => !MODULE_BLUEPRINTS[id as ModuleArchetypeId].rare;
+/** Share of gaps with no trigger, so guns that take turns (and what works on them) are flown too. */
+const LOOSE_GAPS = 0.25;
+
+/** A barrel with every slot filled and no module twice, as a careful player would wire it. Holds all of `forced`. */
+export function randomBuild(tier: LabTier, rng: () => number, forced: LabBuild = []): LabBuild {
   for (;;) {
     const gunCount = 1 + Math.floor(rng() * tier.maxGuns);
     const draw = (from: readonly string[], count: number) => {
-      const left = [...from];
-      return Array.from({ length: count }, () => left.splice(Math.floor(rng() * left.length), 1)[0]);
+      const wanted = shuffle(forced.map(baseId).filter((id) => from.includes(id)), rng);
+      const left = shuffle(from.filter((id) => isCommon(id) && !wanted.includes(id as ModuleArchetypeId)), rng);
+      return shuffle([...wanted, ...left].slice(0, count), rng);
     };
+    const gaps = Array.from({ length: gunCount - 1 }, () => rng() >= LOOSE_GAPS);
+    const linked = gaps.filter(Boolean).length;
     const guns = draw(GUNS, gunCount);
-    const triggers = draw(TRIGGERS, gunCount - 1);
+    const triggers = draw(TRIGGERS, linked);
     const groups: string[][] = guns.map(() => []);
-    for (const mod of draw(MODIFIERS, tier.slots - gunCount * 2 + 1)) pick(groups, rng).push(mod);
-    const ids = guns.flatMap((gun, i) => [...(i > 0 ? [triggers[i - 1]] : []), ...groups[i], gun]);
+    for (const mod of draw(MODIFIERS, tier.slots - gunCount - linked)) pick(groups, rng).push(mod);
+    const ids = guns.flatMap((gun, i) => [...(i > 0 && gaps[i - 1] ? [triggers.pop()!] : []), ...groups[i], gun]);
     const upgraded = new Set(draw(ids, tier.upgrades));
     const result = ids.map((id) => (upgraded.has(id) ? `${id}+` : id));
-    if (isWired(result)) return result;
+    if (holdsAll(result, forced) && isWired(result)) return result;
   }
 }
 
-/** The same build with one module replaced by another of its kind, or two of them swapped. */
-export function mutateBuild(ids: LabBuild, rng: () => number): LabBuild {
+const holdsAll = (ids: LabBuild, forced: LabBuild) => forced.every((f) => ids.some((id) => baseId(id) === baseId(f)));
+
+function shuffle<T>(xs: readonly T[], rng: () => number): T[] {
+  const out = [...xs];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** The build with every module of `forced` swapped in somewhere, or null when no try is wired. */
+export function withForced(ids: LabBuild, forced: LabBuild, rng: () => number): LabBuild | null {
+  if (holdsAll(ids, forced)) return ids;
+  for (let tries = 0; tries < 60; tries += 1) {
+    const next = [...ids];
+    for (const id of forced) {
+      const at = Math.floor(rng() * next.length);
+      next[at] = `${baseId(id)}${next[at].endsWith('+') ? '+' : ''}`;
+    }
+    const isUnique = new Set(next.map(baseId)).size === next.length;
+    if (isUnique && holdsAll(next, forced) && isWired(next)) return next;
+  }
+  return null;
+}
+
+/** The same build with one module replaced by another of its kind, or two of them swapped. `forced` stays in. */
+export function mutateBuild(ids: LabBuild, rng: () => number, forced: LabBuild = []): LabBuild {
   for (;;) {
     const next = [...ids];
     const at = Math.floor(rng() * next.length);
@@ -241,11 +311,11 @@ export function mutateBuild(ids: LabBuild, rng: () => number): LabBuild {
       [next[at], next[other]] = [next[other], next[at]];
     } else {
       const pool = [GUNS, TRIGGERS, MODIFIERS].find((group) => group.includes(baseId(next[at])))!;
-      const replacement = pick(pool, rng);
+      const replacement = pick(pool.filter(isCommon), rng);
       if (next.some((id) => baseId(id) === replacement)) continue;
       next[at] = next[at].endsWith('+') ? `${replacement}+` : replacement;
     }
-    if (next.join() !== ids.join() && isWired(next)) return next;
+    if (next.join() !== ids.join() && holdsAll(next, forced) && isWired(next)) return next;
   }
 }
 

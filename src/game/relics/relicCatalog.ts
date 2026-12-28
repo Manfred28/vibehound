@@ -116,7 +116,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     id: 'lone_wolf',
     name: 'Lone Wolf',
     bucket: 'barrel_order',
-    summary: 'With only one gun in the barrel, the module right before it applies half again.',
+    summary: 'With only one gun in the barrel, the module right before it works 40% better.',
     accentColor: '#F59E0B',
     price: 110,
   },

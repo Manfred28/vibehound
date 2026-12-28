@@ -61,6 +61,8 @@ const ARCHETYPE_TO_PROJECTILE_TYPE: Record<ProjectileModuleId, ProjectileArchety
 };
 
 const LONG_BREECH_DAMAGE_MULT = 1.4;
+/** Wing Rack: damage of a gun that got a shot from the reserve. */
+const EXTRA_SHOT_DAMAGE_MULT = 0.75;
 const LONG_BREECH_RATE_MULT = 0.8;
 /** Wing Guns fire on every volley that is a multiple of this. */
 export const WING_GUNS_EVERY = 3;
@@ -145,6 +147,8 @@ function accumulateModifier(
   recordSlot = true,
   scale = 1
 ): void {
+  // Shots, pierce and stacks come whole: a partial copy adds half of them, rounded up.
+  const wholeCopies = (n: number) => (scale === 1 ? n : Math.round(n / 2));
   const bp = MODULE_BLUEPRINTS[item.archetypeId];
   const up = item.upgraded;
   const dmgMult = up ? (bp.upgradedDamageMult ?? bp.damageMult ?? 1) : (bp.damageMult ?? 1);
@@ -157,15 +161,15 @@ function accumulateModifier(
   const extraProj = up
     ? (bp.upgradedExtraProjectiles ?? bp.extraProjectiles ?? 0)
     : (bp.extraProjectiles ?? 0);
-  mods.extraProjectiles += scale === 1 ? extraProj : Math.round(extraProj * scale);
+  mods.extraProjectiles += wholeCopies(extraProj);
   const extraPierce = up
     ? (bp.upgradedExtraPierce ?? bp.extraPierce ?? 0)
     : (bp.extraPierce ?? 0);
-  mods.extraPierce += scale === 1 ? extraPierce : Math.round(extraPierce * scale);
+  mods.extraPierce += wholeCopies(extraPierce);
   const extraBounces = up
     ? (bp.upgradedExtraBounces ?? bp.extraBounces ?? 0)
     : (bp.extraBounces ?? 0);
-  mods.extraBounces += scale === 1 ? extraBounces : Math.round(extraBounces * scale);
+  mods.extraBounces += wholeCopies(extraBounces);
   mods.critChanceBonus +=
     (up ? (bp.upgradedCritChanceBonus ?? bp.critChanceBonus ?? 0) : (bp.critChanceBonus ?? 0)) *
     scale;
@@ -180,7 +184,7 @@ function accumulateModifier(
   if (bp.ringVolley) mods.ringVolley = true;
   const repeats = up ? (bp.upgradedBurstRepeats ?? bp.burstRepeats ?? 1) : (bp.burstRepeats ?? 1);
   if (repeats > 1) {
-    mods.burstRepeats += scale === 1 ? repeats - 1 : Math.round((repeats - 1) * scale);
+    mods.burstRepeats += wholeCopies(repeats - 1);
   }
   mods.bonusVsBurning +=
     (up ? (bp.upgradedBonusVsBurning ?? bp.bonusVsBurning ?? 0) : (bp.bonusVsBurning ?? 0)) * scale;
@@ -197,11 +201,11 @@ function accumulateModifier(
   const extraChain = up
     ? (bp.upgradedChainTargets ?? bp.chainTargets ?? 0)
     : (bp.chainTargets ?? 0);
-  mods.extraChainTargets += scale === 1 ? extraChain : Math.round(extraChain * scale);
+  mods.extraChainTargets += wholeCopies(extraChain);
   const extraRime = up ? (bp.upgradedRime ?? bp.appliesRime ?? 0) : (bp.appliesRime ?? 0);
-  mods.extraRime += scale === 1 ? extraRime : Math.round(extraRime * scale);
+  mods.extraRime += wholeCopies(extraRime);
   const extraAcid = up ? (bp.upgradedAcid ?? bp.appliesAcid ?? 0) : (bp.appliesAcid ?? 0);
-  mods.extraAcid += scale === 1 ? extraAcid : Math.round(extraAcid * scale);
+  mods.extraAcid += wholeCopies(extraAcid);
   if (bp.orbits) mods.orbits = true;
   mods.boomerangTurns = Math.max(
     mods.boomerangTurns,
@@ -250,6 +254,8 @@ function accumulatePartialModifier(
       const add = Math.min(opts.extraShotBudget.left, Math.max(1, Math.round(rawExtra * uScale)));
       mods.extraProjectiles += add;
       opts.extraShotBudget.left -= add;
+      // On a gun with one shot this doubles it, so the shot is not free.
+      if (add > 0) mods.damageMult *= EXTRA_SHOT_DAMAGE_MULT;
     }
   }
 
@@ -504,6 +510,11 @@ function buildCastNode(
   };
 }
 
+/** Prismatic Chamber's price for carrying four elements. */
+const PRISMATIC_DAMAGE_MULT = 0.7;
+/** How much of a module Lone Wolf and Double-Stamped add on top of the module itself. */
+const SECOND_COPY_SCALE = 0.4;
+
 interface IndexedSlot {
   slotIndex: number;
   item: ModuleItem;
@@ -540,7 +551,10 @@ function compileSequence(
     : -1;
   const pinballActive = retrofits.includes('pinball_breech');
   const applyPostBuildRetrofits = (node: CastNode, slotIdx: number): void => {
-    if (slotIdx === prismaticSlot) node.isPrismatic = true;
+    if (slotIdx === prismaticSlot) {
+      node.isPrismatic = true;
+      node.damage *= PRISMATIC_DAMAGE_MULT;
+    }
     if (slotIdx === doubleStampedSlot) node.doubleStampedEcho = true;
     if (pinballActive) {
       node.bounces += 2;
@@ -716,6 +730,11 @@ function compileSequence(
     let alternator: { stepBonus: number; maxBonus: number } | undefined;
     for (const { item: gItem, slotIndex: gSlot } of gapEffects) {
       if (gItem.archetypeId === 'counterweight') {
+        // An Alternator pair waits for its slower gun anyway, so the lost shots would cost nothing.
+        if (gapEffects.some((g) => g.item.archetypeId === 'alternator') && !hasTriggerLink) {
+          unusedSlotIndices.push(gSlot);
+          continue;
+        }
         for (const carrier of activeCarriers) {
           carrier.fireIntervalSec *= 2;
         }
@@ -738,7 +757,7 @@ function compileSequence(
         }
       } else if (gItem.archetypeId === 'hand_me_down') {
         if (hasTriggerLink) {
-          handMeDownBonus += gItem.upgraded ? 0.22 : 0.15;
+          handMeDownBonus += gItem.upgraded ? 0.18 : 0.12;
           activeSlots.push(gSlot);
         } else {
           unusedSlotIndices.push(gSlot);
@@ -781,8 +800,8 @@ function compileSequence(
       } else if (gItem.archetypeId === 'alternator') {
         if (!hasTriggerLink && currentBlock && activeCarriers.length > 0) {
           alternator = {
-            stepBonus: gItem.upgraded ? 0.15 : 0.1,
-            maxBonus: gItem.upgraded ? 0.9 : 0.6,
+            stepBonus: gItem.upgraded ? 0.1 : 0.08,
+            maxBonus: gItem.upgraded ? 0.6 : 0.4,
           };
           activeSlots.push(gSlot);
         } else {
@@ -851,7 +870,7 @@ function compileSequence(
           !leftBp.rare &&
           !leftBp.link
         ) {
-          const copied = item.upgraded ? { ...left.item, upgraded: true } : left.item;
+          const copied = { ...left.item, upgraded: item.upgraded };
           accumulateModifier(pendingMods, copied, slotIndex);
           pendingOwnMods.push({ slotIndex, item: copied });
         } else {
@@ -867,9 +886,9 @@ function compileSequence(
       accumulateModifier(pendingMods, item, slotIndex);
       pendingOwnMods.push({ slotIndex, item });
       if (slotIndex === doubleStampedSlot) {
-        accumulateModifier(pendingMods, item, slotIndex, false, 1);
+        accumulateModifier(pendingMods, item, slotIndex, false, SECOND_COPY_SCALE);
       } else if (slotIndex === loneWolfSlot) {
-        accumulateModifier(pendingMods, item, slotIndex, false, 0.5);
+        accumulateModifier(pendingMods, item, slotIndex, false, SECOND_COPY_SCALE);
       }
       continue;
     }
@@ -1432,10 +1451,11 @@ export function compileBarrelPlan(
     });
   }
 
-  // Full Salvo retrofit: all alternating chains fire together at longest reload +15%.
+  // Full Salvo retrofit: all alternating chains fire together at longest reload +25%.
   // With no triggers in the barrel, +20% damage.
   if (barrel.retrofits.includes('full_salvo') && !hasTwinBreechSplit && blocks.length >= 2) {
-    const longestInterval = Math.max(...blocks.map((b) => b.fireIntervalSec));
+    // From the guns, not the blocks: an Alternator halves the waits of its pair.
+    const longestInterval = Math.max(...blocks.flatMap((b) => b.rootNodes.map((r) => r.fireIntervalSec)));
     const hasAnyTrigger = entries.some((e) => e.item.kind === 'trigger');
     const mergedRoots = blocks.flatMap((b) => b.rootNodes);
     if (!hasAnyTrigger) {
@@ -1446,7 +1466,7 @@ export function compileBarrelPlan(
       {
         blockIndex: 0,
         rootNodes: mergedRoots,
-        fireIntervalSec: Math.max(0.14, longestInterval * 1.15),
+        fireIntervalSec: Math.max(0.14, longestInterval * 1.25),
         slotIndices: blocks.flatMap((b) => b.slotIndices),
         ...(altBlock
           ? {

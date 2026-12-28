@@ -50,9 +50,9 @@ describe('elements reach the shots', () => {
     const world = createInitialWorldState();
     expect([0, 1, 2, 3, 4].map(() => shoot(world, node))).toEqual([
       { ...NONE, ignite: true },
-      { ...NONE, rime: 2 },
-      { ...NONE, acid: 2 },
-      { ...NONE, charge: 1, arcs: 1 },
+      { ...NONE, rime: 1 },
+      { ...NONE, acid: 1 },
+      { ...NONE, charge: 1 },
       { ...NONE, ignite: true },
     ]);
   });

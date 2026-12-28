@@ -14,7 +14,7 @@ export const RELAY_RECHARGE_SPEED = 2;
 /** Share of full power a payload keeps when it has not recharged at all. */
 export const RELAY_MIN_POWER = 0.1;
 /** Floor for On-Bounce links so small bounce builds stay punchy while infinite chains are bounded. */
-export const ON_BOUNCE_MIN_POWER = 0.4;
+export const ON_BOUNCE_MIN_POWER = 0.2;
 
 export function relayRechargeSec(payloadFireIntervalSec: number): number {
   return payloadFireIntervalSec / RELAY_RECHARGE_SPEED;

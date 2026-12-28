@@ -19,6 +19,9 @@ export const DISCHARGE_RADIUS_PX = 180;
 
 export const DISCHARGE_DAMAGE_MULT = 0.35;
 
+/** Seconds before the same foe can discharge again. Its Charge waits, so slow guns lose nothing. */
+export const DISCHARGE_COOLDOWN_SEC = 0.3;
+
 /**
  * Lightning Charge status: stacks up to 3 (4s decay).
  * Any crit from any source on a Charged enemy triggers Discharge (crit spread).
@@ -52,6 +55,10 @@ export function triggerChargeDischarge(
 ): number {
   const stacks = sourceEnemy.chargeStacks ?? 0;
   if (stacks <= 0 || (sourceEnemy.chargeTimer ?? 0) <= 0 || critDamage <= 0) return 0;
+
+  const sinceLast = world.totalTime - (sourceEnemy.dischargedAt ?? -Infinity);
+  if (sinceLast >= 0 && sinceLast < DISCHARGE_COOLDOWN_SEC) return 0;
+  sourceEnemy.dischargedAt = world.totalTime;
 
   sourceEnemy.chargeStacks = 0;
   sourceEnemy.chargeTimer = 0;
