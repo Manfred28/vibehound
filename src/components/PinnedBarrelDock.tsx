@@ -110,7 +110,7 @@ function LinkPressureGauge({
     <div
       title={info.summary}
       style={{ left: leftPx }}
-      className={`pointer-events-none hidden sm:inline-flex short:hidden items-center gap-1 absolute -top-2 -translate-x-1/2 z-20 rounded-full border bg-[#1B1209]/95 px-1.5 py-0.5 shadow-[0_2px_4px_rgba(0,0,0,0.8)] ${style.border}`}
+      className={`pointer-events-none hidden sm:inline-flex short:hidden items-center gap-1 absolute -top-1 -translate-x-1/2 z-20 rounded-full border bg-[#1B1209]/95 px-1.5 py-0.5 shadow-[0_2px_4px_rgba(0,0,0,0.8)] ${style.border}`}
     >
       <svg viewBox="0 0 18 12" className="w-3.5 h-2.5 shrink-0" aria-hidden="true">
         <path
@@ -548,7 +548,7 @@ export function PinnedBarrelDock({
         <div
           className={`${
             isCollapsedOnMobile ? 'hidden md:tall:flex' : 'flex'
-          } items-stretch gap-2 sm:gap-3 overflow-x-auto hangar-scroll pb-0.5`}
+          } items-stretch gap-2 sm:gap-3 overflow-x-auto hangar-scroll pt-1.5 short:pt-0 pb-0.5`}
         >
           <div className="flex items-stretch gap-2 sm:gap-3 mx-auto w-max">
           {/* Left-to-Right Brass Chamber Manifold */}
@@ -695,12 +695,12 @@ export function PinnedBarrelDock({
                     {item ? (
                       <div
                         key={`${item.uid}-${item.upgraded}`}
-                        className={`wh-chamber-bore rounded-lg px-1 sm:px-1.5 short:px-1 py-1 mt-1 short:mt-0.5 flex-1 flex items-center gap-1 sm:gap-1.5 short:gap-1 min-w-0 ${landClass}`}
+                        className={`wh-chamber-bore rounded-lg px-1 py-1 mt-1 short:mt-0.5 flex-1 flex items-center gap-1 min-w-0 ${landClass}`}
                       >
                         <ModuleIcon id={item.archetypeId} className="w-5 h-5 sm:w-6 sm:h-6 short:w-5 short:h-5" />
                         <div className="min-w-0 flex-1">
                           <div
-                            className="text-[10.5px] sm:text-[11.5px] short:text-[10.5px] font-bold leading-[1.15] line-clamp-2"
+                            className="text-[10.5px] sm:text-[11.5px] short:text-[10.5px] font-bold tracking-tight leading-[1.15] line-clamp-2"
                             style={{ color: KIND_ACCENT[item.kind] }}
                           >
                             {item.name.replace(/\s*\+$/, '')}

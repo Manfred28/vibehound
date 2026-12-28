@@ -9,6 +9,7 @@ import { WAVE_MODIFIER_HANDLERS, WAVE_MODIFIERS } from '../waveModifiers';
 import { getAceMinibossProfile } from './aceMiniboss';
 import { spawnEnemy } from './enemySpawner';
 import { isWindBlowing } from './flightSky';
+import { resetWorldHazards } from './hazardRegistry';
 import type { EngineRuntime } from './runtime';
 import { nextSquadSpawn, SPAWN_WARNING_SEC } from './spawnDirector';
 import { beginVictoryExit, VICTORY_BEAT_SEC } from './victoryExit';
@@ -80,6 +81,16 @@ export function updateWaveSpawner(rt: EngineRuntime, dt: number): void {
   const w = rt.world;
   const enc = w.activeEncounter;
   if (!enc || !rt.running) return;
+
+  // The airship got away: the event is won, whoever is still up breaks off
+  if (w.airshipEscort?.delivered) {
+    w.waveSpawnQueue = [];
+    w.spawnWarnings = [];
+    resetWorldHazards(w);
+    beginVictoryExit(rt, VICTORY_BEAT_SEC);
+    w.waveBannerText = 'AIRSHIP AWAY SAFE';
+    return;
+  }
 
   // Boss post-kill explosion & loot vacuum breath -> fire defeat talk or emit victory
   if (w.bossLootWindowSec > 0) {
@@ -185,6 +196,9 @@ export function updateWaveSpawner(rt: EngineRuntime, dt: number): void {
   }
 
   if (isWindBlowing(w)) return;
+
+  // See the airship off first. With the sky clear it leaves by itself.
+  if (w.airshipEscort && !w.airshipEscort.destroyed) return;
 
   // Final wave cleared
   beginVictoryExit(rt, VICTORY_BEAT_SEC);

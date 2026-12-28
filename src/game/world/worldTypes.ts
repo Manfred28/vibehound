@@ -171,16 +171,29 @@ export interface EngineCallbacks {
 export interface AirshipEscortState {
   x: number;
   y: number;
-  vy: number;
+  /** Speed along the route, px/s. Zero while it waits for the player. */
+  speed: number;
+  /** Which way the route bends first. */
+  bend: 1 | -1;
+  /** Heading of the hull in radians: 0 is due east. */
+  tilt: number;
+  propAngle: number;
   hp: number;
   maxHp: number;
-  radius: number;
   auraRadius: number;
   hitFlash: number;
+  /** A hit the guard shield softened. */
+  guardFlash: number;
+  /** 0..1, eases in while the player flies close. */
+  guard: number;
   scrollX: number;
   playerInSlipstream: boolean;
   destroyed: boolean;
+  /** It left over the east edge: the event is won. */
+  delivered: boolean;
   raiderShotTimer: number;
+  /** Until the next ramming raider hurts it. */
+  ramTimer: number;
 }
 
 export interface StormfrontSlalomWall {

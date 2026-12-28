@@ -143,7 +143,7 @@ export function buildCombatEncounter(
       subtitle: isBaron
         ? 'Shoot the Baron down before he gets away to open his Bazaar.'
         : isEscort
-          ? 'Screen the postal dirigible from raiders to earn a Field Tune-Up.'
+          ? 'Stay close to the postal airship and see it off to earn a Field Tune-Up.'
           : isSlalom
             ? 'Thread amber storm gates for Tailwind surges and bonus Scrip.'
             : isDuel

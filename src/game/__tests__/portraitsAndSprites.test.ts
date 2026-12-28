@@ -54,16 +54,10 @@ describe('Radio portraits & reactive expressions', () => {
     expect(resolveSpeakerPortraitUrl('rook_calloway', 'smug')).toContain('portrait_rook_calloway');
   });
 
-  it('resolves Barnaby expression variants and falls back cleanly for single-portrait speakers', () => {
-    expect(resolveSpeakerPortraitUrl('barnaby', 'proud')).toContain(
-      'hangar_barnaby_proud_grin'
-    );
-    expect(resolveSpeakerPortraitUrl('barnaby', 'alert')).toContain(
-      'hangar_barnaby_forge_goggles'
-    );
-    expect(resolveSpeakerPortraitUrl('barnaby', 'neutral')).toBe(
-      RADIO_SPEAKERS.barnaby.portraitUrl
-    );
+  it('keeps one face for Barnaby in every mood and falls back cleanly for single-portrait speakers', () => {
+    for (const mood of ['neutral', 'talking', 'proud', 'fierce', 'alert'] as const) {
+      expect(resolveSpeakerPortraitUrl('barnaby', mood)).toBe(RADIO_SPEAKERS.barnaby.portraitUrl);
+    }
     expect(resolveSpeakerPortraitUrl('solarius', 'fierce')).toBe(
       RADIO_SPEAKERS.solarius.portraitUrl
     );

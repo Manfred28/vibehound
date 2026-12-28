@@ -99,7 +99,7 @@ describe('Run History Ledger persistence', () => {
 });
 
 describe('New Sky Events: Airship Escort, Stormfront Slalom, Rival Ace Duel', () => {
-  it('Airship Escort scrolls sideways, boosts slipstream roll recharge, biases spawns right, and soft-fails when destroyed', () => {
+  it('Airship Escort boosts slipstream roll recharge, biases spawns right, and soft-fails when destroyed', () => {
     const world = createInitialWorldState();
     const map = generateRunMap(1001, undefined, 0);
     const actMap = getActMap(map, 1);
@@ -151,7 +151,7 @@ describe('New Sky Events: Airship Escort, Stormfront Slalom, Rival Ace Duel', ()
     expect(buildRunStats(world, 'clear').skyEventCompleted).toBe(true);
 
     // Destroying the dirigible triggers soft fail (clear still allowed, skyEventCompleted = false)
-    world.airshipEscort!.hp = 10;
+    world.airshipEscort!.hp = 3;
     world.enemyBullets[0].active = true;
     world.enemyBullets[0].x = world.airshipEscort!.x;
     world.enemyBullets[0].y = world.airshipEscort!.y;
@@ -160,6 +160,60 @@ describe('New Sky Events: Airship Escort, Stormfront Slalom, Rival Ace Duel', ()
 
     expect(world.airshipEscort!.destroyed).toBe(true);
     expect(buildRunStats(world, 'clear').skyEventCompleted).toBe(false);
+  });
+
+  function startEscort() {
+    const world = createInitialWorldState();
+    world.activeWaveModifier = WAVE_MODIFIERS.airship_escort;
+    world.wave = 1;
+    world.totalStageWaves = 2;
+    const ctx = { world, spawnEnemy: vi.fn(), spawnModifierBonusCrate: vi.fn(), damagePlayer: vi.fn() };
+    const handler = WAVE_MODIFIER_HANDLERS.airship_escort;
+    handler.setupWave(ctx, 1);
+    const escort = world.airshipEscort!;
+    const fly = (sec: number, close: boolean) => {
+      for (let t = 0; t < sec; t += 1 / 60) {
+        world.player.x = close ? escort.x : escort.x + 600;
+        world.player.y = escort.y;
+        handler.update(ctx, 1 / 60);
+      }
+    };
+    return { world, escort, fly };
+  }
+
+  it('Airship Escort waits for the player, moves beside them, and is won once it leaves the sky', () => {
+    const { escort, fly } = startEscort();
+    fly(6, false);
+    const waitingAt = escort.x;
+    fly(4, false);
+    expect(escort.x - waitingAt).toBeLessThan(1);
+    fly(4, true);
+    expect(escort.x - waitingAt).toBeGreaterThan(150);
+    expect(escort.delivered).toBe(false);
+    fly(25, true);
+    expect(escort.delivered).toBe(true);
+  });
+
+  it('Airship Escort leaves by itself once the last wave is down', () => {
+    const { world, escort, fly } = startEscort();
+    world.wave = 2;
+    fly(12, false);
+    expect(escort.delivered).toBe(true);
+  });
+
+  it('Airship Escort takes less damage while guarded and pops no numbers', () => {
+    const hitFor = (close: boolean) => {
+      const { world, escort, fly } = startEscort();
+      fly(3, close);
+      const bullet = world.enemyBullets[0];
+      Object.assign(bullet, { active: true, x: escort.x, y: escort.y, radius: 6 });
+      fly(0.01, close);
+      expect(bullet.active).toBe(false);
+      expect(world.floatingTexts.some((t) => t.active)).toBe(false);
+      return escort.maxHp - escort.hp;
+    };
+    expect(hitFor(true)).toBeGreaterThan(0);
+    expect(hitFor(true)).toBeLessThan(hitFor(false) * 0.5);
   });
 
   it('Stormfront Slalom awards Scrip, dash refresh, and Tailwind when threading an amber gate', () => {
