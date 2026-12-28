@@ -284,6 +284,9 @@ export function describeIdleModule(plan: CastPlan, barrel: BarrelState, idx: num
   if (!item) return null;
   const isGunAt = (i: number) => barrel.slots[i]?.kind === 'projectile';
   if (plan.unusedSlotIndices.includes(idx)) {
+    if (item.archetypeId === 'counterweight' && barrel.slots.some((m) => m?.archetypeId === 'alternator')) {
+      return 'Does nothing next to an Alternator';
+    }
     if (item.archetypeId === 'y_pipe') {
       return 'Needs a trigger in the gap and two guns after it';
     }

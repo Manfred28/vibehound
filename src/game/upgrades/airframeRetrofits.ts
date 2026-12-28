@@ -82,7 +82,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     name: 'Full Salvo',
     shortTag: 'ALL FIRE TOGETHER',
     description:
-      'All guns that take turns fire together (reload is the longest +15%). With no triggers in the barrel, +20% damage.',
+      'All guns that take turns fire together (reload is the longest +25%). With no triggers in the barrel, +20% damage.',
     accentColor: '#FACC15',
   },
   forked_trigger: {
@@ -123,7 +123,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     name: 'Wing Rack',
     shortTag: 'RESERVE MODS',
     description:
-      'Modifiers and multicasts in the Wing Reserve boost every first gun of a chain at half strength (full elements, max +1 shot).',
+      'Modifiers and multicasts in the Wing Reserve boost every first gun of a chain at half strength (full elements). At most +1 shot, for 25% less damage.',
     accentColor: '#A3E635',
   },
   prismatic_chamber: {
@@ -131,7 +131,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     name: 'Prismatic Chamber',
     shortTag: 'CYCLE ELEMENT (SLOT)',
     description:
-      'The gun here cycles fire, frost (2 Chill), acid (2 Acid), and lightning each volley. Unlocks all elemental payoffs.',
+      'The gun here cycles fire, frost, acid and lightning each volley. Its shots deal 30% less damage. Unlocks all elemental payoffs.',
     accentColor: '#F472B6',
     slotBased: true,
   },
@@ -140,7 +140,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     name: 'Double-Stamped',
     shortTag: 'SLOT COUNTS TWICE',
     description:
-      'Whatever is in this chamber counts twice: guns echo at 70%, mods/multicasts apply twice, triggers echo at 60% sharing charge (link cards once).',
+      'Whatever is in this chamber counts twice: guns and triggers echo at 45%, mods and multicasts add 40% of themselves (link cards once).',
     accentColor: '#FDE047',
     slotBased: true,
   },

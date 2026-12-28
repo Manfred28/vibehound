@@ -55,7 +55,7 @@ export const GLOSSARY: Record<GlossaryTermId, GlossaryEntry> = {
   },
   crowded_hits: {
     title: 'Crowded Hits',
-    body: 'After 12 hits from one volley, more hits on the same foe deal 35%.',
+    body: 'After 12 hits from one volley, more hits on the same foe deal half damage, and after 24 a quarter.',
   },
   reload: {
     title: 'Reload',

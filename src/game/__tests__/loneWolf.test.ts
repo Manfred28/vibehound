@@ -69,13 +69,13 @@ describe('Lone Wolf relic', () => {
 
     const baseNode = base.blocks[0].rootNodes[0];
     const boostedNode = boosted.blocks[0].rootNodes[0];
-    // Heavy Brass gives +35% damage bonus; +50% again -> +52.5% (vs base 1.35 -> 1.525).
-    expect(boostedNode.damage).toBeCloseTo(baseNode.damage * (1.525 / 1.35), 1);
+    // Heavy Brass gives +35% damage bonus; +40% of it again -> +49% (vs base 1.35 -> 1.49).
+    expect(boostedNode.damage).toBeCloseTo(baseNode.damage * (1.49 / 1.35), 1);
     // Rapid Breech at slot 0 is NOT boosted (only nearest filled before the gun).
     expect(boostedNode.fireIntervalSec).toBeCloseTo(baseNode.fireIntervalSec, 4);
   });
 
-  it('applies Burst Clock repeats half again (2 -> 3, + 3 -> 4) with half penalty', () => {
+  it('applies Burst Clock repeats half again (2 -> 3, + 3 -> 4) with 40% of the penalty', () => {
     const baseBarrel = makeBarrel([
       createModuleItem('burst_clock'),
       createModuleItem('rail_slug'),
@@ -87,9 +87,9 @@ describe('Lone Wolf relic', () => {
 
     expect(normal.blocks[0].rootNodes[0].burstRepeats).toBe(2);
     expect(wolf.blocks[0].rootNodes[0].burstRepeats).toBe(3);
-    // Burst Clock base has 0.82x damageMult; half again -> 0.82^1.5
+    // Burst Clock base has 0.82x damageMult; and 40% of it again
     expect(wolf.blocks[0].rootNodes[0].damage).toBeCloseTo(
-      normal.blocks[0].rootNodes[0].damage * Math.sqrt(0.82),
+      normal.blocks[0].rootNodes[0].damage * 0.82 ** 0.4,
       1
     );
 
@@ -104,9 +104,9 @@ describe('Lone Wolf relic', () => {
 
     expect(normalUp.blocks[0].rootNodes[0].burstRepeats).toBe(3);
     expect(wolfUp.blocks[0].rootNodes[0].burstRepeats).toBe(4);
-    // Burst Clock+ has 0.72x damageMult.
+    // Burst Clock+ has 0.68x damageMult.
     expect(wolfUp.blocks[0].rootNodes[0].damage).toBeCloseTo(
-      normalUp.blocks[0].rootNodes[0].damage * Math.sqrt(0.72),
+      normalUp.blocks[0].rootNodes[0].damage * 0.68 ** 0.4,
       1
     );
   });

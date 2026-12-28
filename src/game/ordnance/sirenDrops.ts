@@ -16,6 +16,7 @@ import { applyCorrosiveStatus } from './corrosiveStatus';
 import { applyRimeAndShatter } from './cryoStatus';
 import { fireTriggerPayload } from './emitCast';
 import { applyConcussiveVulnBonus, dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
+import { getVolleyPower } from './volleyFalloff';
 
 export function updateSirenDrops(
   world: EngineWorldState,
@@ -56,6 +57,8 @@ export function updateSirenDrops(
         hitDmg = Math.round(hitDmg * (1 + e.sunderBonus));
       }
       hitDmg = applyConcussiveVulnBonus(e, hitDmg, sd.concussiveVulnBonus);
+      // A bomb that lands on its mark cannot miss, so each counts for two hits of the volley.
+      hitDmg = Math.max(1, Math.round(hitDmg * getVolleyPower(world, sd.rootShotId, e.id, 2)));
       const armorBonusMult = sd.armorShredMult > 0 ? 1 + sd.armorShredMult : 1;
 
       dealEnemyDamage(world, e, hitDmg, 'siren', sd.depth, 'direct', true, armorBonusMult);

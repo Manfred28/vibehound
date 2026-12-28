@@ -146,6 +146,6 @@ describe('Phase 5b Link Cards (Counterweight, Y-Pipe, Hand-Me-Down)', () => {
     ]);
     const plan = compileBarrelPlan(barrel, []);
     expect(plan.unusedSlotIndices).toEqual([]);
-    expect(plan.blocks[0].rootNodes[0].triggers[0].handMeDownBonusPerSpare).toBeCloseTo(0.22, 4);
+    expect(plan.blocks[0].rootNodes[0].triggers[0].handMeDownBonusPerSpare).toBeCloseTo(0.18, 4);
   });
 });

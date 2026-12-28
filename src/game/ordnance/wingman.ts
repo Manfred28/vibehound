@@ -48,7 +48,8 @@ export function updateClockworkWingman(rt: EngineRuntime, dt: number): void {
   w.wingmanAngle = Math.atan2(bestEnemy.y - w.wingmanY, bestEnemy.x - w.wingmanX);
   w.wingmanFireTimer = Math.max(WINGMAN_MIN_RELOAD_SEC, wingman.fireIntervalSec);
 
-  // Fire independently without touching world.volleyCount
+  // Fire independently without touching world.volleyCount. Repeats belong to the same volley.
+  const rootShotId = w.nextRootShotId;
   emitCastNode(w, wingman, w.wingmanX, w.wingmanY, w.wingmanAngle, 1.0, -1, rt.onEnemyDeath);
   const repeats = Math.max(1, wingman.burstRepeats);
   for (let r = 1; r < repeats; r += 1) {
@@ -66,6 +67,7 @@ export function updateClockworkWingman(rt: EngineRuntime, dt: number): void {
       fixedX: w.wingmanX,
       fixedY: w.wingmanY,
       fixedAngle: w.wingmanAngle,
+      rootShotId,
     });
   }
 }

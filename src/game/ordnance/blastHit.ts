@@ -31,6 +31,8 @@ export interface Blast {
   corrosiveStacks?: number;
   /** Damage the acid burn is based on, when not the blast's own. */
   corrosiveSeedDamage?: number;
+  /** Damage a burn is based on, when not the blast's own. */
+  igniteSeedDamage?: number;
   armorBonusMult?: number;
   /** Fires On-Hit and On-Crit links. Off when the blast hands them to a zone. */
   firesLinks?: boolean;
@@ -92,7 +94,8 @@ function hitEnemy(
   if (e.hp > 0) {
     if (b.igniteDpsMult > 0 && b.igniteDuration > 0) {
       const dotThermalMult = b.burningBonusMult > 0 ? 1 + b.burningBonusMult * 0.65 : 1;
-      e.igniteDps = Math.max(e.igniteDps, dmg * b.igniteDpsMult * dotThermalMult);
+      const seed = blast.igniteSeedDamage ?? dmg;
+      e.igniteDps = Math.max(e.igniteDps, seed * b.igniteDpsMult * dotThermalMult);
       e.igniteTimer = Math.max(e.igniteTimer, b.igniteDuration);
       world.metrics.statusAppsTotal += 1;
     }

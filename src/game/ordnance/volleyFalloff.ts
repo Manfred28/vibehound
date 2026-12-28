@@ -9,7 +9,10 @@ import type { EngineWorldState } from '../engineState';
 /** Hits a single volley may land on the same enemy at full power. */
 export const VOLLEY_FULL_HITS = 12;
 /** Power multiplier for hits beyond `VOLLEY_FULL_HITS` from the same volley on the same enemy. */
-export const VOLLEY_CROWDED_MULT = 0.35;
+export const VOLLEY_CROWDED_MULT = 0.5;
+/** Hits after which the rest deal even less. Only orbiting rings and endless ricochets get here. */
+export const VOLLEY_SWARM_HITS = 24;
+export const VOLLEY_SWARM_MULT = 0.25;
 /** Seconds after a volley's last hit before its hit counts are pruned. */
 export const VOLLEY_ENTRY_TTL_SEC = 6;
 /** Power multiplier for additional Glacial Pincer claps from the same cast on the same enemy. */
@@ -18,7 +21,9 @@ export const PINCER_REPEAT_CLAP_MULT = 0.35;
 export function getVolleyPower(
   world: EngineWorldState,
   rootShotId: number,
-  enemyId: number
+  enemyId: number,
+  /** How many hits this one counts for. */
+  weight = 1
 ): number {
   if (rootShotId <= 0) return 1;
   const now = world.totalTime;
@@ -34,9 +39,10 @@ export function getVolleyPower(
   } else {
     rec.lastHitAt = now;
   }
-  const hits = (rec.enemies.get(enemyId) ?? 0) + 1;
+  const hits = (rec.enemies.get(enemyId) ?? 0) + weight;
   rec.enemies.set(enemyId, hits);
-  return hits <= VOLLEY_FULL_HITS ? 1 : VOLLEY_CROWDED_MULT;
+  if (hits <= VOLLEY_FULL_HITS) return 1;
+  return hits <= VOLLEY_SWARM_HITS ? VOLLEY_CROWDED_MULT : VOLLEY_SWARM_MULT;
 }
 
 export function getPincerClapPower(

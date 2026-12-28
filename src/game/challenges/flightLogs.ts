@@ -539,10 +539,10 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       {
         name: 'Ignis',
         kind: 'boss',
-        boss: { kind: 'boss_ignis', name: 'Ignis', hullMult: 1.7 },
+        boss: { kind: 'boss_ignis', name: 'Ignis', hullMult: 1.4 },
         rules: {
           ...PLATED,
-          damageMult: 2,
+          damageMult: 1.7,
           enemyPace: 1.5,
           twist: { name: 'Bad Chemistry', rule: 'Three plates. A new one is sealed for ten seconds.' },
         },

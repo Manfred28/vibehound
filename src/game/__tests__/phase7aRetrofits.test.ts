@@ -22,7 +22,7 @@ function makeBarrel(
 }
 
 describe('Phase 7a Boss Retrofits (Full Salvo, Forked Trigger, Clockwork Wingman)', () => {
-  it('Full Salvo merges alternating chains with longest reload +15% and +20% when triggerless', () => {
+  it('Full Salvo merges alternating chains with longest reload +25% and +20% when triggerless', () => {
     const barrel = makeBarrel(
       [createModuleItem('rivet_bolt'), createModuleItem('rail_slug'), null, null],
       ['full_salvo']
@@ -35,7 +35,7 @@ describe('Phase 7a Boss Retrofits (Full Salvo, Forked Trigger, Clockwork Wingman
     expect(salvoPlan.blocks).toHaveLength(1);
     expect(salvoPlan.blocks[0].rootNodes).toHaveLength(2);
     const longest = Math.max(basePlan.blocks[0].fireIntervalSec, basePlan.blocks[1].fireIntervalSec);
-    expect(salvoPlan.blocks[0].fireIntervalSec).toBeCloseTo(longest * 1.15, 4);
+    expect(salvoPlan.blocks[0].fireIntervalSec).toBeCloseTo(longest * 1.25, 4);
     expect(salvoPlan.blocks[0].rootNodes[0].damage).toBeCloseTo(
       basePlan.blocks[0].rootNodes[0].damage * 1.2,
       2
