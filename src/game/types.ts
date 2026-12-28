@@ -894,8 +894,6 @@ export interface NodeRewardState {
   /** Marked Card: the other relic on the table. Taking one leaves the other. */
   otherRelicChoice?: RelicDef | null;
   relicClaimed: boolean;
-  /** Taken from the boss that just fell. Already in the run's relics. */
-  bossRelic?: RelicDef | null;
   tuneUpChoices: FieldTuneUp[];
   tuneUpPicked: boolean;
   retrofitChoices: AirframeRetrofitDef[];
@@ -950,8 +948,6 @@ export interface RunState {
   bossesBeaten: BossKindId[];
   /** Accumulated combat seconds across encounters in this run. */
   elapsedCombatSec?: number;
-  /** The Act 3 boss was beaten in an earlier run, so its first ace carries its relic. */
-  finalBossRelicOut?: boolean;
   /** Most recent boss defeated without taking hull damage this run (for Post debriefs). */
   flawlessBossKind?: BossKindId | null;
   /** True if the Gilded Baron was defeated in combat during this run. */

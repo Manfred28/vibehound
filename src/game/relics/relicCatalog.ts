@@ -310,7 +310,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     accentColor: '#F59E0B',
     price: 95,
   },
-  // --- BOSS (9): never in caches or Bazaars ---
+  // --- BOSS (9): each joins the pool once its boss has been beaten (`getRelicPool`) ---
   yarn_ball_cannon: {
     id: 'yarn_ball_cannon',
     name: 'Yarn-Ball Cannon',
@@ -318,7 +318,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     summary: 'A Barrel-Roll fires a giant yarn ball that ploughs through everything in its way (4s rest).',
     accentColor: '#F59E0B',
     boss: 'boss_zeppelin',
-    price: 0,
+    price: 100,
   },
   ante_up: {
     id: 'ante_up',
@@ -327,7 +327,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     summary: 'Each wave or boss phase you clear unhurt adds +10% damage for the fight. One hit loses it all.',
     accentColor: '#F43F5E',
     boss: 'boss_rook',
-    price: 0,
+    price: 95,
   },
   silk_spinneret: {
     id: 'silk_spinneret',
@@ -336,7 +336,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     summary: 'Rolling past foes webs them for 3s: half speed and +15% damage taken. Bosses are not slowed.',
     accentColor: '#C084FC',
     boss: 'boss_arachne',
-    price: 0,
+    price: 100,
   },
   crucible_heart: {
     id: 'crucible_heart',
@@ -345,7 +345,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     summary: 'Fallen foes leave burning pools, and bosses shed one every 5s. Unlocks Fire Payoffs.',
     accentColor: '#FB923C',
     boss: 'boss_ignis',
-    price: 0,
+    price: 105,
   },
   cracked_bell: {
     id: 'cracked_bell',
@@ -354,7 +354,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     summary: 'A bell hurts every foe each 10s. It runs three times as fast while bullets pass close to you.',
     accentColor: '#FDE68A',
     boss: 'boss_purrdition',
-    price: 0,
+    price: 110,
   },
   vault_key: {
     id: 'vault_key',
@@ -363,7 +363,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     summary: '+1% damage for every 8 Scrip you have not spent, up to +20%.',
     accentColor: '#FBBF24',
     boss: 'boss_vault_king',
-    price: 0,
+    price: 95,
   },
   phase_echo: {
     id: 'phase_echo',
@@ -372,7 +372,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     summary: 'A Barrel-Roll leaves an echo behind that fires your last volley twice (4s rest).',
     accentColor: '#A78BFA',
     boss: 'boss_nyx_void',
-    price: 0,
+    price: 105,
   },
   angler_lantern: {
     id: 'angler_lantern',
@@ -381,7 +381,7 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     summary: 'Rolling drops a lantern. For 2s regular foes aim at it instead of you, then it bursts. 3s rest.',
     accentColor: '#5EEAD4',
     boss: 'boss_maw_leviathan',
-    price: 0,
+    price: 100,
   },
   noon_prism: {
     id: 'noon_prism',
@@ -390,13 +390,14 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     summary: 'A foe under two different elements bursts with light, hurting all around it (2.5s rest).',
     accentColor: '#FEF9C3',
     boss: 'boss_solarius_light',
-    price: 0,
+    price: 105,
   },
 };
 
+/** Every relic a cache or Bazaar can offer. */
 export const NORMAL_RELIC_IDS: readonly RelicId[] = (
   Object.keys(RELIC_CATALOG) as RelicId[]
-).filter((id) => !RELIC_CATALOG[id].isStarter && !RELIC_CATALOG[id].boss);
+).filter((id) => !RELIC_CATALOG[id].isStarter);
 
 export function getRelicDef(id: RelicId): RelicDef {
   return RELIC_CATALOG[id];

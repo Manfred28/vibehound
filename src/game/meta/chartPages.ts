@@ -5,6 +5,7 @@
  * are all worked out from that list, so a new page needs a row here and nothing else.
  */
 import { getStarterPlane } from '../airframes/starterPlanes';
+import { getBossRelic } from '../relics/relicCatalog';
 import { ACT_BOSS_POOLS, type BossPools } from '../runMap/mapGenerator';
 import type {
   BossKindId,
@@ -694,8 +695,16 @@ export function getModulePool(meta: MetaSaveState, planeId: StarterPlaneId): Mod
   ];
 }
 
+/** Relics a run may be offered. Each boss beaten in an earlier run adds the one it is known for. */
 export function getRelicPool(meta: MetaSaveState): RelicId[] {
-  return [...STARTING_RELICS, ...restoredPages(meta).flatMap((p) => p.relics ?? [])];
+  const beaten = Object.values(ACT_BOSS_POOLS)
+    .flat()
+    .filter((b) => hasBeaten(meta, b.kind));
+  return [
+    ...STARTING_RELICS,
+    ...restoredPages(meta).flatMap((p) => p.relics ?? []),
+    ...beaten.map((b) => getBossRelic(b.kind).id),
+  ];
 }
 
 function getOpenBosses(meta: MetaSaveState, act: 1 | 2 | 3): BossKindId[] {

@@ -17,7 +17,6 @@ import {
   getModulePool,
   getRelicPool,
   getRunStrength,
-  hasBeaten,
   restorePage,
   type StrengthUpgradeId,
 } from '../game/meta/chartPages';
@@ -37,7 +36,7 @@ import {
   saveActiveRun,
   saveMetaSave,
 } from '../game/persistence/saveMigration';
-import { getActBossRelic, rollEliteRelics } from '../game/relics/relicOffers';
+import { rollEliteRelics } from '../game/relics/relicOffers';
 import {
   getRelicEncounterClearHullHeal,
   getRelicHangarRepairFraction,
@@ -249,7 +248,6 @@ export function useRoguelikeRun(): RoguelikeRunController {
         ascension,
         act: 1,
         map,
-        finalBossRelicOut: hasBeaten(landed, getActMap(map, 3).bossKind),
         currentNodeId: null,
         hull: 0,
         brassScrip: 30 + bonusScrip,
@@ -582,10 +580,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
             barrel: nextBarrel,
             pool: run.relicPool,
             modulePool: run.modulePool,
-            bossRelic: run.act === 3 ? getActBossRelic(run) : null,
           })
         : [];
-      const bossRelic = isBoss ? getActBossRelic(run) : null;
       // The Gilded Baron pays with his Bazaar, not with a tune-up; soft-failed sky events omit the bonus tune-up.
       const tuneUpChoices =
         isSkyEvent && clearedNode?.type !== 'bazaar' && stats.skyEventCompleted
@@ -605,7 +601,6 @@ export function useRoguelikeRun(): RoguelikeRunController {
         relicChoice,
         otherRelicChoice,
         relicClaimed: relicChoice === null,
-        bossRelic,
         tuneUpChoices,
         tuneUpPicked: tuneUpChoices.length === 0,
         retrofitChoices,
@@ -622,7 +617,6 @@ export function useRoguelikeRun(): RoguelikeRunController {
         offeredRareIds: nextOfferedRareIds,
         brassScrip: run.brassScrip + scripEarned,
         barrel: nextBarrel,
-        relicIds: bossRelic ? [...run.relicIds, bossRelic.id] : run.relicIds,
         elitesSlain: nextElitesSlain,
         bossesSlain: nextBossesSlain,
         bossesBeaten: nextBossesBeaten,

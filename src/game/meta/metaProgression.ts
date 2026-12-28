@@ -4,6 +4,7 @@
  */
 
 import { TOP_ASCENSION } from '../ascension';
+import { getBossRelic } from '../relics/relicCatalog';
 import { pickOdileLine } from '../story/odileLines';
 import type {
   AscensionLevel,
@@ -148,6 +149,12 @@ export function landRun(
   if (won && run.ascension >= prev.maxUnlockedAscension && prev.maxUnlockedAscension < TOP_ASCENSION) {
     maxUnlockedAscension = (prev.maxUnlockedAscension + 1) as AscensionLevel;
     newlyUnlocked.push(`Altitude ${maxUnlockedAscension}`);
+  }
+
+  for (const boss of new Set(run.bossesBeaten)) {
+    if (!hasBeaten(prev, boss)) {
+      newlyUnlocked.push(`${getBossRelic(boss).name}: caches and Bazaars can now hold it`);
+    }
   }
 
   const payout = getPayout(prev, run, won);

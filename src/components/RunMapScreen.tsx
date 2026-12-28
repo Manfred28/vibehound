@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { getBossPlace } from '../game/biomes';
 import type { ModuleLocation } from '../game/runMap/hangar';
 import type { ChainReadoutSummary } from '../game/chainReadout';
-import { getActBossRelic } from '../game/relics/relicOffers';
 import { getActMap, getUnfinishedNode } from '../game/runMap/mapGenerator';
 import {
   AIRSPACE_FRONT_SPECS,
@@ -14,7 +13,6 @@ import { WAVE_MODIFIERS } from '../game/waveModifiers';
 import type {
   CastPlan,
   FlatDefenseProfile,
-  RelicDef,
   RunMapNode,
   RunNodeType,
   RunState,
@@ -24,7 +22,6 @@ import { useChartFlight } from '../hooks/useChartFlight';
 import { useElementSize } from '../hooks/useElementSize';
 import { layoutSkyChart, routePath } from '../ui/skyChartLayout';
 import { MapToken, type MapTokenState } from './MapTokens';
-import { RelicCharm } from './ModuleIcon';
 import { PinnedBarrelDock } from './PinnedBarrelDock';
 import { PlaneFigure } from './PlaneFigure';
 import { FlightStripBar } from './TactileChrome';
@@ -68,24 +65,9 @@ const BAD_WEATHER: Partial<Record<WaveModifierId, string>> = {
   high_altitude_crosswind: 'in crosswind',
 };
 
-/** The relic only this act's boss has, so the player can draft towards it. */
-function BossRelicPill({ relic, holder }: { relic: RelicDef; holder: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-xl bg-black/55 border border-[#E11D48]/60 px-2.5 py-0.5 short:py-0 text-[11px] sm:text-xs font-sans text-left text-[#F5E6CB]">
-      <RelicCharm id={relic.id} className="w-6 h-6 short:w-5 short:h-5" />
-      <span>
-        <b className="text-[#FFE3A0]">
-          {holder} carries {relic.name}.
-        </b>
-        <span className="short:hidden"> {relic.summary}</span>
-      </span>
-    </span>
-  );
-}
-
 function getNodeCopy(node: RunMapNode, bossName: string, act: 1 | 2 | 3): NodeCopy {
   if (node.type === 'boss') {
-    const reward = act === 3 ? 'The last fight' : '+2 Chambers + Relic';
+    const reward = act === 3 ? 'The last fight' : '+2 Chambers + Refit';
     return { name: bossName, reward, shortReward: reward };
   }
   if (node.type === 'skirmish' && node.skirmishIntel) {
@@ -168,10 +150,6 @@ export function RunMapScreen({
   const planeSize = layout ? Math.round(layout.tokenSize * 0.95) : 0;
   // Stops in a row sit side by side with little room for their names.
   const tightRow = layout !== null && layout.heading === 'east' && !layout.roomyLabels;
-  const bossRelic = getActBossRelic(run);
-  const relicPill = bossRelic && (
-    <BossRelicPill relic={bossRelic} holder={run.act === 3 ? 'The first ace' : actMap.bossName} />
-  );
   const showFlightHint = run.nodesCleared < 2;
   const pickOrder = actMap.nodes.filter((n) => reachableNodeIds.has(n.id)).map((n) => n.id);
   const flight = useChartFlight({
@@ -225,7 +203,6 @@ export function RunMapScreen({
             </p>
             {actMap.airspaceFront && <FrontPill front={AIRSPACE_FRONT_SPECS[actMap.airspaceFront]} />}
           </div>
-          {relicPill && <div className="mt-1">{relicPill}</div>}
           {showFlightHint && (
             <p className="text-xs sm:text-sm text-[#FFF1CE] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
               <FlightHint />
@@ -233,10 +210,9 @@ export function RunMapScreen({
           )}
         </div>
 
-        {(actMap.airspaceFront || relicPill) && (
+        {actMap.airspaceFront && (
           <div className="hidden short:flex shrink-0 justify-center gap-2 pt-0.5">
-            {actMap.airspaceFront && <FrontPill front={AIRSPACE_FRONT_SPECS[actMap.airspaceFront]} />}
-            {relicPill}
+            <FrontPill front={AIRSPACE_FRONT_SPECS[actMap.airspaceFront]} />
           </div>
         )}
 
