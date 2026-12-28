@@ -112,7 +112,7 @@ export const CINDER_CAVERNS_BIOME: BiomeActConfig = {
   coolCloudRgb: '168, 85, 247',
   bossWaveInterval: 4,
   bossKind: 'boss_arachne',
-  bossName: 'Arachne von Silk · Crystal Matriarch',
+  bossName: 'Lady Arachne · Silk-Rigged Weaver',
   regularEnemyKinds: ['spider_skitter', 'spider_weaver', 'spider_fang'],
   pickWaveEnemyKind: (waveNum, emphasisKind) =>
     pickWithEmphasis(
@@ -125,7 +125,7 @@ export const CINDER_CAVERNS_BIOME: BiomeActConfig = {
   getWaveBaseDelay: (waveNum, _isBossStage = false) =>
     Math.max(0.42, 0.96 - waveNum * 0.08),
   getBossBannerText: (_waveNum, bossLevel, bossName) =>
-    `${bossName ?? 'Arachne von Silk'} · Lv ${bossLevel}`,
+    `${bossName ?? 'Lady Arachne'} · Lv ${bossLevel}`,
 };
 
 export const MOLTEN_CORE_BIOME: BiomeActConfig = {
@@ -145,7 +145,7 @@ export const MOLTEN_CORE_BIOME: BiomeActConfig = {
   coolCloudRgb: '120, 53, 15',
   bossWaveInterval: 4,
   bossKind: 'boss_ignis',
-  bossName: 'Ignis von Vulcan · Magma Juggernaut',
+  bossName: 'Ignis von Vulcan · Foundry Master',
   regularEnemyKinds: ['magma_lynx', 'magma_tortie', 'magma_caracal'],
   pickWaveEnemyKind: (waveNum, emphasisKind) =>
     pickWithEmphasis(
@@ -178,7 +178,7 @@ export const ASHEN_SANCTUM_BIOME: BiomeActConfig = {
   coolCloudRgb: '92, 46, 36',
   bossWaveInterval: 4,
   bossKind: 'boss_purrdition',
-  bossName: 'Lord Purr-dition · The Crimson Sovereign',
+  bossName: 'Lord Purrdition · The Crimson Sovereign',
   regularEnemyKinds: ['hell_imp', 'hell_gargoyle', 'hell_warlock'],
   pickWaveEnemyKind: (waveNum, emphasisKind) =>
     pickWithEmphasis(
@@ -191,7 +191,7 @@ export const ASHEN_SANCTUM_BIOME: BiomeActConfig = {
   getWaveBaseDelay: (waveNum, _isBossStage = false) =>
     Math.max(0.38, 0.92 - waveNum * 0.08),
   getBossBannerText: (_waveNum, bossLevel, bossName) =>
-    `${bossName ?? 'Lord Purr-dition'} · Lv ${bossLevel}`,
+    `${bossName ?? 'Lord Purrdition'} · Lv ${bossLevel}`,
 };
 
 export const ENDLESS_DARK_BIOME: BiomeActConfig = {
@@ -211,7 +211,7 @@ export const ENDLESS_DARK_BIOME: BiomeActConfig = {
   coolCloudRgb: '88, 82, 136',
   bossWaveInterval: 4,
   bossKind: 'boss_nyx_void',
-  bossName: 'Arch-Baroness Nyx · The Eclipse Dreadnought',
+  bossName: 'Arch-Baroness Nyx · Eclipse Cartographer',
   regularEnemyKinds: ['void_sphynx', 'void_maine_coon', 'void_tuxedo'],
   pickWaveEnemyKind: (waveNum, emphasisKind) =>
     pickWithEmphasis(
@@ -244,7 +244,7 @@ export const FINAL_MAW_BIOME: BiomeActConfig = {
   coolCloudRgb: '45, 212, 191',
   bossWaveInterval: 5,
   bossKind: 'boss_maw_leviathan',
-  bossName: 'Leviathan-Cat Charybdis · Abyssal Angler-Sovereign',
+  bossName: 'Charybdis, the Maw · Trench Leviathan',
   regularEnemyKinds: ['eldritch_mawcat', 'void_maine_coon', 'eldritch_ocular'],
   pickWaveEnemyKind: (waveNum, emphasisKind) =>
     pickWithEmphasis(
@@ -259,7 +259,7 @@ export const FINAL_MAW_BIOME: BiomeActConfig = {
   getWaveBaseDelay: (waveNum, _isBossStage = false) =>
     Math.max(0.32, 0.72 - waveNum * 0.07),
   getBossBannerText: (_waveNum, bossLevel, bossName) =>
-    `${bossName ?? 'Leviathan-Cat Charybdis'} · Lv ${bossLevel}`,
+    `${bossName ?? 'Charybdis, the Maw'} · Lv ${bossLevel}`,
 };
 
 export const ETERNAL_LIGHT_BIOME: BiomeActConfig = {
@@ -279,7 +279,7 @@ export const ETERNAL_LIGHT_BIOME: BiomeActConfig = {
   coolCloudRgb: '147, 197, 253',
   bossWaveInterval: 5,
   bossKind: 'boss_solarius_light',
-  bossName: 'Arch-Seraph Solarius · Crown of Dawn',
+  bossName: 'Arch-Seraph Solarius · Cantor of the Eternal Light',
   regularEnemyKinds: [
     'light_seraph_ragdoll',
     'light_bastion_shorthair',

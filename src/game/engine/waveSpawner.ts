@@ -81,10 +81,19 @@ export function updateWaveSpawner(rt: EngineRuntime, dt: number): void {
   const enc = w.activeEncounter;
   if (!enc || !rt.running) return;
 
-  // Boss post-kill loot vacuum window -> emit victory
+  // Boss post-kill explosion & loot vacuum breath -> fire defeat talk or emit victory
   if (w.bossLootWindowSec > 0) {
     w.bossLootWindowSec = Math.max(0, w.bossLootWindowSec - dt);
-    if (w.bossLootWindowSec <= 0) beginVictoryExit(rt, 0);
+    if (w.bossLootWindowSec <= 0) {
+      const bossKind = w.pendingDefeatedBossKind;
+      w.pendingDefeatedBossKind = null;
+      if (bossKind) {
+        rt.callbacks.onBossDefeated?.({ bossKind });
+      }
+      if (!w.dialogueHold) {
+        beginVictoryExit(rt, 0);
+      }
+    }
     return;
   }
 

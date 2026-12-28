@@ -17,6 +17,14 @@ export function buildRunStats(
       outcome === 'clear' &&
       !world.airshipEscort?.destroyed
   );
+  const activeBoss = world.enemies.find((e) => e.kind.startsWith('boss_') && e.maxHp > 0);
+  const liveBossPct = activeBoss ? Math.max(0, activeBoss.hp / activeBoss.maxHp) : 1;
+  const bossLowestHpPct =
+    world.bossesDefeated > 0
+      ? 0
+      : enc?.nodeType === 'boss'
+        ? Math.min(world.bossLowestHpPct, liveBossPct)
+        : undefined;
   return {
     encounterId: enc?.id ?? 'unknown',
     nodeId: enc?.nodeId ?? 'unknown',
@@ -41,6 +49,7 @@ export function buildRunStats(
     bossFinishedByBounce: world.bossFinishedByBounce,
     safeReturnUsed: world.safeReturnUsed,
     baronDefeated: world.treasureTracker?.status === 'defeated',
+    bossLowestHpPct,
     flight: getFlightReport(world),
   };
 }
@@ -49,7 +58,14 @@ export function finishBossLootWindowEarly(rt: EngineRuntime): void {
   const w = rt.world;
   if (w.bossLootWindowSec > 0 && !w.victoryEmittedForBoss) {
     w.bossLootWindowSec = 0;
-    beginVictoryExit(rt, 0);
+    const bossKind = w.pendingDefeatedBossKind;
+    w.pendingDefeatedBossKind = null;
+    if (bossKind) {
+      rt.callbacks.onBossDefeated?.({ bossKind });
+    }
+    if (!w.dialogueHold) {
+      beginVictoryExit(rt, 0);
+    }
   }
 }
 

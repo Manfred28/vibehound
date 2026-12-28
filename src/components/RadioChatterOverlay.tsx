@@ -123,7 +123,7 @@ export function SpeakerPortrait({
   );
 }
 
-/** First meeting with a boss: the fight is stopped, so the talk takes the stage and waits. */
+/** First meeting or story defeat with a boss: the fight is stopped, so the talk takes the stage and waits. */
 export function BossConversation({
   chatter,
   isTouchDevice,
@@ -136,6 +136,8 @@ export function BossConversation({
   const speaker = RADIO_SPEAKERS[chatter.line.speaker];
   const mood = resolveRadioPortraitMood(chatter.transmissionId, chatter.priority, chatter.line);
   const isLast = chatter.lineIndex + 1 >= chatter.totalLines;
+  const finalLabel =
+    chatter.blockingCtaLabel ?? (chatter.blockingMode === 'defeat' ? 'Press On' : 'Fight');
   return (
     <>
       <div
@@ -180,12 +182,58 @@ export function BossConversation({
             onClick={onAdvance}
             className="wh-btn-brass min-h-[44px] px-5 rounded-lg text-sm font-bold cursor-pointer"
           >
-            {isLast ? 'Fight' : 'Next'}
+            {isLast ? finalLabel : 'Next'}
             {!isTouchDevice && <span className="ml-2 opacity-75">(Space)</span>}
           </button>
         </div>
       </section>
     </>
+  );
+}
+
+export interface LastBossWire {
+  speaker: RadioSpeakerId;
+  text: string;
+  bossName: string;
+}
+
+/** Compact parting-line plaque shown on BossRewardModal / EndModal after repeat boss defeats. */
+export function LastWireStrip({
+  wire,
+  tone = 'dark',
+}: {
+  wire: LastBossWire;
+  tone?: 'dark' | 'parchment';
+}) {
+  const speaker = RADIO_SPEAKERS[wire.speaker];
+  const isParchment = tone === 'parchment';
+  return (
+    <aside
+      aria-label="Last Wire"
+      className={
+        isParchment
+          ? 'rounded-lg bg-[#EBD9B2]/80 border border-[#9B6E2A]/55 px-3 py-2.5 flex items-center gap-3'
+          : 'w-full max-w-[760px] mx-auto rounded-xl bg-[#160E08]/88 border border-[#9B6E2A]/50 px-3.5 py-2.5 flex items-center gap-3'
+      }
+    >
+      <SpeakerPortrait speakerId={wire.speaker} sizeClass="w-11 h-11" />
+      <div className="min-w-0 flex-1">
+        <p
+          className={`text-xs font-semibold ${isParchment ? 'text-[#6B461B]' : 'text-[#CDB994]'}`}
+        >
+          <span>Last Wire</span>
+          <span className="mx-1.5" aria-hidden="true">·</span>
+          <span style={isParchment ? undefined : { color: speaker.nameHex }}>{speaker.name}</span>
+        </p>
+        <p
+          className={`mt-0.5 text-sm leading-snug ${
+            isParchment ? 'text-[#2B180A]' : 'text-[#FAF2E2]'
+          }`}
+        >
+          &ldquo;{wire.text}&rdquo;
+        </p>
+      </div>
+    </aside>
   );
 }
 

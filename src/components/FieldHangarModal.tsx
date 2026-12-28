@@ -23,6 +23,7 @@ import type {
 import { type ModulePick, PinnedBarrelDock } from './PinnedBarrelDock';
 import { ModuleCard, SceneShell } from './SceneShell';
 import { getMissingElement } from '../game/ordnance/draftPool';
+import { getHangarBenchNote } from '../game/story/hubChatter';
 import { PlaneFigure } from './PlaneFigure';
 import { useTuneUpFitting } from './TuneUpOverwriteDialog';
 import { TuneUpSheets } from './TuneUpSheets';
@@ -348,9 +349,16 @@ export function FieldHangarModal({
       {fitting.dialog}
       <div className="max-w-[1100px] min-h-full mx-auto flex flex-col gap-3 short:gap-1">
         <div className="flex items-start justify-between gap-3 pt-1">
-          <h2 className="font-display text-xl sm:text-3xl short:text-lg font-bold text-[#FFF1CE] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
-            {heading[mode]}
-          </h2>
+          <div className="min-w-0">
+            <h2 className="font-display text-xl sm:text-3xl short:text-lg font-bold text-[#FFF1CE] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
+              {heading[mode]}
+            </h2>
+            {mode === 'menu' && (
+              <p className="mt-0.5 text-xs sm:text-sm italic text-[#F4DFB4]/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                {getHangarBenchNote(run.planeId, run.act)}
+              </p>
+            )}
+          </div>
           <button
             type="button"
             onClick={mode === 'menu' ? onLeave : backToMenu}

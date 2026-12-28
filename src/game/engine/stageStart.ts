@@ -111,6 +111,9 @@ export function startEncounter(
   w.playerEntryTimer = 0;
   w.victoryExitSec = 0;
   w.victoryExitFromY = null;
+  w.pendingDefeatedBossKind = null;
+  w.awaitingDefeatTalk = false;
+  w.bossLowestHpPct = 1;
   w.overchargeCellTimer = 0;
   w.scripCollectedInEncounter = 0;
   w.repairRivetsDroppedInEncounter = 0;

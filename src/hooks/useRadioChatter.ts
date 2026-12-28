@@ -17,6 +17,8 @@ export interface ActiveRadioDisplay {
   elapsedSec: number;
   durationSec: number;
   blocking: boolean;
+  blockingMode?: 'intro' | 'defeat';
+  blockingCtaLabel?: string;
 }
 
 interface InternalActiveState {
@@ -226,6 +228,8 @@ export function useRadioChatter(params: {
           elapsedSec: active.elapsedSec,
           durationSec: active.durationSec,
           blocking: Boolean(active.transmission.blocking),
+          blockingMode: active.transmission.blockingMode,
+          blockingCtaLabel: active.transmission.blockingCtaLabel,
         }
       : null;
 

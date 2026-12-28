@@ -1,6 +1,6 @@
 /** Odile's one line on each landing (docs/plans/long-term/STORY.md, sections 5 and 11). */
 import { hasBeaten } from '../meta/chartPages';
-import type { BossKindId, MetaSaveState, RunEndOutcome } from '../types';
+import type { AscensionLevel, BossKindId, MetaSaveState, RunEndOutcome, StarterPlaneId } from '../types';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -13,6 +13,7 @@ const REMINDER_BY_BEAT: readonly [beat: string, line: string][] = [
   ['S5', 'There you are. He is alive, dear. We had got as far as that.'],
   ['S4', 'There you are. Strings, a bell, bellows. Somebody built an instrument.'],
   ['S3', 'There you are. Buster was carrying things down, and we did not know what for.'],
+  ['S2b', 'There you are. Vulcan sent a foundry slip in your uncle’s hand. We were tracing the brass.'],
   ['S2', 'There you are. Nyx says he had a reason for not coming home. We were looking for it.'],
   ['S1', "There you are. Buster's chart was torn up, and you were going to find me the pieces."],
 ];
@@ -20,13 +21,34 @@ const REMINDER_BY_BEAT: readonly [beat: string, line: string][] = [
 const LINES = {
   lostEarly: ['Tow crew says hello. They have started a tab.', 'Short trip. The kettle had not boiled.'],
   lostAtBoss: ['You had them worried. I heard it on the wire.', 'Close. I put your cup out early, like a fool.'],
+  lostHeartbreak: [
+    "A hair's breadth from bringing them down, dear. Have a biscuit before you kick a strut.",
+  ],
   lostToNewcomer: ['New one, was it? Tell me what you saw and I will draw it up.'],
   lostLate: ['You got further than the post usually does. Sit.', 'That is a long way to be towed home from.'],
   threeLosses: ['Sit a minute. The sky will keep. That is rather the point of it.'],
   won: ['Down in one piece. I shall have to find something else to fret about.'],
   wonBarely: ['There is more hole than plane here, dear.'],
+  flawlessBoss: ['Not a fresh rivet needed on the cowling. Buster would have framed that log.'],
+  baronCracked: ['The Gilded Baron wired a complaint about his display case. I filed it under the kettle.'],
+  firstAltitude: ['Thinner air up there, and uglier clouds. You came back steady.'],
   quit: ['Back early. The tea is still hot, at least.'],
 } as const;
+
+const PILOT_LANDING_LINES: Partial<Record<StarterPlaneId, readonly string[]>> = {
+  broadhead: [
+    'Your broadhead shakes the cups off my shelf when you taxi in, Sergeant.',
+    'Park the iron beast by the far post, Sergeant. The kettle is just on.',
+  ],
+  swift: [
+    'Ground your wingtips before you touch the teapot, Pippa.',
+    'You landed before your own echo caught up, child. Take a breath.',
+  ],
+  moth: [
+    'Leave the green bottles on the porch, Doctor—my blotter is still fizzing.',
+    'Not a drop on the ledger, Doctor. Biscuit?',
+  ],
+};
 
 /** A beaten boss whose scene has to wait for an earlier one. */
 const WAITING: readonly { boss: BossKindId; needs: string; scene: string; line: string }[] = [
@@ -73,6 +95,12 @@ export interface LandingFacts {
   lostToNewcomer: boolean;
   beatenThisRun: readonly BossKindId[];
   now: number;
+  planeId?: StarterPlaneId;
+  ascension?: AscensionLevel;
+  bossLowestHpPct?: number;
+  flawlessBossKind?: BossKindId | null;
+  baronCracked?: boolean;
+  firstAltitudeLanding?: boolean;
 }
 
 /** The most specific line that fits. `meta` already counts the run that just ended. */
@@ -95,10 +123,29 @@ export function pickOdileLine(
       !(needs === 'S3' && hasBeaten(meta, 'boss_arachne'))
   );
   if (waiting) return waiting.line;
-  if (facts.outcome === 'won') return from(facts.hullShare < 0.15 ? LINES.wonBarely : LINES.won);
   if (facts.outcome === 'quit') return from(LINES.quit);
+  if (facts.baronCracked) return from(LINES.baronCracked);
+  if (facts.firstAltitudeLanding && (facts.ascension ?? 0) >= 1) return from(LINES.firstAltitude);
+  if (facts.outcome === 'won') {
+    if (facts.flawlessBossKind) return from(LINES.flawlessBoss);
+    if (facts.hullShare < 0.15) return from(LINES.wonBarely);
+    const pilotPool = facts.planeId ? PILOT_LANDING_LINES[facts.planeId] : undefined;
+    if (pilotPool && meta.totalRuns % 2 === 1) return from(pilotPool);
+    return from(LINES.won);
+  }
   if (meta.lossStreak > 0 && meta.lossStreak % 3 === 0) return from(LINES.threeLosses);
   if (facts.lostToNewcomer) return from(LINES.lostToNewcomer);
+  if (
+    facts.lostTo &&
+    facts.bossLowestHpPct !== undefined &&
+    facts.bossLowestHpPct > 0 &&
+    facts.bossLowestHpPct <= 0.15
+  ) {
+    return from(LINES.lostHeartbreak);
+  }
   if (facts.lostTo) return from(LINES.lostAtBoss);
+  if (facts.flawlessBossKind) return from(LINES.flawlessBoss);
+  const pilotPool = facts.planeId ? PILOT_LANDING_LINES[facts.planeId] : undefined;
+  if (pilotPool && meta.totalRuns % 2 === 1) return from(pilotPool);
   return from(facts.act === 1 ? LINES.lostEarly : LINES.lostLate);
 }

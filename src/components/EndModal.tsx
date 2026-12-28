@@ -7,6 +7,7 @@ import type { PostLanding, RunState } from '../game/types';
 import { GameMenu } from './GameMenu';
 import { ModuleIcon, RelicCharm } from './ModuleIcon';
 import { PlaneFigure } from './PlaneFigure';
+import { LastWireStrip, type LastBossWire } from './RadioChatterOverlay';
 import { BrassCornerRivets } from './TactileChrome';
 
 interface EndModalProps {
@@ -15,6 +16,7 @@ interface EndModalProps {
   chainReadout: ChainReadoutSummary | null;
   newlyUnlocked?: string[];
   landing?: PostLanding | null;
+  lastBossWire?: LastBossWire | null;
   onNewSortie: () => void;
   onReturnTitle: () => void;
 }
@@ -76,6 +78,7 @@ export function EndModal({
   chainReadout,
   newlyUnlocked = [],
   landing,
+  lastBossWire = null,
   onNewSortie,
   onReturnTitle,
 }: EndModalProps) {
@@ -138,6 +141,8 @@ export function EndModal({
               {isVictory ? 'Victory' : 'Downed'}
             </span>
           </div>
+
+          {isVictory && lastBossWire && <LastWireStrip wire={lastBossWire} tone="parchment" />}
 
           <dl className="space-y-1 sm:space-y-1.5 short:grid short:grid-cols-2 short:gap-x-6 short:space-y-0">
             <LedgerLine label="Stops cleared" value={String(run.nodesCleared)} />

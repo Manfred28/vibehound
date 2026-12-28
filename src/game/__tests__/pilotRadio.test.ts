@@ -16,7 +16,8 @@ const SPECIALS = [
   'lantern_ring_gate', 'jaw_snap_barrage', 'prism_relays', 'pendulum_curtain', 'halo_ricochet',
   'coin_cascade', 'vault_lockbox', 'treasury_dial',
 ];
-const BARNABY_ONLY = /barnaby|buster|terrier|biplane|\bmail\b|\bhim\b|\bhis\b/i;
+const MISTAKEN_FOR_BARNABY = /\bterrier\b|\bbiplane\b|buster'?s boy|buster'?s pup|your uncle/i;
+const MID_FIGHT_BARNABY_ONLY = /barnaby|buster|terrier|biplane|\bmail\b/i;
 
 describe('voiceForPilot', () => {
   const guests = ALL_STARTER_PLANE_IDS.filter((id) => id !== 'terrier');
@@ -26,7 +27,7 @@ describe('voiceForPilot', () => {
     expect(voiceForPilot(tx, 'boss_nyx_void', 'intro', 'terrier')).toBe(tx);
   });
 
-  it.each(guests)('gives %s their own answer to every boss and never mistakes them for Barnaby', (planeId) => {
+  it.each(guests)('gives %s their own bespoke intro & defeat with every boss and never mistakes them for Barnaby', (planeId) => {
     const answers = new Set<string>();
     for (const boss of BOSS_KINDS) {
       const intro = voiceForPilot(getBossIntroChatter(boss, []).transmission, boss, 'intro', planeId);
@@ -38,12 +39,17 @@ describe('voiceForPilot', () => {
         const tx = getBossSpecialAttackChatter(boss, attack, 1);
         if (tx) mid.push(voiceForPilot(tx, boss, 'special', planeId));
       }
+      expect(intro.lines).toHaveLength(4);
+      expect(defeat.lines.length).toBeGreaterThanOrEqual(2);
       for (const tx of [intro, defeat]) {
         expect(tx.lines[1].speaker).toBe(PILOT_SPEAKER[planeId]);
         answers.add(tx.lines[1].text);
+        for (const line of tx.lines) {
+          expect(line.text).not.toMatch(MISTAKEN_FOR_BARNABY);
+        }
       }
-      for (const line of [intro, defeat, ...mid].flatMap((tx) => tx.lines)) {
-        expect(line.text).not.toMatch(BARNABY_ONLY);
+      for (const line of mid.flatMap((tx) => tx.lines)) {
+        expect(line.text).not.toMatch(MID_FIGHT_BARNABY_ONLY);
       }
     }
     expect(answers.size).toBe(BOSS_KINDS.length * 2);
@@ -60,6 +66,6 @@ describe('voiceForPilot', () => {
     expect(again.markSeenId).toBeUndefined();
     const spoken = voiceForPilot(again.transmission, 'boss_ignis', 'intro_again', 'swift');
     expect(spoken.lines).toHaveLength(1);
-    expect(spoken.lines[0].text).not.toMatch(BARNABY_ONLY);
+    expect(spoken.lines[0].text).not.toMatch(MISTAKEN_FOR_BARNABY);
   });
 });

@@ -78,6 +78,10 @@ export function migrateMetaSave(raw: unknown): MetaSaveState {
     ascensionByPlane: obj.ascensionByPlane ?? {},
     landingsByPlane: obj.landingsByPlane ?? {},
     runHistory: Array.isArray(obj.runHistory) ? obj.runHistory.slice(0, MAX_RUN_HISTORY) : [],
+    seenBiomes: asStrings(obj.seenBiomes),
+    seenBanterIds: asStrings(obj.seenBanterIds),
+    seenRelicLoreBadge: Boolean(obj.seenRelicLoreBadge ?? false),
+    seenWorldChatter: asStrings(obj.seenWorldChatter),
     lastPlaneId: isPilotUnlocked({ ...defaults, ...obj, restoredPages }, obj.lastPlaneId ?? 'terrier')
       ? (obj.lastPlaneId ?? 'terrier')
       : 'terrier',

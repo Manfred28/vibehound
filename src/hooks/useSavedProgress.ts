@@ -34,6 +34,8 @@ export interface SavedUserSettings {
   touchDoubleTapDodge: boolean;
   /** Quick swipe/flick on touchscreens to trigger a Barrel-Roll dodge in that direction. */
   touchSwipeDodge: boolean;
+  /** Skip one-time Biome Arrival Dispatch cards before entering a new biome. */
+  skipBriefings: boolean;
 }
 
 const DEFAULT_SETTINGS: SavedUserSettings = {
@@ -52,6 +54,7 @@ const DEFAULT_SETTINGS: SavedUserSettings = {
   touchDodgeButton: 'auto',
   touchDoubleTapDodge: true,
   touchSwipeDodge: false,
+  skipBriefings: false,
 };
 
 function loadSettings(): SavedUserSettings {
@@ -93,6 +96,9 @@ function loadSettings(): SavedUserSettings {
       touchSwipeDodge: Boolean(
         parsed.touchSwipeDodge ?? DEFAULT_SETTINGS.touchSwipeDodge
       ),
+      skipBriefings: Boolean(
+        parsed.skipBriefings ?? DEFAULT_SETTINGS.skipBriefings
+      ),
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -117,6 +123,7 @@ export interface SavedProgressState {
   setTouchDodgeButton: (mode: TouchDodgeButtonMode) => void;
   toggleTouchDoubleTapDodge: () => void;
   toggleTouchSwipeDodge: () => void;
+  toggleSkipBriefings: () => void;
 }
 
 export function useSavedProgress(): SavedProgressState {
@@ -244,6 +251,15 @@ export function useSavedProgress(): SavedProgressState {
     []
   );
 
+  const toggleSkipBriefings = useCallback(
+    () =>
+      setSaved((prev) => ({
+        ...prev,
+        skipBriefings: !prev.skipBriefings,
+      })),
+    []
+  );
+
   return {
     saved,
     visualSettings,
@@ -262,5 +278,6 @@ export function useSavedProgress(): SavedProgressState {
     setTouchDodgeButton,
     toggleTouchDoubleTapDodge,
     toggleTouchSwipeDodge,
+    toggleSkipBriefings,
   };
 }

@@ -4,6 +4,8 @@ import { soundEngine } from '../game/audio';
 import type { ModuleLocation } from '../game/runMap/hangar';
 import type { ChainReadoutSummary } from '../game/chainReadout';
 import { findFusionTarget, getMissingElement } from '../game/ordnance/draftPool';
+import { RELIC_LORE } from '../game/story/relicLore';
+import { getBaronGreeting, getBaronRumor } from '../game/story/hubChatter';
 import type {
   BazaarStock,
   CastPlan,
@@ -22,6 +24,8 @@ interface RunBazaarModalProps {
   castPlan: CastPlan;
   defenseProfile: FlatDefenseProfile;
   chainReadout: ChainReadoutSummary;
+  playedBeats?: readonly string[];
+  showsLore?: boolean;
   onBuyModule: (offerId: string) => 'fused' | 'slotted' | 'reserved' | 'full' | 'cant_afford';
   onBuyRelic: () => boolean;
   onBuyRepair: () => boolean;
@@ -80,6 +84,7 @@ function CounterCard({
   icon,
   name,
   summary,
+  lore,
   footer,
   inactive,
   onClick,
@@ -88,6 +93,7 @@ function CounterCard({
   icon: ReactNode;
   name: string;
   summary: string;
+  lore?: string;
   footer: ReactNode;
   inactive: boolean;
   onClick: () => void;
@@ -114,6 +120,11 @@ function CounterCard({
         </span>
       </span>
       <span className="text-xs text-[#2B180A] leading-snug font-medium">{summary}</span>
+      {lore && (
+        <span className="text-[11px] italic text-[#5E3A12] leading-snug pt-0.5 border-t border-[#8A5E22]/30">
+          {lore}
+        </span>
+      )}
       <span className="mt-auto pt-1">{footer}</span>
     </button>
   );
@@ -125,6 +136,8 @@ export function RunBazaarModal({
   castPlan,
   defenseProfile,
   chainReadout,
+  playedBeats = [],
+  showsLore = false,
   onBuyModule,
   onBuyRelic,
   onBuyRepair,
@@ -140,7 +153,11 @@ export function RunBazaarModal({
     turn: run.nodesCleared,
   });
   const lines = BARON_LINES[speech.mood];
-  const line = lines[speech.turn % lines.length];
+  const line =
+    speech.mood === 'greet'
+      ? getBaronGreeting(run.planeId, speech.turn)
+      : lines[speech.turn % lines.length];
+  const rumor = getBaronRumor(playedBeats);
   const say = (mood: BaronMood) => {
     if (mood === 'buy' || mood === 'repair') soundEngine.playCoinClink();
     // The barrel rack plays its own coin sound for a sale.
@@ -199,7 +216,7 @@ export function RunBazaarModal({
 
         {/* The Baron lounges in the painting behind this gap */}
         <div className="relative flex-1 min-h-[150px] sm:min-h-[220px] short:min-h-[44px] flex justify-end short:justify-center">
-          <div className="self-start mt-3 sm:absolute sm:left-[47%] sm:top-[24%] sm:mt-0 short:static short:-mt-9 max-w-[290px] short:max-w-[330px]">
+          <div className="self-start mt-3 sm:absolute sm:left-[47%] sm:top-[22%] sm:mt-0 short:static short:-mt-9 max-w-[310px] short:max-w-[330px] space-y-1.5">
             <p
               key={speech.turn}
               role="status"
@@ -207,6 +224,11 @@ export function RunBazaarModal({
             >
               {line}
             </p>
+            {speech.mood === 'greet' && (
+              <p className="hidden sm:block short:hidden rounded-xl bg-[#1A1007]/80 border border-[#9B6E2A]/45 px-3 py-1.5 text-xs italic leading-snug text-[#EAD7B2]">
+                “{rumor}”
+              </p>
+            )}
           </div>
         </div>
 
@@ -255,6 +277,7 @@ export function RunBazaarModal({
               icon={<RelicCharm id={relic.relic.id} className="w-11 h-11 short:w-9 short:h-9" />}
               name={relic.relic.name}
               summary={relic.relic.summary}
+              lore={showsLore ? RELIC_LORE[relic.relic.id] : undefined}
               inactive={relic.purchased}
               onClick={() => say(onBuyRelic() ? 'buy' : 'broke')}
               footer={
