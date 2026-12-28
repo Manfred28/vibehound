@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ModuleItem } from '../game/types';
+import { soundEngine } from '../game/audio';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import { ModuleIcon } from './ModuleIcon';
 import { BrassCornerRivets, WaxSealStamp } from './TactileChrome';
@@ -98,13 +99,18 @@ export function ModuleCard({
         data-hotkey={hotkey}
         data-sfx={sfx}
         onClick={onClick}
-        className={`wh-parchment-card relative w-full h-full text-left rounded-xl flex flex-col ${
+        className={`wh-parchment-card ${bp.rare ? 'wh-rare-card' : ''} relative w-full h-full text-left rounded-xl flex flex-col ${
           compact ? 'p-3 short:p-2.5 gap-1.5 short:gap-1' : 'p-3 sm:p-5 gap-2 sm:gap-3 short:p-3 short:gap-1.5'
         } ${disabled ? 'cursor-default' : 'wh-parchment-card-interactive cursor-pointer'} ${
           fuseNote ? 'ring-2 ring-[#FDE047]' : ''
         } ${dimmed ? 'opacity-40' : ''} ${slamming ? 'card-slam' : ''}`}
       >
         <BrassCornerRivets inset="inset-1.5" />
+        {bp.rare && (
+          <span className="absolute -top-3 left-3 z-10">
+            <WaxSealStamp label="Rare" tone="indigo" />
+          </span>
+        )}
         {(fuseNote || recommended) && (
           <span className="absolute -top-3 right-3 z-10">
             <WaxSealStamp label={fuseNote ? 'Fuses' : 'Recommended'} tone="gold" />
@@ -142,7 +148,7 @@ export function ModuleCard({
               {upgraded && !mod.upgraded ? ' +' : ''}
             </span>
             {reloadSec !== null && (
-              <span className="inline-flex items-center rounded border border-[#9E6E24]/70 bg-[#E8C882]/75 px-1.5 py-0.5 text-[10.5px] font-mono-tabular font-bold text-[#3B2106] whitespace-nowrap">
+              <span className="inline-block rounded border border-[#9E6E24]/70 bg-[#E8C882]/75 px-1.5 py-0.5 text-[10.5px] font-mono-tabular font-bold text-[#3B2106] whitespace-nowrap">
                 <GlossaryText text={`Reload ${reloadSec.toFixed(2)}s`} />
               </span>
             )}
@@ -165,6 +171,14 @@ export function ModuleCard({
       </button>
     </div>
   );
+}
+
+/** Plays the rare chime once when a crate with a rare module is on the table. */
+export function useRareDealtSound(choices: readonly ModuleItem[]): void {
+  const rareUid = choices.find((m) => MODULE_BLUEPRINTS[m.archetypeId].rare)?.uid;
+  useEffect(() => {
+    if (rareUid) soundEngine.playRareDealt();
+  }, [rareUid]);
 }
 
 /** Plays a scene change: the old view is covered, then swept away. Remounts on `sceneKey`. */

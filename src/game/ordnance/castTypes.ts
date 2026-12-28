@@ -36,6 +36,8 @@ export interface ResolvedCast {
   effectiveCritMult: number;
   /** Empty when the cast suppresses triggers (mythic echoes). */
   effectiveTriggers: TriggerBinding[];
+  /** False for echoes such as Tail Gun, which never feed a rare gun. */
+  feedsLivingGuns: boolean;
   resolvedArmorShred: number;
   resolvedRootShotId: number;
   isGhost: boolean;

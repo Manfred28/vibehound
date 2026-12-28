@@ -129,6 +129,7 @@ describe('Napalm Canister, Incendiary Flare+ and Cryo-Spire', () => {
     const world = createInitialWorldState();
     const near = addEnemy(world, 1, 430, 300);
     const beside = addEnemy(world, 2, 490, 340);
+    Object.assign(world.player, { aimTargetX: 430, aimTargetY: 300 });
     for (let i = 0; i < 5; i += 1) fire(world, ['cryo_spire']);
     expect(world.livingWeapons.cryoSpire).not.toBeNull();
     updateLivingWeapons(world, 0.2);

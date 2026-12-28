@@ -513,6 +513,7 @@ export function App() {
                       reward={activeRun.pendingReward}
                       castPlan={runCtrl.castPlan}
                       chainReadout={runCtrl.chainReadout}
+                      onDraftModule={runCtrl.draftRewardModule}
                       onPickRetrofit={runCtrl.pickBossRetrofit}
                       onAdvanceAct={runCtrl.finishRewardAndContinue}
                       onSwapSlots={runCtrl.swapBarrelSlots}

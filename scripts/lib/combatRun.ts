@@ -17,6 +17,7 @@ import {
   createStarterBarrel,
   expandBarrelSlots,
   rollModuleDraftChoices,
+  rollRareModuleOffer,
 } from '../../src/game/ordnance/draftPool';
 import { upgradeModuleItem } from '../../src/game/ordnance/moduleCatalog';
 import { getBossRelic } from '../../src/game/relics/relicCatalog';
@@ -55,7 +56,7 @@ import type {
   RunStats,
   StarterPlaneId,
 } from '../../src/game/types';
-import { rollAirframeRetrofitChoices } from '../../src/game/upgrades/airframeRetrofits';
+import { canFitRetrofitAt, fitRetrofit, rollAirframeRetrofitChoices } from '../../src/game/upgrades/airframeRetrofits';
 import { rollFieldTuneUpChoices } from '../../src/game/upgrades/fieldTuneUps';
 import { optimizeBarrelOrder, pickBestDraftChoice } from './barrelPolicy';
 import { flyUntilOver } from './flyFight';
@@ -108,6 +109,7 @@ interface Loadout {
   modulePool?: readonly ModuleArchetypeId[];
   relicPool?: readonly RelicId[];
   finalBossRelicOut: boolean;
+  offeredRareIds: ModuleArchetypeId[];
 }
 
 function defenseOf(r: Loadout) {
@@ -290,6 +292,12 @@ function visitHangar(r: Loadout, rng: () => number): void {
   r.hull = Math.min(def.maxHull, r.hull + Math.round(def.maxHull * repairFraction));
 }
 
+function rollRare(r: Loadout, rng: () => number): ModuleItem | null {
+  const rare = rollRareModuleOffer(r.offeredRareIds, r.modulePool, rng);
+  if (rare) r.offeredRareIds.push(rare.archetypeId);
+  return rare;
+}
+
 function collectCombatRewards(
   r: Loadout,
   node: RunMapNode,
@@ -325,8 +333,17 @@ function collectCombatRewards(
     r.barrel = expandBarrelSlots(r.barrel, 2);
     let best = r.barrel;
     let bestDps = -1;
-    for (const c of rollAirframeRetrofitChoices(r.barrel.retrofits, undefined, rng)) {
-      const barrel = { ...r.barrel, retrofits: [...r.barrel.retrofits, c.id] };
+    // As in the game: the retrofits are rolled for the barrel the boss was beaten with, then the rare is taken.
+    const choices = rollAirframeRetrofitChoices(r.barrel.retrofits, undefined, rng, r.barrel);
+    const rare = rollRare(r, rng);
+    if (rare && pickBestDraftChoice(r.barrel, [rare], r.relicIds, defenseOf(r).spreadReductionMult)) addModule(r, rare);
+    best = r.barrel;
+    const fits = choices.flatMap((c) =>
+      c.slotBased
+        ? r.barrel.slots.flatMap((_, i) => (canFitRetrofitAt(c.id, r.barrel, i) ? [fitRetrofit(r.barrel, c.id, i)] : []))
+        : [fitRetrofit(r.barrel, c.id, 0)]
+    );
+    for (const barrel of fits) {
       const dps = dpsOf(r, barrel);
       if (dps > bestDps) {
         bestDps = dps;
@@ -352,6 +369,8 @@ function collectCombatRewards(
       rng,
     });
   let crate = rollCrate(false);
+  const rare = isElite ? rollRare(r, rng) : null;
+  if (rare) crate = [...crate.slice(0, -1), rare];
   let pick = pickBestDraftChoice(r.barrel, crate, r.relicIds, spread);
   let paidRerolls = 0;
   for (;;) {
@@ -431,6 +450,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
     relicIds: [plane.starterRelicId],
     tweaks: [],
     elitesSlain: 0,
+    offeredRareIds: [],
   };
   r.hull = defenseOf(r).maxHull;
 

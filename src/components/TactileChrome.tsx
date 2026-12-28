@@ -104,13 +104,13 @@ export function WaxSealStamp({
   className = '',
 }: {
   label: string;
-  tone?: 'gold' | 'crimson';
+  tone?: 'gold' | 'crimson' | 'indigo';
   className?: string;
 }) {
   return (
     <span
       className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[10px] font-mono-tabular font-extrabold uppercase tracking-wider whitespace-nowrap shrink-0 ${
-        tone === 'gold' ? 'wh-wax-gold' : 'wh-wax-crimson'
+        { gold: 'wh-wax-gold', crimson: 'wh-wax-crimson', indigo: 'wh-wax-indigo' }[tone]
       } ${className}`}
     >
       {label}
