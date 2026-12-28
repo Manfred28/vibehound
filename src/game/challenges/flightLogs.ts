@@ -470,7 +470,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
     level: 'medium',
     from: 'A Post weather balloon, last reading',
     twist: 'Every enemy is too fast until it is cold. Keep its frost bar full.',
-    goldGoal: "Freeze over six of Purrdition's attacks.",
+    goldGoal: "Freeze over four of Purrdition's attacks.",
     plane: 'terrier',
     hull: 100,
     slots: 4,
@@ -491,10 +491,10 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       {
         name: 'Lord Purrdition',
         kind: 'boss',
-        boss: { kind: 'boss_purrdition', name: 'Lord Purrdition', hullMult: 2 },
+        boss: { kind: 'boss_purrdition', name: 'Lord Purrdition', hullMult: 3.8 },
         rules: {
           ...COLD_FRONT,
-          damageMult: 1.9,
+          damageMult: 2.5,
           enemyPace: 1.6,
           twist: { name: 'Cold Front', rule: 'Freeze him over and his next attack is off.' },
         },
@@ -539,10 +539,10 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       {
         name: 'Ignis',
         kind: 'boss',
-        boss: { kind: 'boss_ignis', name: 'Ignis', hullMult: 1.4 },
+        boss: { kind: 'boss_ignis', name: 'Ignis', hullMult: 1.8 },
         rules: {
           ...PLATED,
-          damageMult: 1.7,
+          damageMult: 1.9,
           enemyPace: 1.5,
           twist: { name: 'Bad Chemistry', rule: 'Three plates. A new one is sealed for ten seconds.' },
         },
@@ -695,7 +695,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
       moth: {
         relics: ['alchemical_condenser'],
         modules: ['rapid_breech', 'alkahest_catalyst', 'vitriol_ampoule', 'on_hit_trigger', 'blight_wasp'],
-        bossHull: 0.55,
+        bossHull: 0.82,
       },
     },
     spring: { sec: 60, windSec: 42 },

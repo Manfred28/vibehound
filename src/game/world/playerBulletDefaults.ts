@@ -62,6 +62,8 @@ export function resetPlayerBulletExperimentalFields(slot: PlayerBullet): void {
   slot.waspWingPhase = 0;
   slot.waspWeavePhase = 0;
   slot.corrosiveTickSpeedMult = 0;
+  slot.burnStackMax = 1;
+  slot.acidStackMax = 1;
   slot.corrosiveBoilMult = 0;
   slot.corkscrewAmplitude = 0;
   slot.corkscrewFrequency = 0;
@@ -229,6 +231,8 @@ export function createDefaultPlayerBullet(): PlayerBullet {
     waspWingPhase: 0,
     waspWeavePhase: 0,
     corrosiveTickSpeedMult: 0,
+    burnStackMax: 1,
+    acidStackMax: 1,
     corrosiveBoilMult: 0,
     corkscrewAmplitude: 0,
     corkscrewFrequency: 0,

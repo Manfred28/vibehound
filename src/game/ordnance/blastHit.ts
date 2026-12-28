@@ -14,6 +14,7 @@ import { applyCorrosiveStatus } from './corrosiveStatus';
 import { applyRimeAndShatter } from './cryoStatus';
 import { fireTriggerPayload } from './emitCast';
 import { dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
+import { stackDot } from './dotStacking';
 import { getVolleyPower } from './volleyFalloff';
 
 export interface Blast {
@@ -95,7 +96,7 @@ function hitEnemy(
     if (b.igniteDpsMult > 0 && b.igniteDuration > 0) {
       const dotThermalMult = b.burningBonusMult > 0 ? 1 + b.burningBonusMult * 0.65 : 1;
       const seed = blast.igniteSeedDamage ?? dmg;
-      e.igniteDps = Math.max(e.igniteDps, seed * b.igniteDpsMult * dotThermalMult);
+      e.igniteDps = stackDot(e.igniteDps, seed * b.igniteDpsMult * dotThermalMult, b.burnStackMax);
       e.igniteTimer = Math.max(e.igniteTimer, b.igniteDuration);
       world.metrics.statusAppsTotal += 1;
     }

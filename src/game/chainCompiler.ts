@@ -506,6 +506,8 @@ function buildCastNode(
       CORRODED_MAX_STACKS,
     // Alkahest Catalyst only: faster acid ticks, and Boil from 3 Corroded stacks
     corrosiveTickSpeedMult: mods.bonusVsAcid,
+    burnStackMax: (up ? bp.upgradedBurnStackMax : bp.burnStackMax) ?? 1,
+    acidStackMax: (up ? bp.upgradedAcidStackMax : bp.acidStackMax) ?? 1,
     corrosiveBoilMult: mods.bonusVsAcid,
     accentColor: bp.accentColor,
     triggers: [],
@@ -774,7 +776,7 @@ function compileSequence(
           }
         }
         const perShot = gItem.upgraded ? 0.35 : 0.25;
-        const cap = gItem.upgraded ? 2.8 : 2.0;
+        const cap = gItem.upgraded ? 1.05 : 0.75;
         if (dropped > 0) {
           nextNode.damage *= 1 + Math.min(cap, dropped * perShot);
         }
@@ -1121,14 +1123,14 @@ function compileSequence(
 
 /** Share of a chaining shot's hit that arcs back into the target when no second enemy is in range. */
 const CORRODED_MAX_STACKS = 5;
-/** How often one carrier shot fires a recharging link. Foes are iced for about a quarter of a fight. */
+/** How often one carrier shot fires a recharging link. A foe is fully Chilled for most of a fight. */
 export const RECHARGING_LINK_RATE = {
   on_hit: 0.85,
   on_expire: 0.7,
   in_flight: 1.5,
   orbit: 1,
   on_bounce: 1.3,
-  on_shatter: 0.25,
+  on_shatter: 0.65,
 };
 /** Full-power hits one boomerang shot is worth against a single target. */
 const BOOMERANG_EXPECTED_HITS = 1.4;

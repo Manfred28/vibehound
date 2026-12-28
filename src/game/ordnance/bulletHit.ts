@@ -39,6 +39,7 @@ import {
 } from './detonations';
 import { fireTriggerPayload } from './emitCast';
 import { applyConcussiveVulnBonus, dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
+import { stackDot } from './dotStacking';
 import { getVolleyPower } from './volleyFalloff';
 
 /** Share of the flask's damage its acid splash deals. */
@@ -235,7 +236,7 @@ export function applyBulletHit(
   if (!b.isShrapnel && b.igniteDpsMult > 0 && b.igniteDuration > 0 && e.hp > 0) {
     const dotThermalMult = b.burningBonusMult > 0 ? 1 + b.burningBonusMult * 0.65 : 1;
     const igniteDps = hitDamage * b.igniteDpsMult * dotThermalMult;
-    e.igniteDps = Math.max(e.igniteDps, igniteDps);
+    e.igniteDps = stackDot(e.igniteDps, igniteDps, b.burnStackMax);
     e.igniteTimer = Math.max(e.igniteTimer, b.igniteDuration);
     world.metrics.statusAppsTotal += 1;
   }
@@ -359,7 +360,8 @@ export function applyBulletHit(
       b.corrosiveBoilMult,
       b.sourceArchetype,
       b.depth,
-      handleBulletKill
+      handleBulletKill,
+      b.acidStackMax
     );
     if (b.corrosiveSplashRadius > 0) {
       const sRad = b.corrosiveSplashRadius;

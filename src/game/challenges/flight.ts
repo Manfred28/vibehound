@@ -373,7 +373,7 @@ const GOLD_GOALS: Record<FlightLogId, (end: FlightState, last: RunStats) => bool
   C2: (end) => end.clockLeft >= 15,
   C9: (end) => end.silentSec < end.aliveSec * 0.45,
   C11: (end) => end.beatsDodged >= 15,
-  C4: (_, last) => (last.flight?.attacksCancelled ?? 0) >= 6,
+  C4: (_, last) => (last.flight?.attacksCancelled ?? 0) >= 4,
   C3: (end) => end.acidFight,
   C6: (end) => end.hull >= 40,
   C8: (end) => end.partsCaught >= 9,

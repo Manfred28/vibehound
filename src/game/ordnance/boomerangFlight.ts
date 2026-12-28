@@ -14,7 +14,7 @@ const MAX_THROW_PX = 520;
 const OVERSHOOT_PX = 110;
 const CATCH_RADIUS = 26;
 /** Share of its damage a shot keeps at a turn if it hit something since the last one. */
-export const BOOMERANG_TURN_POWER = 0.6;
+export const BOOMERANG_TURN_POWER = 0.3;
 const TURN_COLOR = '#FDE68A';
 
 /** True until its last turn is spent and it is on no way back: such a shot does not end on a hit. */

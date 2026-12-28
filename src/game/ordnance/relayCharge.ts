@@ -1,6 +1,6 @@
 /**
- * Relay charge of every link but On-Crit and On-Kill (docs/ORDNANCE_RULES.md, decisions 0022, 0026, 0030
- * and 0056).
+ * Relay charge of every link but On-Crit and On-Kill (docs/ORDNANCE_RULES.md, decisions 0022, 0026, 0030,
+ * 0056 and 0057).
  *
  * Shots that do not pierce expire on the hit, so these links fire at the carrier's pace. They fire their
  * payload every time, at the power it has recharged since the last one.
@@ -16,15 +16,11 @@ export const RELAY_MIN_POWER = 0.1;
 /** Floor for On-Bounce links so small bounce builds stay punchy while infinite chains are bounded. */
 export const ON_BOUNCE_MIN_POWER = 0.2;
 
-/** Higher, since ice only lasts a moment and a frost build has nothing else to fire with. */
-export const ON_SHATTER_MIN_POWER = 0.35;
-
 export function relayRechargeSec(payloadFireIntervalSec: number): number {
   return payloadFireIntervalSec / RELAY_RECHARGE_SPEED;
 }
 
 export function relayMinPower(type: TriggerType): number {
-  if (type === 'on_shatter') return ON_SHATTER_MIN_POWER;
   return type === 'on_bounce' ? ON_BOUNCE_MIN_POWER : RELAY_MIN_POWER;
 }
 
