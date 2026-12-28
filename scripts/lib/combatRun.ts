@@ -20,7 +20,6 @@ import {
   rollRareModuleOffer,
 } from '../../src/game/ordnance/draftPool';
 import { upgradeModuleItem } from '../../src/game/ordnance/moduleCatalog';
-import { getBossRelic } from '../../src/game/relics/relicCatalog';
 import { rollEliteRelics } from '../../src/game/relics/relicOffers';
 import {
   getRelicEncounterClearHullHeal,
@@ -108,7 +107,6 @@ interface Loadout {
   strength: ReturnType<typeof getRunStrength>;
   modulePool?: readonly ModuleArchetypeId[];
   relicPool?: readonly RelicId[];
-  finalBossRelicOut: boolean;
   offeredRareIds: ModuleArchetypeId[];
 }
 
@@ -303,11 +301,9 @@ function collectCombatRewards(
   node: RunMapNode,
   stats: RunStats,
   act: 1 | 2 | 3,
-  bossKind: BossKindId,
   firstNode: boolean,
   rng: () => number
 ): number {
-  const bossRelic = getBossRelic(bossKind).id;
   const isElite = stats.nodeType === 'elite';
   const isBoss = stats.nodeType === 'boss';
   if (isElite) r.elitesSlain += 1;
@@ -329,7 +325,6 @@ function collectCombatRewards(
 
   if (isBoss) {
     if (act === 3) return scrip;
-    addRelic(r, bossRelic);
     r.barrel = expandBarrelSlots(r.barrel, 2);
     let best = r.barrel;
     let bestDps = -1;
@@ -393,7 +388,6 @@ function collectCombatRewards(
       barrel: r.barrel,
       pool: r.relicPool,
       modulePool: r.modulePool,
-      bossRelic: act === 3 && r.finalBossRelicOut && !r.relicIds.includes(bossRelic) ? getBossRelic(bossKind) : null,
       rng,
     });
     if (relic) addRelic(r, relic.id);
@@ -441,7 +435,6 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
       modulePool: getModulePool(newSave, planeId),
       relicPool: getRelicPool(newSave),
     }),
-    finalBossRelicOut: !freshChart,
     planeId,
     ascension,
     hull: 0,
@@ -517,7 +510,7 @@ export function runCombatRun(planeId: StarterPlaneId, ascension: AscensionLevel,
           const stats = fly(buildCombatEncounter(actMap, node, ascension));
           if (!stats) return 'stall';
           if (stats.outcome === 'death') return 'death';
-          const earned = collectCombatRewards(r, node, stats, act, actMap.bossKind, nodesCleared === 0, rng);
+          const earned = collectCombatRewards(r, node, stats, act, nodesCleared === 0, rng);
           result.scripEarned += earned;
           result.fights[result.fights.length - 1].scripEarned = earned;
           if (stats.baronDefeated) {

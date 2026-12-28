@@ -11,14 +11,16 @@ import {
   getMissingElement,
   rollModuleDraftChoices,
 } from '../ordnance/draftPool';
+import { getRelicPool } from '../meta/chartPages';
+import { createDefaultMetaSave, landRun } from '../meta/metaProgression';
 import { createModuleItem } from '../ordnance/moduleCatalog';
 import { getVaultKeyPercent } from '../relics/bossRelics';
 import { getBossRelic, NORMAL_RELIC_IDS, RELIC_CATALOG } from '../relics/relicCatalog';
-import { getActBossRelic, rollEliteRelics, rollRelicOffer } from '../relics/relicOffers';
+import { rollEliteRelics, rollRelicOffer } from '../relics/relicOffers';
 import { ACT_BOSS_POOLS, createSeededRng, generateRunMap, getActMap } from '../runMap/mapGenerator';
 import { buildCombatEncounter } from '../runMap/nodeEncounters';
 import { AIRSPACE_FRONT_SPECS } from '../runMap/routeFeatures';
-import type { RelicId } from '../types';
+import type { ModuleArchetypeId, RelicId, RunState } from '../types';
 
 installHeadlessBrowserGlobals();
 
@@ -75,29 +77,49 @@ function park(w: ReturnType<typeof start>['w'], foe: EnemyUnit, distance: number
 }
 
 describe('Boss relics: where they come from', () => {
-  it('gives each of the nine bosses one relic of their own that nothing else sells', () => {
-    const bosses = Object.values(ACT_BOSS_POOLS).flat();
-    const relics = bosses.map((b) => getBossRelic(b.kind).id);
-    expect(new Set(relics).size).toBe(9);
-    expect(NORMAL_RELIC_IDS.some((id) => RELIC_CATALOG[id].boss)).toBe(false);
+  it('gives each of the nine bosses one relic, priced like any other', () => {
+    const relics = Object.values(ACT_BOSS_POOLS).flat().map((b) => getBossRelic(b.kind));
+    expect(new Set(relics.map((r) => r.id)).size).toBe(9);
+    for (const id of NORMAL_RELIC_IDS) expect(RELIC_CATALOG[id].price, id).toBeGreaterThan(0);
   });
 
-  it('comes from the boss in Acts 1 and 2, and from an ace in Act 3 once that boss was beaten', () => {
-    const map = generateRunMap(5, {}, 0);
-    const relic = (act: 1 | 2 | 3) => getBossRelic(getActMap(map, act).bossKind);
-    expect(getActBossRelic({ map, act: 1, relicIds: [] })).toBe(relic(1));
-    expect(getActBossRelic({ map, act: 2, relicIds: [relic(2).id] })).toBeNull();
-    expect(getActBossRelic({ map, act: 3, relicIds: [] })).toBeNull();
-    expect(getActBossRelic({ map, act: 3, relicIds: [], finalBossRelicOut: true })).toBe(relic(3));
+  it('joins the pool once its boss has been beaten, and stays out of a new save', () => {
+    const fresh = createDefaultMetaSave();
+    expect(getRelicPool(fresh).some((id) => RELIC_CATALOG[id].boss)).toBe(false);
+    const pool = getRelicPool({ ...fresh, bossKills: { boss_zeppelin: 2, boss_nyx_void: 1 } });
+    expect(pool.filter((id) => RELIC_CATALOG[id].boss)).toEqual(['yarn_ball_cannon', 'phase_echo']);
   });
 
-  it('is what an ace drops first, with something else beside it for Marked Card', () => {
-    const bossRelic = RELIC_CATALOG.noon_prism;
-    expect(rollEliteRelics({ ownedRelicIds: [], barrel, bossRelic })).toEqual([bossRelic]);
-    const pair = rollEliteRelics({ ownedRelicIds: ['marked_card'], barrel, bossRelic });
-    expect(pair).toHaveLength(2);
-    expect(pair[0]).toBe(bossRelic);
-    expect(pair[1].boss).toBeUndefined();
+  it('is announced the first time its boss falls, on a lost run too', () => {
+    const run = {
+      map: generateRunMap(1),
+      planeId: 'terrier',
+      act: 2,
+      ascension: 0,
+      nodesCleared: 5,
+      score: 0,
+      barrel,
+      relicIds: [],
+      bossesBeaten: ['boss_zeppelin'],
+    } as unknown as RunState;
+    const first = landRun(createDefaultMetaSave(), run, { outcome: 'lost' });
+    expect(first.newlyUnlocked.join()).toContain('Yarn-Ball Cannon');
+    expect(getRelicPool(first.nextMeta)).toContain('yarn_ball_cannon');
+    expect(landRun(first.nextMeta, run, { outcome: 'lost' }).newlyUnlocked).toEqual([]);
+  });
+
+  it('offers Noon Prism only to a run with two elements, or a pool that holds them', () => {
+    const offer = { ownedRelicIds: [], barrel, pool: ['noon_prism' as const] };
+    const owning = (...ids: ModuleArchetypeId[]) => ({ ...barrel, reserve: ids.map((id) => createModuleItem(id)) });
+    expect(rollEliteRelics(offer)).toEqual([]);
+    expect(rollEliteRelics({ ...offer, barrel: owning('vitriol_ampoule') })).toEqual([]);
+    // Crucible Heart brings the fire.
+    const burning = { ...offer, ownedRelicIds: ['crucible_heart' as const], barrel: owning('vitriol_ampoule') };
+    expect(rollEliteRelics(burning)).toHaveLength(1);
+    expect(rollRelicOffer({ ...offer, modulePool: ['vitriol_ampoule'] })).toBeNull();
+    const nearly = { ...offer, barrel: owning('vitriol_ampoule'), modulePool: ['arc_spark' as const] };
+    expect(rollRelicOffer(nearly)?.id).toBe('noon_prism');
+    expect(rollEliteRelics(nearly)).toEqual([]);
   });
 });
 

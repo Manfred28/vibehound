@@ -29,7 +29,7 @@ import { createDefaultMetaSave, landRun } from '../meta/metaProgression';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { ALL_MODULE_ARCHETYPE_IDS, createModuleItem } from '../ordnance/moduleCatalog';
 import { migrateMetaSave } from '../persistence/saveMigration';
-import { NORMAL_RELIC_IDS } from '../relics/relicCatalog';
+import { getBossRelic, NORMAL_RELIC_IDS } from '../relics/relicCatalog';
 import { isRelicUsable, rollRelicOffer } from '../relics/relicOffers';
 import { generateRunMap } from '../runMap/mapGenerator';
 import { holdsFirstMeeting, voiceForStory } from '../story/bossStoryLines';
@@ -80,7 +80,9 @@ describe("Buster's Chart", () => {
   it('places every module, relic, boss and pilot exactly once', () => {
     const modules = [...STARTING_MODULES, ...CHART_PAGES.flatMap((p) => p.modules ?? [])];
     expect([...modules].sort()).toEqual([...ALL_MODULE_ARCHETYPE_IDS].sort());
-    const relics = [...STARTING_RELICS, ...CHART_PAGES.flatMap((p) => p.relics ?? [])];
+    // Boss relics are on no page: beating the boss is what opens them.
+    const bossRelics = BOSS_KINDS.map((kind) => getBossRelic(kind).id);
+    const relics = [...STARTING_RELICS, ...CHART_PAGES.flatMap((p) => p.relics ?? []), ...bossRelics];
     expect([...relics].sort()).toEqual([...NORMAL_RELIC_IDS].sort());
     const bosses = [...STARTERS, ...CHART_PAGES.flatMap((p) => p.wakes ?? [])];
     expect([...bosses].sort()).toEqual([...BOSS_KINDS].sort());

@@ -9,7 +9,6 @@ import { getActMap } from '../game/runMap/mapGenerator';
 import { canFitRetrofitAt } from '../game/upgrades/airframeRetrofits';
 import { findFusionTarget, getMissingElement } from '../game/ordnance/draftPool';
 import type { ModuleLocation } from '../game/runMap/hangar';
-import { RELIC_LORE } from '../game/story/relicLore';
 import type {
   CastPlan,
   NodeRewardState,
@@ -18,7 +17,6 @@ import type {
 } from '../game/types';
 import { BrassScripIcon } from './BrassScripIcon';
 import { BossTrophy } from './MapTokens';
-import { RelicCharm } from './ModuleIcon';
 import { PinnedBarrelDock } from './PinnedBarrelDock';
 import { ModuleCard, SceneShell, useRareDealtSound } from './SceneShell';
 import { LastWireStrip, type LastBossWire } from './RadioChatterOverlay';
@@ -41,7 +39,6 @@ interface BossRewardModalProps {
   onSwapSlotWithReserve: (slotIdx: number, reserveIdx: number) => void;
   onSellModule: (location: ModuleLocation, index: number) => void;
   lastBossWire?: LastBossWire | null;
-  showsLore?: boolean;
 }
 
 /** Which slots end up in which barrel. */
@@ -85,7 +82,6 @@ export function BossRewardModal({
   onSwapSlotWithReserve,
   onSellModule,
   lastBossWire = null,
-  showsLore = false,
 }: BossRewardModalProps) {
   const nextAct = Math.min(3, run.act + 1) as 1 | 2 | 3;
   const actMap = getActMap(run.map, run.act);
@@ -163,29 +159,6 @@ export function BossRewardModal({
         </div>
 
         {lastBossWire && <LastWireStrip wire={lastBossWire} tone="dark" />}
-
-        {reward.bossRelic && (
-          <section
-            aria-label="Boss relic"
-            className="card-deal wh-walnut-panel relative w-full max-w-[760px] mx-auto rounded-xl px-4 py-3 short:py-2 flex items-center gap-4"
-          >
-            <BrassCornerRivets inset="inset-1.5" />
-            <RelicCharm id={reward.bossRelic.id} className="w-14 h-14 short:w-11 short:h-11 relic-shine" />
-            <div className="min-w-0 flex-1">
-              <div className="font-display text-lg sm:text-xl short:text-base font-bold text-[#FFF7E4] leading-tight">
-                {reward.bossRelic.name} is yours
-              </div>
-              <p className="text-[13px] sm:text-sm short:text-xs text-[#EBDCC0] leading-snug">
-                {reward.bossRelic.summary}
-              </p>
-              {showsLore && (
-                <p className="font-display italic text-xs sm:text-[13px] text-[#D4B886] leading-snug mt-1">
-                  {RELIC_LORE[reward.bossRelic.id]}
-                </p>
-              )}
-            </div>
-          </section>
-        )}
 
         {rares.length > 0 && (
           <section aria-label="Rare find" className="w-full max-w-[760px] mx-auto space-y-3 short:space-y-2">

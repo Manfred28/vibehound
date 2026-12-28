@@ -8,7 +8,7 @@
 2. **Unlocks come from Buster's Chart** (`src/game/meta/chartPages.ts`, ADR-011):
    - Runs earn **Postmarks**, win or lose. Postmarks restore pages between runs at the Winghound Post. They are separate from Brass Scrip.
    - Only Barnaby is available at first. Sgt. Bruiser, Pippa and Dr. Mottle each join through a page.
-   - A page may add modules, relics, a pilot, a boss or a small strength upgrade. A new module or relic must be in the starting pool or on exactly one page (tested).
+   - A page may add modules, relics, a pilot, a boss or a small strength upgrade. A new module or relic must be in the starting pool or on exactly one page (tested). Boss relics are the exception: beating the boss opens them, on no page and for no Postmarks.
    - Pages with `flight: true` are restored by clearing their flight log, never with Postmarks (`CHALLENGE_RULES`). They hold one signature item each. Sets and pilots are always bought: Bounce `P30`, Lightning and Pippa `P31`, Frost `P32`, Acid and Dr. Mottle `P33`.
    - Everything unlocked is worked out from `restoredPages`. Do not store separate unlock flags.
 3. **Permanent strength is small and capped by Ascension**:

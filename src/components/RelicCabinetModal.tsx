@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { RELIC_CATALOG } from '../game/relics/relicCatalog';
 import { getBossEntry } from '../game/runMap/mapGenerator';
 import { RELIC_LORE } from '../game/story/relicLore';
-import type { RelicBucket, RelicDef, RelicId } from '../game/types';
+import type { MetaSaveState, RelicBucket, RelicDef, RelicId } from '../game/types';
 import { BrassScripIcon } from './BrassScripIcon';
 import { RelicCharm } from './RelicIcon';
 import { BrassCornerRivets } from './TactileChrome';
@@ -12,6 +12,8 @@ interface RelicCabinetModalProps {
   onClose: () => void;
   /** The story has told what relics are, so each one gives up its clue. */
   showsLore: boolean;
+  /** A boss's relic can only be found once that boss has been beaten. */
+  bossKills: MetaSaveState['bossKills'];
 }
 
 type BucketFilter = 'all' | RelicBucket;
@@ -45,7 +47,7 @@ const SCALE_CLASSES: Record<PreviewScale, string> = {
 
 const ALL_RELICS: readonly RelicDef[] = Object.values(RELIC_CATALOG);
 
-export function RelicCabinetModal({ onClose, showsLore }: RelicCabinetModalProps) {
+export function RelicCabinetModal({ onClose, showsLore, bossKills }: RelicCabinetModalProps) {
   const [bucketFilter, setBucketFilter] = useState<BucketFilter>('all');
   const [scale, setScale] = useState<PreviewScale>('card');
   const [selectedId, setSelectedId] = useState<RelicId>('lucky_aviator_scarf');
@@ -136,8 +138,8 @@ export function RelicCabinetModal({ onClose, showsLore }: RelicCabinetModalProps
                 <span aria-hidden="true">·</span>
                 {selectedRelic.isStarter ? (
                   <span>Starter Airframe Charm</span>
-                ) : selectedRelic.boss ? (
-                  <span>Carried by {getBossEntry(selectedRelic.boss).name}</span>
+                ) : selectedRelic.boss && !bossKills[selectedRelic.boss] ? (
+                  <span>Beat {getBossEntry(selectedRelic.boss).name} to unlock</span>
                 ) : (
                   <span className="inline-flex items-center gap-1 font-mono-tabular">
                     <BrassScripIcon size={13} />

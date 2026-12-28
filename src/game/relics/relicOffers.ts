@@ -11,9 +11,8 @@ import {
   hasFrostEnabler,
   poolHasTag,
 } from '../ordnance/draftPool';
-import { getActMap } from '../runMap/mapGenerator';
-import type { BarrelState, ModuleArchetypeId, RelicDef, RelicId, RunState } from '../types';
-import { getBossRelic, NORMAL_RELIC_IDS, RELIC_CATALOG } from './relicCatalog';
+import type { BarrelState, ModuleArchetypeId, RelicDef, RelicId } from '../types';
+import { NORMAL_RELIC_IDS, RELIC_CATALOG } from './relicCatalog';
 
 /** Palindrome Feed fires the barrel backwards, which ruins most barrels. */
 const MIN_REVERSED_DAMAGE_SHARE = 0.9;
@@ -53,6 +52,15 @@ export function isRelicUsable(
       return hasAcidEnabler(barrel);
     case 'thermal_shock':
       return hasFireEnabler(barrel, relicIds) && (hasLightning || hasFrostEnabler(barrel));
+    case 'noon_prism':
+      return (
+        [
+          hasFireEnabler(barrel, relicIds),
+          hasFrostEnabler(barrel),
+          hasAcidEnabler(barrel),
+          hasLightning,
+        ].filter(Boolean).length >= 2
+      );
     case 'shrapnel_fuse':
       return owned.some((m) => m.kind === 'trigger');
     case 'hairpin_capacitor':
@@ -86,7 +94,9 @@ function isRelicReachable(
     fire: hasFireEnabler(barrel, relicIds) || poolHasTag(modulePool, 'fire_enabler'),
     frost: hasFrostEnabler(barrel) || poolHasTag(modulePool, 'frost_enabler'),
     acid: hasAcidEnabler(barrel) || poolHasTag(modulePool, 'acid_enabler'),
-    lightning: poolHasTag(modulePool, 'lightning_enabler'),
+    lightning:
+      getAllOwnedModules(barrel).some((m) => m.tags.includes('lightning_enabler')) ||
+      poolHasTag(modulePool, 'lightning_enabler'),
   };
   switch (id) {
     case 'conductive_coupling':
@@ -98,6 +108,8 @@ function isRelicReachable(
       return canHave.acid;
     case 'thermal_shock':
       return canHave.fire && (canHave.lightning || canHave.frost);
+    case 'noon_prism':
+      return Object.values(canHave).filter(Boolean).length >= 2;
     default:
       return false;
   }
@@ -123,24 +135,9 @@ export function rollRelicOffer(opts: {
   return RELIC_CATALOG[eligible[Math.floor(rng() * eligible.length)]];
 }
 
-/** The relic only this act's boss has, or null once the run owns it. */
-export function getActBossRelic(
-  run: Pick<RunState, 'map' | 'act' | 'relicIds' | 'finalBossRelicOut'>
-): RelicDef | null {
-  // Beating the Act 3 boss ends the run, so that relic comes from an ace instead.
-  if (run.act === 3 && !run.finalBossRelicOut) return null;
-  const relic = getBossRelic(getActMap(run.map, run.act).bossKind);
-  return run.relicIds.includes(relic.id) ? null : relic;
-}
-
-/**
- * The relics an elite leaves behind: one, or a choice of two with Marked Card. An ace that
- * carries the boss's relic drops that one first.
- */
-export function rollEliteRelics(
-  opts: Parameters<typeof rollRelicOffer>[0] & { bossRelic?: RelicDef | null }
-): RelicDef[] {
-  const first = opts.bossRelic ?? rollRelicOffer({ ...opts, modulePool: undefined });
+/** The relics an elite leaves behind: one, or a choice of two with Marked Card. */
+export function rollEliteRelics(opts: Parameters<typeof rollRelicOffer>[0]): RelicDef[] {
+  const first = rollRelicOffer({ ...opts, modulePool: undefined });
   if (!first) return [];
   if (!opts.ownedRelicIds.includes('marked_card')) return [first];
   const second = rollRelicOffer({ ...opts, ownedRelicIds: [...opts.ownedRelicIds, first.id] });

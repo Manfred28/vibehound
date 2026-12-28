@@ -642,7 +642,6 @@ export function App() {
                       chainReadout={runCtrl.chainReadout}
                       onDraftModule={runCtrl.draftRewardModule}
                       lastBossWire={lastBossWire}
-                      showsLore={showsLore}
                       onPickRetrofit={runCtrl.pickBossRetrofit}
                       onAdvanceAct={() => {
                         setLastBossWire(null);
@@ -807,6 +806,7 @@ export function App() {
           {showRelicCabinet && (
             <RelicCabinetModal
               showsLore={runCtrl.meta.playedBeats.includes('S7')}
+              bossKills={runCtrl.meta.bossKills}
               onClose={() => setShowRelicCabinet(false)} />
           )}
         </div>
