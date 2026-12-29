@@ -417,6 +417,8 @@ export interface EngineWorldState {
   mobTelegraphStaggerTimer: number;
   doubleBossSpecialStaggerTimer: number;
   activeEnemyUpdateKind: EnemyKind | null;
+  activeEnemyUpdateId: number | null;
+  nextEnemyBulletSerial: number;
   // Compatibility fields referenced by preserved biome backdrops / hazard / ordnance hooks
   mawSirenTriggered?: boolean;
   awaitingBazaarWaveAdvance?: boolean;

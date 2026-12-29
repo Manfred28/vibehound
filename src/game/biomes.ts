@@ -352,10 +352,10 @@ export const THE_TREASURY_BIOME: BiomeActConfig = {
   bossWaveInterval: 4,
   bossKind: 'boss_vault_king',
   bossName: 'The Vault King · Grand Sovereign Bullion',
-  regularEnemyKinds: ['magma_lynx', 'magma_tortie', 'magma_caracal'],
+  regularEnemyKinds: ['vault_munchkin', 'vault_persian', 'vault_korat'],
   pickWaveEnemyKind: (waveNum, emphasisKind) =>
     pickWithEmphasis(
-      ['magma_lynx', 'magma_tortie', 'magma_caracal'],
+      ['vault_munchkin', 'vault_persian', 'vault_korat'],
       waveNum,
       emphasisKind
     ),

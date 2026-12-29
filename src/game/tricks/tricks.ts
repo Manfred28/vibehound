@@ -16,6 +16,7 @@ import { bastionTrick, birmanTrick, choirHawkTrick, sphynxTrick } from './act3Tr
 import { maineCoonTrick, mawLynxTrick, ocularTrick } from './mawTricks';
 import { gargoyleTrick, impTrick, warlockTrick } from './sanctumTricks';
 import { fangTrick, skitterTrick, weaverTrick } from './spiderTricks';
+import { koratTrick, munchkinTrick, persianTrick } from './treasuryTricks';
 import { ring } from './trickKit';
 import type { Trick, TrickState } from './trickTypes';
 
@@ -39,6 +40,9 @@ export const TRICKS: Partial<Record<EnemyKind, Trick>> = {
   eldritch_mawcat: mawLynxTrick,
   void_maine_coon: maineCoonTrick,
   eldritch_ocular: ocularTrick,
+  vault_munchkin: munchkinTrick,
+  vault_persian: persianTrick,
+  vault_korat: koratTrick,
 };
 
 /** Seconds between two tricks, and before the first of a wave. */

@@ -136,14 +136,17 @@ describe('Horizontal sprite sheet segment finder', () => {
 });
 
 describe('Combat sprite animation coverage (100% roster)', () => {
-  it('animates 100% of all 43 combat units with 7 verified in-sync 3-frame sheets on disk and 36 articulated units', () => {
+  it('animates 100% of all 46 combat units with 7 verified in-sync 3-frame sheets on disk and 39 articulated units', () => {
     const summary = getCombatSpriteAnimationManifestSummary();
-    // 43 units: original 40 + 3 bespoke starter airframes (player_broadhead, player_swift, player_moth).
-    expect(summary.totalCombatUnits).toBe(43);
-    expect(summary.animatedUnits).toBe(43);
+    // 46 units: 43 previous + 3 Vault King Treasury cats (vault_munchkin, vault_persian, vault_korat).
+    expect(summary.totalCombatUnits).toBe(46);
+    expect(summary.animatedUnits).toBe(46);
     expect(summary.staticUnits).toEqual([]);
     expect(summary.handPaintedSheetUnits.length).toBe(7);
-    expect(summary.articulatedOnlyUnits.length).toBe(36);
+    expect(summary.articulatedOnlyUnits.length).toBe(39);
+    expect(summary.articulatedOnlyUnits).toEqual(
+      expect.arrayContaining(['vault_munchkin', 'vault_persian', 'vault_korat'])
+    );
 
     const sheetKeys = summary.handPaintedSheetUnits.map((u) => u.key);
     expect(sheetKeys).toEqual(

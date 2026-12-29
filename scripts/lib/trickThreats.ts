@@ -9,6 +9,19 @@ import {
   SEARCHLIGHT_LENGTH,
 } from '../../src/game/tricks/mawTricks';
 import { CURSE_RADIUS, STONE_HALF_WIDTH } from '../../src/game/tricks/sanctumTricks';
+import {
+  BALANCE_BEAM_HW,
+  BALANCE_BEAM_LEN,
+  BALANCE_HOLD_SEC,
+  BALANCE_SWING_SEC,
+  balanceBeamAngles,
+  COIN_ROLL_RADIUS,
+  coinRollPos,
+  LOCKIN_HALF,
+  LOCKIN_OPEN_SEC,
+  LOCKIN_WALL_HW,
+  lockInWalls,
+} from '../../src/game/tricks/treasuryTricks';
 import type { TrickState } from '../../src/game/tricks/trickTypes';
 import type { EnemyKind, EnemyUnit } from '../../src/game/world/enemyTypes';
 import type { EngineWorldState } from '../../src/game/world/worldTypes';
@@ -143,6 +156,100 @@ const TRICK_READERS: Partial<Record<EnemyKind, TrickReader>> = {
         kind: 'segment', x1: e.x, y1: e.y, x2: e.x + Math.cos(a) * SEARCHLIGHT_LENGTH, y2: e.y + Math.sin(a) * SEARCHLIGHT_LENGTH,
         hw: 24, from: Math.max(0, -s.t), to: 1.2, damage: 2,
       });
+    }
+  },
+  vault_munchkin: (s, _e, w, out) => {
+    if (s.meter !== 0) return;
+    for (let ahead = 0; ahead < 1.05; ahead += 0.08) {
+      const tFuture = s.t + ahead;
+      if (tFuture < 0) continue;
+      const pos = coinRollPos(w, s.angle, tFuture);
+      if (pos.finished) break;
+      out.push({
+        kind: 'blast',
+        x: pos.x,
+        y: pos.y,
+        r: COIN_ROLL_RADIUS,
+        at: ahead + 0.01,
+        damage: s.attack.damage,
+      });
+    }
+  },
+  vault_persian: (s, _e, _w, out) => {
+    const shutsIn = Math.max(0.01, LOCKIN_OPEN_SEC - s.t);
+    out.push({
+      kind: 'box',
+      x: s.x,
+      y: s.y,
+      hw: LOCKIN_HALF,
+      hh: LOCKIN_HALF,
+      at: shutsIn,
+      damage: s.attack.damage,
+    });
+    if (s.meter === 0) {
+      const wallFrom = Math.max(0, -s.t);
+      for (const seg of lockInWalls(s)) {
+        out.push({
+          kind: 'segment',
+          x1: seg.a.x,
+          y1: seg.a.y,
+          x2: seg.b.x,
+          y2: seg.b.y,
+          hw: LOCKIN_WALL_HW + 2,
+          from: wallFrom,
+          to: shutsIn,
+          damage: s.attack.damage * 0.6,
+        });
+      }
+    }
+  },
+  vault_korat: (s, _e, _w, out) => {
+    if (s.points.length > 0) return;
+    const { left, right, endOffset } = balanceBeamAngles(s);
+    const swingEnd = BALANCE_SWING_SEC - s.t;
+    const holdEnd = BALANCE_SWING_SEC + BALANCE_HOLD_SEC - s.t;
+    if (swingEnd > 0) {
+      const from = Math.max(0, -s.t);
+      out.push({
+        kind: 'sweep',
+        x: s.x,
+        y: s.y,
+        a0: left,
+        a1: s.angle - endOffset,
+        length: BALANCE_BEAM_LEN,
+        hw: BALANCE_BEAM_HW,
+        from,
+        to: swingEnd,
+        damage: s.attack.damage,
+      });
+      out.push({
+        kind: 'sweep',
+        x: s.x,
+        y: s.y,
+        a0: right,
+        a1: s.angle + endOffset,
+        length: BALANCE_BEAM_LEN,
+        hw: BALANCE_BEAM_HW,
+        from,
+        to: swingEnd,
+        damage: s.attack.damage,
+      });
+    }
+    if (holdEnd > Math.max(0, swingEnd)) {
+      const from = Math.max(0, swingEnd);
+      for (const a of [s.angle - endOffset, s.angle + endOffset]) {
+        out.push({
+          kind: 'segment',
+          x1: s.x,
+          y1: s.y,
+          x2: s.x + Math.cos(a) * BALANCE_BEAM_LEN,
+          y2: s.y + Math.sin(a) * BALANCE_BEAM_LEN,
+          hw: BALANCE_BEAM_HW,
+          from,
+          to: holdEnd,
+          damage: s.attack.damage,
+        });
+      }
     }
   },
 };
