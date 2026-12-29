@@ -197,6 +197,14 @@ function partPull(w: EngineWorldState, x: number, y: number): number {
   return part ? Math.hypot(part.x - x, part.y + 12 - y) / 20 : 0;
 }
 
+/** Hold the Line: how far the ring is, until this wave's relay locks. After that only the cats matter. */
+function ringPull(w: EngineWorldState, x: number, y: number): number {
+  const hz = w.holdZone;
+  if (!hz || hz.completed || (hz.lockedWave ?? 0) >= w.wave) return 0;
+  const out = Math.hypot(hz.x - x, hz.y - y) - (hz.radius - 30);
+  return out > 0 ? 3 + out / 60 : 0;
+}
+
 export class SimPilot {
   /** Predicted (x, y) for each nearby bullet at each step: index = bullet * (STEPS + 1) * 2. */
   private readonly path = new Float64Array(TRACKED_BULLETS * (STEPS + 1) * 2);
@@ -239,8 +247,8 @@ export class SimPilot {
     const tryLeg = (first: number, dash: boolean): void => {
       let base = (dash ? 5 : 0) + (first === this.last ? 0 : 0.15);
       const leg = this.rollout(w, first, dash, REACTION_STEPS, FIRST_LEG, start, best - base);
-      // Counted at the first leg too, or the pilot keeps putting the catch off.
-      base += partPull(w, leg.x, leg.y);
+      // Counted at the first leg too, or the pilot keeps putting the trip off.
+      base += partPull(w, leg.x, leg.y) + ringPull(w, leg.x, leg.y);
       if (leg.cost + base >= best) return;
       for (let second = 0; second < DIRS.length; second += 1) {
         const limit = best - base - leg.cost;
@@ -627,13 +635,7 @@ export class SimPilot {
 
     const cloud = getCloudEdge(w);
     if (cloud !== null && y < cloud + 60) cost += 4 + (cloud + 60 - y) / 60;
-    cost += partPull(w, x, y);
-
-    const hz = w.holdZone;
-    if (hz && !hz.completed) {
-      const out = Math.hypot(hz.x - x, hz.y - y) - (hz.radius - 30);
-      if (out > 0) cost += 3 + out / 60;
-    }
+    cost += partPull(w, x, y) + ringPull(w, x, y);
 
     const wantsHull = w.player.hp < w.player.maxHp;
     let lure = 0;
