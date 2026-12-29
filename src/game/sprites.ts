@@ -77,7 +77,8 @@ export type UnitSpriteKey =
   | 'loot_cube'
   | 'loot_relic'
   | 'loot_craft_orb'
-  | 'loot_warrant_scroll';
+  | 'loot_warrant_scroll'
+  | 'ordnance_big_mine';
 
 export interface UnitSpriteFrame {
   canvas: HTMLCanvasElement;
@@ -319,10 +320,6 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   },
   boss_ignis: {
     src: './src/assets/images/boss_ignis_cat_v2_1796911944677.jpg',
-    sheetSrc: './src/assets/images/boss_ignis_sheet_1797064032657.jpg',
-    sheetFrameCount: 3,
-    sheetRefFrame: 0,
-    sheetReplaceFrame0WithSrc: true,
     articulatedKind: 'ignis_bellows',
     maxDim: 496,
     pivotX: 0.5,
@@ -450,9 +447,6 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   },
   boss_maw_leviathan: {
     src: './src/assets/images/boss_maw_leviathan_1796812372672.jpg',
-    sheetSrc: './src/assets/images/boss_maw_phase1_sheet_1797246818520.jpg',
-    sheetFrameCount: 3,
-    sheetRefFrame: 0,
     articulatedKind: 'maw_jaw',
     maxDim: 512,
     pivotX: 0.5,
@@ -460,9 +454,6 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   },
   boss_maw_awakened: {
     src: './src/assets/images/boss_maw_leviathan_1796812372672.jpg',
-    sheetSrc: './src/assets/images/boss_maw_leviathan_sheet_1797064029407.jpg',
-    sheetFrameCount: 3,
-    sheetRefFrame: 0,
     articulatedKind: 'maw_jaw',
     maxDim: 512,
     pivotX: 0.5,
@@ -470,9 +461,6 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   },
   boss_maw_frenzy: {
     src: './src/assets/images/boss_maw_leviathan_1796812372672.jpg',
-    sheetSrc: './src/assets/images/boss_maw_phase3_sheet_1797246821654.jpg',
-    sheetFrameCount: 3,
-    sheetRefFrame: 0,
     articulatedKind: 'maw_jaw',
     maxDim: 512,
     pivotX: 0.5,
@@ -501,27 +489,21 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   },
   boss_solarius_light: {
     src: './src/assets/images/boss_solarius_light_1796898492026.jpg',
-    sheetSrc: './src/assets/images/boss_solarius_phase1_sheet_1797244659809.jpg',
-    sheetFrameCount: 3,
-    sheetRefFrame: 0,
+    articulatedKind: 'wing_flap',
     maxDim: 512,
     pivotX: 0.5,
     pivotY: 0.52,
   },
   boss_solarius_choir: {
     src: './src/assets/images/boss_solarius_light_1796898492026.jpg',
-    sheetSrc: './src/assets/images/boss_solarius_phase2_sheet_1797244660490.jpg',
-    sheetFrameCount: 3,
-    sheetRefFrame: 0,
+    articulatedKind: 'wing_flap',
     maxDim: 512,
     pivotX: 0.5,
     pivotY: 0.52,
   },
   boss_solarius_zenith: {
     src: './src/assets/images/boss_solarius_light_1796898492026.jpg',
-    sheetSrc: './src/assets/images/boss_solarius_phase3_sheet_1797244664749.jpg',
-    sheetFrameCount: 3,
-    sheetRefFrame: 0,
+    articulatedKind: 'wing_flap',
     maxDim: 512,
     pivotX: 0.5,
     pivotY: 0.52,
@@ -558,6 +540,12 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   },
   loot_warrant_scroll: {
     src: './src/assets/images/loot_warrant_scroll_1796478953783.jpg',
+    maxDim: 160,
+    pivotX: 0.5,
+    pivotY: 0.5,
+  },
+  ordnance_big_mine: {
+    src: './src/assets/images/ordnance_big_mine_sprite_1798526800931.jpg',
     maxDim: 160,
     pivotX: 0.5,
     pivotY: 0.5,
@@ -1286,7 +1274,7 @@ export function getCombatSpriteAnimationManifestSummary(): {
   staticUnits: UnitSpriteKey[];
 } {
   const keys = Object.keys(UNIT_SPRITE_MANIFEST) as UnitSpriteKey[];
-  const combatKeys = keys.filter((k) => !k.startsWith('loot_'));
+  const combatKeys = keys.filter((k) => !k.startsWith('loot_') && !k.startsWith('ordnance_'));
   const handPaintedSheetUnits: Array<{ key: UnitSpriteKey; sheetSrc: string }> =
     [];
   const articulatedOnlyUnits: UnitSpriteKey[] = [];

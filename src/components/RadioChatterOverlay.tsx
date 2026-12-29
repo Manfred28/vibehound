@@ -17,7 +17,7 @@ interface SpeakerPortraitProps {
 }
 
 const MOOD_ANIM_CLASS: Record<PortraitMood, string> = {
-  neutral: 'scale-[1.12]',
+  neutral: 'scale-[1.06]',
   talking: 'radio-portrait-talk',
   fierce: 'radio-portrait-fierce',
   proud: 'radio-portrait-proud',
@@ -57,7 +57,7 @@ export function SpeakerPortrait({
   const imgMotionClass =
     speaking || effectiveMood !== 'neutral'
       ? MOOD_ANIM_CLASS[effectiveMood]
-      : 'scale-[1.12]';
+      : 'scale-[1.06]';
   const rimOverlay = MOOD_RIM_OVERLAY[effectiveMood];
   const borderColor =
     effectiveMood === 'fierce'
@@ -87,6 +87,7 @@ export function SpeakerPortrait({
         <img
           src={portraitUrl}
           alt={`${speaker.name}, ${speaker.role}`}
+          decoding="sync"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
           className={`w-full h-full object-cover object-center ${imgMotionClass}`}
@@ -145,7 +146,7 @@ export function BossConversation({
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_20%,rgba(6,9,16,0.35),rgba(6,9,16,0.72))]"
       />
       <section
-        key={`${chatter.transmissionId}_${chatter.lineIndex}`}
+        key={chatter.transmissionId}
         aria-label="Conversation"
         className="pointer-events-auto radio-chatter-enter absolute top-16 sm:top-20 right-3 sm:right-5 z-20 w-[min(92vw,560px)] rounded-xl bg-[#111622] border-2 shadow-2xl shadow-black/70 p-3 sm:p-5 short:p-3"
         style={{ borderColor: speaker.borderHex }}
@@ -166,8 +167,9 @@ export function BossConversation({
             </div>
             <div className="text-xs sm:text-sm text-[#9AA5B8]">{speaker.role}</div>
             <p
+              key={chatter.lineIndex}
               aria-live="polite"
-              className="mt-2 text-base sm:text-lg short:text-base leading-snug text-[#F4EFE6]"
+              className="radio-chatter-enter mt-2 text-base sm:text-lg short:text-base leading-snug text-[#F4EFE6]"
             >
               {chatter.line.text}
             </p>
@@ -261,7 +263,7 @@ export function RadioChatterOverlay({
 
   return (
     <div
-      key={`${chatter.transmissionId}_${chatter.lineIndex}`}
+      key={chatter.transmissionId}
       role="status"
       aria-live="polite"
       className="pointer-events-none radio-chatter-enter relative w-full max-w-full sm:max-w-[412px] rounded-lg bg-[#111622]/88 backdrop-blur-[3px] border overflow-hidden shadow-lg shadow-black/45"

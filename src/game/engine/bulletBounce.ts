@@ -5,6 +5,8 @@ const MIN_REBOUND_SPEED = 180;
 const REBOUND_SPEED_MULT = 1.05;
 /** Most a rebound may bend toward the player, in radians. */
 const MAX_REBOUND_BEND = 0.34;
+/** Minimum seconds of flight guaranteed after an enemy shot ricochets off an arena wall. */
+export const MIN_POST_BOUNCE_LIFETIME_SEC = 2.6;
 
 /** How far from the wall an enemy shot turns around. */
 export function getBouncePad(radius: number): number {
@@ -63,13 +65,23 @@ export function forecastWallBounce(
   const pad = getBouncePad(b.radius);
   let tx = Infinity;
   let ty = Infinity;
-  if (b.vx < -1) tx = (bounds.minX + pad - b.x) / b.vx;
-  else if (b.vx > 1) tx = (bounds.maxX - pad - b.x) / b.vx;
-  if (b.vy < -1) ty = (bounds.minY + pad - b.y) / b.vy;
-  else if (b.vy > 1) ty = (bounds.maxY - pad - b.y) / b.vy;
+  if (b.vx < -1) {
+    const cand = (bounds.minX + pad - b.x) / b.vx;
+    if (cand >= 0) tx = cand;
+  } else if (b.vx > 1) {
+    const cand = (bounds.maxX - pad - b.x) / b.vx;
+    if (cand >= 0) tx = cand;
+  }
+  if (b.vy < -1) {
+    const cand = (bounds.minY + pad - b.y) / b.vy;
+    if (cand >= 0) ty = cand;
+  } else if (b.vy > 1) {
+    const cand = (bounds.maxY - pad - b.y) / b.vy;
+    if (cand >= 0) ty = cand;
+  }
 
-  const t = Math.max(0, Math.min(tx, ty));
-  if (t === Infinity || t >= b.lifetime) return false;
+  const t = Math.min(tx, ty);
+  if (!Number.isFinite(t) || t >= b.lifetime) return false;
 
   out.t = t;
   out.x = b.x + b.vx * t;

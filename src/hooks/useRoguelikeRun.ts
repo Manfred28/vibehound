@@ -20,7 +20,7 @@ import {
   restorePage,
   type StrengthUpgradeId,
 } from '../game/meta/chartPages';
-import { createDefaultMetaSave, landRun } from '../game/meta/metaProgression';
+import { createDefaultMetaSave, landRun, type RunUnlockAward } from '../game/meta/metaProgression';
 import {
   addOrFuseModuleInBarrel,
   createStarterBarrel,
@@ -112,6 +112,7 @@ export interface RoguelikeRunController {
   meta: MetaSaveState;
   run: RunState | null;
   lastRunUnlocks: string[];
+  lastRunUnlockAwards: RunUnlockAward[];
   castPlan: CastPlan | null;
   defenseProfile: FlatDefenseProfile | null;
   chainReadout: ChainReadoutSummary | null;
@@ -192,6 +193,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
   const [meta, setMeta] = useState<MetaSaveState>(() => loadMetaSave());
   const [run, setRun] = useState<RunState | null>(() => loadActiveRun());
   const [lastRunUnlocks, setLastRunUnlocks] = useState<string[]>([]);
+  const [lastRunUnlockAwards, setLastRunUnlockAwards] = useState<RunUnlockAward[]>([]);
 
   useEffect(() => {
     saveMetaSave(meta);
@@ -278,6 +280,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         ascensionByPlane: { ...landed.ascensionByPlane, [planeId]: ascension },
       });
       setLastRunUnlocks([]);
+      setLastRunUnlockAwards([]);
       setRun(nextRun);
       return nextRun;
     },
@@ -291,6 +294,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
       landed = nextMeta !== meta;
       setMeta(nextMeta);
       setLastRunUnlocks([]);
+      setLastRunUnlockAwards([]);
     }
     setRun(null);
     saveActiveRun(null);
@@ -452,13 +456,14 @@ export function useRoguelikeRun(): RoguelikeRunController {
           elapsedCombatSec: nextElapsedCombatSec,
           status: 'defeat',
         };
-        const { nextMeta, newlyUnlocked } = landRun(meta, lostRun, {
+        const { nextMeta, newlyUnlocked, unlockAwards } = landRun(meta, lostRun, {
           outcome: 'lost',
           lostTo: stats.nodeType === 'boss' ? getActMap(run.map, run.act).bossKind : null,
           bossLowestHpPct: stats.nodeType === 'boss' ? stats.bossLowestHpPct : undefined,
         });
         setMeta(nextMeta);
         setLastRunUnlocks(newlyUnlocked);
+        setLastRunUnlockAwards(unlockAwards);
         setRun(lostRun);
         return { outcome: 'defeat', newlyUnlocked };
       }
@@ -531,12 +536,13 @@ export function useRoguelikeRun(): RoguelikeRunController {
           status: 'victory',
           pendingReward: null,
         };
-        const { nextMeta, newlyUnlocked } = landRun(meta, clearedRun, {
+        const { nextMeta, newlyUnlocked, unlockAwards } = landRun(meta, clearedRun, {
           outcome: 'won',
           hullShare: Math.max(0, stats.remainingHull) / def.maxHull,
         });
         setMeta(nextMeta);
         setLastRunUnlocks(newlyUnlocked);
+        setLastRunUnlockAwards(unlockAwards);
         setRun(clearedRun);
         return { outcome: 'victory', newlyUnlocked };
       }
@@ -1085,6 +1091,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
     meta,
     run,
     lastRunUnlocks,
+    lastRunUnlockAwards,
     castPlan,
     defenseProfile,
     chainReadout,

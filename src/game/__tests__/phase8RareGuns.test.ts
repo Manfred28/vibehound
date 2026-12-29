@@ -69,7 +69,7 @@ describe('Phase 8 Rare Living Guns (Cryo-Spire, The Big One, Queen Wasp)', () =>
     expect(world.livingWeapons.cryoSpire!.pendingDamage).toBe(0);
   });
 
-  it('The Big One grows up to 12 feeds and caps radius at 240px', () => {
+  it('The Big One grows up to 12 feeds, caps radius at 240px, and glides smoothly instead of teleporting', () => {
     const world = createInitialWorldState();
     const barrel = makeBarrel([createModuleItem('big_mine'), null, null, null]);
     const node = compileBarrelPlan(barrel, []).blocks[0].rootNodes[0];
@@ -77,9 +77,22 @@ describe('Phase 8 Rare Living Guns (Cryo-Spire, The Big One, Queen Wasp)', () =>
     for (let i = 0; i < 20; i += 1) {
       emitCastNode(world, node, 400, 400, 0, 1, -1);
     }
-    expect(world.livingWeapons.bigMine).not.toBeNull();
-    expect(world.livingWeapons.bigMine!.feedCount).toBe(12);
-    expect(world.livingWeapons.bigMine!.radius).toBeLessThanOrEqual(240);
+    const mine = world.livingWeapons.bigMine!;
+    expect(mine).not.toBeNull();
+    expect(mine.feedCount).toBe(12);
+    expect(mine.radius).toBeLessThanOrEqual(240);
+
+    // Aiming far across the arena should set a smooth glide target rather than teleporting on the same frame.
+    const startX = mine.x;
+    world.player.aimTargetX = 1050;
+    world.player.aimTargetY = 400;
+    emitCastNode(world, node, 800, 400, 0, 1, -1);
+    expect(mine.x).toBe(startX);
+    expect(mine.targetX).toBeGreaterThan(startX + 100);
+
+    updateLivingWeapons(world, 0.25);
+    expect(mine.x).toBeGreaterThan(startX);
+    expect(mine.x).toBeLessThan(mine.targetX);
   });
 
   it('Queen Wasp spawns one persistent hunter and batches feeds into dives', () => {

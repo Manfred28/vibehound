@@ -123,6 +123,8 @@ describe('rare guns', () => {
     expect(mine.x).toBe(400);
     Object.assign(world.player, { aimTargetX: 200, aimTargetY: 600 });
     emitCastNode(world, node, 200, 300, Math.PI / 2, 1, -1);
+    expect([mine.targetX, mine.targetY].map(Math.round)).toEqual([200, 600]);
+    for (let i = 0; i < 40; i += 1) updateLivingWeapons(world, 0.05);
     expect([mine.x, mine.y].map(Math.round)).toEqual([200, 600]);
 
     const boss = addCat(world, 200, 600);

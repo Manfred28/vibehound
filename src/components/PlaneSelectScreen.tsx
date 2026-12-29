@@ -114,14 +114,14 @@ export function PlaneSelectScreen({
                     } ${unlocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}
                   >
                     {unlocked ? (
-                      <span className={`rounded-full ${isSelected ? 'ring-4 ring-[#FFD34D]' : 'brightness-75 group-hover:brightness-100'}`}>
+                      <span className={`rounded-lg ${isSelected ? 'ring-4 ring-[#FFD34D]' : 'brightness-75 group-hover:brightness-100'}`}>
                         <PilotPortraitMedallion
                           planeId={id}
                           sizeClass="w-16 h-16 sm:w-20 sm:h-20 short:w-12 short:h-12"
                         />
                       </span>
                     ) : (
-                      <span className="w-16 h-16 sm:w-20 sm:h-20 short:w-12 short:h-12 rounded-full wh-brass-dial text-[#2B1705] flex items-center justify-center">
+                      <span className="w-16 h-16 sm:w-20 sm:h-20 short:w-12 short:h-12 rounded-lg wh-brass-dial text-[#2B1705] flex items-center justify-center">
                         <Lock className="w-7 h-7 short:w-5 short:h-5" />
                       </span>
                     )}
@@ -143,7 +143,9 @@ export function PlaneSelectScreen({
                   <img
                     src={PILOT_PORTRAIT_BY_PLANE[selectedPlane]}
                     alt={activePlane.pilotName}
-                    className="w-20 h-20 sm:w-32 sm:h-32 short:w-14 short:h-14 object-cover"
+                    decoding="sync"
+                    referrerPolicy="no-referrer"
+                    className="w-20 h-20 sm:w-32 sm:h-32 short:w-14 short:h-14 object-cover object-top"
                   />
                 </figure>
                 <div className="min-w-0 space-y-1 sm:space-y-1.5 short:space-y-0">

@@ -20,6 +20,7 @@ import {
   type EngineWorldState,
   type PlayerBullet,
 } from '../engineState';
+import type { SpriteAtlas } from '../sprites';
 import { createDefaultPlayerBullet } from '../world/playerBulletDefaults';
 import { blastEnemies, type Blast } from './blastHit';
 import { fireExpireTriggers, triggerBulletOnKill } from './bulletTriggers';
@@ -65,6 +66,11 @@ export interface LivingBigMine extends LivingGun {
   /** Counts down once a cat trips the mine. */
   armTimer: number;
   armed: boolean;
+  /** Smooth relocation destination so aiming elsewhere glides the mine instead of teleporting. */
+  targetX: number;
+  targetY: number;
+  /** 0..1 brief brass swell pulse on plant/feed. */
+  feedFlash: number;
   absorbedBulletSerials: Set<number>;
 }
 
@@ -147,7 +153,9 @@ export function feedLivingWeapon(world: EngineWorldState, cast: ResolvedCast): b
       spawnBlastRing(world, at.x, at.y, SPIRE_RADIUS, '#38BDF8', true);
     } else {
       const reach = spire.baseRadius * (1 + spire.radiusBonus) * 1.5;
-      if (Math.hypot(at.x - spire.x, at.y - spire.y) > reach) Object.assign(spire, at);
+      if (node.depth === 0 && Math.hypot(at.x - spire.x, at.y - spire.y) > reach) {
+        Object.assign(spire, at);
+      }
       spire.radiusBonus = Math.min(SPIRE_MAX_GROWTH, spire.radiusBonus + 0.06);
       spire.unfedSec = 0;
       feed(spire, damage);
@@ -167,14 +175,31 @@ export function feedLivingWeapon(world: EngineWorldState, cast: ResolvedCast): b
         unfedSec: 0,
         armTimer: 0,
         armed: false,
+        targetX: at.x,
+        targetY: at.y,
+        feedFlash: 1,
         absorbedBulletSerials: new Set(),
       };
       spawnBlastRing(world, at.x, at.y, 64, '#F59E0B', true);
     } else {
       mine.unfedSec = 0;
-      // Left behind, it would wait out the fight where no cat goes.
-      if (!mine.armed && Math.hypot(at.x - mine.x, at.y - mine.y) > mine.radius * 1.5) {
-        Object.assign(mine, at);
+      mine.feedFlash = 1;
+      // Only glide to a new aim point on direct player shots when no cat is already inside blast range.
+      if (
+        !mine.armed &&
+        node.depth === 0 &&
+        Math.hypot(at.x - mine.x, at.y - mine.y) > mine.radius * 1.4
+      ) {
+        const { x: mx, y: my, radius: mr } = mine;
+        const enemyNearMine = world.enemies.some(
+          (e) =>
+            e.hp > 0 &&
+            (e.x - mx) ** 2 + (e.y - my) ** 2 <= (mr * 0.95 + e.radius) ** 2
+        );
+        if (!enemyNearMine) {
+          mine.targetX = at.x;
+          mine.targetY = at.y;
+        }
       }
       if (mine.feedCount < MINE_MAX_FEEDS) {
         mine.feedCount += 1;
@@ -297,6 +322,18 @@ function updateBigMine(world: EngineWorldState, dt: number, onEnemyDeath: (e: En
   if (!mine) return;
   mine.ageSec += dt;
   mine.unfedSec += dt;
+  mine.feedFlash = Math.max(0, mine.feedFlash - dt * 4.5);
+
+  if (!mine.armed) {
+    const dx = mine.targetX - mine.x;
+    const dy = mine.targetY - mine.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 1) {
+      const step = Math.min(dist, 340 * dt);
+      mine.x += (dx / dist) * step;
+      mine.y += (dy / dist) * step;
+    }
+  }
 
   if (isBatchDue(mine, dt)) {
     mine.storedDamage += mine.pendingDamage;
@@ -389,7 +426,11 @@ function updateQueen(world: EngineWorldState, dt: number, onEnemyDeath: (e: Enem
   }
 }
 
-export function drawLivingWeapons(ctx: CanvasRenderingContext2D, world: EngineWorldState): void {
+export function drawLivingWeapons(
+  ctx: CanvasRenderingContext2D,
+  world: EngineWorldState,
+  atlas?: SpriteAtlas
+): void {
   const lw = world.livingWeapons;
   const t = world.totalTime;
 
@@ -421,26 +462,84 @@ export function drawLivingWeapons(ctx: CanvasRenderingContext2D, world: EngineWo
 
   if (lw.bigMine) {
     const m = lw.bigMine;
-    const pulse = m.armed ? 1 + Math.sin(t * 28) * 0.16 : 1 + Math.sin(t * 5) * 0.05;
+    const armProgress = m.armed ? Math.max(0, Math.min(1, 1 - m.armTimer / 0.4)) : 0;
+    const feedSwell = 1 + m.feedFlash * 0.12;
+    const breathe = m.armed
+      ? 1 + armProgress * 0.14 + Math.sin(t * 14) * 0.04
+      : 1 + Math.sin(t * 3.2) * 0.025;
+    const scale = feedSwell * breathe;
+    const bodyDia = (46 + m.feedCount * 2.4) * scale;
+
     ctx.save();
-    ctx.strokeStyle = m.armed ? 'rgba(249, 115, 22, 0.85)' : 'rgba(251, 191, 36, 0.35)';
-    ctx.lineWidth = 1.8;
-    ctx.setLineDash([6, 6]);
+    // Blast radius boundary & subtle amber/crimson fill when armed
+    if (m.armed) {
+      const zoneGrad = ctx.createRadialGradient(m.x, m.y, bodyDia * 0.25, m.x, m.y, m.radius);
+      zoneGrad.addColorStop(0, `rgba(249, 115, 22, ${(0.12 + armProgress * 0.16).toFixed(3)})`);
+      zoneGrad.addColorStop(1, 'rgba(239, 68, 68, 0.03)');
+      ctx.fillStyle = zoneGrad;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = m.armed ? 'rgba(249, 115, 22, 0.82)' : 'rgba(251, 191, 36, 0.34)';
+    ctx.lineWidth = m.armed ? 2.2 : 1.6;
+    ctx.setLineDash([7, 6]);
     ctx.beginPath();
     ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#312E81';
-    ctx.strokeStyle = '#FDE047';
-    ctx.lineWidth = 2.2;
+
+    // Soft warm core aura beneath the mine chassis
+    const auraR = bodyDia * 0.72;
+    const aura = ctx.createRadialGradient(m.x, m.y, auraR * 0.15, m.x, m.y, auraR);
+    aura.addColorStop(
+      0,
+      m.armed ? 'rgba(239, 68, 68, 0.45)' : `rgba(245, 158, 11, ${(0.22 + m.feedFlash * 0.22).toFixed(3)})`
+    );
+    aura.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(m.x, m.y, (14 + m.feedCount * 1.1) * pulse, 0, Math.PI * 2);
+    ctx.arc(m.x, m.y, auraR, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = m.armed ? '#EF4444' : '#FBBF24';
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, 5, 0, Math.PI * 2);
-    ctx.fill();
+
+    // Armed anticipation countdown ring around the chassis
+    if (m.armed) {
+      const ringR = bodyDia * 0.58;
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.92)';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * armProgress);
+      ctx.stroke();
+    }
+
+    // Bespoke hand-painted riveted naval mine sprite (with iron/brass fallback while loading)
+    const sprite = atlas?.units.ordnance_big_mine;
+    ctx.translate(m.x, m.y);
+    ctx.rotate(t * (m.armed ? 1.4 : 0.35));
+    if (sprite?.ready) {
+      ctx.drawImage(sprite.canvas, -bodyDia * 0.5, -bodyDia * 0.5, bodyDia, bodyDia);
+    } else {
+      const r = bodyDia * 0.42;
+      ctx.fillStyle = '#3B3632';
+      ctx.strokeStyle = '#C9963B';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      for (let k = 0; k < 8; k += 1) {
+        const a = (k / 8) * Math.PI * 2;
+        ctx.fillStyle = '#B88735';
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * (r + 3), Math.sin(a) * (r + 3), 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = m.armed ? '#EF4444' : '#F59E0B';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 

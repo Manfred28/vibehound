@@ -79,19 +79,46 @@ describe('Bounce markers', () => {
     expect(marks()).toBe(1);
   });
 
-  it('marks the wall 1.5s ahead, or from launch for bank shots, and caps volleys', () => {
+  it('marks the wall within 1.0s ahead (including bank shots) and caps non-bank volleys', () => {
     const world = createInitialWorldState();
     const wallMarks = () => {
       const { ctx, marks } = countingContext();
       renderBounceWallMarks(ctx, world);
       return marks();
     };
+    // Far from the wall (~3.1s away at 220 px/s): both normal and bank shots stay quiet until 1.0s out.
     fireDisc(world, world.arenaBounds.minX + 700, Math.PI);
-    expect(wallMarks()).toBe(0);
     fireDisc(world, world.arenaBounds.minX + 700, Math.PI, { bank: true });
+    expect(wallMarks()).toBe(0);
+    // Bank shot within 1.0s (~0.68s away) gets marked outside the volley cap.
+    fireDisc(world, world.arenaBounds.minX + 165, Math.PI, { bank: true });
     expect(wallMarks()).toBe(1);
     for (let i = 0; i < 9; i += 1) fireDisc(world, world.arenaBounds.minX + 60 + i * 5, Math.PI);
     expect(wallMarks()).toBe(1 + MAX_VOLLEY_WALL_MARKS);
+  });
+
+  it('guarantees bounced enemy shots retain enough lifetime after rebounding to stay a threat', () => {
+    const world = createInitialWorldState();
+    world.player.x = 640;
+    world.player.y = 300;
+    // Shot starts 110px from the left wall with only 0.65s lifetime (hits wall around 0.44s with ~0.2s left).
+    fireDisc(world, world.arenaBounds.minX + 110, Math.PI, { lifetime: 0.65 });
+    const b = world.enemyBullets[0];
+    let t = 0;
+    while (b.bouncesRemaining > 0 && t < 2) {
+      updateEnemyBullets(world, DT, () => {});
+      t += DT;
+    }
+    expect(b.active).toBe(true);
+    expect(b.bouncesRemaining).toBe(0);
+    expect(b.lifetime).toBeGreaterThanOrEqual(2.5);
+  });
+
+  it('ignores negative wall intersection times when a bullet is past the bounce pad heading outward', () => {
+    const world = createInitialWorldState();
+    fireDisc(world, world.arenaBounds.minX + 2, Math.PI, { lifetime: 4 });
+    const b = world.enemyBullets[0];
+    expect(forecastWallBounce(world, b, createWallBounceForecast())).toBe(false);
   });
 
   it("marks Forge-Captain Cinder's bank shots but not the slag she aims straight at the player", () => {

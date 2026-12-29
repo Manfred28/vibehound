@@ -1,8 +1,8 @@
 import { createWallBounceForecast, forecastWallBounce } from '../engine/bulletBounce';
 import { ENEMY_BULLET_CAP, type EnemyBullet, type EngineWorldState } from '../engineState';
 
-/** Wall marks appear this long before the bounce. Aimed bank shots show theirs from launch. */
-export const BOUNCE_WARNING_SEC = 1.5;
+/** Wall marks appear this long before the bounce so telegraphs stay timely and readable. */
+export const BOUNCE_WARNING_SEC = 1.0;
 /** Dense volleys only mark the walls for the shots about to land. */
 export const MAX_VOLLEY_WALL_MARKS = 4;
 
@@ -111,12 +111,12 @@ export function renderBounceWallMarks(ctx: CanvasRenderingContext2D, world: Engi
   for (let i = 0; i < ENEMY_BULLET_CAP; i += 1) {
     const b = world.enemyBullets[i];
     if (!b.active || !forecastWallBounce(world, b, forecast)) continue;
+    const t = forecast.t;
+    if (t > BOUNCE_WARNING_SEC) continue;
     if (b.isBankShot) {
       drawWallMark(ctx);
       continue;
     }
-    const t = forecast.t;
-    if (t > BOUNCE_WARNING_SEC) continue;
 
     let slot = count;
     while (slot > 0 && soonestTime[slot - 1] > t) slot -= 1;

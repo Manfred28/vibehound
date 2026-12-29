@@ -10,9 +10,9 @@ import dogPlaneUrl from '../assets/images/plane_barnaby_terrier_1798241414699.jp
 import mothPlaneUrl from '../assets/images/plane_alchemist_moth_1798125435508.jpg';
 import broadheadPlaneUrl from '../assets/images/plane_iron_broadhead_1798125436656.jpg';
 import swiftPlaneUrl from '../assets/images/plane_tesla_swift_1798125436507.jpg';
-import mottlePortraitUrl from '../assets/images/portrait_dr_mottle_1798125439092.jpg';
-import pippaPortraitUrl from '../assets/images/portrait_pippa_spark_1798125437388.jpg';
-import bruiserPortraitUrl from '../assets/images/portrait_sgt_bruiser_1798125437005.jpg';
+import mottlePortraitUrl from '../assets/images/portrait_dr_mottle_square_1798526800519.jpg';
+import pippaPortraitUrl from '../assets/images/portrait_pippa_spark_square_1798526798788.jpg';
+import bruiserPortraitUrl from '../assets/images/portrait_sgt_bruiser_square_1798526798466.jpg';
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import { getRelicDef } from '../game/relics/relicCatalog';
 import type { FlatDefenseProfile, RelicId, RunState, StarterPlaneId } from '../game/types';
@@ -119,7 +119,7 @@ export function WaxSealStamp({
   );
 }
 
-/** Circular brass-rimmed pilot medallion portrait matched to the active starter airframe. */
+/** Square brass-rimmed pilot portrait frame matched to the active starter airframe. */
 export function PilotPortraitMedallion({
   planeId = 'terrier',
   sizeClass = 'w-12 h-12',
@@ -129,19 +129,17 @@ export function PilotPortraitMedallion({
 }) {
   const plane = getStarterPlane(planeId);
   const portraitSrc = PILOT_PORTRAIT_BY_PLANE[planeId] ?? barnabyPortraitUrl;
-  const cropClass =
-    planeId === 'terrier'
-      ? 'w-full h-full object-cover object-top scale-105'
-      : 'w-full h-full object-cover object-center scale-[1.15]';
+  const cropClass = 'w-full h-full object-cover object-top scale-[1.06]';
 
   return (
     <div
-      className={`relative ${sizeClass} rounded-full p-[3px] shrink-0 bg-gradient-to-b from-[#FCE29A] via-[#C38C30] to-[#5E3A0B] shadow-[0_4px_12px_rgba(0,0,0,0.7)]`}
+      className={`relative ${sizeClass} rounded-lg p-[3px] shrink-0 bg-gradient-to-b from-[#FCE29A] via-[#C38C30] to-[#5E3A0B] shadow-[0_4px_12px_rgba(0,0,0,0.7)]`}
     >
-      <div className="w-full h-full rounded-full overflow-hidden bg-[#1D150D] ring-1 ring-[#3D2508]">
+      <div className="w-full h-full rounded-[5px] overflow-hidden bg-[#1D150D] ring-1 ring-[#3D2508]">
         <img
           src={portraitSrc}
           alt={plane.pilotName}
+          decoding="sync"
           referrerPolicy="no-referrer"
           className={cropClass}
         />

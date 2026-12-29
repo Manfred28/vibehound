@@ -1,5 +1,6 @@
-import { Archive, BookOpen, Check, Lock, Plane } from 'lucide-react';
+import { Archive, BookOpen, Check, Lock, Plane, ScrollText } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
+import chartRollUrl from '../assets/images/post_chart_unrolling_1798241410396.jpg';
 import deskUrl from '../assets/images/post_desk_backdrop_1798241410391.jpg';
 import chartUrl from '../assets/images/ui_bg_warroom_chart_1798115715862.jpg';
 import { FLIGHT_LOGS, getFlightLog, type FlightLogId } from '../game/challenges/flightLogs';
@@ -98,6 +99,7 @@ export function PostScreen({
   const [deskRemark, setDeskRemark] = useState<string | null>(null);
   const [remarkClicks, setRemarkClicks] = useState<Partial<Record<PostCastMemberId, number>>>({});
   const [logbookOpen, setLogbookOpen] = useState(false);
+  const [chartScrollsOpen, setChartScrollsOpen] = useState(false);
 
   const dueScene = getDueScene(meta);
   const scene = dueScene ?? pageScene ?? banterScene;
@@ -170,10 +172,10 @@ export function PostScreen({
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#160E08] text-[#FAF2E2] select-none">
-      <img src={deskUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+      <img src={deskUrl} alt="" decoding="sync" referrerPolicy="no-referrer" className="absolute inset-0 w-full h-full object-cover" />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,8,4,0.45)_0%,rgba(14,8,4,0.12)_45%,rgba(14,8,4,0.6)_100%)]" />
 
-      <div inert={scene !== null || logbookOpen} className="relative h-full flex flex-col">
+      <div inert={scene !== null || logbookOpen || chartScrollsOpen} className="relative h-full flex flex-col">
         <header className="shrink-0 px-3 sm:px-8 wh-safe-top pb-1 flex items-center justify-between gap-3">
           <h1 className="font-display text-xl sm:text-4xl short:text-xl font-bold text-[#FFF1CE] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
             Winghound Post
@@ -322,7 +324,7 @@ export function PostScreen({
               aria-label="Buster's chart"
               className="relative rounded-xl overflow-hidden shadow-2xl shadow-black/70 text-[#2B180A]"
             >
-              <img src={chartUrl} alt="" className="absolute inset-0 w-full h-full object-fill" />
+              <img src={chartUrl} alt="" decoding="sync" referrerPolicy="no-referrer" className="absolute inset-0 w-full h-full object-fill" />
               <div className="relative px-5 sm:px-14 py-5 sm:py-10 short:px-10 short:py-3">
                 <div role="tablist" aria-label="Chart sheets" className="flex flex-wrap gap-1.5 sm:gap-2">
                   {tabs.map((t) => {
@@ -370,16 +372,26 @@ export function PostScreen({
                 </div>
 
                 <div key={tab} className="page-turn mt-3 sm:mt-4 short:mt-1.5">
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <h2 className="font-display text-xl sm:text-3xl short:text-lg font-bold">
-                      {sheet?.title ?? 'Flight Logs'}
-                    </h2>
-                    {isTabComplete(tab, meta) && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#4F6B2C]/70 bg-[#DDE5C4] px-2.5 py-0.5 text-xs sm:text-sm font-bold text-[#35501A]">
-                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                        All restored
-                      </span>
-                    )}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <h2 className="font-display text-xl sm:text-3xl short:text-lg font-bold">
+                        {sheet?.title ?? 'Flight Logs'}
+                      </h2>
+                      {isTabComplete(tab, meta) && (
+                        <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#35501A]">
+                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          All restored
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setChartScrollsOpen(true)}
+                      className="min-h-[38px] px-3 rounded-md border-2 border-[#8A5E22]/70 bg-[#FFF8E4]/90 hover:bg-white text-xs sm:text-sm font-display font-bold text-[#3A1D07] inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <ScrollText className="w-4 h-4 text-[#8A5E22]" aria-hidden="true" />
+                      Inspect Full Chart
+                    </button>
                   </div>
                   {tab === 'logs' && (
                     <p className="text-sm sm:text-base">
@@ -449,6 +461,17 @@ export function PostScreen({
 
       {scene && <PostScene key={scene.id} scene={scene} onDone={() => finishScene(scene)} />}
       {logbookOpen && <Logbook meta={meta} onClose={() => setLogbookOpen(false)} />}
+      {chartScrollsOpen && (
+        <ChartScrollsModal
+          meta={meta}
+          activeTab={tab}
+          onSelectSheet={(sheetId) => {
+            showTab(sheetId);
+            setChartScrollsOpen(false);
+          }}
+          onClose={() => setChartScrollsOpen(false)}
+        />
+      )}
     </div>
   );
 }
@@ -885,6 +908,118 @@ function Logbook({ meta, onClose }: { meta: MetaSaveState; onClose: () => void }
         >
           Close
         </button>
+      </div>
+    </div>
+  );
+}
+
+/** Full unobstructed view of Buster's five unrolled chart scrolls, mapped directly to Sheets I–V. */
+function ChartScrollsModal({
+  meta,
+  activeTab,
+  onSelectSheet,
+  onClose,
+}: {
+  meta: MetaSaveState;
+  activeTab: ChartTab;
+  onSelectSheet: (sheetId: ChartSheetId) => void;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  const fiveSheets = CHART_SHEETS.slice(0, 5);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Buster's Five-Sheet Sky Chart"
+      onClick={onClose}
+      className="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-black/75 select-none"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="wh-parchment-card relative w-full max-w-[920px] max-h-[92vh] flex flex-col rounded-xl p-4 sm:p-6 short:p-3 gap-3 text-[#2B180A]"
+      >
+        <BrassCornerRivets inset="inset-1.5" />
+        <div className="flex items-start justify-between gap-3 shrink-0">
+          <div>
+            <h2 className="font-display text-xl sm:text-2xl font-bold leading-tight">
+              Buster&apos;s Sky Chart — Five Sheets
+            </h2>
+            <p className="text-xs sm:text-sm text-[#5E3A12]">
+              Each rolled sheet corresponds to one of the five numbered chart tabs on Odile&apos;s desk. Pick any sheet to open its pages.
+            </p>
+          </div>
+          <button
+            type="button"
+            autoFocus
+            onClick={onClose}
+            className="wh-btn-steel min-h-[40px] px-4 rounded-lg text-sm font-bold cursor-pointer shrink-0"
+          >
+            Close
+          </button>
+        </div>
+
+        <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden rounded-lg border-2 border-[#8A5E22] bg-[#1A1008]">
+          <img
+            src={chartRollUrl}
+            alt="Buster's five hand-inked sky chart sheets rolled out across Odile's desk"
+            decoding="sync"
+            referrerPolicy="no-referrer"
+            className="max-h-[46vh] w-full object-contain"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 shrink-0">
+          {fiveSheets.map((s) => {
+            const sheetPages = CHART_PAGES.filter((p) => !p.flight && p.sheet === s.id);
+            const restoredCount = sheetPages.filter((p) => getPageStatus(p, meta).state === 'restored').length;
+            const open = s.isOpen(meta);
+            const complete = isTabComplete(s.id, meta);
+            const isCurrent = activeTab === s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => onSelectSheet(s.id)}
+                className={`rounded-lg border-2 p-2.5 text-left flex flex-col justify-between gap-1 cursor-pointer transition-transform hover:-translate-y-0.5 ${
+                  isCurrent
+                    ? 'bg-[#6B3A12] border-[#3A1D07] text-[#FFF1CE]'
+                    : complete
+                      ? 'bg-[#DDE5C4] border-[#4F6B2C] text-[#2B3F14]'
+                      : open
+                        ? 'bg-[#FFF8E4] border-[#8A5E22]/75 hover:bg-white'
+                        : 'bg-[#EAD6A8]/75 border-dashed border-[#8A5E22]/55 opacity-80'
+                }`}
+              >
+                <div className="font-display text-sm font-bold leading-tight">
+                  {ROMAN[s.id - 1]}. {s.title}
+                </div>
+                <div
+                  className={`text-xs font-semibold leading-snug ${
+                    isCurrent ? 'text-[#F5DFA6]' : open ? 'text-[#5E3A12]' : 'text-[#7A4A1A]'
+                  }`}
+                >
+                  {complete
+                    ? `All ${sheetPages.length} restored`
+                    : open
+                      ? `${restoredCount} / ${sheetPages.length} restored`
+                      : `Torn · ${s.opensWhen}`}
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

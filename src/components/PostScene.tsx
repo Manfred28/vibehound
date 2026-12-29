@@ -43,25 +43,32 @@ export function PostScene({ scene, onDone }: { scene: Scene; onDone: () => void 
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onDone]);
 
+  const hasStageArt = showsChart || Boolean(picture);
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={scene.title}
-      className="fixed inset-0 z-40 flex items-end justify-center p-3 sm:p-8 short:p-3 bg-[linear-gradient(180deg,rgba(12,7,3,0.35)_0%,rgba(12,7,3,0.8)_100%)] select-none"
+      className="fixed inset-0 z-40 flex flex-col items-center justify-end gap-3 sm:gap-4 short:gap-2 p-3 sm:p-6 short:p-2.5 bg-[linear-gradient(180deg,rgba(12,7,3,0.48)_0%,rgba(12,7,3,0.84)_100%)] select-none"
     >
-      {showsChart && (
-        <img
-          src={chartRollUrl}
-          alt="Five chart sheets rolled out across the desk, most of them torn"
-          referrerPolicy="no-referrer"
-          className="chart-unroll absolute left-1/2 top-[6%] h-[62%] max-w-[94vw] -translate-x-1/2 object-cover rounded-lg border-2 border-[#B88735] shadow-2xl shadow-black/80"
-        />
+      {hasStageArt && (
+        <div className="flex-1 min-h-0 w-full max-w-[960px] flex items-center justify-center overflow-hidden">
+          {showsChart ? (
+            <img
+              src={chartRollUrl}
+              alt="Five chart sheets rolled out across the desk, most of them torn"
+              decoding="sync"
+              referrerPolicy="no-referrer"
+              className="chart-unroll max-h-full max-w-full object-contain rounded-lg border-2 border-[#B88735] bg-[#1A1008] shadow-2xl shadow-black/80"
+            />
+          ) : (
+            picture && <ScenePicture id={picture} />
+          )}
+        </div>
       )}
-      {picture && <ScenePicture id={picture} />}
       <section
-        key={index}
-        className={`radio-chatter-enter relative w-full max-w-[860px] rounded-2xl p-4 sm:p-6 short:p-3 ${
+        className={`radio-chatter-enter relative shrink-0 w-full max-w-[860px] rounded-2xl p-4 sm:p-6 short:p-3 ${
           isLetterLine
             ? 'wh-parchment-card text-[#2B180A] shadow-2xl shadow-black/80'
             : 'wh-walnut-panel'
@@ -91,10 +98,10 @@ export function PostScene({ scene, onDone }: { scene: Scene; onDone: () => void 
               speakerId={line.speaker}
               mood={line.mood}
               speaking={!isLetterLine}
-              sizeClass="w-20 h-20 sm:w-40 sm:h-40 short:w-20 short:h-20"
+              sizeClass="w-20 h-20 sm:w-36 sm:h-36 short:w-20 short:h-20"
             />
           )}
-          <div className="min-w-0 flex-1 sm:min-h-[152px] short:min-h-[76px]">
+          <div key={index} className="radio-chatter-enter min-w-0 flex-1 sm:min-h-[120px] short:min-h-[64px]">
             {speaker && (
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                 <p

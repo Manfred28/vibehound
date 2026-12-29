@@ -64,6 +64,7 @@ import { useRoguelikeRun } from './hooks/useRoguelikeRun';
 import { useSavedProgress } from './hooks/useSavedProgress';
 import { useUiSounds } from './hooks/useUiSounds';
 import { useWinghoundEngine } from './hooks/useWinghoundEngine';
+import { warmUiImageCache } from './ui/imagePreload';
 
 type AppScreen = 'title' | 'plane_select' | 'map' | 'combat' | 'victory' | 'defeat' | 'post' | 'flight_log';
 
@@ -85,6 +86,11 @@ export function App() {
       typeof window !== 'undefined' &&
       ('ontouchstart' in window || navigator.maxTouchPoints > 0)
   );
+
+  // Warm recurring UI portraits, backdrops, and plane cutouts during idle time.
+  useEffect(() => {
+    warmUiImageCache();
+  }, []);
 
   // Catch iPads / hybrid tablets whose initial feature-detection missed touch capability.
   useEffect(() => {
@@ -769,6 +775,7 @@ export function App() {
               run={activeRun}
               chainReadout={runCtrl.chainReadout}
               newlyUnlocked={runCtrl.lastRunUnlocks}
+              unlockAwards={runCtrl.lastRunUnlockAwards}
               landing={runCtrl.meta.lastLanding}
               lastBossWire={screen === 'victory' ? lastBossWire : null}
               onNewSortie={() => {

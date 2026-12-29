@@ -136,14 +136,14 @@ describe('Horizontal sprite sheet segment finder', () => {
 });
 
 describe('Combat sprite animation coverage (100% roster)', () => {
-  it('animates 100% of all 43 combat units with 14 hand-painted 3-frame sheets on disk and 29 articulated units', () => {
+  it('animates 100% of all 43 combat units with 7 verified in-sync 3-frame sheets on disk and 36 articulated units', () => {
     const summary = getCombatSpriteAnimationManifestSummary();
     // 43 units: original 40 + 3 bespoke starter airframes (player_broadhead, player_swift, player_moth).
     expect(summary.totalCombatUnits).toBe(43);
     expect(summary.animatedUnits).toBe(43);
     expect(summary.staticUnits).toEqual([]);
-    expect(summary.handPaintedSheetUnits.length).toBe(14);
-    expect(summary.articulatedOnlyUnits.length).toBe(29);
+    expect(summary.handPaintedSheetUnits.length).toBe(7);
+    expect(summary.articulatedOnlyUnits.length).toBe(36);
 
     const sheetKeys = summary.handPaintedSheetUnits.map((u) => u.key);
     expect(sheetKeys).toEqual(
@@ -152,16 +152,9 @@ describe('Combat sprite animation coverage (100% roster)', () => {
         'treasure_cat',
         'boss_zeppelin',
         'boss_arachne',
-        'boss_ignis',
         'boss_purrdition',
         'boss_nyx_awakened',
         'boss_vault_king',
-        'boss_maw_leviathan',
-        'boss_maw_awakened',
-        'boss_maw_frenzy',
-        'boss_solarius_light',
-        'boss_solarius_choir',
-        'boss_solarius_zenith',
       ])
     );
 

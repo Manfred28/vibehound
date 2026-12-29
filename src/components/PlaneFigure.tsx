@@ -44,6 +44,8 @@ export function PlaneFigure({
       <img
         src={url}
         alt={alt}
+        decoding="sync"
+        referrerPolicy="no-referrer"
         draggable={false}
         className={`relative block max-w-none ${fit === 'height' ? 'h-full w-auto' : 'w-full h-auto'}`}
       />

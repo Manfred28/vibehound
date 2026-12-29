@@ -19,7 +19,12 @@ import {
   WORLD_H,
   WORLD_W,
 } from '../engineState';
-import { getBouncePad, getReboundAngle, getReboundSpeed } from './bulletBounce';
+import {
+  getBouncePad,
+  getReboundAngle,
+  getReboundSpeed,
+  MIN_POST_BOUNCE_LIFETIME_SEC,
+} from './bulletBounce';
 
 export type DamagePlayerFn = (
   rawDamage: number,
@@ -268,6 +273,7 @@ export function updateEnemyBullets(
       }
       if (bouncedWall) {
         b.bouncesRemaining -= 1;
+        b.lifetime = Math.max(b.lifetime, MIN_POST_BOUNCE_LIFETIME_SEC);
         // Rebounds bend slightly toward Barnaby. The wall mark is drawn from the same math.
         const spd = getReboundSpeed(b.vx, b.vy);
         const reflAng = getReboundAngle(b.x, b.y, b.vx, b.vy, p.x, p.y);

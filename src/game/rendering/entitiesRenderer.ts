@@ -650,7 +650,7 @@ export function renderPlayer(
   if (world.castPlan?.wingmanNode) {
     drawClockworkWingman(ctx, world.wingmanX, world.wingmanY, world.wingmanAngle, world.totalTime);
   }
-  drawLivingWeapons(ctx, world);
+  drawLivingWeapons(ctx, world, atlas);
 
   // Active Energy Shield cobalt Fresnel dome & specular shimmer arcs around player airframe
   if (p.maxShield > 0 && p.shield > 0) {

@@ -41,7 +41,7 @@ export function ScenePicture({ id }: { id: ScenePictureId }) {
   const failed = failedId === id;
 
   return (
-    <figure className="radio-chatter-enter absolute left-1/2 top-[5%] short:top-2 h-[54%] w-[min(94vw,960px)] short:w-auto short:aspect-video -translate-x-1/2 overflow-hidden rounded-xl border-2 border-[#B88735] bg-[#1A1008] shadow-2xl shadow-black/85">
+    <figure className="radio-chatter-enter relative max-h-full w-auto max-w-[min(94vw,920px)] aspect-video overflow-hidden rounded-xl border-2 border-[#B88735] bg-[#1A1008] shadow-2xl shadow-black/85">
       {failed ? (
         <div
           role="img"
@@ -55,6 +55,7 @@ export function ScenePicture({ id }: { id: ScenePictureId }) {
         <img
           src={src}
           alt={alt}
+          decoding="sync"
           referrerPolicy="no-referrer"
           onError={() => setFailedId(id)}
           className="h-full w-full object-cover"

@@ -3,19 +3,68 @@
  * What Postmarks buy is in `chartPages.ts`.
  */
 
-import { TOP_ASCENSION } from '../ascension';
-import { getBossRelic } from '../relics/relicCatalog';
+import { SOLAR_CROWN_ASCENSIONS, TOP_ASCENSION } from '../ascension';
+import { getStarterPlane } from '../airframes/starterPlanes';
+import { MODULE_BLUEPRINTS } from '../ordnance/moduleCatalog';
+import { getBossRelic, getRelicDef } from '../relics/relicCatalog';
 import { pickOdileLine } from '../story/odileLines';
 import type {
   AscensionLevel,
   BossKindId,
   MetaSaveState,
+  ModuleArchetypeId,
   PostLanding,
+  RelicId,
   RunEndOutcome,
   RunHistoryEntry,
   RunState,
+  StarterPlaneId,
 } from '../types';
-import { getBossAct, getBossName, getNewcomer, getNyxTalk, hasBeaten } from './chartPages';
+import {
+  CHART_PAGES,
+  CHART_SHEETS,
+  type ChartPageId,
+  type ChartSheetId,
+  getBossAct,
+  getBossName,
+  getNewcomer,
+  getNyxTalk,
+  getPageStatus,
+  hasBeaten,
+} from './chartPages';
+
+export type RunUnlockAward =
+  | {
+      kind: 'altitude';
+      level: AscensionLevel;
+      title: string;
+      summary: string;
+    }
+  | {
+      kind: 'boss_relic';
+      relicId: RelicId;
+      name: string;
+      summary: string;
+      bossKind: BossKindId;
+      bossName: string;
+    }
+  | {
+      kind: 'chart_sheet';
+      sheetId: ChartSheetId;
+      title: string;
+      openPageCount: number;
+      detail: string;
+    }
+  | {
+      kind: 'chart_page';
+      pageId: ChartPageId;
+      title: string;
+      isFlightLog: boolean;
+      detail: string;
+      pilotId?: StarterPlaneId;
+      moduleIds?: readonly ModuleArchetypeId[];
+      relicIds?: readonly RelicId[];
+    };
 
 export const META_SAVE_VERSION = 3;
 export const MAX_RUN_HISTORY = 10;
@@ -122,6 +171,37 @@ function buildRunHistoryEntry(
   };
 }
 
+function describeOpenedPage(page: (typeof CHART_PAGES)[number]): string {
+  if (page.pilot) {
+    const plane = getStarterPlane(page.pilot);
+    return `Recruit ${plane.pilotName} (${plane.name}) at the Post.`;
+  }
+  if (page.strength) {
+    return `${page.strength.summary} Now open to restore at the Post.`;
+  }
+  if (page.flight) {
+    const rewards = [
+      ...(page.modules?.map((id) => MODULE_BLUEPRINTS[id].name) ?? []),
+      ...(page.relics?.map((id) => getRelicDef(id).name) ?? []),
+    ];
+    return rewards.length > 0
+      ? `New flight log on Odile's desk — clear it to unlock ${rewards.join(' & ')}.`
+      : `New flight log ready to fly at the Post.`;
+  }
+  const pieces = [
+    ...(page.modules?.map((id) => MODULE_BLUEPRINTS[id].name) ?? []),
+    ...(page.relics?.map((id) => getRelicDef(id).name) ?? []),
+  ];
+  if (pieces.length > 0) {
+    const list = pieces.length > 3 ? `${pieces.slice(0, 3).join(', ')} +${pieces.length - 3} more` : pieces.join(', ');
+    return `Now open at the Post: ${list}.`;
+  }
+  if (page.wakes) {
+    return `Now open at the Post — wakes ${getBossName(page.wakes)}.`;
+  }
+  return 'New chart page open to restore at the Post.';
+}
+
 /**
  * Lands a finished run at the Winghound Post. `run` must already include its last fight.
  * Quitting before a single fight was won leaves the save untouched.
@@ -136,24 +216,41 @@ export function landRun(
     bossLowestHpPct?: number;
   },
   now = Date.now()
-): { nextMeta: MetaSaveState; newlyUnlocked: string[] } {
+): { nextMeta: MetaSaveState; newlyUnlocked: string[]; unlockAwards: RunUnlockAward[] } {
   if (end.outcome === 'quit' && run.nodesCleared === 0) {
-    return { nextMeta: prev, newlyUnlocked: [] };
+    return { nextMeta: prev, newlyUnlocked: [], unlockAwards: [] };
   }
   const won = end.outcome === 'won';
   const lostTo = end.lostTo ?? null;
   const newlyUnlocked: string[] = [];
+  const unlockAwards: RunUnlockAward[] = [];
   const nyxTalk = getNyxTalk(prev);
 
   let maxUnlockedAscension = prev.maxUnlockedAscension;
   if (won && run.ascension >= prev.maxUnlockedAscension && prev.maxUnlockedAscension < TOP_ASCENSION) {
     maxUnlockedAscension = (prev.maxUnlockedAscension + 1) as AscensionLevel;
     newlyUnlocked.push(`Altitude ${maxUnlockedAscension}`);
+    const asc = SOLAR_CROWN_ASCENSIONS[maxUnlockedAscension];
+    unlockAwards.push({
+      kind: 'altitude',
+      level: maxUnlockedAscension,
+      title: asc.title,
+      summary: asc.summary,
+    });
   }
 
   for (const boss of new Set(run.bossesBeaten)) {
     if (!hasBeaten(prev, boss)) {
-      newlyUnlocked.push(`${getBossRelic(boss).name}: caches and Bazaars can now hold it`);
+      const relic = getBossRelic(boss);
+      newlyUnlocked.push(`${relic.name}: caches and Bazaars can now hold it`);
+      unlockAwards.push({
+        kind: 'boss_relic',
+        relicId: relic.id,
+        name: relic.name,
+        summary: relic.summary,
+        bossKind: boss,
+        bossName: getBossName(boss),
+      });
     }
   }
 
@@ -187,6 +284,46 @@ export function landRun(
     lastLandingAt: now,
     runHistory: [historyEntry, ...prevHistory].slice(0, MAX_RUN_HISTORY),
   };
+
+  // Detect newly opened Chart Sheets and newly unsealed Chart Pages / Flight Logs for celebratory debrief display.
+  const newlyOpenedSheetIds = new Set<ChartSheetId>();
+  for (const sheet of CHART_SHEETS) {
+    if (!sheet.isOpen(prev) && sheet.isOpen(nextMeta)) {
+      newlyOpenedSheetIds.add(sheet.id);
+      const openPageCount = CHART_PAGES.filter(
+        (p) => !p.flight && p.sheet === sheet.id && getPageStatus(p, nextMeta).state === 'open'
+      ).length;
+      unlockAwards.push({
+        kind: 'chart_sheet',
+        sheetId: sheet.id,
+        title: sheet.title,
+        openPageCount,
+        detail:
+          openPageCount > 0
+            ? `${openPageCount} new ${openPageCount === 1 ? 'page' : 'pages'} unrolled and ready at Odile's desk.`
+            : 'A new chart sheet has unrolled at Odile\'s desk.',
+      });
+    }
+  }
+
+  for (const page of CHART_PAGES) {
+    if (newlyOpenedSheetIds.has(page.sheet) && !page.flight) continue;
+    const prevState = getPageStatus(page, prev).state;
+    const nextState = getPageStatus(page, nextMeta).state;
+    if (prevState !== 'open' && nextState === 'open') {
+      unlockAwards.push({
+        kind: 'chart_page',
+        pageId: page.id,
+        title: page.title,
+        isFlightLog: Boolean(page.flight),
+        detail: describeOpenedPage(page),
+        pilotId: page.pilot,
+        moduleIds: page.modules,
+        relicIds: page.relics,
+      });
+    }
+  }
+
   nextMeta.lastLanding = {
     outcome: end.outcome,
     planeId: run.planeId,
@@ -212,5 +349,5 @@ export function landRun(
         !prev.runHistory.some((h) => h.ascension >= 1),
     }),
   };
-  return { nextMeta, newlyUnlocked };
+  return { nextMeta, newlyUnlocked, unlockAwards };
 }
