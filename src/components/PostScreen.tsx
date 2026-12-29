@@ -1,8 +1,13 @@
 import { Archive, BookOpen, Check, Lock, Plane, ScrollText } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
+import chartCloudlineUrl from '../assets/images/chart_sheet_cloudline_1798544004850.jpg';
+import chartLedgerUrl from '../assets/images/chart_sheet_flight_ledger_1798544010106.jpg';
+import chartFoundryUrl from '../assets/images/chart_sheet_foundry_sanctum_1798544007933.jpg';
+import chartSilkShaftsUrl from '../assets/images/chart_sheet_silk_shafts_1798544004966.jpg';
+import chartCrownUrl from '../assets/images/chart_sheet_the_crown_1798544008533.jpg';
+import chartDeepUrl from '../assets/images/chart_sheet_the_deep_1798544007526.jpg';
 import chartRollUrl from '../assets/images/post_chart_unrolling_1798241410396.jpg';
 import deskUrl from '../assets/images/post_desk_backdrop_1798241410391.jpg';
-import chartUrl from '../assets/images/ui_bg_warroom_chart_1798115715862.jpg';
 import { FLIGHT_LOGS, getFlightLog, type FlightLogId } from '../game/challenges/flightLogs';
 import { bringsOwnCats } from '../game/runMap/nodeEncounters';
 import { getClearReward, getFlightRecord, GOLD_POSTMARKS } from '../game/challenges/flightRecords';
@@ -71,6 +76,16 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V'] as const;
 const LEDGER_SHEET: ChartSheetId = 6;
 
 const LEVELS = ['easy', 'medium', 'hard'] as const;
+
+const CHART_SHEET_BG: Record<ChartTab, string> = {
+  1: chartCloudlineUrl,
+  2: chartSilkShaftsUrl,
+  3: chartFoundryUrl,
+  4: chartDeepUrl,
+  5: chartCrownUrl,
+  6: chartLedgerUrl,
+  logs: chartLedgerUrl,
+};
 
 const isVisible = (page: ChartPage, meta: MetaSaveState): boolean =>
   getPageStatus(page, meta).state !== 'torn';
@@ -322,10 +337,38 @@ export function PostScreen({
 
             <section
               aria-label="Buster's chart"
-              className="relative rounded-xl overflow-hidden shadow-2xl shadow-black/70 text-[#2B180A]"
+              className="relative flex flex-col text-[#2B180A]"
             >
-              <img src={chartUrl} alt="" decoding="sync" referrerPolicy="no-referrer" className="absolute inset-0 w-full h-full object-fill" />
-              <div className="relative px-5 sm:px-14 py-5 sm:py-10 short:px-10 short:py-3">
+              <ChartScrollRoller />
+              <div className="relative flex-1 mx-2 sm:mx-4 rounded-b-lg overflow-hidden bg-[#F1E2BE] border-2 border-t-0 border-[#2D1A0B] shadow-2xl shadow-black/75">
+                <img
+                  key={tab}
+                  src={CHART_SHEET_BG[tab]}
+                  alt=""
+                  decoding="sync"
+                  referrerPolicy="no-referrer"
+                  className={`absolute inset-0 w-full h-full object-cover object-center scale-[1.06] transition-opacity duration-200 pointer-events-none ${
+                    sheet && !sheet.isOpen(meta) ? 'opacity-80 sepia-[0.28]' : 'opacity-100'
+                  }`}
+                />
+                {/* Soft center parchment veil keeps dark ink text & cards crisp while margin illustrations shine */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_50%_46%,rgba(252,243,218,0.48)_0%,rgba(247,232,196,0.22)_60%,rgba(232,208,158,0.08)_100%)]"
+                />
+                {/* Cast shadow from the rolled parchment top cylinder */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-4 pointer-events-none bg-[linear-gradient(180deg,rgba(45,26,11,0.34)_0%,rgba(45,26,11,0)_100%)]"
+                />
+                {/* Crisp hand-inked double cartography frame matching Buster's rolled chart */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-1.5 sm:inset-2.5 rounded-sm border border-[#3A220E]/65 pointer-events-none"
+                />
+                <ChartBrassWeight className="hidden sm:block short:hidden absolute bottom-2.5 left-2.5 z-10" />
+                <ChartBrassWeight className="hidden sm:block short:hidden absolute bottom-2.5 right-2.5 z-10" />
+                <div className="relative px-4 sm:px-10 pt-4 sm:pt-6 pb-6 sm:pb-12 short:px-6 short:py-3">
                 <div role="tablist" aria-label="Chart sheets" className="flex flex-wrap gap-1.5 sm:gap-2">
                   {tabs.map((t) => {
                     const count = newPages.filter((p) => getPageTab(p) === t).length;
@@ -435,6 +478,7 @@ export function PostScreen({
                   </div>
                 </div>
               </div>
+              </div>
             </section>
           </div>
         </main>
@@ -473,6 +517,39 @@ export function PostScreen({
         />
       )}
     </div>
+  );
+}
+
+function ChartScrollRoller() {
+  return (
+    <div aria-hidden="true" className="relative z-10 flex items-center select-none pointer-events-none">
+      {/* Left turned wooden scroll knob */}
+      <div className="w-3 sm:w-4 h-4 sm:h-5 short:h-3.5 shrink-0 rounded-l-full border-2 border-r-0 border-[#261408] bg-[linear-gradient(180deg,#A6763E_0%,#6D461E_55%,#3F250E_100%)] shadow-md" />
+      <div className="w-1.5 sm:w-2 h-5 sm:h-7 short:h-4 shrink-0 rounded-sm border-2 border-[#261408] bg-[linear-gradient(180deg,#C99850_0%,#855823_55%,#4B2E0F_100%)]" />
+      {/* Rolled cream parchment cylinder */}
+      <div className="relative flex-1 h-5 sm:h-7 short:h-4 rounded-sm border-y-2 border-[#261408] bg-[linear-gradient(180deg,#D8BA84_0%,#FAF0D3_28%,#EED7A6_62%,#B4894D_100%)] shadow-[0_5px_10px_rgba(0,0,0,0.5)]">
+        <div className="absolute inset-x-3 top-1 h-px bg-[#FFFDF5]/75" />
+        <div className="absolute inset-x-2 bottom-1 h-px bg-[#5C3A16]/45" />
+      </div>
+      {/* Right turned wooden scroll knob */}
+      <div className="w-1.5 sm:w-2 h-5 sm:h-7 short:h-4 shrink-0 rounded-sm border-2 border-[#261408] bg-[linear-gradient(180deg,#C99850_0%,#855823_55%,#4B2E0F_100%)]" />
+      <div className="w-3 sm:w-4 h-4 sm:h-5 short:h-3.5 shrink-0 rounded-r-full border-2 border-l-0 border-[#261408] bg-[linear-gradient(180deg,#A6763E_0%,#6D461E_55%,#3F250E_100%)] shadow-md" />
+    </div>
+  );
+}
+
+function ChartBrassWeight({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 44 44"
+      aria-hidden="true"
+      className={`w-8 h-8 pointer-events-none drop-shadow-[0_3px_4px_rgba(28,15,5,0.5)] ${className}`}
+    >
+      <circle cx="22" cy="22" r="19" fill="#9E722B" stroke="#241308" strokeWidth="2.5" />
+      <circle cx="22" cy="22" r="14.5" fill="#C69745" stroke="#3D240E" strokeWidth="1.4" />
+      <circle cx="22" cy="22" r="8.5" fill="#DFB562" stroke="#3D240E" strokeWidth="1.4" />
+      <path d="M13 13a13 13 0 0 1 14-3" fill="none" stroke="#FFF4D2" strokeWidth="1.8" strokeLinecap="round" opacity="0.65" />
+    </svg>
   );
 }
 
