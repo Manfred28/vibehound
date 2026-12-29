@@ -367,6 +367,7 @@ export function createInitialWorldState(): EngineWorldState {
       chaffSpeedTimer: 0,
       emergencyChuteUsed: false,
       fireTimer: 0.12,
+      alongsideTimer: 0.12,
       castBlockCursor: 0,
       hitFlash: 0,
       recoilTimer: 0,

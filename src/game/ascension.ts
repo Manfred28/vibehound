@@ -117,7 +117,7 @@ export const MAX_STRAY_HULL_COST = 2.5;
 
 /**
  * Rank 1: who may stray into each act. The map rolls one of them for every fight, among the cats
- * of bosses the player has beaten (`getStrayPool`). Picked by the hull they cost: decision 0061.
+ * of bosses the player has beaten (`getStrayPool`). Picked by the hull they cost: decision 0062.
  */
 export const STRAYS: Record<1 | 2 | 3, readonly EnemyKind[]> = {
   1: [

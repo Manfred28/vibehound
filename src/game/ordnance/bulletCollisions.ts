@@ -18,7 +18,7 @@ import { isTargetOnRehitIcd, recordTargetRehitIcd, releasePlayerBullet } from '.
 import { fireBounceTriggers, fireExpireTriggers, triggerBulletOnKill } from './bulletTriggers';
 import { applyCorrosiveStatus } from './corrosiveStatus';
 import { applyRimeAndShatter } from './cryoStatus';
-import { detonateFlakAirburst, detonateSkyMine } from './detonations';
+import { detonateSkyMine } from './detonations';
 import { fireTriggerPayload } from './emitCast';
 import { dealEnemyDamage, shouldFireTriggerOnEnemy } from './enemyDamage';
 import { ORBIT_REHIT_SEC, ORBIT_REPEAT_POWER } from './orbitFlight';
@@ -279,85 +279,3 @@ export function tryMineProximityBlast(
   return false;
 }
 
-/** Flak Canister proximity airburst when grazing near an enemy without direct contact (only when no pierce remains) */
-export function tryFlakProximityBurst(
-  world: EngineWorldState,
-  b: PlayerBullet,
-  onEnemyDeath: (e: EnemyUnit) => void
-): boolean {
-  if (!b.isShrapnel && b.pierce <= 0 && b.proximityRadius > 0 && b.age > 0.08) {
-    for (let eIdx = 0; eIdx < world.enemies.length; eIdx += 1) {
-      const e = world.enemies[eIdx];
-      if (e.hp <= 0 || e.id === b.lastHitEnemyId) continue;
-      const dx = b.x - e.x;
-      const dy = b.y - e.y;
-      const pr = b.proximityRadius + e.radius;
-      if (dx * dx + dy * dy <= pr * pr) {
-        const proxAim = Math.atan2(e.y - b.y, e.x - b.x);
-        const proxIsCrit = b.critChance > 0 && Math.random() < b.critChance;
-        const proxPrimaryDmg = Math.max(
-          2,
-          Math.round(b.damage * 0.92 * (proxIsCrit && b.critMult > 1 ? b.critMult : 1))
-        );
-        dealEnemyDamage(world, e, proxPrimaryDmg, b.sourceArchetype, b.depth, 'direct', true);
-        e.hitFlash = 0.08;
-        applyRimeAndShatter(
-          world,
-          e,
-          proxPrimaryDmg,
-          proxIsCrit,
-          b.rimeStacksOnHit,
-          b.shatterBonusMult,
-          b.shatterSplintersAdd,
-          false,
-          1,
-          b.sourceArchetype,
-          b.depth,
-          b.triggers,
-          proxAim,
-          (victim) => {
-            triggerBulletOnKill(world, b, victim, onEnemyDeath);
-            onEnemyDeath(victim);
-          }
-        );
-        if (b.corrosiveStacksOnHit > 0 && e.hp > 0) {
-          applyCorrosiveStatus(
-            world,
-            e,
-            proxPrimaryDmg,
-            b.corrosiveStacksOnHit,
-            b.corrosiveDpsMult,
-            b.corrosiveTickSpeedMult,
-            b.corrosiveBoilMult,
-            b.sourceArchetype,
-            b.depth,
-            (victim) => {
-              triggerBulletOnKill(world, b, victim, onEnemyDeath);
-              onEnemyDeath(victim);
-            }
-          );
-        }
-        if (e.hp <= 0) {
-          triggerBulletOnKill(world, b, e, onEnemyDeath);
-          onEnemyDeath(e);
-        }
-        detonateFlakAirburst(world, b, e.id, false, (victim) => {
-          triggerBulletOnKill(world, b, victim, onEnemyDeath);
-          onEnemyDeath(victim);
-        });
-        if (b.triggers.length > 0 && shouldFireTriggerOnEnemy(world, e)) {
-          for (const trig of b.triggers) {
-            if (trig.event === 'onHit') {
-              fireTriggerPayload(world, trig, b.x, b.y, proxAim, -1, onEnemyDeath, b.rootShotId);
-            } else if (trig.event === 'onCrit' && proxIsCrit) {
-              fireTriggerPayload(world, trig, b.x, b.y, proxAim, -1, onEnemyDeath, b.rootShotId);
-            }
-          }
-        }
-        fireExpireTriggers(world, b, proxAim, -1, onEnemyDeath);
-        return true;
-      }
-    }
-  }
-  return false;
-}

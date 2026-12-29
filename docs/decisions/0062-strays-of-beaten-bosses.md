@@ -1,8 +1,8 @@
-# 0061 — More strays, from beaten bosses, never twice in a row
+# 0062 — More strays, from beaten bosses, never twice in a row
 
 ## Metadata
 - **Date**: `2026-12-29`
-- **Game/Balance Version**: `1.18.52`
+- **Game/Balance Version**: `1.18.53`
 - **Status**: `Accepted`; replaces the pools of `0059`
 - **Affected Files**: `src/game/ascension.ts`, `src/game/runMap/nodeEncounters.ts`, `src/game/runMap/mapGenerator.ts`, `src/game/meta/chartPages.ts`, `src/hooks/useRoguelikeRun.ts`, `scripts/strayLab.ts`, `scripts/lib/strayWorker.ts`
 

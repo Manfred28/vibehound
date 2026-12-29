@@ -5,11 +5,11 @@ import { EnemyUnit, EngineWorldState, PlayerBullet } from '../engineState';
 import { detonateCryoSpireExpiry } from './cryoOrdnance';
 import {
   deployMagnetoVortex,
-  detonateFlakAirburst,
   detonateMagmaMortar,
   detonateNapalmCanister,
   detonateSkyMine,
 } from './detonations';
+import { burstFlakShell, isFlakShell } from './flakBurst';
 
 export type BulletFuseKind =
   | 'flak'
@@ -25,7 +25,7 @@ export type BulletFuseKind =
  */
 export function resolveBulletFuseKind(b: PlayerBullet): BulletFuseKind | null {
   if (b.isShrapnel) return null;
-  if (b.proximityRadius > 0) return 'flak';
+  if (isFlakShell(b)) return 'flak';
   // An Incendiary Flare+ only leaves its patch where it hits.
   if (b.zoneRadius > 0 && b.projectileType !== 'flare') return 'napalm';
   if (b.mineTriggerRadius > 0) return 'skyMine';
@@ -42,7 +42,7 @@ type BulletFuseHandler = (
 ) => void;
 
 export const BULLET_FUSE_HANDLERS: Record<BulletFuseKind, BulletFuseHandler> = {
-  flak: (world, b, onKill) => detonateFlakAirburst(world, b, -1, false, onKill),
+  flak: (world, b) => burstFlakShell(world, b),
   napalm: (world, b, onKill) => detonateNapalmCanister(world, b, -1, false, onKill),
   skyMine: (world, b, onKill) => detonateSkyMine(world, b, -1, onKill),
   vortex: (world, b, onKill) => deployMagnetoVortex(world, b, -1, onKill),

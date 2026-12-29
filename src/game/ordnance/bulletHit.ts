@@ -31,7 +31,6 @@ import { applyCorrosiveStatus } from './corrosiveStatus';
 import { applyRimeAndShatter, spawnCryoSplinters } from './cryoStatus';
 import {
   deployMagnetoVortex,
-  detonateFlakAirburst,
   detonateMagmaMortar,
   detonateNapalmCanister,
   leaveEmberPatch,
@@ -388,7 +387,7 @@ export function applyBulletHit(
   const dyAim = e.y - b.y;
   const hitAim = dxAim * dxAim + dyAim * dyAim > 4 ? Math.atan2(dyAim, dxAim) : b.angle;
 
-  // 5. Payload Detonations (Flak, Napalm, Clockwork Sky-Mine, Magneto-Snare, or fallback splash)
+  // 5. Payload Detonations (Napalm, Clockwork Sky-Mine, Magneto-Snare, or fallback splash)
   // Piercing canisters/mortars/vortexes only deploy their AoE payload on final impact (or fuse end),
   // preventing pierce modifiers from spawning overlapping AoE carpets on every pierced enemy.
   // Glacial Pincers reserve their explosionRadius strictly for their focal Clap convergence!
@@ -398,10 +397,7 @@ export function applyBulletHit(
     b.pincerSide === 0 &&
     b.spireRadius <= 0 &&
     (b.pierce <= 0 || b.mineTriggerRadius > 0);
-  if (shouldDetonatePayload && b.proximityRadius > 0) {
-    detonateFlakAirburst(world, b, e.id, true, handleBulletKill);
-    detonatedPayload = true;
-  } else if (shouldDetonatePayload && b.zoneRadius > 0) {
+  if (shouldDetonatePayload && b.zoneRadius > 0) {
     if (b.projectileType === 'flare') leaveEmberPatch(world, b, handleBulletKill);
     else detonateNapalmCanister(world, b, e.id, true, handleBulletKill);
     // A boomerang flies on, but leaves only one burn patch
