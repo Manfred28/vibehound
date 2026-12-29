@@ -415,9 +415,6 @@ function buildCastNode(
     homingMaxTurnRad: (bp.homingTurnRate ?? 0) + mods.homingBonus > 0 ? Math.PI * 1.4 : 0,
     explosionRadius: bp.isMine ? (up ? 124 : 96) : bp.isZone ? burnZone.radius * 0.8 : 0,
     accelMult: 1,
-    proximityRadius: 0,
-    shrapnelCount: 0,
-    shrapnelDamageMult: 0,
     burningBonusMult: mods.bonusVsBurning,
     chainFalloff: 0.78,
     bounceDamageRamp: archetypeId === 'sawtooth_disc' ? 0.2 : 0,
@@ -1319,6 +1316,22 @@ function estimateNodeCycleDamage(
   return total;
 }
 
+/**
+ * Chaff that sets off nothing guards the plane next to the other guns instead of taking a turn from
+ * them. With a link it takes turns, or a big payload would fire for free.
+ */
+function markAlongside(blocks: CastBlock[]): void {
+  const canFireAlongside = (b: CastBlock) =>
+    !b.alternatorStepBonus && b.rootNodes.every((r) => r.isChaff && r.triggers.length === 0);
+  if (blocks.every(canFireAlongside)) return;
+  for (const b of blocks) if (canFireAlongside(b)) b.alongside = true;
+}
+
+/** Seconds until every gun that takes turns has fired once. */
+export function getTurnCycleSec(blocks: CastBlock[]): number {
+  return blocks.reduce((sum, b) => (b.alongside ? sum : sum + b.fireIntervalSec), 0);
+}
+
 /** First slot of Barrel B when Twin Breech Split cuts the barrel in two. */
 export function twinBreechSplitAt(slotCount: number): number {
   return Math.ceil(slotCount / 2);
@@ -1473,6 +1486,10 @@ export function compileBarrelPlan(
     });
   }
 
+  markAlongside(blocks);
+  const alongside = blocks.filter((b) => b.alongside);
+  if (alongside.length > 0) blocks = blocks.filter((b) => !b.alongside);
+
   // Full Salvo retrofit: all alternating chains fire together at longest reload +25%.
   // With no triggers in the barrel, +20% damage.
   if (barrel.retrofits.includes('full_salvo') && !hasTwinBreechSplit && blocks.length >= 2) {
@@ -1500,6 +1517,13 @@ export function compileBarrelPlan(
     ];
   }
 
+  if (alongside.length > 0) {
+    blocks = [...blocks, ...alongside].sort((a, b) => Math.min(...a.slotIndices) - Math.min(...b.slotIndices));
+    blocks.forEach((b, idx) => {
+      b.blockIndex = idx;
+    });
+  }
+
   // Palindrome Feed precompiled reversed blocks
   let reversedBlocks: CastBlock[] = [];
   if (relics.has('palindrome_feed') && entries.length > 0) {
@@ -1514,7 +1538,9 @@ export function compileBarrelPlan(
       barrel.reserve,
       barrel.retrofitSlots
     );
-    reversedBlocks = reversed.blocks;
+    // Only the turns run backwards: what fires alongside keeps its own clock.
+    markAlongside(reversed.blocks);
+    reversedBlocks = reversed.blocks.filter((b) => !b.alongside);
   }
 
   // Wing Guns retrofit: reserve projectiles, bare of the barrel's modifiers and enchantments
@@ -1541,16 +1567,19 @@ export function compileBarrelPlan(
   let estimatedDps = 0;
   if (blocks.length > 0) {
     let totalVolleyDmg = 0;
-    let totalCycleSec = 0;
-    for (const b of blocks) totalCycleSec += b.fireIntervalSec;
-    for (const b of blocks) {
+    const totalCycleSec = getTurnCycleSec(blocks);
+    const turns = blocks.filter((b) => !b.alongside);
+    for (const b of turns) {
       const altScale = b.alternatorMaxBonus ? 1 + b.alternatorMaxBonus * 0.75 : 1;
       for (const r of b.rootNodes) totalVolleyDmg += estimateNodeCycleDamage(r, totalCycleSec) * altScale;
     }
     for (const n of wingNodes) {
-      totalVolleyDmg += estimateNodeCycleDamage(n, totalCycleSec, blocks.length / WING_GUNS_EVERY);
+      totalVolleyDmg += estimateNodeCycleDamage(n, totalCycleSec, turns.length / WING_GUNS_EVERY);
     }
     estimatedDps = totalCycleSec > 0 ? totalVolleyDmg / totalCycleSec : 0;
+    for (const b of alongside) {
+      for (const r of b.rootNodes) estimatedDps += estimateNodeCycleDamage(r, b.fireIntervalSec) / b.fireIntervalSec;
+    }
   }
   if (wingmanNode) {
     estimatedDps +=

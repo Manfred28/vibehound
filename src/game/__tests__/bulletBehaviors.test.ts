@@ -80,7 +80,7 @@ describe('bullet defaults & fuse behavior registry', () => {
     const base = createDefaultPlayerBullet();
     expect(resolveBulletFuseKind(base)).toBeNull();
 
-    const flak = { ...createDefaultPlayerBullet(), proximityRadius: 48 };
+    const flak = { ...createDefaultPlayerBullet(), flakPellets: 4 };
     expect(resolveBulletFuseKind(flak)).toBe('flak');
 
     const napalm = { ...createDefaultPlayerBullet(), zoneRadius: 80 };

@@ -97,9 +97,6 @@ export function spawnCryoSplinters(
     slot.critChance = 0;
     slot.critMult = 1;
     slot.accelMult = 0;
-    slot.proximityRadius = 0;
-    slot.shrapnelCount = 0;
-    slot.shrapnelDamageMult = 0;
     slot.igniteDpsMult = 0;
     slot.igniteDuration = 0;
     slot.burningBonusMult = 0;

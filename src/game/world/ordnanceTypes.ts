@@ -38,9 +38,6 @@ export interface PlayerBullet {
   critChance: number;
   critMult: number;
   accelMult: number;
-  proximityRadius: number;
-  shrapnelCount: number;
-  shrapnelDamageMult: number;
   igniteDpsMult: number;
   igniteDuration: number;
   burningBonusMult: number;
@@ -101,8 +98,13 @@ export interface PlayerBullet {
   boomerangHitThisLeg: boolean;
   /** Pierce the shot gets back at every turn. */
   boomerangPierce: number;
+  /** Pellets a Flak shell still carries. 0 for every other shot. */
+  flakPellets: number;
+  flakConeRad: number;
   flownPx: number;
   flightTriggersFired: number;
+  /** Reach of the cloud against enemy shots. `radius` is the canister that hits cats. */
+  chaffRadius: number;
   chaffClearCap: number;
   chaffClearChance: number;
   chaffClearedCount: number;

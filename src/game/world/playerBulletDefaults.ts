@@ -24,8 +24,11 @@ export function resetPlayerBulletExperimentalFields(slot: PlayerBullet): void {
   slot.boomerangReturning = false;
   slot.boomerangHitThisLeg = false;
   slot.boomerangPierce = 0;
+  slot.flakPellets = 0;
+  slot.flakConeRad = 0;
   slot.flownPx = 0;
   slot.flightTriggersFired = 0;
+  slot.chaffRadius = 0;
   slot.chaffClearCap = 0;
   slot.chaffClearChance = 0;
   slot.chaffClearedCount = 0;
@@ -136,9 +139,6 @@ export function createDefaultPlayerBullet(): PlayerBullet {
     critChance: 0,
     critMult: 1,
     accelMult: 0,
-    proximityRadius: 0,
-    shrapnelCount: 0,
-    shrapnelDamageMult: 0,
     igniteDpsMult: 0,
     igniteDuration: 0,
     burningBonusMult: 0,
@@ -193,8 +193,11 @@ export function createDefaultPlayerBullet(): PlayerBullet {
     boomerangReturning: false,
     boomerangHitThisLeg: false,
     boomerangPierce: 0,
+    flakPellets: 0,
+    flakConeRad: 0,
     flownPx: 0,
     flightTriggersFired: 0,
+    chaffRadius: 0,
     chaffClearCap: 0,
     chaffClearChance: 0,
     chaffClearedCount: 0,

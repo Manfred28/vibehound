@@ -69,9 +69,6 @@ export function fireOverboreVentBurst(
     slot.critChance = 0.14;
     slot.critMult = 1.6;
     slot.accelMult = 1;
-    slot.proximityRadius = 0;
-    slot.shrapnelCount = 0;
-    slot.shrapnelDamageMult = 0;
     slot.igniteDpsMult = 0;
     slot.igniteDuration = 0;
     slot.burningBonusMult = 0;
