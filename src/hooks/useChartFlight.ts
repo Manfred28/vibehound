@@ -25,7 +25,9 @@ const STEER_KEYS: Record<string, readonly [number, number]> = {
 const AUTOPILOT_SEC = 1.6;
 /** The plane sits over a clicked stop this long before the screen changes. */
 const AUTOPILOT_SETTLE_SEC = 0.5;
-const STICK_RADIUS = 46;
+const STICK_RADIUS = 38;
+const STICK_LEASH_RADIUS = 110;
+const KNOB_VISUAL_TRAVEL = 22;
 /** A finger that moved less than this was a tap, not a steer. */
 const TAP_SLOP = 10;
 const TRAIL_POINTS = 26;
@@ -326,9 +328,8 @@ export function useChartFlight(params: ChartFlightParams) {
           // Ignore synthetic pointer events.
         }
       }
-      const leash = STICK_RADIUS * 1.4;
-      if (dist > leash) {
-        const pull = (dist - leash) / dist;
+      if (dist > STICK_LEASH_RADIUS) {
+        const pull = (dist - STICK_LEASH_RADIUS) / dist;
         s.from = { x: s.from.x + dx * pull, y: s.from.y + dy * pull };
         dx = e.clientX - s.from.x;
         dy = e.clientY - s.from.y;
@@ -340,7 +341,7 @@ export function useChartFlight(params: ChartFlightParams) {
         const box = e.currentTarget.getBoundingClientRect();
         stickRef.current.style.opacity = '1';
         stickRef.current.style.transform = `translate(${s.from.x - box.left}px, ${s.from.y - box.top}px)`;
-        knobRef.current.style.transform = `translate(${s.vec.x * STICK_RADIUS}px, ${s.vec.y * STICK_RADIUS}px)`;
+        knobRef.current.style.transform = `translate(${s.vec.x * KNOB_VISUAL_TRAVEL}px, ${s.vec.y * KNOB_VISUAL_TRAVEL}px)`;
       }
     },
     onPointerUp: (e: ReactPointerEvent<HTMLElement>) => {

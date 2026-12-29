@@ -7,7 +7,7 @@ import {
   WORLD_W,
 } from '../engineState';
 import type { EngineWorldState } from '../engineState';
-import type { InputSnapshotView } from '../inputController';
+import { TOUCH_STICK_MAX_RADIUS, type InputSnapshotView } from '../inputController';
 import type { SpriteAtlas } from '../sprites';
 import type { RenderRuntimeFlags } from './types';
 import { getCalmBackdrop } from './calmBackdrop';
@@ -787,7 +787,10 @@ export function renderTouchSticks(
 
   const cssW = ctx.canvas.width / Math.max(1, dpr);
   const cssH = ctx.canvas.height / Math.max(1, dpr);
-  const edgeMargin = 62;
+  const ringRadius = 36;
+  const maxKnobTravel = 22;
+  const edgeMargin = ringRadius + 6;
+  const travelScale = maxKnobTravel / TOUCH_STICK_MAX_RADIUS;
   const clampOrigin = (ox: number, oy: number) => ({
     x: Math.max(edgeMargin, Math.min(Math.max(edgeMargin, cssW - edgeMargin), ox)),
     y: Math.max(edgeMargin, Math.min(Math.max(edgeMargin, cssH - edgeMargin), oy)),
@@ -799,22 +802,27 @@ export function renderTouchSticks(
   if (input.moveTouch) {
     const { originX, originY, currX, currY } = input.moveTouch;
     const drawOrigin = clampOrigin(originX, originY);
-    const drawCurrX = drawOrigin.x + (currX - originX);
-    const drawCurrY = drawOrigin.y + (currY - originY);
+    const drawCurrX = drawOrigin.x + (currX - originX) * travelScale;
+    const drawCurrY = drawOrigin.y + (currY - originY) * travelScale;
 
-    ctx.strokeStyle = 'rgba(212, 160, 72, 0.45)';
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(245, 198, 108, 0.30)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.08)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(drawOrigin.x, drawOrigin.y, 54, 0, Math.PI * 2);
+    ctx.arc(drawOrigin.x, drawOrigin.y, ringRadius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(245, 176, 65, 0.72)';
-    ctx.strokeStyle = '#FFFBEB';
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = 'rgba(245, 198, 108, 0.28)';
     ctx.beginPath();
-    ctx.arc(drawCurrX, drawCurrY, 21, 0, Math.PI * 2);
+    ctx.arc(drawOrigin.x, drawOrigin.y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(245, 176, 65, 0.28)';
+    ctx.strokeStyle = 'rgba(255, 251, 235, 0.45)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.arc(drawCurrX, drawCurrY, 12, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
@@ -822,22 +830,22 @@ export function renderTouchSticks(
   if (input.aimTouch) {
     const { originX, originY, currX, currY } = input.aimTouch;
     const drawOrigin = clampOrigin(originX, originY);
-    const drawCurrX = drawOrigin.x + (currX - originX);
-    const drawCurrY = drawOrigin.y + (currY - originY);
+    const drawCurrX = drawOrigin.x + (currX - originX) * travelScale;
+    const drawCurrY = drawOrigin.y + (currY - originY) * travelScale;
 
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.48)';
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.08)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(drawOrigin.x, drawOrigin.y, 54, 0, Math.PI * 2);
+    ctx.arc(drawOrigin.x, drawOrigin.y, ringRadius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
-    ctx.strokeStyle = '#F0F9FF';
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+    ctx.strokeStyle = 'rgba(240, 249, 255, 0.45)';
+    ctx.lineWidth = 1.25;
     ctx.beginPath();
-    ctx.arc(drawCurrX, drawCurrY, 18, 0, Math.PI * 2);
+    ctx.arc(drawCurrX, drawCurrY, 11, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }

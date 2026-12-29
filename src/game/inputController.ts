@@ -62,6 +62,8 @@ const SWIPE_MAX_DURATION_MS = 180;
 const SWIPE_MIN_DIST_PX = 46;
 const SWIPE_MIN_SPEED_PX_PER_SEC = 550;
 const SWIPE_COOLDOWN_MS = 320;
+export const TOUCH_STICK_MAX_RADIUS = 42;
+export const TOUCH_STICK_LEASH_RADIUS = 110;
 
 /**
  * Finds the closest living, targetable enemy directly beneath or immediately
@@ -604,8 +606,8 @@ export class InputController {
       }
     }
 
-    const maxRadius = 56;
-    const leashRadius = maxRadius * 1.3;
+    const maxRadius = TOUCH_STICK_MAX_RADIUS;
+    const leashRadius = TOUCH_STICK_LEASH_RADIUS;
 
     if (this.moveTouch && e.pointerId === this.moveTouch.id) {
       e.preventDefault();
@@ -613,7 +615,7 @@ export class InputController {
       let rawDy = localY - this.moveTouch.originY;
       let dist = Math.hypot(rawDx, rawDy);
 
-      // Gently pull the floating stick center behind long drags so 180-degree dodges feel instant.
+      // Keep the touch stick anchored during normal steering; only follow on very far drags so 180-degree dodges stay responsive.
       if (dist > leashRadius) {
         const pull = (dist - leashRadius) / dist;
         this.moveTouch.originX += rawDx * pull;

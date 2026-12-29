@@ -105,7 +105,7 @@ describe('InputController mobile touch movement', () => {
       expect(view.aimTouch?.id).toBe(2);
       expect(view.aimTouch?.engaged).toBe(true);
 
-      // Long drag pulls the floating origin along so reversing direction stays snappy.
+      // Normal steering drag (80px) keeps the stick base anchored so it doesn't drift across the screen.
       fakeWindow.dispatch('pointermove', {
         pointerType: 'touch',
         pointerId: 1,
@@ -113,7 +113,18 @@ describe('InputController mobile touch movement', () => {
         clientY: 540,
         preventDefault: () => {},
       });
+      expect(ctrl.getView().moveTouch!.originX).toBe(300);
+
+      // Only a very far drag past the leash gently pulls the origin along so reversals stay snappy.
+      fakeWindow.dispatch('pointermove', {
+        pointerType: 'touch',
+        pointerId: 1,
+        clientX: 450,
+        clientY: 540,
+        preventDefault: () => {},
+      });
       expect(ctrl.getView().moveTouch!.originX).toBeGreaterThan(300);
+      expect(ctrl.getView().moveTouch!.originX).toBeLessThan(360);
 
       ctrl.destroy();
     } finally {

@@ -416,10 +416,10 @@ export function RunMapScreen({
                 aria-hidden="true"
                 className="absolute left-0 top-0 z-30 pointer-events-none opacity-0"
               >
-                <span className="absolute -left-[46px] -top-[46px] w-[92px] h-[92px] rounded-full border-2 border-[#FFE3A0]/70 bg-black/25" />
+                <span className="absolute -left-[36px] -top-[36px] w-[72px] h-[72px] rounded-full border border-[#FFE3A0]/35 bg-black/10" />
                 <span
                   ref={flight.knobRef}
-                  className="absolute -left-5 -top-5 w-10 h-10 rounded-full wh-brass-dial"
+                  className="absolute -left-3 -top-3 w-6 h-6 rounded-full bg-[#F5B041]/30 border border-[#FFFBEB]/45"
                 />
               </div>
 
