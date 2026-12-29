@@ -6,7 +6,8 @@ import { WinghoundEngine } from '../engine';
 import { getBossPace } from '../engine/flightSky';
 import { spawnEnemyBullet } from '../engineState';
 import { compileFlatDefenseProfile } from '../flight/defense';
-import { createDefaultMetaSave, landRun } from '../meta/metaProgression';
+import { CHART_PAGES, getNewcomer } from '../meta/chartPages';
+import { createDefaultMetaSave, getLastAltitude, landRun } from '../meta/metaProgression';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { migrateMetaSave } from '../persistence/saveMigration';
 import { generateRunMap, getActMap } from '../runMap/mapGenerator';
@@ -231,5 +232,23 @@ describe('Chill Mode', () => {
     const stdResetCd = runUntilFirstReset(standard);
     expect(stdResetCd).toBeGreaterThan(1);
     expect(chillResetCd).toBeCloseTo(stdResetCd * CHILL_MODE_RULES.enemyFireCooldownMult, 2);
+  });
+});
+
+describe('The chosen altitude', () => {
+  it('stays for the next run, whatever plane flew last, up to the highest one unlocked', () => {
+    const meta = createDefaultMetaSave();
+    expect(getLastAltitude(meta)).toBe(0);
+    const flown = { ...meta, maxUnlockedAscension: 4 as const, lastPlaneId: 'swift' as const, ascensionByPlane: { terrier: 1, swift: 3 } as const };
+    expect(getLastAltitude(flown)).toBe(3);
+    expect(getLastAltitude({ ...flown, maxUnlockedAscension: 2 })).toBe(2);
+  });
+
+  it('is not lowered while a new boss waits', () => {
+    const meta = { ...createDefaultMetaSave(), maxUnlockedAscension: 3 as const, ascensionByPlane: { terrier: 3 } as const };
+    const waker = CHART_PAGES.find((p) => p.wakes)!;
+    const waiting = { ...meta, restoredPages: [...meta.restoredPages, waker.id] };
+    expect(getNewcomer(waiting)).toBe(waker.wakes);
+    expect(getLastAltitude(waiting)).toBe(3);
   });
 });
