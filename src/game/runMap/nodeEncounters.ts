@@ -44,6 +44,9 @@ const BOSS_PACKS: Partial<
     kinds: ['light_seraph_ragdoll', 'light_bastion_shorthair', 'light_oracle_birman'],
     extraLight: 1,
   },
+  boss_vault_king: {
+    kinds: ['vault_munchkin', 'vault_persian', 'vault_korat'],
+  },
 };
 
 export function bringsOwnCats(boss: BossKindId): boolean {

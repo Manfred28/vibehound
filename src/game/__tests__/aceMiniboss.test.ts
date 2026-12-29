@@ -56,9 +56,16 @@ describe('Ace Minibosses', () => {
       'hell_gargoyle',
       'void_maine_coon',
       'light_bastion_shorthair',
+      'vault_persian',
     ];
     const names = new Set(aceKinds.map((k) => getAceMinibossProfile(k).name));
     expect(names.size).toBe(aceKinds.length);
+    expect(getAceMinibossProfile('vault_persian')).toMatchObject({
+      name: 'Madam Tumbler',
+      subtitle: 'Keeper of the Combination',
+      accentHex: '#D4AF5F',
+      signatureLabel: 'Double Ladder',
+    });
 
     for (const act of [1, 2, 3] as const) {
       expect(getFlatEnemyHp('miniboss', act)).toBeGreaterThan(getFlatEnemyHp('elite', act) * 3);
@@ -162,5 +169,43 @@ describe('Ace Minibosses', () => {
       { ownerKind: 'light_bastion_shorthair', direction: 'implode', currentRadius: 230, isBoss: true },
     ]);
     expect(Math.hypot(w.haloMines[0].x - w.player.x, w.haloMines[0].y - w.player.y)).toBeLessThan(230);
+    engine.destroy();
+  });
+
+  it('fires Madam Tumbler Double Ladder at ±0.45 rad in Phase 1 and ±0.3 rad in Phase 2, half a step apart', () => {
+    const { engine } = startEliteFight(2);
+    const w = engine.world;
+    while (w.enemies.length === 0) engine.step(1 / 60);
+    const ace = Object.assign(w.enemies[0], {
+      kind: 'vault_persian' as EnemyKind,
+      isMiniboss: true,
+      phase: 1 as 1 | 2,
+      hp: 3600,
+      maxHp: 3600,
+      aceSpecialAngle: Math.PI / 2,
+      aceSpecialTelegraph: 0.01,
+    });
+    for (const eb of w.enemyBullets) eb.active = false;
+    w.activeEnemyBulletCount = 0;
+
+    updateAceMiniboss({ world: w } as EngineRuntime, ace, 1 / 60, Math.PI / 2, true);
+    const p1Bars = w.enemyBullets.filter((b) => b.active && b.kinematic === 'ladder');
+    expect(p1Bars).toHaveLength(2);
+    expect(p1Bars[0].angle).toBeCloseTo(Math.PI / 2 - 0.45, 4);
+    expect(p1Bars[1].angle).toBeCloseTo(Math.PI / 2 + 0.45, 4);
+    expect(Math.abs(p1Bars[0].kinNextDropAt - p1Bars[1].kinNextDropAt)).toBeCloseTo(55, 2);
+
+    // Phase 2 narrows angles to ±0.3 rad
+    for (const eb of w.enemyBullets) eb.active = false;
+    w.activeEnemyBulletCount = 0;
+    ace.phase = 2;
+    ace.aceSpecialAngle = Math.PI / 2;
+    ace.aceSpecialTelegraph = 0.01;
+    updateAceMiniboss({ world: w } as EngineRuntime, ace, 1 / 60, Math.PI / 2, true);
+    const p2Bars = w.enemyBullets.filter((b) => b.active && b.kinematic === 'ladder');
+    expect(p2Bars).toHaveLength(2);
+    expect(p2Bars[0].angle).toBeCloseTo(Math.PI / 2 - 0.3, 4);
+    expect(p2Bars[1].angle).toBeCloseTo(Math.PI / 2 + 0.3, 4);
+    engine.destroy();
   });
 });

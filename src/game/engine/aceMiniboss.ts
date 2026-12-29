@@ -9,7 +9,9 @@ import { spawnImplodingHalo } from '../enemies/implodingHalo';
 import { soundEngine } from '../audio';
 import { getScaledEnemyAttack } from '../enemies/scaling';
 import {
+  canFitKinematicVolley,
   ENEMY_BULLET_RADII,
+  ENEMY_BULLET_SPEED_MULT,
   MAX_WEB_SLOW_ZONES,
   spawnBlastRing,
   spawnEnemyBullet,
@@ -81,6 +83,12 @@ const ACE_MINIBOSS_PROFILES: Partial<Record<EnemyKind, AceMinibossProfile>> = {
     subtitle: 'Solar Bulwark Ace',
     accentHex: '#FDE047',
     signatureLabel: 'Cathedral Halo',
+  },
+  vault_persian: {
+    name: 'Madam Tumbler',
+    subtitle: 'Keeper of the Combination',
+    accentHex: '#D4AF5F',
+    signatureLabel: 'Double Ladder',
   },
 };
 
@@ -463,6 +471,48 @@ function fireAceSignatureManeuver(
         isBoss: true,
       });
       soundEngine.playHaloMineChime();
+      break;
+    }
+
+    case 'vault_persian': {
+      // Double Ladder: two bullion bars at ±0.45 rad (Phase 2: ±0.3 rad), drops half a step apart.
+      const spread = isP2 ? 0.3 : 0.45;
+      const angles = [aim - spread, aim + spread];
+      const useLadder = canFitKinematicVolley(w, 'ladder', 2);
+      const barSpeed = 150 / ENEMY_BULLET_SPEED_MULT;
+      const coinSpeed = 90 / ENEMY_BULLET_SPEED_MULT;
+      for (let i = 0; i < angles.length; i += 1) {
+        const a = angles[i];
+        spawnEnemyBullet(
+          w,
+          e.x + Math.cos(a) * 24,
+          e.y + Math.sin(a) * 24,
+          a,
+          barSpeed,
+          ENEMY_BULLET_RADII.bullion_bar,
+          'bullion_bar',
+          atk,
+          9.0,
+          undefined,
+          undefined,
+          false,
+          e.kind,
+          undefined,
+          useLadder
+            ? {
+                kind: 'ladder',
+                triggerAt: 110,
+                ladderDrops: 6,
+                ladderOffsetPx: i === 1 ? 55 : 0,
+                ladderMode: 0,
+                ladderSide: 1,
+                childSpeed: coinSpeed,
+                childLifetime: 3.5,
+              }
+            : undefined
+        );
+      }
+      soundEngine.playLavaBurst();
       break;
     }
 
