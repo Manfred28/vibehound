@@ -240,7 +240,7 @@ export function PlaneSelectScreen({
                 onClick={() => onLaunchRun(selectedPlane, ascension)}
                 className="wh-ignition-btn w-full min-h-[58px] short:min-h-[44px] rounded-xl font-display text-2xl short:text-lg font-bold cursor-pointer"
               >
-                Take off
+                Launch Sortie
               </button>
             </div>
           </div>

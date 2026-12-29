@@ -213,7 +213,7 @@ export function RunBazaarModal({
             onClick={onLeave}
             className="wh-ignition-btn min-h-[46px] short:min-h-[42px] px-6 rounded-xl font-display font-bold text-base cursor-pointer whitespace-nowrap"
           >
-            Leave
+            Cast off
           </button>
         </div>
 
