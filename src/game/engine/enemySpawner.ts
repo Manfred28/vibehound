@@ -1,7 +1,7 @@
 /**
  * Enemy Spawner wired to Flat Roguelike HP/Armor Scaling (docs/ENEMY_RULES.md).
  */
-import { getEnemyHullMult, getSquadRules } from '../ascension';
+import { CHILL_MODE_RULES, getEnemyHullMult, getSquadRules } from '../ascension';
 import { soundEngine } from '../audio';
 import { getCanonicalEnemyArmor, getCanonicalEnemyHp } from '../enemies/scaling';
 import { getEnemyHandler } from '../enemyRegistry';
@@ -45,10 +45,11 @@ export function spawnEnemy(
   const canonicalHp = getCanonicalEnemyHp(kind, act, isElite, isMiniboss) * hullMult;
   const isLight = kind === w.biomeRegularKinds[0] && !isElite && !isMiniboss;
   const lightMult = isLight ? (enc?.flight?.lightHullMult ?? 1) : 1;
+  const chillBossMult = enc?.chillMode && isBoss ? CHILL_MODE_RULES.bossHullMult : 1;
   const maxHp =
     kind === enc?.bossKind
-      ? Math.round(canonicalHp * (enc.bossHullMult ?? 1))
-      : Math.round(canonicalHp * (enc?.flight?.enemyHullMult ?? 1) * lightMult);
+      ? Math.round(canonicalHp * (enc.bossHullMult ?? 1) * chillBossMult)
+      : Math.round(canonicalHp * (enc?.flight?.enemyHullMult ?? 1) * lightMult * chillBossMult);
   const maxArmor = getCanonicalEnemyArmor(kind, act, isElite, isMiniboss);
   const radius = handler.getRadius(isElite, isMiniboss);
   const aceProfile = isMiniboss ? getAceMinibossProfile(kind) : null;

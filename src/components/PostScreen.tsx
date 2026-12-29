@@ -1,4 +1,4 @@
-import { Archive, BookOpen, Check, Lock, Plane, ScrollText } from 'lucide-react';
+import { Archive, BookOpen, Check, Lock, Plane, ScrollText, Wind } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import chartCloudlineUrl from '../assets/images/chart_sheet_cloudline_1798544004850.jpg';
 import chartLedgerUrl from '../assets/images/chart_sheet_flight_ledger_1798544010106.jpg';
@@ -67,7 +67,7 @@ interface PostScreenProps {
   onSeePages: (ids: ChartPageId[]) => void;
   onOpenRelicCabinet: () => void;
   onFlyLog: (id: FlightLogId) => void;
-  onFly: (planeId: StarterPlaneId, ascension: AscensionLevel) => void;
+  onFly: (planeId: StarterPlaneId, ascension: AscensionLevel, chillMode: boolean) => void;
   onChangePlane: () => void;
   onReturnTitle: () => void;
 }
@@ -115,6 +115,7 @@ export function PostScreen({
   const [remarkClicks, setRemarkClicks] = useState<Partial<Record<PostCastMemberId, number>>>({});
   const [logbookOpen, setLogbookOpen] = useState(false);
   const [chartScrollsOpen, setChartScrollsOpen] = useState(false);
+  const [chillMode, setChillMode] = useState<boolean>(Boolean(meta.chillMode));
 
   const dueScene = getDueScene(meta);
   const scene = dueScene ?? pageScene ?? banterScene;
@@ -483,22 +484,38 @@ export function PostScreen({
           </div>
         </main>
 
-        <footer className="shrink-0 px-3 sm:px-8 pt-2 pb-3 short:pb-2 wh-safe-bottom flex items-center justify-center gap-3">
+        <footer className="shrink-0 px-3 sm:px-8 pt-2 pb-3 short:pb-2 wh-safe-bottom flex items-center justify-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onChangePlane}
-            className="wh-btn-steel min-h-[52px] short:min-h-[44px] pl-2 pr-4 rounded-xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+            className="wh-btn-steel min-h-[52px] short:min-h-[44px] pl-2 pr-3 sm:pr-4 rounded-xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
           >
             <PilotPortraitMedallion planeId={planeId} sizeClass="w-10 h-10 short:w-8 short:h-8" />
             Change
           </button>
           <button
             type="button"
-            onClick={() => onFly(planeId, rank)}
+            role="switch"
+            aria-checked={chillMode}
+            title="Fewer enemy bullets on screen and slightly easier bosses. Does not unlock higher Altitudes."
+            onClick={() => setChillMode((v) => !v)}
+            className={`min-h-[52px] short:min-h-[44px] px-3 sm:px-4 rounded-xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 border-2 transition-colors ${
+              chillMode
+                ? 'bg-[#17354D] border-[#7CD4FF] text-[#E6F7FF] shadow-[0_3px_0_#0A1C2B,0_6px_14px_rgba(0,0,0,0.45)]'
+                : 'wh-btn-steel border-transparent'
+            }`}
+          >
+            <Wind className={`w-4 h-4 shrink-0 ${chillMode ? 'text-[#7CD4FF]' : 'text-[#CDB994]'}`} aria-hidden="true" />
+            <span>Chill{chillMode ? ': On' : ''}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onFly(planeId, rank, chillMode)}
             className="wh-ignition-btn w-full max-w-[420px] min-h-[56px] short:min-h-[44px] px-5 rounded-xl font-display font-bold text-xl short:text-base leading-tight cursor-pointer"
           >
             Fly {STARTER_PLANES[planeId].pilotName}
             {rank > 0 && `, Altitude ${rank}`}
+            {chillMode && ' · Chill'}
           </button>
         </footer>
       </div>

@@ -91,6 +91,7 @@ export function createDefaultMetaSave(): MetaSaveState {
     knownRoute: null,
     lastPlaneId: 'terrier',
     ascensionByPlane: {},
+    chillMode: false,
     lossStreak: 0,
     lastLandingAt: 0,
     lastLanding: null,
@@ -156,6 +157,7 @@ function buildRunHistoryEntry(
     outcome,
     planeId: run.planeId,
     ascension: run.ascension,
+    ...(run.chillMode ? { chillMode: true } : {}),
     actReached: run.act,
     nodesCleared: run.nodesCleared,
     kills: run.totalKills,
@@ -227,7 +229,12 @@ export function landRun(
   const nyxTalk = getNyxTalk(prev);
 
   let maxUnlockedAscension = prev.maxUnlockedAscension;
-  if (won && run.ascension >= prev.maxUnlockedAscension && prev.maxUnlockedAscension < TOP_ASCENSION) {
+  if (
+    won &&
+    !run.chillMode &&
+    run.ascension >= prev.maxUnlockedAscension &&
+    prev.maxUnlockedAscension < TOP_ASCENSION
+  ) {
     maxUnlockedAscension = (prev.maxUnlockedAscension + 1) as AscensionLevel;
     newlyUnlocked.push(`Altitude ${maxUnlockedAscension}`);
     const asc = SOLAR_CROWN_ASCENSIONS[maxUnlockedAscension];
@@ -265,9 +272,10 @@ export function landRun(
     totalBossesDefeated: prev.totalBossesDefeated + run.bossesBeaten.length,
     firstRunWon: prev.firstRunWon || (won && prev.totalRuns === 0),
     maxUnlockedAscension,
-    highestAscensionCleared: won
-      ? Math.max(prev.highestAscensionCleared, run.ascension)
-      : prev.highestAscensionCleared,
+    highestAscensionCleared:
+      won && !run.chillMode
+        ? Math.max(prev.highestAscensionCleared, run.ascension)
+        : prev.highestAscensionCleared,
     bestScore: Math.max(prev.bestScore, run.score),
     postmarks: prev.postmarks + total,
     bossKills: countBosses(prev.bossKills, run.bossesBeaten),

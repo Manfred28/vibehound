@@ -72,7 +72,8 @@ export function buildCombatEncounter(
   actMap: ActMap,
   node: RunMapNode,
   ascension: AscensionLevel,
-  bossHullMult = 1
+  bossHullMult = 1,
+  chillMode = false
 ): CombatEncounterConfig {
   const nodeType =
     node.type === 'boss' || node.type === 'elite' || node.type === 'sky_event'
@@ -99,6 +100,7 @@ export function buildCombatEncounter(
       bossName: actMap.bossName,
       bossHullMult,
       ascension,
+      ...(chillMode ? { chillMode: true } : {}),
     };
   }
 
@@ -119,6 +121,7 @@ export function buildCombatEncounter(
       airspaceFront: node.airspaceFront,
       strayKind: node.strayKind,
       ascension,
+      ...(chillMode ? { chillMode: true } : {}),
     };
   }
 
@@ -166,6 +169,7 @@ export function buildCombatEncounter(
       airspaceFront: node.airspaceFront,
       strayKind: node.strayKind,
       ascension,
+      ...(chillMode ? { chillMode: true } : {}),
     };
   }
 
@@ -190,6 +194,7 @@ export function buildCombatEncounter(
     airspaceFront: node.airspaceFront,
     strayKind: node.strayKind,
     ascension,
+    ...(chillMode ? { chillMode: true } : {}),
   };
 }
 

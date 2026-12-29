@@ -20,10 +20,11 @@ import {
   PILOT_PORTRAIT_BY_PLANE,
 } from './TactileChrome';
 import { RuleText } from './Term';
+import { ToggleSwitch } from './ToggleSwitch';
 
 interface PlaneSelectScreenProps {
   meta: MetaSaveState;
-  onLaunchRun: (planeId: StarterPlaneId, ascension: AscensionLevel) => void;
+  onLaunchRun: (planeId: StarterPlaneId, ascension: AscensionLevel, chillMode: boolean) => void;
   onBack: () => void;
   onOpenSettings: () => void;
 }
@@ -49,6 +50,7 @@ export function PlaneSelectScreen({
   const [ascension, setAscension] = useState<AscensionLevel>(
     meta.ascensionByPlane[meta.lastPlaneId] ?? 0
   );
+  const [chillMode, setChillMode] = useState<boolean>(Boolean(meta.chillMode));
   const [ledgerOpen, setLedgerOpen] = useState(false);
 
   const selectPlane = (id: StarterPlaneId) => {
@@ -237,12 +239,32 @@ export function PlaneSelectScreen({
                   </button>
                 </div>
               )}
+              <div className="wh-walnut-panel rounded-xl px-3.5 py-2 short:py-1 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-display text-sm sm:text-base font-bold text-[#FFE3A0] leading-tight">
+                    Chill Mode
+                    <span className="ml-2 font-sans text-xs font-semibold text-[#9CD8FF]">
+                      {chillMode ? 'On' : 'Off'}
+                    </span>
+                  </div>
+                  <p className="short:hidden text-xs leading-snug text-[#EBDCC0]">
+                    Fewer enemy bullets on screen and slightly easier bosses. Does not unlock higher Altitudes.
+                  </p>
+                </div>
+                <ToggleSwitch
+                  checked={chillMode}
+                  onToggle={() => setChillMode((v) => !v)}
+                  ariaLabel="Toggle Chill Mode"
+                  tone="sky"
+                  size="sm"
+                />
+              </div>
               <button
                 type="button"
-                onClick={() => onLaunchRun(selectedPlane, ascension)}
+                onClick={() => onLaunchRun(selectedPlane, ascension, chillMode)}
                 className="wh-ignition-btn w-full min-h-[58px] short:min-h-[44px] rounded-xl font-display text-2xl short:text-lg font-bold cursor-pointer"
               >
-                Launch Sortie
+                {chillMode ? 'Launch Chill Sortie' : 'Launch Sortie'}
               </button>
             </div>
           </div>

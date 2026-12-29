@@ -354,11 +354,11 @@ export function App() {
   }, [screen, showSettings, engine, settings, radio, talkBlocksFight, paused]);
 
   const handleLaunchNewRun = useCallback(
-    (planeId: StarterPlaneId, ascension: AscensionLevel) => {
+    (planeId: StarterPlaneId, ascension: AscensionLevel, chillMode = false) => {
       soundEngine.unlock();
       const needsColdOpen =
         runCtrl.meta.totalRuns === 0 && !runCtrl.meta.playedBeats.includes('S0');
-      runCtrl.startNewRun(planeId, ascension);
+      runCtrl.startNewRun(planeId, ascension, chillMode);
       setLastBossWire(null);
       setColdOpenPending(needsColdOpen);
       setPaused(false);
@@ -731,7 +731,7 @@ export function App() {
               subtitle={
                 flight
                   ? `${getLog(flight).title}: ${getFight(flight).name}`
-                  : `Act ${activeRun!.act} in ${getStarterPlane(activeRun!.planeId).name}`
+                  : `Act ${activeRun!.act} in ${getStarterPlane(activeRun!.planeId).name}${activeRun!.chillMode ? ' · Chill Mode' : ''}`
               }
               onResume={() => {
                 setPaused(false);

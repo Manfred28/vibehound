@@ -60,6 +60,11 @@ function RunHistoryCard({ entry }: { entry: RunHistoryEntry }) {
                   Alt {entry.ascension}
                 </span>
               )}
+              {entry.chillMode && (
+                <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#1D4E7A]/50 bg-[#E6F4FE] text-[#1D4E7A]">
+                  Chill
+                </span>
+              )}
             </div>
             <div className="text-xs text-[#6B461B] flex items-center gap-2 flex-wrap mt-0.5">
               <span>Act {entry.actReached}</span>

@@ -76,6 +76,7 @@ export function migrateMetaSave(raw: unknown): MetaSaveState {
     bossLosses: obj.bossLosses ?? {},
     flightLogs: withValidCheckpoints(obj.flightLogs ?? {}),
     ascensionByPlane: obj.ascensionByPlane ?? {},
+    chillMode: Boolean(obj.chillMode ?? false),
     landingsByPlane: obj.landingsByPlane ?? {},
     runHistory: Array.isArray(obj.runHistory) ? obj.runHistory.slice(0, MAX_RUN_HISTORY) : [],
     seenBiomes: asStrings(obj.seenBiomes),

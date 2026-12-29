@@ -248,7 +248,13 @@ export function EndModal({
               <p className="text-sm sm:text-base">
                 {plane.pilotName} in {plane.name}
                 {run.ascension > 0 && `, Altitude ${run.ascension}`}
+                {run.chillMode && ' · Chill Mode'}
               </p>
+              {isVictory && run.chillMode && (
+                <p className="mt-0.5 text-xs font-semibold text-[#5E3A12]">
+                  Flown in Chill Mode — higher Altitudes unlock in standard flights.
+                </p>
+              )}
             </div>
             <span
               className={`stamp-hit shrink-0 px-3 py-1 border-4 rounded font-display text-xl sm:text-2xl font-bold ${

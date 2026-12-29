@@ -796,6 +796,8 @@ export interface CombatEncounterConfig {
   actNumber: 1 | 2 | 3;
   /** Newcomer help (docs/META_RULES.md): below 1 the boss starts with less hull. */
   bossHullMult?: number;
+  /** Chill Mode: stricter active enemy bullet cap and slightly easier bosses. */
+  chillMode?: boolean;
   /** Set when this fight belongs to a flight log (docs/CHALLENGE_RULES.md). */
   flight?: FlightRules;
 }
@@ -924,6 +926,8 @@ export interface RunState {
   seed: number;
   planeId: StarterPlaneId;
   ascension: AscensionLevel;
+  /** Chill Mode: stricter enemy bullet cap, slightly easier bosses, no higher Altitude unlocks. */
+  chillMode?: boolean;
   act: 1 | 2 | 3;
   map: RunMapGraph;
   currentNodeId: string | null;
@@ -981,6 +985,7 @@ export interface RunHistoryEntry {
   outcome: RunEndOutcome;
   planeId: StarterPlaneId;
   ascension: AscensionLevel;
+  chillMode?: boolean;
   actReached: 1 | 2 | 3;
   nodesCleared: number;
   kills: number;
@@ -1034,6 +1039,8 @@ export interface MetaSaveState {
   knownRoute: BossKindId | null;
   lastPlaneId: StarterPlaneId;
   ascensionByPlane: Partial<Record<StarterPlaneId, AscensionLevel>>;
+  /** Remembers whether the player prefers Chill Mode when launching a new sortie. */
+  chillMode?: boolean;
   /** Landings per pilot. Their own stories wait for a few. */
   landingsByPlane: Partial<Record<StarterPlaneId, number>>;
   lossStreak: number;

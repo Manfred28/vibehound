@@ -1,6 +1,7 @@
 /**
  * Enemy bullet pool: radii, spawning and clearing.
  */
+import { CHILL_MODE_RULES } from '../ascension';
 import type { EnemyBulletStyle } from '../sprites';
 import { hasActiveBountyMutator } from './arenaBounds';
 import { ENEMY_BULLET_CAP } from './constants';
@@ -182,11 +183,20 @@ export function spawnEnemyBullet(
   },
   kinematicSpec?: EnemyBulletKinematicSpec
 ): void {
-  const flight = world.activeEncounter?.flight;
-  if (flight?.maxEnemyBullets && world.activeEnemyBulletCount >= flight.maxEnemyBullets) return;
-  if (flight?.skipEveryBossShell && attack.isBoss) {
+  const enc = world.activeEncounter;
+  const flight = enc?.flight;
+  const bulletCap = enc?.chillMode
+    ? Math.min(
+        flight?.maxEnemyBullets ?? CHILL_MODE_RULES.maxEnemyBullets,
+        CHILL_MODE_RULES.maxEnemyBullets
+      )
+    : flight?.maxEnemyBullets;
+  if (bulletCap && world.activeEnemyBulletCount >= bulletCap) return;
+  const skipBossShell =
+    flight?.skipEveryBossShell ?? (enc?.chillMode ? CHILL_MODE_RULES.skipEveryBossShell : undefined);
+  if (skipBossShell && attack.isBoss) {
     world.bossShellCount += 1;
-    if (world.bossShellCount % flight.skipEveryBossShell === 0) return;
+    if (world.bossShellCount % skipBossShell === 0) return;
   }
 
   // Centralized global & per-kinematic guardrails

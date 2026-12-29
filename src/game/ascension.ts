@@ -32,6 +32,21 @@ export const SOLAR_CROWN_ASCENSIONS: Record<AscensionLevel, { title: string; sum
 
 export const TOP_ASCENSION: AscensionLevel = 6;
 
+/**
+ * Chill Mode: harsher cap on enemy bullets in flight and slightly easier bosses.
+ * Winning in Chill Mode never unlocks higher Altitudes.
+ */
+export const CHILL_MODE_RULES = {
+  /** Maximum active enemy bullets allowed on screen at once. */
+  maxEnemyBullets: 45,
+  /** Boss hull multiplier (15% less hull). */
+  bossHullMult: 0.85,
+  /** Boss movement and attack rhythm multiplier (12% calmer). */
+  bossPaceMult: 0.88,
+  /** Leaves out every n-th boss shell for wider gaps. */
+  skipEveryBossShell: 5,
+} as const;
+
 /** Flat damage added once per hit in `damagePlayer`, so no attack can miss or double it. */
 export function getAscensionDamageBonus(rank: AscensionLevel): number {
   return rank >= 5 ? 4 : rank >= 3 ? 2 : 0;

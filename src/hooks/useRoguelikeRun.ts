@@ -117,7 +117,7 @@ export interface RoguelikeRunController {
   defenseProfile: FlatDefenseProfile | null;
   chainReadout: ChainReadoutSummary | null;
   reachableNodeIds: Set<string>;
-  startNewRun: (planeId: StarterPlaneId, ascension: AscensionLevel) => RunState;
+  startNewRun: (planeId: StarterPlaneId, ascension: AscensionLevel, chillMode?: boolean) => RunState;
   /** Ends the run. An unfinished run is landed first; returns whether it earned a landing. */
   abandonRun: () => boolean;
   // Winghound Post
@@ -235,7 +235,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
   }, [run]);
 
   const startNewRun = useCallback(
-    (planeId: StarterPlaneId, ascension: AscensionLevel): RunState => {
+    (planeId: StarterPlaneId, ascension: AscensionLevel, chillMode = false): RunState => {
       // Starting over an unfinished run still pays for what that run did.
       const landed =
         run?.status === 'active' ? landRun(meta, run, { outcome: 'quit' }).nextMeta : meta;
@@ -249,6 +249,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         seed,
         planeId,
         ascension,
+        ...(chillMode ? { chillMode: true } : {}),
         act: 1,
         map,
         currentNodeId: null,
@@ -278,6 +279,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
         ...landed,
         lastPlaneId: planeId,
         ascensionByPlane: { ...landed.ascensionByPlane, [planeId]: ascension },
+        chillMode: Boolean(chillMode),
       });
       setLastRunUnlocks([]);
       setLastRunUnlockAwards([]);
@@ -412,7 +414,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
         actMap,
         node,
         run.ascension,
-        getBossHullMult(meta, actMap.bossKind, run.act)
+        getBossHullMult(meta, actMap.bossKind, run.act),
+        Boolean(run.chillMode)
       );
       const updated = markNodeState(
         {

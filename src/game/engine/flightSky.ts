@@ -2,6 +2,7 @@
  * The sky rules of the flight logs (docs/CHALLENGE_RULES.md): clock, coughing engine, plates,
  * mail barge, cold front and beat. Nothing here runs unless the encounter carries `flight` rules.
  */
+import { CHILL_MODE_RULES } from '../ascension';
 import { soundEngine } from '../audio';
 import {
   distToPlayerHitbox,
@@ -156,9 +157,11 @@ export function getGunRate(w: EngineWorldState): number {
   return (w.flightSky?.engineSec ?? 0) > 0 ? engine.rate : 0;
 }
 
-/** How fast the boss moves and attacks: the log's own pace, and faster once the spring is slack. */
+/** How fast the boss moves and attacks: the log's own pace, Chill Mode pacing, and faster once the spring is slack. */
 export function getBossPace(w: EngineWorldState): number {
-  const pace = rulesOf(w)?.enemyPace ?? 1;
+  const pace =
+    (rulesOf(w)?.enemyPace ?? 1) *
+    (w.activeEncounter?.chillMode ? CHILL_MODE_RULES.bossPaceMult : 1);
   const slack = w.flightSky?.slackSec ?? 0;
   return slack > 0 ? pace * (1 + SLACK_SPEED_PER_STEP * Math.ceil(slack / SLACK_STEP_SEC)) : pace;
 }
