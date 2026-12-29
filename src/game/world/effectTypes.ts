@@ -1,6 +1,7 @@
 /**
- * Transient visual effects: arcs, blast rings, particles, floating text and clouds.
+ * Transient visual effects: arcs, blast rings, particles, floating text, dying unit follow-through, and clouds.
  */
+import type { EnemyKind } from './enemyTypes';
 
 export interface ArcBolt {
   active: boolean;
@@ -79,6 +80,26 @@ export interface FloatingText {
   age: number;
   maxAge: number;
   scale: number;
+}
+
+export interface DyingUnitFx {
+  active: boolean;
+  kind: EnemyKind;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  radius: number;
+  isBoss: boolean;
+  isMiniboss: boolean;
+  isElite: boolean;
+  age: number;
+  anticipationSec: number;
+  maxAge: number;
+  spin: number;
+  popped: boolean;
+  smokeAccum: number;
 }
 
 export interface CloudPuff {

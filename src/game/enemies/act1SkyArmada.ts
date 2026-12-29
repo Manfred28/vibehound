@@ -16,10 +16,12 @@ import {
 import type { EnemyBulletStyle } from '../sprites';
 import {
   computeHitJolt,
+  computePreFireCharge,
   computeRecoilKinematics,
   computeSpawnScale,
   drawBossPhaseDamageOverlay,
   drawMuzzleFlash,
+  drawPreFireGlint,
   drawSpinningPropBlur,
 } from '../unitAnimations';
 import {
@@ -113,6 +115,7 @@ export const tabbyScoutHandler: EnemyArchetypeHandler = {
           ? e.telegraphAngle
           : computeLeadAngle(e, ctx.world, Math.min(248, 192 + e.level * 2.0), 0.5);
         e.telegraphTimer = 0;
+        e.recoilTimer = 0.16;
         const spd = Math.min(
           e.isMiniboss ? 275 : 248,
           (e.isMiniboss ? 225 : 192) + e.level * 2.0
@@ -451,6 +454,7 @@ export const calicoBomberHandler: EnemyArchetypeHandler = {
         e.fireCooldown = e.isMiniboss
           ? Math.max(0.95, 1.32 - e.level * 0.05)
           : Math.max(1.35, 2.05 - ctx.world.wave * 0.08);
+        e.recoilTimer = 0.18;
         const spd = Math.min(
           e.isMiniboss ? 265 : 245,
           (e.isMiniboss ? 215 : 196) + e.level * 2.0
@@ -532,12 +536,13 @@ export const calicoBomberHandler: EnemyArchetypeHandler = {
       Math.sin(totalTime * 3.4 + e.id) * 0.03;
     const chugY = Math.sin(totalTime * 5.2 + e.id) * 2.4;
     const throb = Math.sin(totalTime * 9.5 + e.id) * 0.022;
+    const preCharge = computePreFireCharge(e, 0.34);
 
     ctx.rotate(rot);
-    ctx.translate(hit.jitterX, chugY + rec.kickY);
+    ctx.translate(hit.jitterX, chugY + rec.kickY - preCharge * 3.2);
     ctx.scale(
-      spawnS * rec.scaleX * hit.scaleX * (1 + throb),
-      spawnS * rec.scaleY * hit.scaleY * (1 - throb * 0.6)
+      spawnS * rec.scaleX * hit.scaleX * (1 + throb + preCharge * 0.08),
+      spawnS * rec.scaleY * hit.scaleY * (1 - throb * 0.6 - preCharge * 0.07)
     );
 
     const ox = -drawW * sprite.pivotX;
@@ -545,9 +550,11 @@ export const calicoBomberHandler: EnemyArchetypeHandler = {
     const frameIdx =
       (e.recoilTimer ?? 0) > 0 || e.telegraphTimer > 0
         ? 2
-        : Math.sin(totalTime * 6.5 + e.id) > 0.15
-          ? 0
-          : 1;
+        : preCharge > 0.12
+          ? 1
+          : Math.sin(totalTime * 6.5 + e.id) > 0.15
+            ? 0
+            : 1;
     drawUnitSpriteWithFlash(
       ctx,
       sprite,
@@ -565,6 +572,10 @@ export const calicoBomberHandler: EnemyArchetypeHandler = {
     const propY = oy + drawH * 0.72;
     drawSpinningPropBlur(ctx, -propX, propY, drawW * 0.13, totalTime, e.id, 48);
     drawSpinningPropBlur(ctx, propX, propY, drawW * 0.13, totalTime, e.id + 1.9, 48);
+
+    if (preCharge > 0.08) {
+      drawPreFireGlint(ctx, 0, oy + drawH * 0.85, preCharge, '#F5B041', e.isMiniboss ? 11 : 8);
+    }
 
     if (rec.flashFrac > 0.15) {
       drawMuzzleFlash(
@@ -640,6 +651,7 @@ export const siameseSniperHandler: EnemyArchetypeHandler = {
           : Math.max(1.75, 2.45 - ctx.world.wave * 0.07);
         const base = e.telegraphAngle;
         e.telegraphTimer = 0;
+        e.recoilTimer = 0.19;
         const atk = getScaledEnemyAttack('siamese_needle', e.level, e.isElite || Boolean(e.isMiniboss));
         const railSpec = {
           kind: 'rail_accel' as const,

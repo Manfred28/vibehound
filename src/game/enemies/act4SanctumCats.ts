@@ -170,6 +170,7 @@ export const hellImpHandler: EnemyArchetypeHandler = {
         spawnExplosionParticles(ctx.world, e.x, e.y, '#FCA5A5', 10);
 
         const arrivalAim = Math.atan2(p.y - e.y, p.x - e.x);
+        e.recoilTimer = 0.17;
         const offsets = e.isMiniboss ? [-0.4, -0.2, 0, 0.2, 0.4] : e.isElite ? [-0.26, 0, 0.26] : [-0.24, 0, 0.24];
         for (const off of offsets) {
           spawnEnemyBullet(ctx.world, e.x, e.y, arrivalAim + off, e.isMiniboss ? 220 : 195, ENEMY_BULLET_RADII[arrivalStyle], arrivalStyle, atk, 3.8);
@@ -426,6 +427,7 @@ export const hellGargoyleHandler: EnemyArchetypeHandler = {
           damage: Math.round(hookAtk.damage * (e.isMiniboss ? 0.85 : 0.72)),
           accuracy: hookAtk.accuracy,
         });
+        e.recoilTimer = 0.18;
         soundEngine.playCleaverSlash();
         spawnExplosionParticles(ctx.world, e.x, e.y, '#FCA5A5', 9);
       }
@@ -449,6 +451,7 @@ export const hellGargoyleHandler: EnemyArchetypeHandler = {
           for (const k of sweepSpan) {
             spawnEnemyBullet(ctx.world, e.x, e.y, angleToPlayer + k * 0.26, 232, ENEMY_BULLET_RADII[punishStyle], punishStyle, atk, 3.8);
           }
+          e.recoilTimer = 0.18;
           soundEngine.playCleaverSlash();
           e.hookBurstRemaining = 0;
         }
@@ -519,6 +522,7 @@ export const hellGargoyleHandler: EnemyArchetypeHandler = {
             4.0
           );
         }
+        e.recoilTimer = 0.18;
         e.dashState = 'approach';
         e.dashTimer = 2.5;
         retargetStandoff(e, ctx.world, 173);
@@ -588,6 +592,7 @@ export const hellGargoyleHandler: EnemyArchetypeHandler = {
 
       if (e.fireCooldown <= 0) {
         e.telegraphTimer = 0;
+        e.recoilTimer = 0.18;
         e.spiralAngle += 1;
         const isRegular = !e.isElite && !e.isMiniboss;
         e.fireCooldown = e.isMiniboss
@@ -858,6 +863,7 @@ export const hellWarlockHandler: EnemyArchetypeHandler = {
           : Math.max(3.2, 4.0 - ctx.world.wave * 0.08);
         const base = angleToPlayer;
         e.telegraphTimer = 0;
+        e.recoilTimer = 0.18;
         const boltAtk = getScaledEnemyAttack('warlock_bolt', e.level, e.isElite || Boolean(e.isMiniboss));
         const runeAtk = getScaledEnemyAttack('warlock_rune', e.level, e.isElite || Boolean(e.isMiniboss));
         const spd = Math.min(255, 205 + e.level * 1.2);

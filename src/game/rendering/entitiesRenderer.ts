@@ -2,6 +2,7 @@ import { ENEMY_ARCHETYPES } from '../enemyRegistry';
 import {
   getPlayerWingEndpoints,
   hasActiveBountyMutator,
+  MAX_DYING_UNITS,
   PLAYER_HITBOX_RADIUS,
   PLAYER_WING_RADIUS,
   type EngineWorldState,
@@ -12,7 +13,12 @@ import { bankFrameIndex, bankFromMotion } from '../bankFrames';
 import { ACE_SPECIAL_TELEGRAPH_SEC, getAceMinibossProfile } from '../engine/aceMiniboss';
 import { drawLivingWeapons } from '../ordnance/livingWeapons';
 import { drawClockworkWingman } from '../ordnance/wingman';
-import { drawMuzzleFlash, drawSpinningPropBlur } from '../unitAnimations';
+import {
+  computeBarrelRollKinematics,
+  computeDyingUnitPhase,
+  drawMuzzleFlash,
+  drawSpinningPropBlur,
+} from '../unitAnimations';
 
 export function renderLootDrops(
   ctx: CanvasRenderingContext2D,
@@ -302,6 +308,38 @@ export function renderPlayer(
     ctx.stroke();
   }
 
+  const roll = computeBarrelRollKinematics(
+    p.dashTimer,
+    p.dashDuration,
+    p.dashRecoveryTimer,
+    p.dashRollSign
+  );
+
+  // Barrel-roll brass-gold slipstream halo (anticipation build -> execution aura -> recovery fade)
+  if (roll.phase !== 'none' && roll.rollGlow > 0.02) {
+    const auraR = 36 + roll.rollGlow * 10;
+    const aura = ctx.createRadialGradient(0, 0, 12, 0, 0, auraR);
+    aura.addColorStop(0, 'rgba(254, 240, 138, 0)');
+    aura.addColorStop(0.68, `rgba(253, 224, 71, ${(roll.rollGlow * 0.24).toFixed(3)})`);
+    aura.addColorStop(1, 'rgba(245, 176, 65, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (roll.phase === 'execution') {
+      ctx.strokeStyle = `rgba(254, 249, 195, ${(roll.rollGlow * 0.65).toFixed(3)})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 32 + roll.rollGlow * 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  const hitJolt = p.hitFlash > 0 ? Math.min(1, p.hitFlash / 0.14) : 0;
+  const hitJitterX =
+    hitJolt > 0 ? Math.sin(world.totalTime * 82) * hitJolt * 2.2 : 0;
+
   const planeSpriteById = {
     terrier: atlas.units.player_barnaby,
     broadhead: atlas.units.player_broadhead,
@@ -327,14 +365,73 @@ export function renderPlayer(
       p.skimFlutterTimer > 0
         ? p.skimFlutterSide * 0.11 * Math.sin((1 - p.skimFlutterTimer / 0.12) * Math.PI)
         : 0;
-    ctx.rotate(p.aimAngle + Math.PI / 2 + p.bank * 0.025 + skimFlutter);
-    ctx.translate(0, recPunch * 3.2);
-    const bankSquash = 1 - Math.abs(p.bank) * 0.11;
-    ctx.scale(bankSquash * (1 + recPunch * 0.05), 1 - recPunch * 0.055);
+    ctx.rotate(p.aimAngle + Math.PI / 2 + p.bank * 0.025 + skimFlutter + roll.extraRot);
+    ctx.translate(hitJitterX, recPunch * 3.2 + roll.offsetY);
 
+    // Draw corkscrew slipstream arcs in un-flipped local fuselage space during barrel-roll
     const drawW = world.activePlaneId === 'broadhead' ? 74 : 70;
     const drawH = drawW * (barnabySprite.height / barnabySprite.width);
     const oy = -drawH * barnabySprite.pivotY;
+
+    if (roll.phase === 'execution') {
+      const helixPhase = roll.execProgress * Math.PI * 2 * p.dashRollSign;
+      const helixAlpha = 0.28 + roll.rollGlow * 0.48;
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let side = -1; side <= 1; side += 2) {
+        const wingX = side * drawW * 0.42;
+        ctx.strokeStyle = `rgba(254, 249, 195, ${helixAlpha.toFixed(2)})`;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        for (let s = 0; s <= 10; s += 1) {
+          const t = s / 10;
+          const a = helixPhase - t * Math.PI * 1.45 * p.dashRollSign;
+          const hx = Math.cos(a) * wingX;
+          const hy = oy + drawH * 0.42 + t * 44;
+          if (s === 0) ctx.moveTo(hx, hy);
+          else ctx.lineTo(hx, hy);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (roll.phase === 'anticipation') {
+      ctx.save();
+      ctx.strokeStyle = `rgba(253, 224, 71, ${(0.3 + roll.rollGlow * 0.5).toFixed(2)})`;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      const tuckSpan = drawW * 0.46;
+      ctx.beginPath();
+      ctx.moveTo(-tuckSpan, oy + drawH * 0.36);
+      ctx.lineTo(-tuckSpan + 6, oy + drawH * 0.52);
+      ctx.moveTo(tuckSpan, oy + drawH * 0.36);
+      ctx.lineTo(tuckSpan - 6, oy + drawH * 0.52);
+      ctx.stroke();
+      ctx.restore();
+    } else if (roll.phase === 'recovery') {
+      const wispAlpha = (1 - roll.recoveryProgress) * 0.42;
+      const wispLen = 14 + (1 - roll.recoveryProgress) * 14;
+      ctx.save();
+      ctx.strokeStyle = `rgba(254, 243, 199, ${wispAlpha.toFixed(2)})`;
+      ctx.lineWidth = 1.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-drawW * 0.44, oy + drawH * 0.46);
+      ctx.lineTo(-drawW * 0.48, oy + drawH * 0.46 + wispLen);
+      ctx.moveTo(drawW * 0.44, oy + drawH * 0.46);
+      ctx.lineTo(drawW * 0.48, oy + drawH * 0.46 + wispLen);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const bankSquash = roll.phase === 'execution' ? 1 : 1 - Math.abs(p.bank) * 0.11;
+    const sx =
+      bankSquash *
+      (1 + recPunch * 0.05 + hitJolt * 0.05) *
+      roll.scaleX *
+      roll.liftScale;
+    const sy =
+      (1 - recPunch * 0.055 - hitJolt * 0.045) * roll.scaleY * roll.liftScale;
+    ctx.scale(sx, sy);
 
     // Subtle dual wingtip slipstream ribbons when banking/cruising briskly
     if (speed > 135) {
@@ -413,8 +510,12 @@ export function renderPlayer(
 
     // Lean into the turn as seen from the cockpit, whichever way the nose points
     const frames = barnabySprite.frames;
+    const rollBankBias =
+      roll.phase === 'execution'
+        ? Math.sin(roll.execProgress * Math.PI * 2) * p.dashRollSign
+        : bankFromMotion(p.vx, p.vy, p.aimAngle);
     const activeFrame = frames
-      ? frames[bankFrameIndex(bankFromMotion(p.vx, p.vy, p.aimAngle), frames.length)]
+      ? frames[bankFrameIndex(rollBankBias, frames.length)]
       : null;
     const pxScale = drawH / Math.max(1, barnabySprite.height);
     const fW = activeFrame ? Math.min(drawW * 1.28, activeFrame.width * pxScale) : drawW;
@@ -429,6 +530,19 @@ export function renderPlayer(
       fW,
       fH
     );
+    if (roll.bellyShade > 0.02) {
+      // Subtle inverted-belly bronze glint during the upside-down apex of the 360° roll
+      ctx.save();
+      ctx.globalAlpha = roll.bellyShade * 0.55;
+      ctx.drawImage(
+        activeFrame ? activeFrame.hitFlash : barnabySprite.hitFlash,
+        fOx,
+        fOy,
+        fW,
+        fH
+      );
+      ctx.restore();
+    }
     if (p.hitFlash > 0) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, p.hitFlash / 0.14) * 0.38;
@@ -451,8 +565,10 @@ export function renderPlayer(
       ctx.restore();
     }
   } else {
-    // Instant procedural fallback during initial image decode
-    ctx.rotate(p.aimAngle);
+    // Instant procedural fallback during initial image decode (nose faces +X)
+    ctx.rotate(p.aimAngle + roll.extraRot);
+    ctx.translate(-roll.offsetY, hitJitterX);
+    ctx.scale(roll.scaleY * roll.liftScale, roll.scaleX * roll.liftScale);
 
     ctx.strokeStyle = '#F4EFE6';
     ctx.lineWidth = 3.2;
@@ -1917,5 +2033,114 @@ export function renderEnemies(
         }
       }
     }
+  }
+}
+
+/**
+ * Renders 3-moment cosmetic enemy death sequences:
+ * 1. Anticipation: brief white-hot silhouette swell + tremor + contracting ring before detonation.
+ * 2. Execution: spinning recoil-tumble wreck + momentary starburst flash right after biome pop.
+ * 3. Recovery: shrinking, fading silhouette dissolving into its trailing smoke plume.
+ */
+export function renderDyingUnits(
+  ctx: CanvasRenderingContext2D,
+  world: EngineWorldState,
+  atlas: SpriteAtlas
+): void {
+  for (let i = 0; i < MAX_DYING_UNITS; i += 1) {
+    const du = world.dyingUnits[i];
+    if (!du.active) continue;
+
+    const phase = computeDyingUnitPhase(du);
+    const sprite = atlas.units[du.kind as keyof typeof atlas.units];
+    const drawW = du.isBoss
+      ? Math.max(140, du.radius * 2.8)
+      : du.isMiniboss
+        ? Math.max(82, du.radius * 2.9)
+        : Math.max(44, du.radius * 2.6);
+
+    ctx.save();
+
+    if (phase === 'anticipation') {
+      const a = Math.min(1, du.age / Math.max(0.01, du.anticipationSec));
+      const jitter = (Math.sin(du.age * 210 + i * 3.7) * 2.4) * (du.isBoss ? 1.8 : 1);
+      const swell = 1 + a * (du.isBoss ? 0.16 : 0.2);
+
+      ctx.translate(du.x + jitter, du.y - jitter * 0.45);
+      ctx.rotate(du.angle);
+      ctx.scale(swell, swell * (1 - a * 0.06));
+
+      if (sprite?.ready && sprite.canvas) {
+        const drawH = drawW * (sprite.height / Math.max(1, sprite.width));
+        const ox = -drawW * sprite.pivotX;
+        const oy = -drawH * sprite.pivotY;
+        ctx.drawImage(sprite.canvas, ox, oy, drawW, drawH);
+        ctx.globalAlpha = 0.45 + a * 0.5;
+        ctx.drawImage(sprite.hitFlash, ox, oy, drawW, drawH);
+      } else {
+        ctx.fillStyle = '#FFFBEB';
+        ctx.beginPath();
+        ctx.arc(0, 0, du.radius * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Contracting white-gold pressure ring signaling imminent burst
+      ctx.globalAlpha = 0.35 + a * 0.55;
+      ctx.strokeStyle = du.isBoss || du.isMiniboss ? '#FEF08A' : '#FFFBEB';
+      ctx.lineWidth = du.isBoss ? 3.2 : 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, du.radius * (1.45 - a * 0.72), 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      const postDur = Math.max(0.01, du.maxAge - du.anticipationSec);
+      const postFrac = Math.min(1, Math.max(0, (du.age - du.anticipationSec) / postDur));
+      const shrink =
+        phase === 'execution'
+          ? 1.05 - (postFrac / 0.62) * 0.38
+          : 0.67 - ((postFrac - 0.62) / 0.38) * 0.4;
+      const alpha =
+        phase === 'execution'
+          ? 0.92 - (postFrac / 0.62) * 0.42
+          : Math.max(0, 0.5 * (1 - (postFrac - 0.62) / 0.38));
+
+      ctx.translate(du.x, du.y);
+      ctx.rotate(du.angle);
+
+      // Brief starburst flash right on the anticipation -> execution pop
+      if (postFrac < 0.22) {
+        const flashT = 1 - postFrac / 0.22;
+        const flashR = du.radius * (1.1 + (1 - flashT) * 1.15);
+        const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, flashR);
+        grad.addColorStop(0, `rgba(255, 251, 235, ${(flashT * 0.9).toFixed(2)})`);
+        grad.addColorStop(0.55, `rgba(251, 191, 36, ${(flashT * 0.52).toFixed(2)})`);
+        grad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, flashR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = alpha;
+      const tumbleSquash = 1 - Math.abs(Math.sin(du.angle * 1.5)) * 0.16;
+      ctx.scale(shrink * tumbleSquash, shrink);
+
+      if (sprite?.ready && sprite.canvas) {
+        const drawH = drawW * (sprite.height / Math.max(1, sprite.width));
+        const ox = -drawW * sprite.pivotX;
+        const oy = -drawH * sprite.pivotY;
+        ctx.drawImage(sprite.canvas, ox, oy, drawW, drawH);
+        if (postFrac < 0.3) {
+          ctx.globalAlpha = alpha * (1 - postFrac / 0.3) * 0.75;
+          ctx.drawImage(sprite.hitFlash, ox, oy, drawW, drawH);
+        }
+      } else {
+        ctx.fillStyle = '#FB923C';
+        ctx.beginPath();
+        ctx.arc(0, 0, du.radius * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
   }
 }

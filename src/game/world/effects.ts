@@ -5,12 +5,14 @@ import {
   FLOATING_TEXT_CAP,
   MAX_ARC_BOLTS,
   MAX_BLAST_RINGS,
+  MAX_DYING_UNITS,
   MAX_PLAYER_BEAMS,
   PARTICLE_CAP,
   WORLD_H,
   WORLD_W,
 } from './constants';
 import type { BlastRingShape, ParticleShape } from './effectTypes';
+import type { EnemyUnit } from './enemyTypes';
 import type { EngineWorldState } from './worldTypes';
 
 export function spawnParticle(
@@ -151,6 +153,53 @@ export function spawnBlastRing(
       return;
     }
   }
+}
+
+export function spawnDyingUnitFx(
+  world: EngineWorldState,
+  enemy: EnemyUnit
+): void {
+  let slot = world.dyingUnits[0];
+  let foundFree = false;
+  for (let i = 0; i < MAX_DYING_UNITS; i += 1) {
+    const candidate = world.dyingUnits[i];
+    if (!candidate.active) {
+      slot = candidate;
+      foundFree = true;
+      break;
+    }
+    if (candidate.age > slot.age && !candidate.isBoss) {
+      slot = candidate;
+    }
+  }
+  if (!slot) return;
+  if (!foundFree && slot.isBoss && !enemy.kind.startsWith('boss_')) return;
+
+  const isBoss = enemy.kind.startsWith('boss_');
+  const isMiniboss = Boolean(enemy.isMiniboss && !isBoss);
+  const dx = enemy.x - world.player.x;
+  const dy = enemy.y - world.player.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const kickSpeed = isBoss ? 38 : isMiniboss ? 68 : 95;
+  const dirSign = (enemy.id % 2 === 0 ? 1 : -1);
+
+  slot.active = true;
+  slot.kind = enemy.kind;
+  slot.x = enemy.x;
+  slot.y = enemy.y;
+  slot.vx = (dx / dist) * kickSpeed + enemy.vx * 0.25;
+  slot.vy = (dy / dist) * kickSpeed + enemy.vy * 0.25;
+  slot.angle = enemy.angle;
+  slot.radius = enemy.radius;
+  slot.isBoss = isBoss;
+  slot.isMiniboss = isMiniboss;
+  slot.isElite = Boolean(enemy.isElite);
+  slot.age = 0;
+  slot.anticipationSec = isBoss ? 0.12 : isMiniboss ? 0.085 : 0.055;
+  slot.maxAge = isBoss ? 0.68 : isMiniboss ? 0.48 : 0.36;
+  slot.spin = dirSign * (isBoss ? 2.1 : isMiniboss ? 4.4 : 6.4);
+  slot.popped = false;
+  slot.smokeAccum = 0;
 }
 
 export function spawnCryoShatterParticles(

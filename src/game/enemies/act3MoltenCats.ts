@@ -16,11 +16,13 @@ import {
 import type { EnemyBulletStyle } from '../sprites';
 import {
   computeHitJolt,
+  computePreFireCharge,
   computeRecoilKinematics,
   computeSpawnScale,
   drawBossPhaseDamageOverlay,
   drawFlickeringWisps,
   drawMuzzleFlash,
+  drawPreFireGlint,
   drawWingbeatWhoosh,
 } from '../unitAnimations';
 import {
@@ -127,6 +129,7 @@ export const magmaLynxHandler: EnemyArchetypeHandler = {
         if (e.burstTimer <= 0) {
           e.burstShotsLeft = (e.burstShotsLeft ?? 1) - 1;
           e.burstTimer = e.isMiniboss ? 0.13 : 0.14;
+          e.recoilTimer = 0.13;
           const atk = getScaledEnemyAttack('magma_spark', e.level, e.isElite || Boolean(e.isMiniboss));
           const muzzleX = e.x + Math.cos(e.telegraphAngle) * 18;
           const muzzleY = e.y + Math.sin(e.telegraphAngle) * 18;
@@ -482,6 +485,7 @@ export const magmaTortieHandler: EnemyArchetypeHandler = {
 
       if (e.fireCooldown <= 0) {
         e.telegraphTimer = 0;
+        e.recoilTimer = 0.19;
         e.fireCooldown = e.isMiniboss
           ? 1.52
           : Math.max(2.05, 2.75 - ctx.world.wave * 0.08);
@@ -610,15 +614,18 @@ export const magmaTortieHandler: EnemyArchetypeHandler = {
     const rec = computeRecoilKinematics(e, 5.5);
     const hit = computeHitJolt(e);
     const novaCharge = e.telegraphTimer > 0 ? Math.min(1, 1 - e.telegraphTimer / 0.85) : 0;
-    const furnaceSwell = Math.sin(totalTime * (novaCharge > 0 ? 18 : 4.8) + e.id) * 0.035 + novaCharge * 0.13;
+    const preCharge = novaCharge > 0 ? novaCharge : computePreFireCharge(e, 0.36);
+    const furnaceSwell =
+      Math.sin(totalTime * (preCharge > 0 ? 18 : 4.8) + e.id) * 0.035 + preCharge * 0.12;
 
     ctx.rotate(e.angle - Math.PI / 2 + Math.sin(totalTime * 2.8 + e.id) * 0.03);
-    ctx.translate(hit.jitterX, rec.kickY);
+    ctx.translate(hit.jitterX, rec.kickY - (novaCharge === 0 ? preCharge * 2.5 : 0));
     ctx.scale(spawnS * rec.scaleX * hit.scaleX * (1 + furnaceSwell), spawnS * rec.scaleY * hit.scaleY * (1 + furnaceSwell * 0.85));
 
     const ox = -drawW * sprite.pivotX;
     const oy = -drawH * sprite.pivotY;
-    const tortieFrame = (e.recoilTimer ?? 0) > 0 ? 2 : e.telegraphTimer > 0 ? 1 : 0;
+    const tortieFrame =
+      (e.recoilTimer ?? 0) > 0 ? 2 : e.telegraphTimer > 0 || preCharge > 0.15 ? 1 : 0;
     drawUnitSpriteWithFlash(
       ctx,
       sprite,
@@ -640,6 +647,8 @@ export const magmaTortieHandler: EnemyArchetypeHandler = {
       ctx.arc(0, 0, drawW * (0.28 + novaCharge * 0.12), 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
+    } else if (preCharge > 0.08) {
+      drawPreFireGlint(ctx, 0, oy + drawH * 0.84, preCharge, '#FB923C', e.isMiniboss ? 11 : 8);
     }
 
     if (rec.flashFrac > 0.15) {
@@ -728,6 +737,7 @@ export const magmaCaracalHandler: EnemyArchetypeHandler = {
           e.burstShotsLeft = (e.burstShotsLeft ?? 1) - 1;
           // See docs/decisions/0001-chain-ceiling-and-endless-dark-rebalance.md
           e.burstTimer = e.isMiniboss ? 0.18 : 0.22;
+          e.recoilTimer = 0.14;
           const base = e.telegraphAngle;
           const atk = getScaledEnemyAttack('slag_lance', e.level, e.isElite || Boolean(e.isMiniboss));
           const waveAtk = { ...atk, damage: Math.max(10, Math.round(atk.damage * 0.56)), isHeavy: false };

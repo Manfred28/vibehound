@@ -19,7 +19,14 @@ import type {
 } from '../types';
 import type { WaveModifierSpec } from '../waveModifiers';
 import type { ArenaBounds } from './arenaBounds';
-import type { ArcBolt, BlastRing, CloudPuff, FloatingText, Particle } from './effectTypes';
+import type {
+  ArcBolt,
+  BlastRing,
+  CloudPuff,
+  DyingUnitFx,
+  FloatingText,
+  Particle,
+} from './effectTypes';
 import type { EnemyBullet, EnemyBulletKinematic } from './enemyBullets';
 import type {
   EnemyHookState,
@@ -123,6 +130,8 @@ export interface PlayerState {
   dashDuration: number;
   dashDirX: number;
   dashDirY: number;
+  dashRollSign: 1 | -1;
+  dashRecoveryTimer: number;
   dashCharges: number;
   maxDashCharges: number;
   dashCooldownTimer: number;
@@ -251,6 +260,7 @@ export interface EngineWorldState {
   vortexZones: VortexZone[];
   arcBolts: ArcBolt[];
   blastRings: BlastRing[];
+  dyingUnits: DyingUnitFx[];
   playerBeams: PlayerBeam[];
   sirenDrops: SirenDrop[];
   activePlayerBulletCount: number;

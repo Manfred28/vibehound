@@ -25,6 +25,7 @@ import { onBossRelicRoll } from '../relics/bossRelics';
 import { dealEnemyDamage } from '../ordnance/enemyDamage';
 
 export const BASE_DASH_DURATION_SEC = 0.22;
+export const DASH_RECOVERY_SEC = 0.2;
 export const BASE_DASH_COOLDOWN_SEC = 0.9;
 export const BASE_DASH_SPEED = 680;
 export const SLIPSTREAM_BULLET_ICD_SEC = 0.4;
@@ -91,6 +92,10 @@ export function tryStartBarrelRoll(
     p.dashDirX = Math.cos(p.aimAngle);
     p.dashDirY = Math.sin(p.aimAngle);
   }
+  // Roll toward the lateral side of the dash relative to the nose (cosmetic)
+  const sideways = p.dashDirY * Math.cos(p.aimAngle) - p.dashDirX * Math.sin(p.aimAngle);
+  p.dashRollSign = sideways < -0.05 ? -1 : 1;
+  p.dashRecoveryTimer = 0;
 
   soundEngine.playBarrelRoll();
   spawnBlastRing(world, p.x, p.y, 44, '#FEF08A', true);
@@ -174,8 +179,15 @@ export function tickBarrelRoll(
     p.slipstreamIcd = Math.max(0, p.slipstreamIcd - dt);
   }
 
+  if (p.dashRecoveryTimer > 0) {
+    p.dashRecoveryTimer = Math.max(0, p.dashRecoveryTimer - dt);
+  }
+
   if (p.dashTimer > 0) {
     p.dashTimer = Math.max(0, p.dashTimer - dt);
+    if (p.dashTimer === 0) {
+      p.dashRecoveryTimer = DASH_RECOVERY_SEC;
+    }
     p.dashAfterimageAccum += dt;
     if (p.dashAfterimageAccum >= 0.035) {
       p.dashAfterimageAccum = 0;

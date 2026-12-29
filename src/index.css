@@ -134,16 +134,24 @@
 @keyframes radioChatterIn {
   0% {
     opacity: 0;
-    transform: translate3d(10px, 6px, 0px);
+    transform: translate3d(12px, 7px, 0px) scale(0.96);
+  }
+  16% {
+    opacity: 0.35;
+    transform: translate3d(15px, 8px, 0px) scale(0.94);
+  }
+  64% {
+    opacity: 1;
+    transform: translate3d(-2px, -1px, 0px) scale(1.015);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0px, 0px, 0px);
+    transform: translate3d(0px, 0px, 0px) scale(1);
   }
 }
 
 .radio-chatter-enter {
-  animation: radioChatterIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: radioChatterIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes radioVuBar {
@@ -362,11 +370,14 @@
   0% {
     transform: translate3d(0, 0, 0) scale(1);
   }
-  20% {
-    transform: translate3d(0, 2px, 0) scale(0.994);
+  12% {
+    transform: translate3d(0, -1.5px, 0) scale(0.996, 1.008);
   }
-  55% {
-    transform: translate3d(0, -1px, 0) scale(1.003);
+  30% {
+    transform: translate3d(0, 3px, 0) scale(1.012, 0.986);
+  }
+  64% {
+    transform: translate3d(0, -1px, 0) scale(0.997, 1.004);
   }
   100% {
     transform: translate3d(0, 0, 0) scale(1);
@@ -374,7 +385,7 @@
 }
 
 .forge-anvil-recoil {
-  animation: forgeAnvilRecoil 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: forgeAnvilRecoil 340ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -1052,12 +1063,14 @@
 }
 
 .map-node-target {
-  animation: mapScatter 950ms ease-in forwards;
+  animation: mapScatter 950ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 @keyframes mapScatter {
-  0%, 55% { opacity: 1; }
-  100% { opacity: 0; scale: 1.7; }
+  0%, 44% { opacity: 1; scale: 1; }
+  58% { opacity: 1; scale: 0.86; }
+  80% { opacity: 0.82; scale: 1.38; }
+  100% { opacity: 0; scale: 1.72; }
 }
 
 .map-cloud {
@@ -1096,22 +1109,26 @@
  * ============================================================================ */
 
 .chamber-land {
-  animation: chamberLand 340ms cubic-bezier(0.2, 1.5, 0.4, 1);
+  animation: chamberLand 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes chamberLand {
-  0% { transform: translateY(-26px) scale(1.25); opacity: 0; }
-  60% { opacity: 1; filter: brightness(1.8); }
+  0% { transform: translateY(-26px) scale(1.22, 1.26); opacity: 0; }
+  16% { transform: translateY(-30px) scale(1.26, 1.18); opacity: 0.65; }
+  58% { transform: translateY(3px) scale(1.08, 0.91); opacity: 1; filter: brightness(1.85); }
+  80% { transform: translateY(-1.5px) scale(0.98, 1.03); filter: brightness(1.15); }
   100% { transform: none; filter: none; }
 }
 
 .chamber-rivet-on {
-  animation: chamberRivetOn 460ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  animation: chamberRivetOn 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes chamberRivetOn {
-  0% { transform: translateY(-70px) scale(1.5) rotate(8deg); opacity: 0; }
-  65% { transform: translateY(3px) scale(0.96); opacity: 1; filter: brightness(2.2); }
+  0% { transform: translateY(-68px) scale(1.48) rotate(8deg); opacity: 0; }
+  16% { transform: translateY(-74px) scale(1.54) rotate(10deg); opacity: 0.72; }
+  58% { transform: translateY(4px) scale(1.08, 0.92) rotate(-1.5deg); opacity: 1; filter: brightness(2.2); }
+  80% { transform: translateY(-2px) scale(0.98, 1.03) rotate(0.6deg); filter: brightness(1.18); }
   100% { transform: none; filter: none; }
 }
 
@@ -1126,12 +1143,15 @@
 }
 
 .card-deal {
-  animation: cardDeal 420ms cubic-bezier(0.2, 1.1, 0.35, 1) backwards;
+  animation: cardDeal 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes cardDeal {
-  from { transform: translateY(70px) rotate(-7deg) rotateY(80deg) scale(0.7); opacity: 0; }
-  to { transform: none; opacity: 1; }
+  0% { transform: translateY(72px) rotate(-7deg) rotateY(80deg) scale(0.7); opacity: 0; }
+  14% { transform: translateY(78px) rotate(-9deg) rotateY(84deg) scale(0.66); opacity: 0.35; }
+  68% { transform: translateY(-6px) rotate(1.5deg) rotateY(-4deg) scale(1.03); opacity: 1; }
+  86% { transform: translateY(1.5px) rotate(-0.4deg) scale(0.995); }
+  100% { transform: none; opacity: 1; }
 }
 
 .card-slam {
@@ -1144,28 +1164,40 @@
 }
 
 .ribbon-unfurl {
-  animation: ribbonUnfurl 420ms cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+  animation: ribbonUnfurl 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes ribbonUnfurl {
-  from { transform: scaleX(0.08); opacity: 0; }
+  0% { transform: scaleX(0.08) scaleY(1.06); opacity: 0; }
+  14% { transform: scaleX(0.06) scaleY(1.12); opacity: 0.55; }
+  68% { transform: scaleX(1.05) scaleY(0.96); opacity: 1; }
+  86% { transform: scaleX(0.99) scaleY(1.01); }
+  100% { transform: none; opacity: 1; }
 }
 
 .stamp-hit {
   rotate: -9deg;
-  animation: stampHit 260ms cubic-bezier(0.3, 1.4, 0.5, 1) 240ms backwards;
+  animation: stampHit 340ms cubic-bezier(0.22, 1, 0.36, 1) 240ms backwards;
 }
 
 @keyframes stampHit {
-  from { transform: scale(2.8); opacity: 0; }
+  0% { transform: scale(2.8) rotate(5deg); opacity: 0; }
+  18% { transform: scale(2.96) rotate(8deg); opacity: 0.65; }
+  62% { transform: scale(1.08, 0.9) rotate(-1.5deg); opacity: 1; }
+  82% { transform: scale(0.98, 1.03) rotate(0.4deg); }
+  100% { transform: none; opacity: 1; }
 }
 
 .number-pop {
-  animation: numberPop 300ms ease-out;
+  animation: numberPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes numberPop {
-  40% { transform: scale(1.35); color: #fff6d0; }
+  0% { transform: scale(1); }
+  14% { transform: scale(0.9); }
+  46% { transform: scale(1.34); color: #fff6d0; }
+  76% { transform: scale(0.96); }
+  100% { transform: scale(1); }
 }
 
 .relic-shine {
@@ -1183,11 +1215,15 @@
 .baron-bubble {
   position: relative;
   transform-origin: 0 60%;
-  animation: baronBubble 280ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+  animation: baronBubble 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes baronBubble {
-  from { transform: scale(0.4); opacity: 0; }
+  0% { transform: scale(0.4); opacity: 0; }
+  14% { transform: scale(0.35); opacity: 0.4; }
+  64% { transform: scale(1.08, 0.96); opacity: 1; }
+  84% { transform: scale(0.98, 1.02); }
+  100% { transform: none; opacity: 1; }
 }
 
 .baron-bubble::before {
@@ -1316,29 +1352,40 @@
 .plane-roll-in {
   filter: drop-shadow(0 22px 16px rgba(0, 0, 0, 0.6));
   animation:
-    planeRollIn 420ms cubic-bezier(0.2, 1.2, 0.4, 1) backwards,
-    mapBob 4.5s ease-in-out 420ms infinite;
+    planeRollIn 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards,
+    mapBob 4.5s ease-in-out 440ms infinite;
 }
 
 @keyframes planeRollIn {
-  from { transform: translateX(35%) rotate(16deg) scale(0.75); opacity: 0; }
+  0% { transform: translateX(35%) rotate(16deg) scale(0.75); opacity: 0; }
+  14% { transform: translateX(38%) rotate(19deg) scale(0.72); opacity: 0.35; }
+  68% { transform: translateX(-3%) rotate(-3.5deg) scale(1.03); opacity: 1; }
+  86% { transform: translateX(0.8%) rotate(1deg) scale(0.995); }
+  100% { transform: none; opacity: 1; }
 }
 
 .page-turn {
   transform-origin: 0 50%;
-  animation: pageTurn 280ms ease-out backwards;
+  animation: pageTurn 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes pageTurn {
-  from { transform: perspective(900px) rotateY(-65deg); opacity: 0.2; }
+  0% { transform: perspective(900px) rotateY(-65deg); opacity: 0.2; }
+  14% { transform: perspective(900px) rotateY(-70deg); opacity: 0.35; }
+  72% { transform: perspective(900px) rotateY(4deg); opacity: 1; }
+  100% { transform: none; opacity: 1; }
 }
 
 .logbook-in {
-  animation: logbookIn 620ms cubic-bezier(0.2, 1, 0.3, 1) 500ms backwards;
+  animation: logbookIn 620ms cubic-bezier(0.22, 1, 0.36, 1) 500ms backwards;
 }
 
 @keyframes logbookIn {
-  from { transform: translateX(60%) rotate(6deg); opacity: 0; }
+  0% { transform: translateX(60%) rotate(6deg); opacity: 0; }
+  14% { transform: translateX(64%) rotate(7.5deg); opacity: 0.3; }
+  68% { transform: translateX(-2%) rotate(-1.2deg); opacity: 1; }
+  86% { transform: translateX(0.6%) rotate(0.3deg); }
+  100% { transform: none; opacity: 1; }
 }
 
 .debrief-fall {
