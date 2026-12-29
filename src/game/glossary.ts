@@ -23,35 +23,35 @@ export interface GlossaryEntry {
 export const GLOSSARY: Record<GlossaryTermId, GlossaryEntry> = {
   barrel_roll: {
     title: 'Barrel-Roll',
-    body: 'Press Space or Shift for a quick boost dash with 0.22s of full bullet invulnerability (~0.9s cooldown).',
+    body: 'Press Space or Shift to dash. Bullets cannot hurt you for 0.22s. Ready again after about 0.9s.',
   },
   fusion: {
     title: 'Duplicate Fusion',
-    body: 'Drafting or buying a module you already own fuses it into its + version with mechanical upgrades.',
+    body: 'Drafting or buying a module you already own turns it into its stronger + version.',
   },
   reserve: {
     title: 'Wing Reserve',
-    body: '2 spare clamp slots beneath your barrel for banking combo pieces until you unlock more slots or partners.',
+    body: 'Pouches under your barrel for modules you want to keep for later. They do not fire on their own.',
   },
   tune_up: {
     title: 'Field Tune-Up',
-    body: 'Lightweight per-slot enchantments or airframe tweaks earned at Sky Events, and at some Field Hangars until you have one on a chamber.',
+    body: 'A small upgrade for one chamber or for the plane. Earned at Sky Events, and at some Field Hangars until you have one on a chamber.',
   },
   retrofit: {
-    title: 'Airframe Retrofit',
-    body: 'Run-defining barrel architecture upgrades awarded alongside +2 Barrel Slots after beating an Act Boss.',
+    title: 'Refit',
+    body: 'A big, permanent change to how your barrel works. You get one, and 2 more slots, for beating an Act Boss.',
   },
   overcharge: {
     title: 'Overcharge Compression',
-    body: 'When huge trigger chains exceed frame limits, excess shots fold into fewer, glowing Overcharged shots with bonus damage.',
+    body: 'When there would be too many shots at once, some are merged into fewer, glowing shots that hit harder.',
   },
   armor_shell: {
     title: 'Armor Shell',
-    body: 'Heavy foes wear riveted plating that softens hits until broken. Piercing and Corrosive rounds crack armor fast.',
+    body: 'Heavy foes wear armor that weakens your hits until it breaks. Piercing shots and Acid break it fast.',
   },
   armor_broken: {
     title: 'Armor Broken',
-    body: 'Shattering an Armor Shell leaves the target exposed to +25% bonus damage for 4 seconds.',
+    body: 'A foe whose armor just broke takes +25% damage for 4s.',
   },
   crowded_hits: {
     title: 'Crowded Hits',

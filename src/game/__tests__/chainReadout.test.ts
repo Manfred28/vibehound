@@ -53,7 +53,7 @@ describe('plain-language chain readout', () => {
     expect(readout.warnings.some((w) => w.includes('Slot 3'))).toBe(true);
   });
 
-  it('reports an explicit no-active-weapon headline when barrel has no projectiles', () => {
+  it('reports that the barrel has no gun', () => {
     const barrel = {
       ...createStarterBarrel('terrier'),
       slotCount: 4,
@@ -63,7 +63,7 @@ describe('plain-language chain readout', () => {
     const readout = buildPlainLanguageChainReadout(plan, barrel);
 
     expect(readout.steps).toHaveLength(0);
-    expect(readout.headline.toLowerCase()).toContain('no active weapon');
+    expect(readout.headline.toLowerCase()).toContain('no gun in the barrel');
   });
 
   it('describes every step of a cycling barrel in the headline', () => {

@@ -240,7 +240,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
       text: `you win a run, or after ${RUNS_UNTIL_ESCORT} runs`,
       isMet: (m) => m.totalWins > 0 || m.totalRuns >= RUNS_UNTIL_ESCORT,
     },
-    odileNote: 'Kept his commission pressed in the ledger for six years. Knew he would walk back through the door.',
+    odileNote: 'Kept his papers in my desk for six years. Knew he would walk back through the door.',
   },
   {
     id: 'C10',
@@ -276,7 +276,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     cost: 7,
     strength: { id: 'second_look', summary: 'Once per run, swap a crate of modules for a new one.' },
     gate: IGNIS_BEATEN,
-    odileNote: 'Always inspect the second crate before signing the docket.',
+    odileNote: 'Always look in the second crate before you sign.',
   },
   // Sheet 2: Silk Shafts
   {
@@ -421,7 +421,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
   {
     id: 'C9',
     sheet: 3,
-    title: 'Dead Stick',
+    title: 'Engine Trouble',
     cost: 0,
     flight: true,
     relics: ['slipstream_spark', 'spring_loaded_breech'],
@@ -536,7 +536,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     cost: 22,
     strength: { id: 'spare_plating_2', summary: '+5 max Hull on every run.' },
     gate: wonAt(2),
-    odileNote: 'Double-riveted along the cowling. Worth every ounce of lift.',
+    odileNote: 'Two layers on the nose now. Worth the weight.',
   },
   {
     id: 'T3b',
@@ -545,7 +545,7 @@ export const CHART_PAGES: readonly ChartPage[] = [
     cost: 22,
     strength: { id: 'bigger_mailbag', summary: 'One more Wing Reserve pouch.' },
     gate: wonAt(2),
-    odileNote: 'Stitched an extra canvas pouch beneath the port strut.',
+    odileNote: 'Sewed one more pouch under the left wing.',
   },
   {
     id: 'T4a',

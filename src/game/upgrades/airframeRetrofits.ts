@@ -11,7 +11,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     id: 'looping_feed',
     name: 'Looping Feed',
     shortTag: 'WRAP MODS',
-    description: 'Trailing Modifiers and Multicasts at the end of the barrel wrap onto Slot 1.',
+    description: 'Modifiers and Multicasts at the very end of the barrel work on the first gun.',
     accentColor: '#F59E0B',
   },
   twin_breech_split: {
@@ -32,35 +32,35 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     id: 'overclocked_barrel',
     name: 'Overclocked Barrel',
     shortTag: '+25% RATE / -15 HP',
-    description: 'Boost global barrel fire rate by +25%, at the cost of -15 Max Hull.',
+    description: 'You fire 25% faster, but lose 15 Max Hull.',
     accentColor: '#F43F5E',
   },
   capacitor_breech: {
     id: 'capacitor_breech',
     name: 'Capacitor Breech',
     shortTag: '3RD CRIT +35%',
-    description: 'Every 3rd barrel volley gains +35% Critical Hit Chance.',
+    description: 'Every 3rd volley has +35% Crit Chance.',
     accentColor: '#FBBF24',
   },
   echo_breech: {
     id: 'echo_breech',
     name: 'Echo Breech',
     shortTag: '3RD ECHO S1',
-    description: 'Every 3rd volley echoes Slot 1 a second time at 65% power with full modifiers.',
+    description: 'Every 3rd volley fires Slot 1 again at 65% power, with its modifiers.',
     accentColor: '#C084FC',
   },
   master_chamber: {
     id: 'master_chamber',
     name: 'Master Chamber',
     shortTag: 'S1 MOD → ALL',
-    description: 'A Modifier in Slot 1 boosts every Projectile in its barrel, not just the next one.',
+    description: 'A Modifier in Slot 1 boosts every gun in its barrel, not just the next one.',
     accentColor: '#2DD4BF',
   },
   wing_guns: {
     id: 'wing_guns',
     name: 'Wing Guns',
     shortTag: 'POUCHES FIRE',
-    description: 'Every 3rd volley also fires each Projectile in your Wing Reserve.',
+    description: 'Every 3rd volley also fires each gun in your Wing Reserve.',
     accentColor: '#A3E635',
   },
   tail_gun: {
@@ -98,7 +98,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     name: 'Clockwork Wingman',
     shortTag: 'DRONE GUN (SLOT)',
     description:
-      'The chosen gun, its mods and what it triggers move to an autonomous drone firing at 80% power (min 0.35s reload).',
+      'The chosen gun, its mods and what it triggers move to a drone that flies with you, firing at 80% power (min 0.35s reload).',
     accentColor: '#F59E0B',
     slotBased: true,
   },
@@ -107,7 +107,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     name: 'Sympathetic Breech',
     shortTag: 'INHERIT MODS',
     description:
-      'A linked gun inherits the modifiers of the gun before it (full pierce, bounce, homing, elements; half damage and crit).',
+      'A linked gun also gets the modifiers of the gun before it (full pierce, bounce, homing, elements; half damage and crit).',
     accentColor: '#A78BFA',
   },
   two_way_manifold: {
@@ -131,7 +131,7 @@ export const AIRFRAME_RETROFITS: Record<RetrofitId, AirframeRetrofitDef> = {
     name: 'Prismatic Chamber',
     shortTag: 'ALL ELEMENTS (SLOT)',
     description:
-      'Every hit from this gun carries fire, frost, acid and lightning at once, for 25% less damage. Unlocks all elemental payoffs.',
+      'Every hit from this gun carries fire, frost, acid and lightning at once, for 25% less damage. Modules that need any element can now turn up.',
     accentColor: '#F472B6',
     slotBased: true,
   },
