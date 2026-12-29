@@ -17,7 +17,7 @@ import { WAVE_MODIFIERS } from '../waveModifiers';
 
 /** Words most players would have to look up (docs/UI_UX_RULES.md, rule 10). */
 const TOO_TECHNICAL =
-  /\b(bank(s|ed|ing)? (away|left|right|hard|angle)|banking|bank-angle|cowlings?|ailerons?|rudders?|struts?|fuselage|magnetos?|yaw|thermals|muzzle velocity|laterally|sightline|ICD|DPS|payloads?)\b/i;
+  /\b(bank(s|ed|ing)? (away|left|right|hard|angle)|banking|bank-angle|cowlings?|ailerons?|rudders?|struts?|fuselage|magnetos?|yaw|thermals|laterally|sightline|ICD|DPS|payloads?)\b/i;
 
 const TEXTS: Record<string, unknown> = {
   relics: RELIC_CATALOG,
@@ -51,7 +51,7 @@ describe('player-facing text uses plain words', () => {
   });
 
   it('allows the flying words everyone knows', () => {
-    for (const ok of ['Take off', 'Launch Sortie', 'Cast off', 'the river bank', 'Barrel-Roll']) {
+    for (const ok of ['Take off', 'Launch Sortie', 'Cast off', 'the river bank', '+20% velocity', 'Barrel-Roll']) {
       expect(ok).not.toMatch(TOO_TECHNICAL);
     }
     expect('until you bank away').toMatch(TOO_TECHNICAL);

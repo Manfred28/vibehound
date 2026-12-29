@@ -12,8 +12,8 @@
 8. **Nothing Hides Behind Motion**: Motion follows the **Three-Moment Motion** rule (`VISUAL_RULES` #6: anticipation → execution → recovery), never delays input by more than a second, can be skipped, and turns off with the system's reduced-motion setting. Buttons click through `useUiSounds`; a control with its own sound sets `data-sfx="none"`.
 9. **Bold What Is Compared**: Rule text goes through `RuleText` or `GlossaryText` (`Term.tsx`), which set the figures in bold. The effect of a thing outranks its flavour text, the free or main action outranks a paid one, and no text is under 11px.
 10. **Plain Words**: Every word the player reads, in story and on items alike, should be one a person who has never flown a plane would use.
-    - **Fine**, because everyone knows them: take off, land, sortie, cast off, wing, engine, propeller, hull, hangar, tailwind, barrel roll.
-    - **Too technical**: bank or banking (say turn or move), cowling (nose), aileron, rudder, strut, fuselage, magneto, yaw, thermals, muzzle velocity, laterally.
+    - **Fine**, because everyone knows them: take off, land, sortie, cast off, wing, engine, propeller, hull, hangar, tailwind, velocity, barrel roll.
+    - **Too technical**: bank or banking (say turn or move), cowling (nose), aileron, rudder, strut, fuselage, magneto, yaw, thermals, laterally.
     - Items say what happens, in the order it happens: "Hold still for 0.8s to gain +25% Crit Chance until you move." No "ICD", "payload", "origin" or "DPS".
     - Not sure? Ask whether a 12-year-old would need to look it up. `plainWords.test.ts` holds the banned list; add to it when a word turns out to confuse someone.
 
