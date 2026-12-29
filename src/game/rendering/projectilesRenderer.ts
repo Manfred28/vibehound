@@ -1943,6 +1943,49 @@ function renderKinematicTelegraph(
     ctx.arc(0, 0, 3.0 * pulse, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+  } else if (b.kinematic === 'recall' && (b.kinStage === 1 || b.kinStage === 2)) {
+    // Pale golden-ivory recall thread to owning cat: appears at once on hang, brightens over final 0.35s.
+    const owner =
+      b.ownerId !== undefined
+        ? world.enemies.find((e) => e.id === b.ownerId && e.hp > 0 && !e.pendingRemoval)
+        : undefined;
+    if (owner) {
+      const fadeNearPlayer =
+        b.kinStage === 1 && b.lifetime < 0.25 ? Math.max(0, b.lifetime / 0.25) : 1;
+      let threadAlpha = 0.78;
+      let lineW = 2.0;
+      if (b.kinStage === 1) {
+        const rem = Math.max(0, b.kinAuxDuration - b.kinPhaseTimer);
+        const ramp = rem <= 0.35 ? 1 - rem / 0.35 : 0;
+        threadAlpha = (0.26 + ramp * 0.6) * fadeNearPlayer;
+        lineW = 1.25 + ramp * 1.15;
+      }
+      ctx.save();
+      ctx.strokeStyle = `rgba(254, 249, 195, ${threadAlpha.toFixed(2)})`;
+      ctx.lineWidth = lineW;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(owner.x, owner.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (b.kinematic === 'swell') {
+    // Final-size preview ring so players read how wide each growing coin will get.
+    if (b.kinMaxRadius > b.radius + 1) {
+      const growing = b.kinDistTraveled > b.kinTriggerAt;
+      ctx.save();
+      ctx.strokeStyle = growing
+        ? 'rgba(254, 240, 138, 0.34)'
+        : 'rgba(253, 224, 71, 0.22)';
+      ctx.lineWidth = growing ? 1.6 : 1.25;
+      ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.kinMaxRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
   }
 }
 
@@ -2197,7 +2240,9 @@ export function renderEnemyBullets(
       b.kinematic === 'rail_accel' ||
       b.kinematic === 'lazy_seeker' ||
       b.kinematic === 'hang_mine' ||
-      b.kinematic === 'boomerang'
+      b.kinematic === 'boomerang' ||
+      b.kinematic === 'recall' ||
+      b.kinematic === 'swell'
     ) {
       renderKinematicTelegraph(ctx, world, b, i);
     }
@@ -2209,12 +2254,29 @@ export function renderEnemyBullets(
     const hangFadeFrac =
       b.kinematic === 'hang_mine' && b.kinStage === 1 && b.lifetime < 0.3
         ? Math.max(0, b.lifetime / 0.3)
-        : 1;
+        : b.kinematic === 'recall' && b.kinStage === 1 && b.lifetime < 0.25
+          ? Math.max(0, b.lifetime / 0.25)
+          : 1;
     const hangScale = hangFadeFrac < 1 ? 0.65 + hangFadeFrac * 0.35 : 1;
     const hangAlpha = hangFadeFrac < 1 ? 0.25 + hangFadeFrac * 0.75 : 1;
     const popScale = (birthFrac > 0 ? 1 + 0.32 * birthFrac : 1) * hangScale;
     const prevHangAlpha = ctx.globalAlpha;
     if (hangAlpha < 1) ctx.globalAlpha = prevHangAlpha * hangAlpha;
+
+    // Ladder bar shakes for 0.2s before each coin drop.
+    let ladderShakeX = 0;
+    let ladderShakeY = 0;
+    let ladderShaking = false;
+    if (b.kinematic === 'ladder' && b.kinDropsLeft > 0) {
+      const spd = Math.hypot(b.vx, b.vy) || 1;
+      const timeToDrop = (b.kinNextDropAt - b.kinDistTraveled) / spd;
+      if (timeToDrop <= 0.2 && timeToDrop >= -0.02) {
+        ladderShaking = true;
+        const jiggle = Math.sin(world.totalTime * 68 + i * 2.3) * 3.0;
+        ladderShakeX = -Math.sin(b.angle) * jiggle;
+        ladderShakeY = Math.cos(b.angle) * jiggle;
+      }
+    }
 
     if (isSplittingOrb) {
       // High-visibility splitting magma orb: larger, brighter, with unmistakable fuse & split-direction telegraph
@@ -2268,6 +2330,57 @@ export function renderEnemyBullets(
       ctx.arc(b.x, b.y, b.radius * (0.58 + fuseUrgency * 0.28), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    } else if (b.kinematic === 'swell') {
+      // Growing coin: scales honestly with radius / baseRadius and keeps a thick dark rim.
+      const r = b.radius * popScale;
+      const swellScale = b.radius / Math.max(1, b.baseRadius);
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      if (swellScale <= 1.35) {
+        ctx.rotate(world.totalTime * 10 + i * 0.8);
+        ctx.scale(swellScale * popScale, swellScale * popScale);
+        ctx.drawImage(stamp, -half, -half);
+      } else {
+        // Crisp vector medallion at larger radii so a radius-75 coin stays razor-sharp.
+        const coinGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+        coinGrad.addColorStop(0, '#FFFBEB');
+        coinGrad.addColorStop(0.45, '#FDE047');
+        coinGrad.addColorStop(0.84, '#D97706');
+        coinGrad.addColorStop(1, '#78350F');
+        ctx.fillStyle = coinGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Inner milled ring
+        ctx.strokeStyle = 'rgba(254, 243, 199, 0.72)';
+        ctx.lineWidth = Math.max(1.5, r * 0.05);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Embossed treasury stamp in center
+        ctx.fillStyle = 'rgba(146, 64, 14, 0.52)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Specular glint
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.beginPath();
+        ctx.arc(-r * 0.3, -r * 0.3, Math.max(2, r * 0.16), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Thick dark rim (distinguishes growing coins from recalled coins on gold-on-gold).
+      ctx.save();
+      ctx.strokeStyle = '#1C1208';
+      ctx.lineWidth = 3.2 + Math.min(3.5, (b.radius / 75) * 3.5);
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     } else if (b.style === 'gold_coin') {
       ctx.save();
       ctx.translate(b.x, b.y);
@@ -2292,16 +2405,25 @@ export function renderEnemyBullets(
       }
     } else {
       ctx.save();
-      ctx.translate(b.x, b.y);
+      ctx.translate(b.x + ladderShakeX, b.y + ladderShakeY);
       ctx.rotate(b.angle);
       const speedSq = b.vx * b.vx + b.vy * b.vy;
       const stretch = FAST_LANCE_STYLES.has(b.style) && speedSq > 320 * 320;
-      if (stretch) {
+      const barStretch = b.style === 'bullion_bar' && b.kinematic === 'ladder';
+      if (barStretch) {
+        // Long gold bullion rectangle for Persian's Ladder bar.
+        ctx.scale(popScale * 1.45, popScale * 1.08);
+      } else if (stretch) {
         ctx.scale(popScale * 1.18, popScale * 0.9);
       } else if (popScale !== 1) {
         ctx.scale(popScale, popScale);
       }
       ctx.drawImage(stamp, -half, -half);
+      if (ladderShaking) {
+        ctx.strokeStyle = 'rgba(255, 251, 235, 0.9)';
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(-11, -5, 22, 10);
+      }
       ctx.restore();
     }
 
@@ -2325,7 +2447,7 @@ export function renderEnemyBullets(
 
     if (hangAlpha < 1) ctx.globalAlpha = prevHangAlpha;
 
-    // Return to Sender & Boomerang return: pale rim ring marks a bullet traveling back
+    // Return to Sender, Boomerang return & Recall return: pale rim ring marks a bullet traveling back
     if (b.returned) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
@@ -2339,6 +2461,12 @@ export function renderEnemyBullets(
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius + 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (b.kinematic === 'recall' && b.kinStage === 2) {
+      ctx.strokeStyle = 'rgba(254, 249, 195, 0.92)';
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius + 1.6, 0, Math.PI * 2);
       ctx.stroke();
     }
 

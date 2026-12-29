@@ -49,6 +49,7 @@ import {
   type PostCastMemberId,
 } from '../game/story/postBanter';
 import { getDueScene, getLogbook, getPageScene, type PostScene as Scene } from '../game/story/postStory';
+import { getLastAltitude } from '../game/meta/metaProgression';
 import type { AscensionLevel, BossKindId, MetaSaveState, StarterPlaneId } from '../game/types';
 import { LEVEL_NAME } from './FlightLogScreen';
 import { ModuleIcon, RelicCharm } from './ModuleIcon';
@@ -132,9 +133,7 @@ export function PostScreen({
   const tabs: ChartTab[] = [1, 2, 3, 4, 5, 'logs', ...(meta.maxUnlockedAscension > 0 ? [LEDGER_SHEET] : [])];
 
   const planeId = isPilotUnlocked(meta, meta.lastPlaneId) ? meta.lastPlaneId : 'terrier';
-  // Climbing slows the story, so a waiting newcomer is always met at Ascension 0.
-  const rank = getNewcomer(meta) ? 0 : (meta.ascensionByPlane[planeId] ?? 0);
-  const effectiveRank: AscensionLevel = chillMode ? 0 : rank;
+  const rank = getLastAltitude(meta);
 
   const showTab = (next: ChartTab) => {
     setTab(next);
@@ -511,11 +510,11 @@ export function PostScreen({
           </button>
           <button
             type="button"
-            onClick={() => onFly(planeId, effectiveRank, chillMode)}
+            onClick={() => onFly(planeId, rank, chillMode)}
             className="wh-ignition-btn w-full max-w-[420px] min-h-[56px] short:min-h-[44px] px-5 rounded-xl font-display font-bold text-xl short:text-base leading-tight cursor-pointer"
           >
             Fly {STARTER_PLANES[planeId].pilotName}
-            {effectiveRank > 0 && `, Altitude ${effectiveRank}`}
+            {rank > 0 && !chillMode && `, Altitude ${rank}`}
             {chillMode && ' · Chill'}
           </button>
         </footer>

@@ -4,6 +4,7 @@
 import { soundEngine } from '../audio';
 import {
   clearEnemyBulletsNear,
+  dropRecallCoinsForOwner,
   spawnBlastRing,
   spawnDyingUnitFx,
   spawnExplosionParticles,
@@ -61,6 +62,7 @@ export function handleEnemyDeath(rt: EngineRuntime, enemy: EnemyUnit): void {
   if (enemy.kind === 'treasure_cat') {
     getEnemyHandler(enemy.kind).onDeath?.(enemy, rt.enemyBehaviorCtx);
   }
+  dropRecallCoinsForOwner(w, enemy.id);
   noteFlightKill(w);
   burstStrayRelic(w, enemy);
   onRelicEnemyKilled(w, enemy);

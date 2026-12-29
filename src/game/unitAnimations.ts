@@ -784,7 +784,15 @@ export function emitBossPhaseDamageParticles(
 function getBiomeFamily(
   kind: EnemyKind
 ): 'sky' | 'cavern' | 'molten' | 'sanctum' | 'void' | 'celestial' | 'treasure' {
-  if (kind === 'treasure_cat' || kind === 'boss_vault_king') return 'treasure';
+  if (
+    kind === 'treasure_cat' ||
+    kind === 'boss_vault_king' ||
+    kind === 'vault_munchkin' ||
+    kind === 'vault_persian' ||
+    kind === 'vault_korat'
+  ) {
+    return 'treasure';
+  }
   if (
     kind === 'light_seraph_ragdoll' ||
     kind === 'light_bastion_shorthair' ||

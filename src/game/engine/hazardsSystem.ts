@@ -83,6 +83,8 @@ function returnFromEdge(world: EngineWorldState, b: EnemyBullet): void {
   b.kinematic = 'linear';
   b.kinStage = 2;
   b.kinTriggerAt = 0;
+  b.kinDropsLeft = 0;
+  b.kinSwellRate = 0;
 }
 
 export function updateEnemyBullets(
@@ -91,7 +93,6 @@ export function updateEnemyBullets(
   damagePlayer: DamagePlayerFn
 ): void {
   const p = world.player;
-  const playerHitR = PLAYER_HITBOX_RADIUS;
 
   for (let i = 0; i < ENEMY_BULLET_CAP; i += 1) {
     const b = world.enemyBullets[i];
@@ -242,9 +243,158 @@ export function updateEnemyBullets(
           b.lifetime = Math.min(b.lifetime, 1.45);
         }
       }
+    } else if (b.kinematic === 'recall') {
+      // Copper Munchkin Call It In: fly outbound, brake over final 0.25s, hang with thread, recall to owner.
+      const owner =
+        b.ownerId !== undefined
+          ? world.enemies.find((e) => e.id === b.ownerId && e.hp > 0 && !e.pendingRemoval)
+          : undefined;
+      if (!owner) {
+        // Owner died: drop grey coin and stop hurting immediately.
+        b.active = false;
+        world.activeEnemyBulletCount = Math.max(0, world.activeEnemyBulletCount - 1);
+        spawnParticle(
+          world,
+          b.x,
+          b.y,
+          b.vx * 0.12 + (Math.random() - 0.5) * 24,
+          85 + Math.random() * 35,
+          Math.max(4.5, b.radius * 0.72),
+          0.48,
+          '#94A3B8',
+          0.96,
+          'coin',
+          b.angle,
+          (Math.random() - 0.5) * 10
+        );
+        continue;
+      }
+
+      const ab = world.arenaBounds;
+      if (b.kinStage === 0) {
+        const triggerAt = Math.max(0.05, b.kinTriggerAt);
+        const brakeDur = Math.min(triggerAt, Math.max(0.05, b.kinBrakeDuration));
+        const brakeStart = triggerAt - brakeDur;
+        const nearWallOutward =
+          (b.x <= ab.minX + 20 && b.vx < 0) ||
+          (b.x >= ab.maxX - 20 && b.vx > 0) ||
+          (b.y <= ab.minY + 20 && b.vy < 0) ||
+          (b.y >= ab.maxY - 20 && b.vy > 0);
+        if (b.age >= triggerAt || nearWallOutward) {
+          b.kinStage = 1;
+          b.kinPhaseTimer = 0;
+          b.vx = 0;
+          b.vy = 0;
+          b.x = Math.max(ab.minX + 16, Math.min(ab.maxX - 16, b.x));
+          b.y = Math.max(ab.minY + 16, Math.min(ab.maxY - 16, b.y));
+          if (Math.hypot(b.x - p.x, b.y - p.y) < 92) {
+            b.lifetime = Math.min(b.lifetime, 0.25);
+          }
+        } else if (b.age >= brakeStart) {
+          const brakeFrac = Math.max(0, Math.min(1, (b.age - brakeStart) / brakeDur));
+          const damp = Math.max(0, 1 - brakeFrac);
+          b.vx = b.baseVx * damp;
+          b.vy = b.baseVy * damp;
+        }
+      } else if (b.kinStage === 1) {
+        b.vx = 0;
+        b.vy = 0;
+        if (b.kinPhaseTimer >= b.kinAuxDuration) {
+          b.kinStage = 2;
+          b.kinPhaseTimer = 0;
+          b.lifetime = Math.min(b.lifetime, 1.6);
+        }
+      } else {
+        const dxO = owner.x - b.x;
+        const dyO = owner.y - b.y;
+        const distO = Math.hypot(dxO, dyO);
+        const retSpd = Math.hypot(b.baseVx, b.baseVy) * b.kinSpeedMult;
+        if (distO <= owner.radius + b.radius * 0.5 || distO <= retSpd * dt + 3) {
+          b.active = false;
+          world.activeEnemyBulletCount = Math.max(0, world.activeEnemyBulletCount - 1);
+          spawnParticle(world, owner.x, owner.y, 0, -18, 2.8, 0.2, '#FEF08A', 0.9, 'spark');
+          continue;
+        }
+        b.angle = Math.atan2(dyO, dxO);
+        b.vx = (dxO / distO) * retSpd;
+        b.vy = (dyO / distO) * retSpd;
+      }
     }
-    b.x += b.vx * dt;
-    b.y += b.vy * dt;
+    const stepX = b.vx * dt;
+    const stepY = b.vy * dt;
+    b.x += stepX;
+    b.y += stepY;
+
+    if (b.kinematic === 'ladder') {
+      b.kinDistTraveled += Math.hypot(stepX, stepY);
+      const dropInterval = Math.max(10, b.kinTriggerAt);
+      while (b.kinDropsLeft > 0 && b.kinDistTraveled >= b.kinNextDropAt) {
+        b.kinNextDropAt += dropInterval;
+        b.kinDropsLeft -= 1;
+        const side = b.kinLadderSide;
+        if (b.kinLadderMode === 1) {
+          b.kinLadderSide = side === 1 ? -1 : 1;
+        }
+        // Fairness: skip a drop when the bar is within 60px of the player.
+        if (Math.hypot(b.x - p.x, b.y - p.y) >= 60) {
+          let activeChildren = 0;
+          for (let j = 0; j < ENEMY_BULLET_CAP; j += 1) {
+            const eb = world.enemyBullets[j];
+            if (eb.active && eb.parentSerial === b.bulletSerial) {
+              activeChildren += 1;
+            }
+          }
+          const overcharged = hasActiveBountyMutator(world, 'overcharged_munitions');
+          const coinDmg = overcharged ? Math.max(1, Math.round(b.damage / 1.14)) : b.damage;
+          const coinAtk = {
+            damage: coinDmg,
+            accuracy: b.accuracy,
+            isHeavy: false,
+            isBoss: b.isBoss,
+          };
+          const drops: Array<[number, number]> =
+            b.kinLadderMode === 1
+              ? [
+                  [b.angle + side * (Math.PI * 0.5), b.kinChildSpeed],
+                  [b.angle + side * (Math.PI * 0.5), b.kinChildAltSpeed],
+                ]
+              : [
+                  [b.angle - Math.PI * 0.5, b.kinChildSpeed],
+                  [b.angle + Math.PI * 0.5, b.kinChildSpeed],
+                ];
+          for (const [ang, spd] of drops) {
+            if (activeChildren >= 10) break;
+            const child = spawnEnemyBullet(
+              world,
+              b.x,
+              b.y,
+              ang,
+              spd,
+              ENEMY_BULLET_RADII.gold_coin,
+              'gold_coin',
+              coinAtk,
+              b.kinChildLifetime,
+              undefined,
+              undefined,
+              false,
+              b.ownerKind
+            );
+            if (child) {
+              child.parentSerial = b.bulletSerial;
+              activeChildren += 1;
+            }
+          }
+        }
+      }
+    } else if (b.kinematic === 'swell') {
+      b.kinDistTraveled += Math.hypot(stepX, stepY);
+      if (b.kinDistTraveled > b.kinTriggerAt) {
+        b.radius = Math.min(
+          b.kinMaxRadius,
+          b.baseRadius + (b.kinDistTraveled - b.kinTriggerAt) * b.kinSwellRate
+        );
+      }
+    }
 
     if (world.activeEncounter?.flight?.bulletsReturn) returnFromEdge(world, b);
 

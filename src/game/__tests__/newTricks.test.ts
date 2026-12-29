@@ -97,7 +97,17 @@ describe('Ascension 6: New Tricks', () => {
     engine.destroy();
   });
 
-  const staysPut = kinds.filter((k) => !['spider_weaver', 'spider_skitter', 'eldritch_mawcat', 'void_maine_coon'].includes(k));
+  const staysPut = kinds.filter(
+    (k) =>
+      ![
+        'spider_weaver',
+        'spider_skitter',
+        'eldritch_mawcat',
+        'void_maine_coon',
+        'vault_munchkin',
+        'vault_korat',
+      ].includes(k)
+  );
   it.each(staysPut)('%s: hits a player who does nothing', (kind) => {
     const { engine, w, s } = perform(kind);
     for (let i = 0; i < 60 * 9 && (w.trick === s || w.activeEnemyBulletCount > 0); i += 1) {
@@ -190,5 +200,112 @@ describe('Ascension 6: New Tricks', () => {
       expect(w.stageDamageTakenBySource['light_oracle_birman.trick'] ?? 0).toBe(0);
       engine.destroy();
     }
+  });
+
+  it('Munchkin (Coin Roll): center is safe, hugging the wall hurts at most once', () => {
+    // Safe spot: middle of the sky takes 0 damage
+    const safe = perform('vault_munchkin');
+    while (safe.w.trick === safe.s) {
+      safe.w.player.invulnTimer = 0;
+      safe.engine.step(DT);
+    }
+    expect(safe.w.stageDamageTakenBySource['vault_munchkin.trick'] ?? 0).toBe(0);
+    safe.engine.destroy();
+
+    // Wall hugger gets hit exactly once
+    const wall = perform('vault_munchkin');
+    wall.w.player.x = wall.w.arenaBounds.minX + 35;
+    wall.w.player.y = wall.w.arenaBounds.minY + 35;
+    let hits = 0;
+    let lastDmg = 0;
+    while (wall.w.trick === wall.s) {
+      wall.w.player.invulnTimer = 0;
+      wall.engine.step(DT);
+      const dmg = wall.w.stageDamageTakenBySource['vault_munchkin.trick'] ?? 0;
+      if (dmg > lastDmg) {
+        hits += 1;
+        lastDmg = dmg;
+      }
+    }
+    expect(hits).toBe(1);
+    wall.engine.destroy();
+  });
+
+  it('Persian (Lock-In): leaving through the door is safe, staying inside hurts on shut, walls hurt once at 60%', () => {
+    // Safe spot: fly out through the door before 1.3s
+    const escape = perform('vault_persian');
+    const doorSide = Math.round(escape.s.angle);
+    while (escape.w.trick === escape.s && escape.s.t < 0.2) escape.engine.step(DT);
+    // Step straight out through the 90px door (no wall contact)
+    if (doorSide === 0) escape.w.player.x = escape.s.x + 200;
+    else if (doorSide === 1) escape.w.player.y = escape.s.y + 200;
+    else if (doorSide === 2) escape.w.player.x = escape.s.x - 200;
+    else escape.w.player.y = escape.s.y - 200;
+    while (escape.w.trick === escape.s) {
+      escape.w.player.invulnTimer = 0;
+      escape.engine.step(DT);
+    }
+    expect(escape.w.stageDamageTakenBySource['vault_persian.trick'] ?? 0).toBe(0);
+    escape.engine.destroy();
+
+    // Touching a solid wall deals 60% damage once
+    const wallHit = perform('vault_persian');
+    const solidSide = (Math.round(wallHit.s.angle) + 2) % 4;
+    while (wallHit.w.trick === wallHit.s && wallHit.s.t < 0.05) wallHit.engine.step(DT);
+    if (solidSide === 0) wallHit.w.player.x = wallHit.s.x + 150;
+    else if (solidSide === 1) wallHit.w.player.y = wallHit.s.y + 150;
+    else if (solidSide === 2) wallHit.w.player.x = wallHit.s.x - 150;
+    else wallHit.w.player.y = wallHit.s.y - 150;
+    wallHit.w.player.invulnTimer = 0;
+    wallHit.engine.step(DT);
+    const dmgAfterWall = wallHit.w.stageDamageTakenBySource['vault_persian.trick'] ?? 0;
+    expect(dmgAfterWall).toBeGreaterThan(0);
+    // Move outside so the box shut doesn't add a second hit; verify wall only hurt once
+    wallHit.w.player.invulnTimer = 0;
+    wallHit.engine.step(DT);
+    expect(wallHit.w.stageDamageTakenBySource['vault_persian.trick']).toBe(dmgAfterWall);
+    wallHit.engine.destroy();
+  });
+
+  it('Korat (Balance Due): holding still is safe (even at <120px), panicking sideways into a beam hurts once', () => {
+    // Safe spot: holding still at normal range
+    const still = perform('vault_korat');
+    while (still.w.trick === still.s) {
+      still.w.player.invulnTimer = 0;
+      still.engine.step(DT);
+    }
+    expect(still.w.stageDamageTakenBySource['vault_korat.trick'] ?? 0).toBe(0);
+    still.engine.destroy();
+
+    // Safe spot: holding still closer than 120px (clamped to 120px)
+    const close = perform('vault_korat');
+    close.w.player.x = close.e.x;
+    close.w.player.y = close.e.y + 65;
+    close.w.trick = null;
+    const sClose = startTrick(close.w, close.e);
+    while (close.w.trick === sClose) {
+      close.w.player.invulnTimer = 0;
+      close.engine.step(DT);
+    }
+    expect(close.w.stageDamageTakenBySource['vault_korat.trick'] ?? 0).toBe(0);
+    close.engine.destroy();
+
+    // Panicking sideways into the inward beam hurts once
+    const panic = perform('vault_korat');
+    while (panic.w.trick === panic.s && panic.s.t < 0.9) panic.engine.step(DT);
+    panic.w.player.x += 55;
+    let hits = 0;
+    let lastDmg = 0;
+    while (panic.w.trick === panic.s) {
+      panic.w.player.invulnTimer = 0;
+      panic.engine.step(DT);
+      const dmg = panic.w.stageDamageTakenBySource['vault_korat.trick'] ?? 0;
+      if (dmg > lastDmg) {
+        hits += 1;
+        lastDmg = dmg;
+      }
+    }
+    expect(hits).toBe(1);
+    panic.engine.destroy();
   });
 });

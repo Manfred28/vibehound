@@ -450,7 +450,7 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#6366F1',
     tags: ['frost_enabler', 'zone_control'],
     price: 65,
-    baseSummary: 'Rare: plants one ice spire; firing again feeds a Chill pulse (+6% size, cap +80%). Shots through it gain +1 Chill and +30% damage.',
+    baseSummary: 'Rare: plants one ice spire; firing again feeds a Chill pulse (+6% size, cap +80%). Shots through it gain +1 Chill and +30% damage. With no enemy near, it moves to one.',
     upgradedSummary: 'Stronger Chill pulses (2 Chill) and faster reload.',
     baseDamage: 26,
     upgradedDamage: 35,
@@ -741,9 +741,9 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     tags: [],
     price: 60,
     baseSummary:
-      "The next gun's shots turn back at you after a hit or at full range. Dodge them and they go out again. A turn after a hit costs 70% of its damage.",
+      "The next gun's shots turn back at you after a hit or at full range. Then they go out again. A turn after a hit or a catch costs 70% of its damage.",
     upgradedSummary:
-      "The next gun's shots turn back at you, and go out up to 3 times instead of 2. A turn after a hit costs 70% of its damage.",
+      "The next gun's shots turn back at you, and go out up to 3 times instead of 2. A turn after a hit or a catch costs 70% of its damage.",
     boomerangTurns: 3,
     upgradedBoomerangTurns: 5,
   },

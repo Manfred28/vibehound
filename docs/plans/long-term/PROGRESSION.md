@@ -197,7 +197,7 @@ From a rough model that flies 3,000 imaginary players through the prices and gat
 | Ending reached (middle half) | Run 28–35, typically 31 | Run 20–24, typically 22 |
 
 - About 14% of casual players would still have no win after five runs, with the newcomer help counted. The four-run rule above is for them.
-- **Climbing Ascension slows the story.** A casual player who goes up a rank after every win and never comes back down reaches the ending near run 48 instead of 31. So Odile's suggestion is always "Ascension 0" while a newcomer boss is waiting, and the rank picker remembers the last choice per pilot.
+- **Climbing Ascension slows the story.** A casual player who goes up a rank after every win and never comes back down reaches the ending near run 48 instead of 31. So Odile's suggestion is always "Ascension 0" while a newcomer boss is waiting, but the game never lowers the rank by itself: the last choice stays, whichever pilot flies.
 - Beating Act 3 newcomers takes most of the later runs. Between them the challenges, squads and leftover pages carry the interest. If playtests show a lull, bring P26 and P28-style pages later or add a second Mottle or Bruiser page. Do not raise prices.
 - **A weaker start still works.** At a 22% win rate the first win is typically run 3, a quarter of players have none after five runs, runs 1–10 still open something 73–93% of the time, and the ending is near run 36.
 
