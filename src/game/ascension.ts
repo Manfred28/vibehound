@@ -95,9 +95,12 @@ export function getSquadRules(rank: AscensionLevel, act: 1 | 2 | 3): SquadRules 
   };
 }
 
-/** Rank 1: who strays into each act. None of them fly there otherwise. */
-export const STRAYS: Record<1 | 2 | 3, EnemyKind> = {
-  1: 'spider_skitter',
-  2: 'siamese_sniper',
-  3: 'hell_gargoyle',
+/**
+ * Rank 1: who may stray into each act. Every fight rolls one of them (`rollStray`).
+ * An act's strays share a role, and so a hull: light in Act 1, sniper in Act 2, heavy in Act 3.
+ */
+export const STRAYS: Record<1 | 2 | 3, readonly EnemyKind[]> = {
+  1: ['spider_skitter', 'magma_lynx', 'hell_imp'],
+  2: ['siamese_sniper', 'hell_warlock', 'eldritch_ocular', 'light_oracle_birman'],
+  3: ['hell_gargoyle', 'calico_bomber', 'spider_weaver', 'magma_tortie', 'void_maine_coon'],
 };

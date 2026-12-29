@@ -18,6 +18,7 @@ import type {
   SkirmishIntelId,
   WaveModifierId,
 } from '../types';
+import { rollStray } from './nodeEncounters';
 import { SKIRMISH_INTEL_SPECS } from './routeFeatures';
 
 export function createSeededRng(seed: number): () => number {
@@ -517,6 +518,17 @@ function applyRank(actMap: ActMap, seed: number, rank: AscensionLevel): ActMap {
     const pool = later.length > 0 ? later : skirmishes;
     const stop = pool[Math.floor(rng() * pool.length)];
     stop.skyEventModifier = rng() < 0.5 ? 'flak_barrage' : 'high_altitude_crosswind';
+  }
+  return rollStrays(actMap, seed);
+}
+
+/** Rolls for every stop, with its own dice, so a stop has the same stray at every rank. */
+function rollStrays(actMap: ActMap, seed: number): ActMap {
+  const { act, bossKind } = actMap;
+  const rng = createSeededRng(seed + act * 104729);
+  for (const node of actMap.nodes) {
+    const stray = rollStray({ act, actBossKind: bossKind }, rng);
+    if (node.type !== 'hangar' && node.type !== 'boss') node.strayKind = stray;
   }
   return actMap;
 }
