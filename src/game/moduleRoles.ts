@@ -31,7 +31,7 @@ export interface ModuleRoleRecord {
 
 export const MODULE_ROLES: Record<ModuleArchetypeId, ModuleRoleRecord> = {
   rivet_bolt: { id: 'rivet_bolt', kind: 'projectile', niche: 'Baseline fast carrier', ruleNotes: 'Reliable single-target trigger carrier' },
-  flak_canister: { id: 'flak_canister', kind: 'projectile', niche: 'Close-range spread carrier', ruleNotes: 'Multi-pellet trigger engine' },
+  flak_canister: { id: 'flak_canister', kind: 'projectile', niche: 'Close-range burst at the target', ruleNotes: 'The shell only carries; its pellets are primary shots (ADR-0061)' },
   arc_spark: { id: 'arc_spark', kind: 'projectile', niche: 'Lightning chain & Charge enabler', ruleNotes: 'Crit-spread lightning carrier' },
   homing_wasp: { id: 'homing_wasp', kind: 'projectile', niche: 'Homing seeker volley', ruleNotes: 'High uptime while weaving' },
   incendiary_flare: { id: 'incendiary_flare', kind: 'projectile', niche: 'Fire enabler & burn patch', ruleNotes: 'Unlocks fire_payoff modules' },
@@ -43,7 +43,7 @@ export const MODULE_ROLES: Record<ModuleArchetypeId, ModuleRoleRecord> = {
   clockwork_mine: { id: 'clockwork_mine', kind: 'projectile', niche: 'Proximity explosive trap', ruleNotes: 'Area denial & high burst payload' },
   gravity_vortex: { id: 'gravity_vortex', kind: 'projectile', niche: 'Pull zone & 0.65x bullet slow', ruleNotes: 'Slows enemy bullets once >= 0.60x (ORD-R2)' },
   siren_torpedo: { id: 'siren_torpedo', kind: 'projectile', niche: 'Delayed aerial artillery drop', ruleNotes: 'High-damage AoE strike' },
-  chaff_canister: { id: 'chaff_canister', kind: 'projectile', niche: 'Capped defensive foil cloud', ruleNotes: 'Sole bullet-clear exception (ORD-R2)' },
+  chaff_canister: { id: 'chaff_canister', kind: 'projectile', niche: 'Capped defensive foil cloud', ruleNotes: 'Sole bullet-clear exception (ORD-R2); fires alongside other guns unless it carries a link (ADR-0061)' },
   ball_lightning: { id: 'ball_lightning', kind: 'projectile', niche: 'Drifting pulsing shock orb', ruleNotes: 'Sustained zone Charge enabler' },
   hoarfrost_needle: { id: 'hoarfrost_needle', kind: 'projectile', niche: 'Pack 1 Frost enabler', ruleNotes: 'Stacks Rime & Freezes regular foes' },
   cryo_spire: { id: 'cryo_spire', kind: 'projectile', niche: 'Rare living Chill beacon', ruleNotes: 'Rare; one spire active, feeds pulse + grow, buffs shots passing through (+1 Chill, +30% dmg), never clears enemy bullets (ORD-R2)' },

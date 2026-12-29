@@ -340,7 +340,9 @@ export function renderPlayerBullets(
     const isOvercharged = b.overchargeLevel > 0 && b.projectileType !== 'cryo_spire';
     const stampSet = isOvercharged ? overchargeSet : normalSet;
     const stamp = stampSet[b.projectileType] ?? stampSet.rivet;
-    const drawSize = stamp.width / PLAYER_STAMP_SCALE;
+    // A Flak shell is bigger than the pellets it bursts into
+    const flakScale = b.projectileType !== 'flak' ? 1 : b.flakPellets > 0 ? 1.35 : 0.75;
+    const drawSize = (stamp.width / PLAYER_STAMP_SCALE) * flakScale;
     const half = drawSize * 0.5;
 
     if (isOvercharged) {
@@ -474,6 +476,28 @@ export function renderPlayerBullets(
       // Sculpted aerodynamic propwash crescent bow-wave carrying tumbling brass & silver chaff foil ribbons
       const r = Math.max(18, b.radius);
       const boost = Math.min(1, (b.chaffClearedCount ?? 0) * 0.25);
+      // The cloud itself: how far it reaches enemy shots
+      ctx.save();
+      const spent = b.chaffClearedCount >= b.chaffClearCap;
+      const cloudIn = Math.min(1, b.age / 0.12);
+      ctx.globalAlpha *= spent ? 0.3 : 1;
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.1)';
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 9]);
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.chaffRadius * cloudIn, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (let k = 0; k < 14; k += 1) {
+        const a = k * 2.4 + b.vfxSeed + world.totalTime * 0.7;
+        const d = b.chaffRadius * cloudIn * Math.sqrt((k + 0.5) / 14);
+        const flip = Math.abs(Math.cos(world.totalTime * 9 + k * 1.7));
+        ctx.fillStyle = k % 3 === 0 ? '#F5C563' : '#F1F5F9';
+        ctx.fillRect(b.x + Math.cos(a) * d - 2.5, b.y + Math.sin(a) * d - 1.2 * flip, 5, Math.max(0.8, 2.4 * flip));
+      }
+      ctx.restore();
       const arcCx = -r * 0.28;
       const arcR = r * 0.92;
       ctx.save();

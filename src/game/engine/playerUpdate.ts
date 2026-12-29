@@ -9,12 +9,51 @@ import { OVERCHARGE_CELL_FIRE_RATE_MULT } from '../flight/inCombatDrops';
 import { emitCastNode, updateDelayedMythicCasts } from '../ordnance/emitCast';
 import { updateLivingWeapons } from '../ordnance/livingWeapons';
 import { updateClockworkWingman } from '../ordnance/wingman';
-import type { CastNode } from '../types';
+import type { CastNode, CastPlan } from '../types';
+import type { EngineWorldState } from '../world/worldTypes';
 import { getGunRate } from './flightSky';
 import type { EngineRuntime } from './runtime';
 
 const BASE_CRUISE_SPEED = 310;
 const TAIL_GUN_POWER = 0.5;
+
+/** Burst Clock repeats, 0.07s apart. */
+function queueBurstRepeats(w: EngineWorldState, node: CastNode, damageScale: number, rootShotId: number): void {
+  for (let r = 1; r < node.burstRepeats; r += 1) {
+    w.delayedMythicCasts.push({
+      delay: r * 0.07,
+      node,
+      spreadScale: 1.0,
+      damageScale,
+      suppressTriggers: false,
+      isGhost: false,
+      singleShotOnly: false,
+      originOffsetX: 0,
+      originOffsetY: 0,
+      fixedOrigin: false,
+      rootShotId,
+    });
+  }
+}
+
+/** Guns that take no turns fire together, as often as the slowest of them. */
+function fireAlongside(rt: EngineRuntime, plan: CastPlan, dt: number): void {
+  const w = rt.world;
+  const p = w.player;
+  p.alongsideTimer -= dt;
+  if (p.alongsideTimer > 0) return;
+  const x = p.x + Math.cos(p.aimAngle) * 20;
+  const y = p.y + Math.sin(p.aimAngle) * 20;
+  for (const block of plan.blocks) {
+    if (!block.alongside) continue;
+    p.alongsideTimer = Math.max(p.alongsideTimer, block.fireIntervalSec);
+    for (const node of block.rootNodes) {
+      const rootShotId = w.nextRootShotId;
+      emitCastNode(w, node, x, y, p.aimAngle, 1.0, -1, rt.onEnemyDeath);
+      queueBurstRepeats(w, node, 1, rootShotId);
+    }
+  }
+}
 
 export function updatePlayer(rt: EngineRuntime, dt: number): void {
   const w = rt.world;
@@ -96,11 +135,13 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
 
   if (w.enemies.length === 0) {
     p.fireTimer = Math.min(p.fireTimer, 0.08);
+    p.alongsideTimer = Math.min(p.alongsideTimer, 0.08);
     return;
   }
 
   const overchargeRateMult =
     w.overchargeCellTimer > 0 ? OVERCHARGE_CELL_FIRE_RATE_MULT : 1.0;
+  fireAlongside(rt, plan, dt * overchargeRateMult * gunRate);
   p.fireTimer -= dt * overchargeRateMult * gunRate;
   if (p.fireTimer > 0) return;
 
@@ -113,9 +154,11 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
     plan.reversedBlocks.length > 0;
 
   const activeBlocks = useReversed ? plan.reversedBlocks : plan.blocks;
-  const blockIdx = p.castBlockCursor % activeBlocks.length;
+  let blockIdx = p.castBlockCursor % activeBlocks.length;
+  // At least one block always takes turns.
+  while (activeBlocks[blockIdx].alongside) blockIdx = (blockIdx + 1) % activeBlocks.length;
   const block = activeBlocks[blockIdx];
-  p.castBlockCursor = (p.castBlockCursor + 1) % activeBlocks.length;
+  p.castBlockCursor = (blockIdx + 1) % activeBlocks.length;
   p.fireTimer = block.fireIntervalSec;
   p.recoilTimer = 0.07;
 
@@ -173,22 +216,7 @@ export function updatePlayer(rt: EngineRuntime, dt: number): void {
       damageScale: scale,
     });
 
-    // Burst Clock repeats queued with crisp 0.07s stagger
-    for (let r = 1; r < node.burstRepeats; r += 1) {
-      w.delayedMythicCasts.push({
-        delay: r * 0.07,
-        node: augmented,
-        spreadScale: 1.0,
-        damageScale: scale,
-        suppressTriggers: false,
-        isGhost: false,
-        singleShotOnly: false,
-        originOffsetX: 0,
-        originOffsetY: 0,
-        fixedOrigin: false,
-        rootShotId,
-      });
-    }
+    queueBurstRepeats(w, augmented, scale, rootShotId);
   };
 
   for (let i = 0; i < block.rootNodes.length; i += 1) {

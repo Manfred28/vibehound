@@ -2,7 +2,7 @@
  * Plain-Language Chain Readout for the Pinned Barrel Dock (docs/ORDNANCE_RULES.md).
  */
 
-import { compileBarrelPlan, computeLinkPowerStats, twinBreechSplitAt } from './chainCompiler';
+import { compileBarrelPlan, computeLinkPowerStats, getTurnCycleSec, twinBreechSplitAt } from './chainCompiler';
 import { modifierFitsGun, triggerFitsGun } from './ordnance/gunFit';
 import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
 import {
@@ -79,7 +79,7 @@ export function getBarrelChains(plan: CastPlan): BarrelChain[] {
 }
 
 function describeTurns(plan: CastPlan, splitAt: number | null): string | null {
-  const chains = getBarrelChains(plan);
+  const chains = getBarrelChains({ ...plan, blocks: plan.blocks.filter((b) => !b.alongside) });
   for (let i = 1; i < chains.length; i += 1) {
     const left = chains[i - 1];
     const right = chains[i];
@@ -165,7 +165,7 @@ function shortGunName(node: CastNode): string {
  * cycle and recharge math as `estimateNodeCycleDamage`.
  */
 export function getLinkPower(plan: CastPlan, binding: TriggerBinding): LinkPowerInfo {
-  const totalCycleSec = plan.blocks.reduce((sum, b) => sum + b.fireIntervalSec, 0) || 0.5;
+  const totalCycleSec = getTurnCycleSec(plan.blocks) || 0.5;
   let foundCarrier: CastNode | null = null;
   let foundCasts = 1;
 

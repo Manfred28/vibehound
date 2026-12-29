@@ -141,6 +141,8 @@ export interface PlayerState {
   emergencyChuteUsed: boolean;
   // Weapon cadence
   fireTimer: number;
+  /** Clock of the guns that take no turns (`CastBlock.alongside`). */
+  alongsideTimer: number;
   castBlockCursor: number;
   hitFlash: number;
   recoilTimer: number;

@@ -15,6 +15,7 @@ import {
   spawnParticle,
 } from '../engineState';
 import type { CastNode } from '../types';
+import { firesFlakShell, loadFlakShell } from './flakBurst';
 import { startBoomerang } from './boomerangFlight';
 import { MAX_ORB_REAIMS } from './ballLightning';
 import { acquirePlayerBullet, releasePlayerBullet } from './bulletPool';
@@ -67,7 +68,8 @@ export function emitBullets(world: EngineWorldState, cast: ResolvedCast): void {
     : isBlightWasp
       ? Math.max(1, node.waspSwarmCount || 3)
       : 1;
-  const effectiveRequested = requested * subPerCast;
+  const isShell = firesFlakShell(node);
+  const effectiveRequested = isShell ? 1 : requested * subPerCast;
 
   const remainingBudget = Math.max(0, MAX_SPAWNS_PER_FRAME - world.spawnsThisFrame);
   const remainingPool = Math.max(0, PLAYER_BULLET_CAP - world.activePlayerBulletCount);
@@ -147,7 +149,9 @@ export function emitBullets(world: EngineWorldState, cast: ResolvedCast): void {
     const pincerSide: -1 | 0 | 1 = isGlacialPincer ? (i % 2 === 0 ? -1 : 1) : 0;
     const pairIdx = isGlacialPincer ? Math.floor(i / 2) : i;
 
-    if (isGlacialPincer) {
+    if (isShell) {
+      angle = baseAngle;
+    } else if (isGlacialPincer) {
       if (logicalPairs > 1) {
         const fanSpan = Math.max(totalSpreadRad, 0.22 * fanFloorScale * Math.min(logicalPairs - 1, 3));
         const t = pairIdx / (logicalPairs - 1) - 0.5;
@@ -187,7 +191,9 @@ export function emitBullets(world: EngineWorldState, cast: ResolvedCast): void {
     world.spawnsThisFrame += 1;
     initBullet(world, slot, cast, volley, { index: i, angle, spawnX, spawnY, pincerSide });
     slot.boomerangTurnsLeft = node.boomerangTurns;
-    if (node.orbits) {
+    if (isShell) {
+      loadFlakShell(slot, node, requested, totalSpreadRad);
+    } else if (node.orbits) {
       const startAngle = baseAngle + (i / maxEmittable) * Math.PI * 2;
       startOrbit(world, slot, node, cast.orbitCarrier, startAngle);
     } else if (node.boomerangTurns > 0) startBoomerang(slot);
@@ -364,9 +370,6 @@ function initBullet(
   slot.critChance = resolvedCritChance;
   slot.critMult = effectiveCritMult;
   slot.accelMult = node.accelMult;
-  slot.proximityRadius = node.proximityRadius;
-  slot.shrapnelCount = node.shrapnelCount;
-  slot.shrapnelDamageMult = node.shrapnelDamageMult;
   slot.igniteDpsMult = node.igniteDpsMult;
   slot.igniteDuration = node.igniteDuration;
   slot.burningBonusMult = node.burningBonusMult;
@@ -408,6 +411,7 @@ function initBullet(
 
   // Experimental projectile & modifier runtime fields
   slot.spinAngle = angle + Math.PI * 0.5;
+  slot.chaffRadius = node.chaffRadius;
   slot.chaffClearCap = node.chaffClearCap;
   slot.chaffClearChance = node.chaffClearChance;
   slot.chaffDamagePerClear = node.chaffDamagePerClear;

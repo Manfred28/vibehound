@@ -100,6 +100,7 @@ export function startEncounter(
   p.chaffSpeedTimer = 0;
   p.emergencyChuteUsed = false;
   p.fireTimer = 0.1;
+  p.alongsideTimer = 0.1;
   p.castBlockCursor = 0;
   p.stillnessRatio = 0;
 

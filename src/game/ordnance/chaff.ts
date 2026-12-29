@@ -3,7 +3,7 @@
  */
 import { EngineWorldState, PlayerBullet, spawnParticle } from '../engineState';
 
-/** Propwash Chaff Wave: chance-based clearing of standard enemy projectiles (diluted by multishot/triggers, capped at 6/sec globally) */
+/** Clears standard enemy shots that touch the cloud, up to the canister's limit and 6 per second in all. */
 export function clearEnemyBulletsWithChaff(world: EngineWorldState, b: PlayerBullet): void {
   if (
     !b.isShrapnel &&
@@ -13,7 +13,7 @@ export function clearEnemyBulletsWithChaff(world: EngineWorldState, b: PlayerBul
     world.chaffClearsThisSec < 6 &&
     world.activeEnemyBulletCount > 0
   ) {
-    const clearR = b.radius + 4;
+    const clearR = b.chaffRadius;
     for (let ebi = 0; ebi < world.enemyBullets.length; ebi += 1) {
       if (b.chaffClearedCount >= b.chaffClearCap || world.chaffClearsThisSec >= 6) break;
       const eb = world.enemyBullets[ebi];

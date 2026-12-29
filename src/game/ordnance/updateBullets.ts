@@ -13,7 +13,6 @@ import { reaimBallLightning, tickBallLightning } from './ballLightning';
 import {
   hitOverlappingEnemies,
   resolveArenaWalls,
-  tryFlakProximityBurst,
   tryMineProximityBlast,
 } from './bulletCollisions';
 import {
@@ -33,6 +32,7 @@ import {
 } from './bulletTriggers';
 import { clearEnemyBulletsWithChaff } from './chaff';
 import { isOrbiting, launchOrbiter } from './orbitFlight';
+import { burstFlakShell, isFlakShell, tryFlakBurst } from './flakBurst';
 import { updateSirenDrops } from './sirenDrops';
 
 /** Fuse end: a Ball Lightning with re-aims left lives on, everything else detonates and is released. */
@@ -53,6 +53,11 @@ function expireBullet(
   const fuseKind = resolveBulletFuseKind(b);
   if (fuseKind) {
     BULLET_FUSE_HANDLERS[fuseKind](world, b, handleDetKill);
+  }
+  // The pellets carry the links on.
+  if (isFlakShell(b)) {
+    releasePlayerBullet(world, b);
+    return;
   }
   const expireTarget = findNearestEnemy(world, b.x, b.y, -1);
   const expireAim = expireTarget
@@ -77,6 +82,18 @@ function endBallAtArenaEdge(
   b.x = Math.max(ab.minX + 5, Math.min(ab.maxX - 5, b.x));
   b.y = Math.max(ab.minY + 5, Math.min(ab.maxY - 5, b.y));
   expireBullet(world, b, onEnemyDeath);
+  return true;
+}
+
+/** A shell with no bounces left bursts at the edge, so boomerang pellets can still turn there. */
+function burstAtWall(world: EngineWorldState, b: PlayerBullet): boolean {
+  const ab = world.arenaBounds;
+  const inside = b.x >= ab.minX + 4 && b.x <= ab.maxX - 4 && b.y >= ab.minY + 4 && b.y <= ab.maxY - 4;
+  if (inside || b.bounces > 0) return false;
+  b.x = Math.max(ab.minX + 5, Math.min(ab.maxX - 5, b.x));
+  b.y = Math.max(ab.minY + 5, Math.min(ab.maxY - 5, b.y));
+  burstFlakShell(world, b);
+  releasePlayerBullet(world, b);
   return true;
 }
 
@@ -135,12 +152,12 @@ export function updatePlayerBullets(
     spawnBulletFlightSparks(world, b, dt);
     if (b.projectileType === 'ball_lightning') tickBallLightning(world, b, dt, onEnemyDeath);
     if (kind === 'ball' && endBallAtArenaEdge(world, b, onEnemyDeath)) continue;
+    if (isFlakShell(b) && burstAtWall(world, b)) continue;
     if (!resolveArenaWalls(world, b, kind, onEnemyDeath)) continue;
 
-    const consumed =
-      hitOverlappingEnemies(world, b, kind, onEnemyDeath) ||
-      tryMineProximityBlast(world, b, onEnemyDeath) ||
-      tryFlakProximityBurst(world, b, onEnemyDeath);
+    const consumed = isFlakShell(b)
+      ? tryFlakBurst(world, b)
+      : hitOverlappingEnemies(world, b, kind, onEnemyDeath) || tryMineProximityBlast(world, b, onEnemyDeath);
     if (consumed) {
       releasePlayerBullet(world, b);
     }

@@ -501,9 +501,6 @@ export interface CastNode {
   homingMaxTurnRad: number;
   explosionRadius: number;
   accelMult: number;
-  proximityRadius: number;
-  shrapnelCount: number;
-  shrapnelDamageMult: number;
   burningBonusMult: number;
   chainJumps: number;
   chainRange: number;
@@ -621,6 +618,8 @@ export interface CastBlock {
   /** Alternator link card: swap bonus per step and cap. */
   alternatorStepBonus?: number;
   alternatorMaxBonus?: number;
+  /** Fires on its own clock and takes no turn (a Chaff Canister that sets off nothing). */
+  alongside?: boolean;
 }
 
 export interface CastPlan {
