@@ -17,7 +17,7 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#F59E0B',
     tags: [],
     price: 45,
-    baseSummary: 'Fast brass rivet cannon. Reliable all-purpose carrier.',
+    baseSummary: 'Fast brass rivet cannon. Reliable all-purpose gun.',
     upgradedSummary: '+35% damage, +1 pierce, and faster cycle.',
     baseDamage: 16,
     upgradedDamage: 22,
@@ -723,7 +723,8 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     price: 60,
     baseSummary:
       "The next gun's shots circle your plane, then fly at the nearest enemy, with +40% damage. Between two guns, they circle the first gun's shot at 80% power.",
-    upgradedSummary: '+55% damage around your plane. Between two guns, 105% power.',
+    upgradedSummary:
+      "The next gun's shots circle your plane with +55% damage. Between two guns, they circle the first gun's shot at 105% power.",
     orbits: true,
     damageMult: 1.4,
     upgradedDamageMult: 1.55,
@@ -740,7 +741,8 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     price: 60,
     baseSummary:
       'The next projectile turns back at you after a hit or at full range. Dodge it and it goes out again. A turn after a hit costs 70% of its damage.',
-    upgradedSummary: 'Goes out up to 3 times instead of 2.',
+    upgradedSummary:
+      'The next projectile turns back at you, and goes out up to 3 times instead of 2. A turn after a hit costs 70% of its damage.',
     boomerangTurns: 3,
     upgradedBoomerangTurns: 5,
   },
@@ -754,7 +756,8 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     tags: [],
     price: 60,
     baseSummary: 'Between two guns: the gun before fires half as often, and the gun after deals +80%.',
-    upgradedSummary: 'The gun before fires half as often, and the gun after deals +120%.',
+    upgradedSummary:
+      'Between two guns: the gun before fires half as often, and the gun after deals +120%.',
   },
   y_pipe: {
     id: 'y_pipe',
@@ -765,8 +768,10 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#38BDF8',
     tags: [],
     price: 60,
-    baseSummary: 'With a trigger: fires the next two guns at 60% power each. A trigger after them listens to both.',
-    upgradedSummary: 'Fires the next two guns at 75% power each. A trigger after them listens to both.',
+    baseSummary:
+      'Goes after a trigger, which then fires the next two guns at 60% power each. A trigger after them is set off by either gun.',
+    upgradedSummary:
+      'Goes after a trigger, which then fires the next two guns at 75% power each. A trigger after them is set off by either gun.',
   },
   hand_me_down: {
     id: 'hand_me_down',
@@ -777,8 +782,10 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#A3E635',
     tags: ['bounce_synergy'],
     price: 60,
-    baseSummary: 'When a shot fires the next gun, each pierce and bounce left adds +12% damage (max 8).',
-    upgradedSummary: 'Each pierce and bounce left adds +18% damage (max 8).',
+    baseSummary:
+      'When a shot fires the next gun, each pierce and bounce that shot has left adds +12% damage (max 8).',
+    upgradedSummary:
+      'When a shot fires the next gun, each pierce and bounce that shot has left adds +18% damage (max 8).',
   },
   funnel: {
     id: 'funnel',
@@ -789,8 +796,10 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#FB7185',
     tags: [],
     price: 60,
-    baseSummary: 'The gun before fires one shot. Each shot it gives up adds +25% damage to the next gun (max +75%).',
-    upgradedSummary: 'Each shot given up adds +35% damage to the next gun (max +105%).',
+    baseSummary:
+      'The gun before fires only 1 shot. Each extra shot it loses adds +25% damage to the next gun (max +75%).',
+    upgradedSummary:
+      'The gun before fires only 1 shot. Each extra shot it loses adds +35% damage to the next gun (max +105%).',
   },
   crossfeed: {
     id: 'crossfeed',
@@ -801,8 +810,10 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#34D399',
     tags: [],
     price: 60,
-    baseSummary: 'The next gun also gets the first gun’s element at full strength (up to 4 stacks).',
-    upgradedSummary: 'Both guns share their elements at full strength (up to 4 stacks).',
+    baseSummary:
+      'The next gun also gets the element of the gun before, at full strength (up to 4 stacks).',
+    upgradedSummary:
+      'The guns before and after share their elements at full strength (up to 4 stacks).',
   },
   chain_letter: {
     id: 'chain_letter',
@@ -825,8 +836,10 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#FBBF24',
     tags: [],
     price: 60,
-    baseSummary: 'Two guns taking turns reload side by side. Each swap adds +8% damage (up to +40%). A trigger after listens to both.',
-    upgradedSummary: 'Each swap adds +10% damage (up to +60%). A trigger after listens to both.',
+    baseSummary:
+      'Between two guns with no trigger: they take turns and reload side by side. Each turn adds +8% damage (up to +40%). A trigger after is set off by either gun.',
+    upgradedSummary:
+      'Between two guns with no trigger: they take turns and reload side by side. Each turn adds +10% damage (up to +60%). A trigger after is set off by either gun.',
   },
   slow_burn: {
     id: 'slow_burn',
@@ -837,8 +850,10 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#818CF8',
     tags: ['fire_payoff'],
     price: 65,
-    baseSummary: 'Rare: burn ticks from the next gun trigger On-Hit at recharge power (max 3/s, never recursive).',
-    upgradedSummary: 'Also Ignites and adds +25% damage to the next gun.',
+    baseSummary:
+      'Rare: burn ticks from the next gun also set off its On-Hit Relay, at recharge power (max 3 times a second).',
+    upgradedSummary:
+      'Burn ticks from the next gun also set off its On-Hit Relay (max 3 times a second). The gun also Ignites and deals +25% damage.',
     upgradedDamageMult: 1.25,
   },
   copy_press: {
@@ -862,8 +877,10 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#818CF8',
     tags: [],
     price: 65,
-    baseSummary: 'Rare: the next On-Hit link ignores recharge, firing at 50% power on every hit.',
-    upgradedSummary: 'The next On-Hit link ignores recharge at 65% power.',
+    baseSummary:
+      'Rare: the next On-Hit Relay ignores recharge and fires at 50% power on every hit.',
+    upgradedSummary:
+      'The next On-Hit Relay ignores recharge and fires at 65% power on every hit.',
   },
 
   // === MULTICASTS (4) ===
@@ -941,7 +958,8 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     tags: [],
     price: 60,
     baseSummary: 'Hits fire the next projectile at 80% power. Rapid hits fire it weaker until it recharges.',
-    upgradedSummary: 'Fires payload at 105% power. Rapid hits still fire it weaker.',
+    upgradedSummary:
+      'Hits fire the next projectile at 105% power. Rapid hits fire it weaker until it recharges.',
     triggerType: 'on_hit',
     triggerPowerMult: 0.8,
     upgradedTriggerPowerMult: 1.05,
@@ -954,8 +972,10 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#F43F5E',
     tags: [],
     price: 60,
-    baseSummary: 'Fires the next projectile at 120% power whenever the carrier scores a kill.',
-    upgradedSummary: 'Fires payload at 130% power on kill.',
+    baseSummary:
+      'Fires the next projectile at 120% power whenever the gun before scores a kill.',
+    upgradedSummary:
+      'Fires the next projectile at 130% power whenever the gun before scores a kill.',
     triggerType: 'on_kill',
     triggerPowerMult: 1.2,
     upgradedTriggerPowerMult: 1.3,
@@ -968,8 +988,10 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#FBBF24',
     tags: ['crit_synergy'],
     price: 60,
-    baseSummary: 'Fires the next projectile at 115% power on Crit (+8% Crit to carrier).',
-    upgradedSummary: 'Fires at 135% power and grants +15% Crit to carrier.',
+    baseSummary:
+      'Crits from the gun before fire the next projectile at 115% power. The gun before gains +8% Crit Chance.',
+    upgradedSummary:
+      'Crits from the gun before fire the next projectile at 135% power. The gun before gains +15% Crit Chance.',
     triggerType: 'on_crit',
     triggerPowerMult: 1.15,
     upgradedTriggerPowerMult: 1.35,
@@ -982,8 +1004,10 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#38BDF8',
     tags: ['bounce_synergy'],
     price: 55,
-    baseSummary: 'Grants carrier +1 bounce and fires the next projectile at 120% power on bounce. Rapid bounces fire weaker until it recharges.',
-    upgradedSummary: 'Grants +2 bounces and fires payload at 150% power. Rapid bounces still fire weaker.',
+    baseSummary:
+      'The gun before gains +1 bounce, and its bounces fire the next projectile at 120% power. Rapid bounces fire it weaker until it recharges.',
+    upgradedSummary:
+      'The gun before gains +2 bounces, and its bounces fire the next projectile at 150% power. Rapid bounces fire it weaker until it recharges.',
     triggerType: 'on_bounce',
     triggerPowerMult: 1.2,
     upgradedTriggerPowerMult: 1.5,
@@ -996,8 +1020,10 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#FB923C',
     tags: [],
     price: 55,
-    baseSummary: 'Fires the next projectile at 105% power when the carrier expires. Rapid shots fire it weaker until it recharges.',
-    upgradedSummary: 'Fires payload at 115% power. Rapid shots still fire it weaker.',
+    baseSummary:
+      'Fires the next projectile at 105% power when a shot from the gun before expires. Rapid shots fire it weaker until it recharges.',
+    upgradedSummary:
+      'Fires the next projectile at 115% power when a shot from the gun before expires. Rapid shots fire it weaker until it recharges.',
     triggerType: 'on_expire',
     triggerPowerMult: 1.05,
     upgradedTriggerPowerMult: 1.15,
@@ -1011,7 +1037,8 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     tags: ['frost_payoff'],
     price: 65,
     baseSummary: 'Hits on a fully Chilled or Frozen foe fire the next projectile at 100% power. Rapid hits fire it weaker until it recharges.',
-    upgradedSummary: 'Fires payload at 115% power. Rapid hits still fire it weaker.',
+    upgradedSummary:
+      'Hits on a fully Chilled or Frozen foe fire the next projectile at 115% power. Rapid hits fire it weaker until it recharges.',
     triggerType: 'on_shatter',
     triggerPowerMult: 1,
     upgradedTriggerPowerMult: 1.15,
@@ -1026,7 +1053,8 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     price: 60,
     baseSummary:
       'Every 200px a shot flies, up to 3 times, it fires the next projectile at 70% power. Rapid fire makes it weaker until it recharges.',
-    upgradedSummary: 'Fires payload at 95% power. Rapid fire still makes it weaker.',
+    upgradedSummary:
+      'Every 200px a shot flies, up to 3 times, it fires the next projectile at 95% power. Rapid fire makes it weaker until it recharges.',
     triggerType: 'in_flight',
     triggerPowerMult: 0.7,
     upgradedTriggerPowerMult: 0.95,
