@@ -7,9 +7,10 @@ import {
   rollRareModuleOffer,
 } from '../ordnance/draftPool';
 import { emitCastNode } from '../ordnance/emitCast';
-import { updateLivingWeapons } from '../ordnance/livingWeapons';
+import { SPIRE_IDLE_SEC, updateLivingWeapons } from '../ordnance/livingWeapons';
 import { createModuleItem } from '../ordnance/moduleCatalog';
 import type { BarrelState } from '../types';
+import type { EnemyUnit } from '../world/enemyTypes';
 
 function makeBarrel(slots: (ReturnType<typeof createModuleItem> | null)[]): BarrelState {
   return {
@@ -67,6 +68,51 @@ describe('Phase 8 Rare Living Guns (Cryo-Spire, The Big One, Queen Wasp)', () =>
     // Tick past 0.12s batch window -> flushes pending damage
     updateLivingWeapons(world, 0.15);
     expect(world.livingWeapons.cryoSpire!.pendingDamage).toBe(0);
+  });
+
+  describe('Cryo-Spire keeps up with the fight', () => {
+    const DT = 1 / 60;
+    function plantAt(x: number, y: number) {
+      const world = createInitialWorldState();
+      const node = compileBarrelPlan(makeBarrel([createModuleItem('cryo_spire'), null, null, null]), []).blocks[0]
+        .rootNodes[0];
+      // As an On-Hit payload: it plants where the shot landed.
+      const linked = { ...node, depth: 1 };
+      const cast = () => emitCastNode(world, linked, x, y, 0, 1, -1);
+      cast();
+      return { world, node, cast, spire: world.livingWeapons.cryoSpire! };
+    }
+    const catAt = (x: number, y: number) =>
+      ({ id: 1, kind: 'tabby_scout', x, y, vx: 0, vy: 0, radius: 20, hp: 1e6, maxHp: 1e6, armor: 0, maxArmor: 0 }) as unknown as EnemyUnit;
+
+    it('refreezes on an enemy after standing idle, also when a link planted it', () => {
+      const { world, spire } = plantAt(100, 100);
+      world.enemies.push(catAt(900, 500));
+      for (let t = 0; t < SPIRE_IDLE_SEC - 0.1; t += DT) updateLivingWeapons(world, DT);
+      expect([spire.x, spire.y]).toEqual([100, 100]);
+      for (let t = 0; t < 0.2; t += DT) updateLivingWeapons(world, DT);
+      expect([spire.x, spire.y]).toEqual([900, 500]);
+    });
+
+    it('stays while an enemy is in its field, the sky is empty, or the only cat is still outside', () => {
+      for (const cats of [[catAt(150, 100), catAt(900, 500)], [], [catAt(-80, 500)]]) {
+        const { world, spire } = plantAt(100, 100);
+        world.enemies.push(...cats);
+        for (let t = 0; t < 3; t += DT) updateLivingWeapons(world, DT);
+        expect([spire.x, spire.y]).toEqual([100, 100]);
+      }
+    });
+
+    it('grows on one steady gun and shrinks once it goes unfed', () => {
+      const { world, node, cast, spire } = plantAt(400, 400);
+      for (let shot = 0; shot < 5; shot += 1) {
+        for (let t = 0; t < node.fireIntervalSec; t += DT) updateLivingWeapons(world, DT);
+        cast();
+      }
+      expect(spire.radiusBonus).toBeCloseTo(0.3);
+      for (let t = 0; t < 2; t += DT) updateLivingWeapons(world, DT);
+      expect(spire.radiusBonus).toBeLessThan(0.2);
+    });
   });
 
   it('The Big One grows up to 12 feeds, caps radius at 240px, and glides smoothly instead of teleporting', () => {

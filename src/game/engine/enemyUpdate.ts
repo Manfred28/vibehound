@@ -130,6 +130,7 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
     const prevFireCooldown = e.fireCooldown;
     const prevAceSpecialCooldown = e.aceSpecialCooldown;
     w.activeEnemyUpdateKind = e.kind;
+    w.activeEnemyUpdateId = e.id;
     const handler = getEnemyHandler(e.kind);
     const outcome = isPerforming(w, e)
       ? 'keep'
@@ -138,6 +139,7 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
           return handler.update(e, rt.enemyBehaviorCtx, behaviorDt, angleToPlayer, canFire);
         });
     w.activeEnemyUpdateKind = null;
+    w.activeEnemyUpdateId = null;
     if (isBoss) tickFinalVerse(w, e, dt, canFire);
     if (e.isMiniboss && !isBoss) {
       thinkAboutLantern(w, e, () =>

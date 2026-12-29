@@ -112,6 +112,9 @@ export function getSquadRules(rank: AscensionLevel, act: 1 | 2 | 3): SquadRules 
   };
 }
 
+/** Extra hull a skirmish may cost with a new stray, from `npm run stray-lab` (docs/ENEMY_RULES.md, rule 8). */
+export const MAX_STRAY_HULL_COST = 2.5;
+
 /**
  * Rank 1: who may stray into each act. The map rolls one of them for every fight, among the cats
  * of bosses the player has beaten (`getStrayPool`). Picked by the hull they cost: decision 0061.
@@ -119,14 +122,35 @@ export function getSquadRules(rank: AscensionLevel, act: 1 | 2 | 3): SquadRules 
 export const STRAYS: Record<1 | 2 | 3, readonly EnemyKind[]> = {
   1: [
     'spider_skitter', 'magma_lynx', 'hell_imp', 'hell_warlock', 'magma_tortie', 'spider_weaver',
-    'light_seraph_ragdoll', 'eldritch_ocular', 'void_sphynx',
+    'light_seraph_ragdoll', 'eldritch_ocular', 'void_sphynx', 'vault_munchkin',
   ],
   2: [
     'siamese_sniper', 'hell_warlock', 'eldritch_ocular', 'light_oracle_birman', 'spider_skitter',
     'spider_weaver', 'void_maine_coon', 'hell_gargoyle', 'void_sphynx', 'tabby_scout',
+    'vault_munchkin', 'vault_persian',
   ],
   3: [
     'hell_gargoyle', 'calico_bomber', 'spider_weaver', 'magma_tortie', 'void_maine_coon',
     'siamese_sniper', 'hell_warlock',
+  ],
+};
+
+/**
+ * Measured and left out: they cost too much hull as strays. Every regular cat is here, in `STRAYS`,
+ * or one of the act's usual cats (tested), so a new cat cannot be forgotten.
+ */
+export const TOO_HARD_STRAYS: Record<1 | 2 | 3, readonly EnemyKind[]> = {
+  1: [
+    'vault_persian', 'vault_korat', 'eldritch_mawcat', 'light_oracle_birman', 'magma_caracal',
+    'void_maine_coon', 'hell_gargoyle', 'light_bastion_shorthair', 'spider_fang',
+  ],
+  2: [
+    'vault_korat', 'light_seraph_ragdoll', 'hell_imp', 'eldritch_mawcat', 'calico_bomber',
+    'light_bastion_shorthair', 'spider_fang',
+  ],
+  3: [
+    'light_seraph_ragdoll', 'vault_persian', 'vault_munchkin', 'spider_skitter', 'eldritch_ocular',
+    'hell_imp', 'vault_korat', 'magma_caracal', 'magma_lynx', 'tabby_scout', 'eldritch_mawcat',
+    'spider_fang',
   ],
 };

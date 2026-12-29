@@ -535,6 +535,11 @@ export function getKnownCats(beaten: readonly BossKindId[]): Set<EnemyKind> {
   );
 }
 
+/** Every light, heavy and sniper cat a run can send. */
+export function getAllRegularKinds(): EnemyKind[] {
+  return [...getKnownCats(Object.values(ACT_BOSS_POOLS).flat().map((boss) => boss.kind))];
+}
+
 /** Rival Ace Duels, hangars and bosses have no strays. */
 function hasStray(node: RunMapNode): boolean {
   return node.type !== 'hangar' && node.type !== 'boss' && node.skyEventModifier !== 'rival_ace_duel';
@@ -569,8 +574,11 @@ function rollStrays(actMap: ActMap, seed: number, beaten?: readonly BossKindId[]
     return false;
   };
   if (!rollFrom(0)) {
-    // Too few cats known to avoid repeats.
-    for (const fight of fights) fight.strayKind = pool[Math.floor(rng() * pool.length)];
+    // Too few cats known: some fights go without a stray.
+    fights.forEach((fight, i) => {
+      const last = previous[i].map((p) => p.strayKind);
+      [fight.strayKind] = sampleWithoutRepeats(pool.filter((kind) => !last.includes(kind)), 1, rng);
+    });
   }
   return actMap;
 }

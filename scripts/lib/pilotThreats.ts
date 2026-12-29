@@ -350,6 +350,15 @@ function readEnemy(e: EnemyUnit, out: Threat[]): void {
     return;
   }
 
+  if (e.kind === 'vault_persian' && e.isMiniboss && (e.aceSpecialTelegraph ?? 0) > 0) {
+    const tAce = e.aceSpecialTelegraph ?? 0;
+    const spread = e.phase >= 2 ? 0.3 : 0.45;
+    const aim = e.aceSpecialAngle ?? e.angle;
+    out.push(ray(e.x, e.y, aim - spread, FAR, 12, tAce, tAce + 1.2, WINDUP_DAMAGE));
+    out.push(ray(e.x, e.y, aim + spread, FAR, 12, tAce, tAce + 1.2, WINDUP_DAMAGE));
+    return;
+  }
+
   if (e.telegraphTimer <= 0) return;
   const t = e.telegraphTimer;
   switch (e.kind) {
@@ -381,6 +390,19 @@ function readEnemy(e: EnemyUnit, out: Threat[]): void {
         out.push(ray(e.x, e.y, a, FAR, 8, t, t + 1.2, WINDUP_DAMAGE));
       }
       break;
+    case 'vault_munchkin': {
+      const offs = e.isElite ? [-0.6, -0.3, 0, 0.3, 0.6] : [-0.35, 0, 0.35];
+      for (const off of offs) {
+        out.push(ray(e.x, e.y, e.telegraphAngle + off, 420, 8, t, t + 0.9, WINDUP_DAMAGE * 0.5));
+      }
+      break;
+    }
+    case 'vault_korat': {
+      for (const off of [-0.42, 0, 0.42]) {
+        out.push(ray(e.x, e.y, e.telegraphAngle + off, 600, 14, t, t + 0.9, WINDUP_DAMAGE * 0.6));
+      }
+      break;
+    }
     default:
       // Snipers and other aimed wind-ups: stay off the drawn sightline when it goes off.
       out.push(ray(e.x, e.y, e.telegraphAngle, FAR, 8, t, t + 0.6, WINDUP_DAMAGE * 0.5));

@@ -44,6 +44,11 @@ import {
   lightSeraphRagdollHandler,
 } from './enemies/eternalLightCelestials';
 import { bossSolariusLightHandler } from './enemies/solariusBoss';
+import {
+  vaultKoratHandler,
+  vaultMunchkinHandler,
+  vaultPersianHandler,
+} from './enemies/treasuryCats';
 import { bossVaultKingHandler } from './enemies/vaultKingBoss';
 import type { EnemyArchetypeHandler } from './enemies/types';
 
@@ -78,6 +83,9 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetypeHandler> = {
   light_seraph_ragdoll: lightSeraphRagdollHandler,
   light_bastion_shorthair: lightBastionShorthairHandler,
   light_oracle_birman: lightOracleBirmanHandler,
+  vault_munchkin: vaultMunchkinHandler,
+  vault_persian: vaultPersianHandler,
+  vault_korat: vaultKoratHandler,
   treasure_cat: treasureCatHandler,
   boss_zeppelin: bossZeppelinHandler,
   boss_arachne: bossArachneHandler,

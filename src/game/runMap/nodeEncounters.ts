@@ -44,6 +44,9 @@ const BOSS_PACKS: Partial<
     kinds: ['light_seraph_ragdoll', 'light_bastion_shorthair', 'light_oracle_birman'],
     extraLight: 1,
   },
+  boss_vault_king: {
+    kinds: ['vault_munchkin', 'vault_persian', 'vault_korat'],
+  },
 };
 
 export function bringsOwnCats(boss: BossKindId): boolean {
@@ -58,16 +61,16 @@ export function getRegularKinds(
   return (enc.actBossKind && BOSS_PACKS[enc.actBossKind]?.kinds) ?? ACT_ROSTERS[enc.act];
 }
 
-/** Who may stray into an act: never a cat that already flies there. Without `known`, any cat may. */
+/**
+ * Who may stray into an act: never a cat that already flies there, nor one outside `known`.
+ * Left out, every cat is known.
+ */
 export function getStrayPool(
   enc: Pick<CombatEncounterConfig, 'act' | 'actBossKind'>,
   known?: ReadonlySet<EnemyKind>
 ): EnemyKind[] {
   const locals = getRegularKinds(enc);
-  const pool = STRAYS[enc.act].filter((kind) => !locals.includes(kind));
-  const met = known ? pool.filter((kind) => known.has(kind)) : pool;
-  // A save with too few wins on record still gets its strays.
-  return met.length > 0 ? met : pool;
+  return STRAYS[enc.act].filter((kind) => !locals.includes(kind) && (!known || known.has(kind)));
 }
 
 export function buildCombatEncounter(
@@ -237,13 +240,12 @@ export function buildWaveRosterForEncounter(
     enc.ascension < 1 ||
     enc.isBossNode ||
     enc.flight ||
-    enc.skyEventModifier === 'rival_ace_duel'
+    enc.skyEventModifier === 'rival_ace_duel' ||
+    !enc.strayKind
   ) {
     return roster;
   }
-  // Maps saved before strays were rolled have none: they get the first of the pool.
-  const stray = enc.strayKind ?? getStrayPool(enc)[0];
-  return [...roster, { kind: stray, count: waveNum === 1 ? 1 : 2 }];
+  return [...roster, { kind: enc.strayKind, count: waveNum === 1 ? 1 : 2 }];
 }
 
 function getActRoster(

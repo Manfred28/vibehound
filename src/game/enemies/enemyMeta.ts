@@ -76,6 +76,10 @@ export const ENEMY_THREAT_TAGS: Record<EnemyKind, readonly ScenarioId[]> = {
   light_seraph_ragdoll: ['bullet_hell', 'snipers'],
   light_bastion_shorthair: ['armored', 'pack_front'],
   light_oracle_birman: ['bullet_hell', 'ring_360'],
+  // The Treasury
+  vault_munchkin: ['pack_front'],
+  vault_persian: ['armored', 'bullet_hell'],
+  vault_korat: ['snipers'],
   // Special / Loot
   treasure_cat: ['boss'],
   // Bosses

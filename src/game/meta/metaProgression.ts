@@ -69,6 +69,11 @@ export type RunUnlockAward =
 export const META_SAVE_VERSION = 3;
 export const MAX_RUN_HISTORY = 10;
 
+/** The altitude last chosen, on any plane. The next run starts from it. */
+export function getLastAltitude(meta: MetaSaveState): AscensionLevel {
+  return Math.min(meta.ascensionByPlane[meta.lastPlaneId] ?? 0, meta.maxUnlockedAscension) as AscensionLevel;
+}
+
 export function createDefaultMetaSave(): MetaSaveState {
   return {
     version: META_SAVE_VERSION,

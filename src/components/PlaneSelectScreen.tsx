@@ -10,6 +10,7 @@ import { SOLAR_CROWN_ASCENSIONS } from '../game/ascension';
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import { PILOT_MOTTO } from '../game/pilotRadio';
 import { getRelicDef } from '../game/relics/relicCatalog';
+import { getLastAltitude } from '../game/meta/metaProgression';
 import type { AscensionLevel, MetaSaveState, StarterPlaneId } from '../game/types';
 import { ModuleIcon, RelicCharm } from './ModuleIcon';
 import { PlaneFigure } from './PlaneFigure';
@@ -48,15 +49,10 @@ export function PlaneSelectScreen({
 }: PlaneSelectScreenProps) {
   const [selectedPlane, setSelectedPlane] = useState<StarterPlaneId>(meta.lastPlaneId);
   const [ascension, setAscension] = useState<AscensionLevel>(
-    meta.ascensionByPlane[meta.lastPlaneId] ?? 0
+    getLastAltitude(meta)
   );
   const [chillMode, setChillMode] = useState<boolean>(Boolean(meta.chillMode));
   const [ledgerOpen, setLedgerOpen] = useState(false);
-
-  const selectPlane = (id: StarterPlaneId) => {
-    setSelectedPlane(id);
-    setAscension(meta.ascensionByPlane[id] ?? 0);
-  };
 
   const activePlane = STARTER_PLANES[selectedPlane];
   const activeRelic = getRelicDef(activePlane.starterRelicId);
@@ -111,7 +107,7 @@ export function PlaneSelectScreen({
                     disabled={!unlocked}
                     data-hotkey={i + 1}
                     aria-pressed={isSelected}
-                    onClick={() => selectPlane(id)}
+                    onClick={() => setSelectedPlane(id)}
                     className={`group flex flex-col items-center gap-1 transition-transform ${
                       isSelected ? 'scale-105' : 'hover:-translate-y-1'
                     } ${unlocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}
@@ -270,7 +266,7 @@ export function PlaneSelectScreen({
               </div>
               <button
                 type="button"
-                onClick={() => onLaunchRun(selectedPlane, effectiveAscension, chillMode)}
+                onClick={() => onLaunchRun(selectedPlane, ascension, chillMode)}
                 className="wh-ignition-btn w-full min-h-[58px] short:min-h-[44px] rounded-xl font-display text-2xl short:text-lg font-bold cursor-pointer"
               >
                 {chillMode ? 'Launch Chill Sortie' : 'Launch Sortie'}

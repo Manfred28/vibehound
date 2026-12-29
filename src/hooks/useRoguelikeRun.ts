@@ -280,9 +280,8 @@ export function useRoguelikeRun(): RoguelikeRunController {
       setMeta({
         ...landed,
         lastPlaneId: planeId,
-        ascensionByPlane: chillMode
-          ? landed.ascensionByPlane
-          : { ...landed.ascensionByPlane, [planeId]: ascension },
+        // The chosen altitude, also when Chill Mode flies this run at 0.
+        ascensionByPlane: { ...landed.ascensionByPlane, [planeId]: ascension },
         chillMode: Boolean(chillMode),
       });
       setLastRunUnlocks([]);

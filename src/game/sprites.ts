@@ -69,6 +69,9 @@ export type UnitSpriteKey =
   | 'light_seraph_ragdoll'
   | 'light_bastion_shorthair'
   | 'light_oracle_birman'
+  | 'vault_munchkin'
+  | 'vault_persian'
+  | 'vault_korat'
   | 'boss_solarius_light'
   | 'boss_solarius_choir'
   | 'boss_solarius_zenith'
@@ -486,6 +489,27 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     maxDim: 296,
     pivotX: 0.5,
     pivotY: 0.52,
+  },
+  vault_munchkin: {
+    src: './src/assets/images/vault_munchkin_1798572371392.jpg',
+    articulatedKind: 'wing_dive',
+    maxDim: 288,
+    pivotX: 0.5,
+    pivotY: 0.54,
+  },
+  vault_persian: {
+    src: './src/assets/images/vault_persian_1798572394766.jpg',
+    articulatedKind: 'shield_brace',
+    maxDim: 312,
+    pivotX: 0.5,
+    pivotY: 0.54,
+  },
+  vault_korat: {
+    src: './src/assets/images/vault_korat_1798572370955.jpg',
+    articulatedKind: 'sniper_tuck',
+    maxDim: 296,
+    pivotX: 0.5,
+    pivotY: 0.56,
   },
   boss_solarius_light: {
     src: './src/assets/images/boss_solarius_light_1796898492026.jpg',
