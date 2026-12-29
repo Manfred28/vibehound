@@ -242,13 +242,14 @@ export function useRoguelikeRun(): RoguelikeRunController {
       const plane = getStarterPlane(planeId);
       const { bonusScrip, bonusReserve, ...strength } = getRunStrength(landed);
       const barrel = createStarterBarrel(planeId);
+      const effectiveAscension: AscensionLevel = chillMode ? 0 : ascension;
       const seed = Math.floor(Date.now() % 2147483647) || 1337;
-      const map = generateRunMap(seed, getBossPools(landed), ascension);
+      const map = generateRunMap(seed, getBossPools(landed), effectiveAscension);
       const draft: RunState = {
         runId: `run_${seed}_${Math.floor(Math.random() * 9999)}`,
         seed,
         planeId,
-        ascension,
+        ascension: effectiveAscension,
         ...(chillMode ? { chillMode: true } : {}),
         act: 1,
         map,
@@ -278,7 +279,9 @@ export function useRoguelikeRun(): RoguelikeRunController {
       setMeta({
         ...landed,
         lastPlaneId: planeId,
-        ascensionByPlane: { ...landed.ascensionByPlane, [planeId]: ascension },
+        ascensionByPlane: chillMode
+          ? landed.ascensionByPlane
+          : { ...landed.ascensionByPlane, [planeId]: ascension },
         chillMode: Boolean(chillMode),
       });
       setLastRunUnlocks([]);
@@ -413,7 +416,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
       const encounter = buildCombatEncounter(
         actMap,
         node,
-        run.ascension,
+        run.chillMode ? 0 : run.ascension,
         getBossHullMult(meta, actMap.bossKind, run.act),
         Boolean(run.chillMode)
       );

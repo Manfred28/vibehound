@@ -127,10 +127,11 @@ function getPayout(
   }
   const elites = Math.min(POSTMARKS.maxElites, run.elitesSlain);
   if (elites > 0) payout.push({ label: 'Ace squadrons', amount: elites });
-  if (won && run.ascension > 0) {
+  const effectiveAscension = run.chillMode ? 0 : run.ascension;
+  if (won && effectiveAscension > 0) {
     payout.push({
-      label: `Won at Altitude ${run.ascension}`,
-      amount: run.ascension * POSTMARKS.perAscensionRank,
+      label: `Won at Altitude ${effectiveAscension}`,
+      amount: effectiveAscension * POSTMARKS.perAscensionRank,
     });
   }
   return payout;
@@ -156,7 +157,7 @@ function buildRunHistoryEntry(
     endedAt: now,
     outcome,
     planeId: run.planeId,
-    ascension: run.ascension,
+    ascension: run.chillMode ? 0 : run.ascension,
     ...(run.chillMode ? { chillMode: true } : {}),
     actReached: run.act,
     nodesCleared: run.nodesCleared,
@@ -332,6 +333,7 @@ export function landRun(
     }
   }
 
+  const effectiveAscension: AscensionLevel = run.chillMode ? 0 : run.ascension;
   nextMeta.lastLanding = {
     outcome: end.outcome,
     planeId: run.planeId,
@@ -348,12 +350,12 @@ export function landRun(
       beatenThisRun: run.bossesBeaten,
       now,
       planeId: run.planeId,
-      ascension: run.ascension,
+      ascension: effectiveAscension,
       bossLowestHpPct: end.bossLowestHpPct,
       flawlessBossKind: run.flawlessBossKind ?? null,
       baronCracked: Boolean(run.baronCracked),
       firstAltitudeLanding:
-        run.ascension >= 1 &&
+        effectiveAscension >= 1 &&
         !prev.runHistory.some((h) => h.ascension >= 1),
     }),
   };

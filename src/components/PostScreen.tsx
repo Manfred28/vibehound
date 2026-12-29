@@ -134,6 +134,7 @@ export function PostScreen({
   const planeId = isPilotUnlocked(meta, meta.lastPlaneId) ? meta.lastPlaneId : 'terrier';
   // Climbing slows the story, so a waiting newcomer is always met at Ascension 0.
   const rank = getNewcomer(meta) ? 0 : (meta.ascensionByPlane[planeId] ?? 0);
+  const effectiveRank: AscensionLevel = chillMode ? 0 : rank;
 
   const showTab = (next: ChartTab) => {
     setTab(next);
@@ -497,7 +498,7 @@ export function PostScreen({
             type="button"
             role="switch"
             aria-checked={chillMode}
-            title="Fewer enemy bullets on screen and slightly easier bosses. Does not unlock higher Altitudes."
+            title="Flies at Altitude 0 with fewer enemy bullets and slightly easier bosses. Does not unlock higher Altitudes."
             onClick={() => setChillMode((v) => !v)}
             className={`min-h-[52px] short:min-h-[44px] px-3 sm:px-4 rounded-xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 border-2 transition-colors ${
               chillMode
@@ -510,11 +511,11 @@ export function PostScreen({
           </button>
           <button
             type="button"
-            onClick={() => onFly(planeId, rank, chillMode)}
+            onClick={() => onFly(planeId, effectiveRank, chillMode)}
             className="wh-ignition-btn w-full max-w-[420px] min-h-[56px] short:min-h-[44px] px-5 rounded-xl font-display font-bold text-xl short:text-base leading-tight cursor-pointer"
           >
             Fly {STARTER_PLANES[planeId].pilotName}
-            {rank > 0 && `, Altitude ${rank}`}
+            {effectiveRank > 0 && `, Altitude ${effectiveRank}`}
             {chillMode && ' · Chill'}
           </button>
         </footer>

@@ -10,7 +10,7 @@ import { createDefaultMetaSave, landRun } from '../meta/metaProgression';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { migrateMetaSave } from '../persistence/saveMigration';
 import { generateRunMap, getActMap } from '../runMap/mapGenerator';
-import { buildCombatEncounter } from '../runMap/nodeEncounters';
+import { buildCombatEncounter, buildWaveRosterForEncounter } from '../runMap/nodeEncounters';
 import type { AscensionLevel, BossKindId, RunNodeType, RunState } from '../types';
 
 installHeadlessBrowserGlobals();
@@ -149,7 +149,8 @@ describe('Chill Mode', () => {
     expect(migrated.maxUnlockedAscension).toBe(0);
     expect(migrated.highestAscensionCleared).toBe(-1);
 
-    // Winning at an already-unlocked Altitude (e.g. Altitude 2) in Chill Mode still does not unlock Altitude 3
+    // Even if a Chill Mode run carried a nonzero ascension, it still counts as Altitude 0
+    // with no Altitude Postmark bonus and no Altitude unlock.
     const atAlt2 = {
       ...createDefaultMetaSave(),
       maxUnlockedAscension: 2 as AscensionLevel,
@@ -158,10 +159,40 @@ describe('Chill Mode', () => {
     const chillAlt2 = landRun(atAlt2, makeRun({ ascension: 2, chillMode: true }), { outcome: 'won' });
     expect(chillAlt2.nextMeta.maxUnlockedAscension).toBe(2);
     expect(chillAlt2.nextMeta.highestAscensionCleared).toBe(1);
+    expect(chillAlt2.nextMeta.runHistory[0]?.ascension).toBe(0);
+    expect(
+      chillAlt2.nextMeta.lastLanding?.payout.some((p) => p.label.startsWith('Won at Altitude'))
+    ).toBe(false);
 
-    // Standard mode at Altitude 2 unlocks Altitude 3 as usual
+    // Standard mode at Altitude 2 unlocks Altitude 3 as usual and awards the Altitude Postmark bonus
     const stdAlt2 = landRun(atAlt2, makeRun({ ascension: 2, chillMode: false }), { outcome: 'won' });
     expect(stdAlt2.nextMeta.maxUnlockedAscension).toBe(3);
     expect(stdAlt2.nextMeta.highestAscensionCleared).toBe(2);
+    expect(stdAlt2.nextMeta.runHistory[0]?.ascension).toBe(2);
+    expect(
+      stdAlt2.nextMeta.lastLanding?.payout.some((p) => p.label === 'Won at Altitude 2')
+    ).toBe(true);
+  });
+
+  it('forces Altitude 0 on Chill Mode encounters so no Altitude modifiers apply even when unlocked', () => {
+    const map = generateRunMap(19, { 1: ['boss_zeppelin'] }, 6);
+    const actMap = getActMap(map, 1);
+    const skirmishNode = actMap.nodes.find((n) => n.type === 'skirmish')!;
+    const bossNode = actMap.nodes.find((n) => n.type === 'boss')!;
+
+    const chillSkirmish = buildCombatEncounter(actMap, skirmishNode, 6, 1, true);
+    const alt0Skirmish = buildCombatEncounter(actMap, skirmishNode, 0, 1, false);
+    const alt6Skirmish = buildCombatEncounter(actMap, skirmishNode, 6, 1, false);
+
+    expect(chillSkirmish.ascension).toBe(0);
+    expect(buildWaveRosterForEncounter(chillSkirmish, 2)).toEqual(
+      buildWaveRosterForEncounter(alt0Skirmish, 2)
+    );
+    expect(buildWaveRosterForEncounter(alt6Skirmish, 2)).not.toEqual(
+      buildWaveRosterForEncounter(alt0Skirmish, 2)
+    );
+
+    const chillBoss = buildCombatEncounter(actMap, bossNode, 6, 1, true);
+    expect(chillBoss.ascension).toBe(0);
   });
 });

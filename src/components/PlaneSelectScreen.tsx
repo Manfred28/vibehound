@@ -60,7 +60,8 @@ export function PlaneSelectScreen({
 
   const activePlane = STARTER_PLANES[selectedPlane];
   const activeRelic = getRelicDef(activePlane.starterRelicId);
-  const ascMeta = SOLAR_CROWN_ASCENSIONS[ascension];
+  const effectiveAscension: AscensionLevel = chillMode ? 0 : ascension;
+  const ascMeta = SOLAR_CROWN_ASCENSIONS[effectiveAscension];
 
   return (
     <div className="relative w-full h-full flex flex-col bg-[#1A1008] text-[#FAF2E2] select-none overflow-hidden">
@@ -210,10 +211,14 @@ export function PlaneSelectScreen({
 
             <div className="w-full max-w-[520px] flex flex-col gap-2.5 short:gap-1.5">
               {meta.maxUnlockedAscension > 0 && (
-                <div className="wh-walnut-panel rounded-xl px-3 py-2 short:py-1 flex items-center gap-3">
+                <div
+                  className={`wh-walnut-panel rounded-xl px-3 py-2 short:py-1 flex items-center gap-3 transition-opacity ${
+                    chillMode ? 'opacity-70' : ''
+                  }`}
+                >
                   <button
                     type="button"
-                    disabled={ascension <= 0}
+                    disabled={chillMode || ascension <= 0}
                     onClick={() => setAscension((a) => Math.max(0, a - 1) as AscensionLevel)}
                     aria-label="Lower Altitude"
                     className="wh-brass-dial w-11 h-11 rounded-full flex items-center justify-center text-[#241304] disabled:opacity-40 cursor-pointer shrink-0"
@@ -222,13 +227,17 @@ export function PlaneSelectScreen({
                   </button>
                   <p aria-live="polite" className="flex-1 min-w-0 text-center text-[13px] leading-snug text-[#EBDCC0]">
                     <strong className="block font-display text-base text-[#FFE3A0]">
-                      Altitude {ascension}: {ascMeta.title}
+                      Altitude {effectiveAscension}: {ascMeta.title}
                     </strong>
-                    <span className="short:hidden">{ascMeta.summary}</span>
+                    <span className="short:hidden">
+                      {chillMode
+                        ? 'Altitude modifiers are off while Chill Mode is on.'
+                        : ascMeta.summary}
+                    </span>
                   </p>
                   <button
                     type="button"
-                    disabled={ascension >= meta.maxUnlockedAscension}
+                    disabled={chillMode || ascension >= meta.maxUnlockedAscension}
                     onClick={() =>
                       setAscension((a) => Math.min(meta.maxUnlockedAscension, a + 1) as AscensionLevel)
                     }
@@ -248,7 +257,7 @@ export function PlaneSelectScreen({
                     </span>
                   </div>
                   <p className="short:hidden text-xs leading-snug text-[#EBDCC0]">
-                    Fewer enemy bullets on screen and slightly easier bosses. Does not unlock higher Altitudes.
+                    Flies at Altitude 0 with fewer enemy bullets and slightly easier bosses. Does not unlock higher Altitudes.
                   </p>
                 </div>
                 <ToggleSwitch
@@ -261,7 +270,7 @@ export function PlaneSelectScreen({
               </div>
               <button
                 type="button"
-                onClick={() => onLaunchRun(selectedPlane, ascension, chillMode)}
+                onClick={() => onLaunchRun(selectedPlane, effectiveAscension, chillMode)}
                 className="wh-ignition-btn w-full min-h-[58px] short:min-h-[44px] rounded-xl font-display text-2xl short:text-lg font-bold cursor-pointer"
               >
                 {chillMode ? 'Launch Chill Sortie' : 'Launch Sortie'}

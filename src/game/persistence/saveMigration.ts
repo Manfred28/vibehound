@@ -118,6 +118,7 @@ export function loadActiveRun(): RunState | null {
     // Saved inside a Hangar from before its stations were random: keep what it had.
     parsed.hangarStations ??= parsed.activeHangarNodeId ? ['forge', 'tune_up'] : [];
     parsed.hangarTradeOrder ??= [];
+    if (parsed.chillMode) parsed.ascension = 0;
     return parsed;
   } catch {
     return null;
