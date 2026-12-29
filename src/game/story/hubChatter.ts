@@ -11,18 +11,18 @@ const BARON_PILOT_GREETINGS: Record<StarterPlaneId, readonly string[]> = {
     'Fresh stock, Barnaby. Only slightly shot at.',
   ],
   broadhead: [
-    'Sergeant! Finest surplus ordnance in the sky—no quartermaster forms required.',
+    'Sergeant! The best second-hand guns in the sky, and no forms to fill in.',
     'An armoured customer! Mind my floorboards, Sergeant, they are varnished.',
     'Heavy brass for a heavy plane. Step right up, Bruiser.',
   ],
   swift: [
-    'Quick hands, quick scrip! Don’t touch the brass coils until you’ve paid, Miss Spark.',
-    'The Ridge Express! Slow down long enough to browse my finest wares, Pippa.',
-    'Careful with the static near my display velvet, Miss Spark!',
+    'Quick hands, quick scrip! Don’t touch anything until you’ve paid, Miss Spark.',
+    'Slow down, Pippa! Take a look at my finest wares.',
+    'Careful with those sparks near my velvet, Miss Spark!',
   ],
   moth: [
-    'Doctor! Keep your stoppers corked near my display cloth and we shall trade splendidly.',
-    'Ah, the esteemed assayer! Guaranteed twenty-two karat—please put the dropper away.',
+    'Doctor! Keep the lids on your bottles and we shall get along splendidly.',
+    'Ah, the doctor! It is all real gold, I promise. Please put the acid away.',
     'Fresh stock, Dr. Mottle. None of it dissolves on contact, I assure you.',
   ],
 };
@@ -40,49 +40,49 @@ export function getBaronGreeting(planeId: StarterPlaneId, turn: number): string 
 export function getBaronRumor(playedBeats: readonly string[]): string {
   const has = (b: string) => playedBeats.includes(b);
   if (has('S11')) {
-    return 'Word is Buster Hound is back at your Post. Tell him he still owes me for a 1927 compass hinge!';
+    return 'Word is Buster Hound is back at your Post. Tell him he still owes me money from 1927!';
   }
   if (has('S9')) {
-    return 'Even my display bells are ringing flat this week. Whoever keeps the bottom of the sky is overdue for relief.';
+    return 'Even my shop bell is out of tune this week. Whoever is down there could use some help.';
   }
   if (has('S8')) {
-    return 'The deep current shifted last night—rattled every bottle on my shelf. Even Nyx’s scouts are flying nervous.';
+    return 'Something moved down below last night. It rattled every bottle on my shelf. Even Nyx’s scouts are nervous.';
   }
   if (has('S7')) {
-    return 'Oddest thing—every antique relic in my back crate started humming in unison last Tuesday.';
+    return 'The oddest thing. Every relic in my back room started humming at once last Tuesday.';
   }
   if (has('S5') || has('S6')) {
-    return 'Heard the Sky-Treasury stamped a requisition for your uncle’s old freight line. Brass rivets are up ten percent.';
+    return 'I hear the Sky-Treasury is holding a parcel with your uncle’s name on it.';
   }
   if (has('S3') || has('S4')) {
-    return 'Silk shipments from the Cinder Caverns dried up overnight. Lady Arachne is in a mood.';
+    return 'No silk from the Cinder Caverns this week. Lady Arachne is in a mood.';
   }
   if (has('S2') || has('S2b')) {
-    return 'Master Vulcan’s furnaces have been running hotter than usual—custom brass work, hush-hush, paid in stamps.';
+    return 'Master Vulcan has a secret customer, I hear. One who pays in stamps.';
   }
-  return 'Customs buoys are thick along the dusk shelf tonight. Whiskers must be short on pennant lacquer.';
+  return 'Baron von Whiskers put his toll up again. He must want a new flag.';
 }
 
 const HANGAR_BENCH_NOTES: Record<StarterPlaneId, Record<1 | 2 | 3, string>> = {
   terrier: {
-    1: 'Barnaby: "Oil’s still warm and the twilight draft is mild. Good place to tighten a bolt."',
-    2: 'Barnaby: "Ash in the intakes already. Patch what’s loose before the heat gets worse."',
-    3: 'Barnaby: "Buster’s compass is vibrating on the bench. One clean job, then back into the dark."',
+    1: 'Barnaby: "Nice quiet evening. Good place to fix a thing or two."',
+    2: 'Barnaby: "Ash in the engine already. Let’s fix what we can before it gets hotter."',
+    3: 'Barnaby: "Buster’s compass won’t keep still. One job, then back into the dark."',
   },
   broadhead: {
-    1: 'Sgt. Bruiser: "Quiet apron, dry tools. Patch the hull or tune the guns—don’t linger."',
-    2: 'Sgt. Bruiser: "Foundry soot gums up a firing pin quick. Give the barrel a proper look."',
-    3: 'Sgt. Bruiser: "Thin air down at the bottom. Check every rivet before we roll out."',
+    1: 'Sgt. Bruiser: "Patch the plane or fix the guns. Then we go."',
+    2: 'Sgt. Bruiser: "This soot gets into everything. Give the guns a proper clean."',
+    3: 'Sgt. Bruiser: "Last stop before the worst of it. Check everything."',
   },
   swift: {
-    1: 'Pippa Spark: "Ooh, clean bench! Bet I can tune a coil and still beat the kettle."',
-    2: 'Pippa Spark: "Everything down here conducts heat—keep the insulated pliers handy!"',
-    3: 'Pippa Spark: "Cold enough to frost my spanners. Fast tune-up, faster launch!"',
+    1: 'Pippa Spark: "Ooh, tools! Bet I can finish before the kettle boils."',
+    2: 'Pippa Spark: "Ow! Hot! Everything in here is hot!"',
+    3: 'Pippa Spark: "My spanner’s frozen! Quick fix, then let’s go!"',
   },
   moth: {
-    1: 'Dr. Mottle: "A tidy field bench. Let us make one measured improvement before departure."',
-    2: 'Dr. Mottle: "Elevated ambient heat—mind the glass stoppers while we refit the rack."',
-    3: 'Dr. Mottle: "Remarkable stillness down here. Ideal for calibrating a delicate chamber."',
+    1: 'Dr. Mottle: "What a tidy workshop. Let us improve one thing before we go."',
+    2: 'Dr. Mottle: "Rather warm in here. Do mind my bottles."',
+    3: 'Dr. Mottle: "So quiet down here. Ideal for careful work."',
   },
 };
 

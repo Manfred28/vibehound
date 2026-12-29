@@ -51,12 +51,12 @@ function RunHistoryCard({ entry }: { entry: RunHistoryEntry }) {
                 {plane?.pilotName ?? entry.planeId}
               </span>
               <span
-                className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${badge.cls}`}
+                className={`text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${badge.cls}`}
               >
                 {badge.label}
               </span>
               {entry.ascension > 0 && (
-                <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#B45309]/50 bg-[#FEF3C7] text-[#92400E]">
+                <span className="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#B45309]/50 bg-[#FEF3C7] text-[#92400E]">
                   Alt {entry.ascension}
                 </span>
               )}
@@ -75,7 +75,7 @@ function RunHistoryCard({ entry }: { entry: RunHistoryEntry }) {
             </div>
           </div>
         </div>
-        <span className="text-[10px] font-mono text-[#7C5A2C] shrink-0">
+        <span className="text-[11px] font-mono text-[#7C5A2C] shrink-0">
           #{entry.seed}
         </span>
       </div>
@@ -98,7 +98,7 @@ function RunHistoryCard({ entry }: { entry: RunHistoryEntry }) {
 
       {filledSlots.length > 0 && (
         <div className="space-y-1">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#7A511D]">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#7A511D]">
             Final Barrel
           </div>
           <div className="flex flex-wrap items-center gap-1">
@@ -108,7 +108,7 @@ function RunHistoryCard({ entry }: { entry: RunHistoryEntry }) {
                   <span
                     key={idx}
                     title={`Slot ${idx + 1}: Empty`}
-                    className="w-7 h-7 rounded border border-dashed border-[#B78B4A]/60 bg-[#F3E4BE]/50 inline-flex items-center justify-center text-[10px] text-[#9C7640]"
+                    className="w-7 h-7 rounded border border-dashed border-[#B78B4A]/60 bg-[#F3E4BE]/50 inline-flex items-center justify-center text-[11px] text-[#9C7640]"
                   >
                     ·
                   </span>
@@ -123,7 +123,7 @@ function RunHistoryCard({ entry }: { entry: RunHistoryEntry }) {
                 >
                   <ModuleIcon id={slot.archetypeId} className="w-5 h-5" />
                   {slot.upgraded && (
-                    <span className="absolute -top-1 -right-1 text-[9px] leading-none font-black bg-[#F59E0B] text-[#1C0F04] rounded-full w-3.5 h-3.5 inline-flex items-center justify-center border border-[#FFFBEB]">
+                    <span className="absolute -top-1 -right-1 text-[11px] leading-none font-black bg-[#F59E0B] text-[#1C0F04] rounded-full w-3.5 h-3.5 inline-flex items-center justify-center border border-[#FFFBEB]">
                       +
                     </span>
                   )}
@@ -136,7 +136,7 @@ function RunHistoryCard({ entry }: { entry: RunHistoryEntry }) {
 
       {entry.relicIds.length > 0 && (
         <div className="space-y-1">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#7A511D]">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#7A511D]">
             Relics ({entry.relicIds.length})
           </div>
           <div className="flex flex-wrap items-center gap-1">

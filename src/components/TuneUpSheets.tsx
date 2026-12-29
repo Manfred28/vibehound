@@ -1,5 +1,6 @@
 import type { FieldTuneUp } from '../game/types';
 import { BrassCornerRivets } from './TactileChrome';
+import { RuleText } from './Term';
 
 /** Three blueprints to choose from. Chamber enchantments arm first, then need a chamber. */
 export function TuneUpSheets({
@@ -38,7 +39,9 @@ export function TuneUpSheets({
                 </span>
                 {tu.name}
               </span>
-              <span className="text-sm short:text-xs text-sky-50 leading-snug">{tu.description}</span>
+              <span className="text-sm short:text-xs text-sky-50 leading-snug">
+                <RuleText text={tu.description} />
+              </span>
               <span className="mt-auto pt-1 text-xs font-semibold text-sky-200">
                 {tu.kind === 'slot_enchant' ? 'Goes on one chamber' : 'Fitted to the plane'}
               </span>

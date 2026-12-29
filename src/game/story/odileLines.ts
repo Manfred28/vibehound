@@ -13,7 +13,7 @@ const REMINDER_BY_BEAT: readonly [beat: string, line: string][] = [
   ['S5', 'There you are. He is alive, dear. We had got as far as that.'],
   ['S4', 'There you are. Strings, a bell, bellows. Somebody built an instrument.'],
   ['S3', 'There you are. Buster was carrying things down, and we did not know what for.'],
-  ['S2b', 'There you are. Vulcan sent a foundry slip in your uncle’s hand. We were tracing the brass.'],
+  ['S2b', 'There you are. Vulcan sent us an old order your uncle wrote. We were finding out what it was for.'],
   ['S2', 'There you are. Nyx says he had a reason for not coming home. We were looking for it.'],
   ['S1', "There you are. Buster's chart was torn up, and you were going to find me the pieces."],
 ];
@@ -22,14 +22,14 @@ const LINES = {
   lostEarly: ['Tow crew says hello. They have started a tab.', 'Short trip. The kettle had not boiled.'],
   lostAtBoss: ['You had them worried. I heard it on the wire.', 'Close. I put your cup out early, like a fool.'],
   lostHeartbreak: [
-    "A hair's breadth from bringing them down, dear. Have a biscuit before you kick a strut.",
+    "So very close, dear. Have a biscuit before you kick something.",
   ],
   lostToNewcomer: ['New one, was it? Tell me what you saw and I will draw it up.'],
   lostLate: ['You got further than the post usually does. Sit.', 'That is a long way to be towed home from.'],
   threeLosses: ['Sit a minute. The sky will keep. That is rather the point of it.'],
   won: ['Down in one piece. I shall have to find something else to fret about.'],
   wonBarely: ['There is more hole than plane here, dear.'],
-  flawlessBoss: ['Not a fresh rivet needed on the cowling. Buster would have framed that log.'],
+  flawlessBoss: ['Not one scratch from that boss. Buster would have been proud.'],
   baronCracked: ['The Gilded Baron wired a complaint about his display case. I filed it under the kettle.'],
   firstAltitude: ['Thinner air up there, and uglier clouds. You came back steady.'],
   quit: ['Back early. The tea is still hot, at least.'],
@@ -37,16 +37,16 @@ const LINES = {
 
 const PILOT_LANDING_LINES: Partial<Record<StarterPlaneId, readonly string[]>> = {
   broadhead: [
-    'Your broadhead shakes the cups off my shelf when you taxi in, Sergeant.',
-    'Park the iron beast by the far post, Sergeant. The kettle is just on.',
+    'My cups fall off the shelf every time you land, Sergeant.',
+    'Park that beast at the far end, Sergeant. The kettle is on.',
   ],
   swift: [
-    'Ground your wingtips before you touch the teapot, Pippa.',
-    'You landed before your own echo caught up, child. Take a breath.',
+    'You are still sparking, Pippa. Do not touch the teapot.',
+    'You were gone five minutes, child. Take a breath.',
   ],
   moth: [
-    'Leave the green bottles on the porch, Doctor—my blotter is still fizzing.',
-    'Not a drop on the ledger, Doctor. Biscuit?',
+    'Leave the green bottles outside, Doctor. My desk is still fizzing.',
+    'You did not spill a drop today, Doctor. Biscuit?',
   ],
 };
 
@@ -85,7 +85,7 @@ const WAITING: readonly { boss: BossKindId; needs: string; scene: string; line: 
 ];
 
 export const ODILE_WAKES_BOSS = 'You are sure? Then eat something first.';
-export const ODILE_SOLD_STRENGTH = 'I had the crew look at your struts. Do not thank me, thank them.';
+export const ODILE_SOLD_STRENGTH = 'I had the crew look at your plane. Do not thank me, thank them.';
 
 export interface LandingFacts {
   outcome: RunEndOutcome;

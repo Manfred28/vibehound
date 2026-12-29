@@ -17,6 +17,7 @@ import { RelicCharm } from './ModuleIcon';
 import { PinnedBarrelDock } from './PinnedBarrelDock';
 import { ModuleCard, SceneShell } from './SceneShell';
 import { BrassCornerRivets } from './TactileChrome';
+import { RuleText } from './Term';
 
 interface RunBazaarModalProps {
   run: RunState;
@@ -119,9 +120,11 @@ function CounterCard({
           {name}
         </span>
       </span>
-      <span className="text-xs text-[#2B180A] leading-snug font-medium">{summary}</span>
+      <span className="text-xs text-[#2B180A] leading-snug font-medium">
+        <RuleText text={summary} />
+      </span>
       {lore && (
-        <span className="text-[11px] italic text-[#5E3A12] leading-snug pt-0.5 border-t border-[#8A5E22]/30">
+        <span className="text-xs italic text-[#5E3A12] leading-snug pt-0.5 border-t border-[#8A5E22]/30">
           {lore}
         </span>
       )}
@@ -225,7 +228,7 @@ export function RunBazaarModal({
               {line}
             </p>
             {speech.mood === 'greet' && (
-              <p className="hidden sm:block short:hidden rounded-xl bg-[#1A1007]/80 border border-[#9B6E2A]/45 px-3 py-1.5 text-xs italic leading-snug text-[#EAD7B2]">
+              <p className="hidden sm:block short:hidden rounded-xl bg-[#1A1007]/92 border border-[#9B6E2A]/45 px-3 py-2 text-[13px] leading-snug text-[#FFF1D0]">
                 “{rumor}”
               </p>
             )}

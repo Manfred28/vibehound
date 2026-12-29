@@ -76,14 +76,14 @@ const S2B: PostScene = {
   title: 'Paid in Stamps',
   beats: ['S2b'],
   lines: [
-    narrate("A soot-blackened foundry slip lies on Odile's blotter, pinned down by a heavy brass washer."),
+    narrate("A sooty old order form from the foundry lies on Odile's desk."),
     say(
       'odile_fairweather',
-      "Master Vulcan wired this up from the Molten Core. An old order in your uncle's hand—bellows plates, thick gauge, paid in Winghound stamps."
+      "Master Vulcan sent this up. It is an old order, in your uncle's writing. Parts for a giant pair of bellows, paid for in our stamps."
     ),
     say(
       'barnaby',
-      'Bellows plates? Uncle Buster ran an air-mail terrier, not a pipe organ. What was he building down there?'
+      'Bellows? Like for an organ? He flew a mail plane. What was he building down there?'
     ),
     say(
       'odile_fairweather',
@@ -120,39 +120,39 @@ const GUEST_HANDOFF_OPENERS: Partial<Record<string, Partial<Record<StarterPlaneI
     ),
     swift: say(
       'pippa_spark',
-      'I clipped her ring and she stopped racing—just told me to ask Buster why he never came home.'
+      'I hit her ring and she just stopped. She said to ask Buster why he never came home.'
     ),
     moth: say(
       'dr_mottle',
-      'An unusually pointed farewell from the Baroness. She suggested we ask your uncle why he never returned.'
+      'The Baroness left us with a question. She said to ask your uncle why he never came home.'
     ),
   },
   S8: {
     broadhead: say(
       'sgt_bruiser',
-      'Brought the leviathan down in the trench, Odile—then the whole floor underneath her rolled over.'
+      'Beat the big fish, Odile. Then the whole sea floor rolled over underneath her.'
     ),
     swift: say(
       'pippa_spark',
-      'Cleared Charybdis and her lantern went out, then something huge shifted right below my wingtips!'
+      'I beat Charybdis and her lantern went out, and then something huge moved right underneath me!'
     ),
     moth: say(
       'dr_mottle',
-      'The leviathan yielded, Postmistress, though the acoustic tremor that followed came from beneath the trench itself.'
+      'I beat the creature, Postmistress. But then something far bigger moved, underneath her.'
     ),
   },
   S9: {
     broadhead: say(
       'sgt_bruiser',
-      'Got through the bells up top. Solarius sent a line down the wire about somebody called a Keeper.'
+      'Got through the bells up top. Solarius said something about somebody called a Keeper.'
     ),
     swift: say(
       'pippa_spark',
-      'Outran the noon beam and Solarius dropped his choir—said a Keeper has been flat since winter!'
+      'I outran his light, and Solarius said a Keeper has been out of tune since winter!'
     ),
     moth: say(
       'dr_mottle',
-      'Arch-Seraph Solarius broke pitch on descent and named a Keeper—flat by a quarter tone since winter.'
+      'Solarius spoke of a Keeper, who has been a little out of tune since winter.'
     ),
   },
 };
@@ -171,14 +171,14 @@ const GUEST_LINES: Partial<Record<string, Partial<Record<StarterPlaneId, SceneLi
     moth: say('dr_mottle', 'A rhetorical question, one hopes.'),
   },
   S2b: {
-    broadhead: say('sgt_bruiser', 'Thick gauge bellows plate. That is no mail-plane patch.'),
+    broadhead: say('sgt_bruiser', 'That’s no spare part for a plane.'),
     swift: say('pippa_spark', 'Paid in Winghound stamps? Odile, how many sheets did he take?!'),
-    moth: say('dr_mottle', 'Annealed foundry brass. Remarkable acoustic properties, if you ask me.'),
+    moth: say('dr_mottle', 'Bellows move air. Air makes sound. I wonder.'),
   },
   S3: {
     broadhead: say('sgt_bruiser', 'Forty yards is a heavy load. He should have asked for an escort.'),
     swift: say('pippa_spark', "Forty yards? That's a big string."),
-    moth: say('dr_mottle', 'Load-bearing silk. I should like the formula.'),
+    moth: say('dr_mottle', 'Silk that strong. I should like the recipe.'),
   },
   S4: {
     broadhead: say('sgt_bruiser', 'Knew a bugler like that. Never knew when to stop.'),

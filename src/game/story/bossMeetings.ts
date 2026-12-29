@@ -46,50 +46,50 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
   boss_zeppelin: {
     terrier: {
       intro: [
-        l('baron_whiskers', 'Halt, terrier! That brass rattletrap is three seasons in arrears on Imperial Sunset Duties!', 'smug'),
-        l('barnaby', 'My uncle paid his crossing dues in copper twenty years ago, Baron. Check your ledger.', 'fierce'),
-        l('baron_whiskers', 'Buster Hound left an unpaid tab and a scuff on my gondola! You shall settle both in scrap!', 'fierce'),
-        l('barnaby', "Only thing I'm settling today is that gasbag. Clear the lane!", 'fierce'),
+        l('baron_whiskers', 'Halt, terrier! You owe three seasons of tolls on that flying rattletrap!', 'smug'),
+        l('barnaby', 'My uncle paid your toll twenty years ago, Baron. Check your books.', 'fierce'),
+        l('baron_whiskers', 'Buster Hound left an unpaid tab and a scratch on my airship! You shall pay for both!', 'fierce'),
+        l('barnaby', "Only thing I'm settling today is that gasbag. Move it!", 'fierce'),
       ],
       defeat: [
-        l('baron_whiskers', 'My pennant! My hand-stitched ballast! You fly just as recklessly as your uncle did!', 'alert'),
-        l('barnaby', "Take it as a receipt, Baron. Tell the customs buoys I'm heading lower.", 'proud'),
+        l('baron_whiskers', 'My flag! My lovely curtains! You fly just as recklessly as your uncle did!', 'alert'),
+        l('barnaby', "Call it a receipt, Baron. I'm heading lower.", 'proud'),
       ],
     },
     broadhead: {
       intro: [
-        l('baron_whiskers', 'Good heavens—an armoured broadhead? Who issued a heavy trench-gunner a postal permit?', 'alert'),
-        l('sgt_bruiser', 'Winghound Post, sir. Carrying three hundred pounds of cast iron and zero patience.', 'neutral'),
-        l('baron_whiskers', "Barbaric! A gentleman's airship settles disputes with brass salutes, not flying battering rams!", 'fierce'),
-        l('sgt_bruiser', 'Then brace your bow, Baron. Here comes my salute.', 'fierce'),
+        l('baron_whiskers', 'Good heavens, a flying tank! Who let you deliver the mail?', 'alert'),
+        l('sgt_bruiser', 'Winghound Post, sir. Lots of iron, no patience.', 'neutral'),
+        l('baron_whiskers', "Barbaric! A gentleman settles things with a salute, not a battering ram!", 'fierce'),
+        l('sgt_bruiser', 'Then hold on to something, Baron. Here comes my salute.', 'fierce'),
       ],
       defeat: [
-        l('baron_whiskers', 'My forward trim! Punctured like a picnic ham! I am wiring the Admiralty at once!', 'alert'),
+        l('baron_whiskers', 'My beautiful nose! Full of holes, like a cheese! I shall write to somebody important!', 'alert'),
         l('sgt_bruiser', "Tell 'em Sgt. Bruiser sends his regards. Big balloon, big hole.", 'proud'),
       ],
     },
     swift: {
       intro: [
-        l('baron_whiskers', 'Hold still, you crackling little menace! My radar-whiskers cannot even stamp your hull number!', 'alert'),
-        l('pippa_spark', "You're charging toll on air, Baron? Catch me first and I'll pay double!", 'smug'),
-        l('baron_whiskers', 'Insolent spark-jockey! Batteries, box that swift in before she singes my rigging!', 'fierce'),
-        l('pippa_spark', 'Ooh, hydrogen and high voltage! Stand back, everybody!', 'proud'),
+        l('baron_whiskers', 'Hold still, you crackling little menace! I cannot even read your number!', 'alert'),
+        l('pippa_spark', "You charge people for air, Baron? Catch me first and I'll pay double!", 'smug'),
+        l('baron_whiskers', 'The cheek of it! Gunners, box her in before she sets us on fire!', 'fierce'),
+        l('pippa_spark', 'Ooh, a big bag of gas, and me full of sparks! Stand back, everybody!', 'proud'),
       ],
       defeat: [
-        l('baron_whiskers', 'My moustache! Static-curled to the roots! Out of my sky, you little lightning bolt!', 'alert'),
-        l('pippa_spark', "All that gas and not one spark plug. Well—there's one now!", 'proud'),
+        l('baron_whiskers', 'My moustache! It has gone all curly! Out of my sky, you little lightning bolt!', 'alert'),
+        l('pippa_spark', "All that gas and not one spark. Well, there's one now!", 'proud'),
       ],
     },
     moth: {
       intro: [
-        l('baron_whiskers', 'Wait—is that a moth-wing chemist? My customs clerks warned me about unlicensed vapours!', 'alert'),
-        l('dr_mottle', 'Hydrogen lift-cells over brass burners, Baron? My dear fellow, did nobody consult a chemist?', 'smug'),
-        l('baron_whiskers', 'Imperial engineering requires no lecture from a flying apothecary! Open ports!', 'fierce'),
-        l('dr_mottle', 'Very well. Consider this a peer review.', 'neutral'),
+        l('baron_whiskers', 'Wait, is that the chemist? My clerks warned me about your smells!', 'alert'),
+        l('dr_mottle', 'A bag of gas above an open flame, Baron? My dear fellow, did nobody ask a chemist?', 'smug'),
+        l('baron_whiskers', 'I need no lecture from a flying medicine cabinet! Open fire!', 'fierce'),
+        l('dr_mottle', 'Very well. Then I shall have to show you.', 'neutral'),
       ],
       defeat: [
-        l('baron_whiskers', 'My lacquer! It is bubbling! What dreadful vinegar did you throw at my dreadnought?!', 'alert'),
-        l('dr_mottle', 'Mild nitric reagent, Baron. Highly flammable, with a top note of cologne.', 'proud'),
+        l('baron_whiskers', 'My paint! It is bubbling! What dreadful stuff did you throw at my ship?!', 'alert'),
+        l('dr_mottle', 'A mild acid, Baron. The smell of burning is your cologne.', 'proud'),
       ],
     },
   },
@@ -97,51 +97,51 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
   boss_arachne: {
     terrier: {
       intro: [
-        l('arachne', "Well now. That strut-work, that scuffed cowling—you are Buster Hound's boy, aren't you?", 'smug'),
-        l('barnaby', "Barnaby. Uncle's chart brought me straight to your shaft, ma'am. Did he pass through?", 'neutral'),
-        l('arachne', 'He knocked like a gentleman and paid in good brass. Let us see if his nephew has the same manners.', 'smug'),
-        l('barnaby', "I'll wipe my boots once your spinners stop shooting at my rudder!", 'fierce'),
+        l('arachne', "Well now. That scruffy plane, that stubborn chin. You are Buster Hound's boy, aren't you?", 'smug'),
+        l('barnaby', "Barnaby. My uncle's map brought me straight to your door, ma'am. Did he come through here?", 'neutral'),
+        l('arachne', 'He knocked like a gentleman and paid in full. Let us see if his nephew has the same manners.', 'smug'),
+        l('barnaby', "I'll wipe my boots once your children stop shooting at me!", 'fierce'),
       ],
       defeat: [
         l('arachne', 'Not quite his grace, dear, but twice his stubbornness. Check your post desk when you land.', 'smug'),
         l('barnaby', "You're sending word? Much obliged, Lady Arachne.", 'proud'),
-        l('arachne', 'Forty yards of my best work does not vanish without a receipt. Mind the furnaces below.', 'neutral'),
+        l('arachne', 'I sold him forty yards of my best line, and I keep my receipts. Mind the furnaces below.', 'neutral'),
       ],
     },
     broadhead: {
       intro: [
-        l('arachne', 'Oh dear. A heavy iron bull in my silk parlour. You are going to ruin six weeks of rigging.', 'smug'),
-        l('sgt_bruiser', "Ma'am. Escort business for the Post. Didn't come to snag your curtains.", 'neutral'),
-        l('arachne', 'Every soldier says that right before he tears the drapes. Children, wrap his prop.', 'fierce'),
-        l('sgt_bruiser', "You're welcome to try, Lady. My cowling's seen thicker wire than silk.", 'fierce'),
+        l('arachne', 'Oh dear. A bull in my parlour. You are going to ruin six weeks of weaving.', 'smug'),
+        l('sgt_bruiser', "Ma'am. I'm here for the Post. Didn't come to tear your curtains.", 'neutral'),
+        l('arachne', 'Every soldier says that right before he tears the curtains. Children, wrap him up.', 'fierce'),
+        l('sgt_bruiser', "You're welcome to try, Lady. I've flown through worse than silk.", 'fierce'),
       ],
       defeat: [
-        l('arachne', 'Mercy, what a dreadful noise. You cut clean through my anchor cables.', 'alert'),
-        l('sgt_bruiser', "Webs cleared. Apologies for the parlour, ma'am—somebody hose down my nose.", 'proud'),
+        l('arachne', 'Mercy, what a dreadful noise. You cut clean through my best threads.', 'alert'),
+        l('sgt_bruiser', "Webs cleared. Sorry about the parlour, ma'am. Somebody get this stuff off my nose.", 'proud'),
       ],
     },
     swift: {
       intro: [
-        l('arachne', 'A little swift trailing blue sparks through my rafters? Do you have any notion what dry silk costs?', 'alert'),
-        l('pippa_spark', "Silk's an insulator, isn't it? Let's test how much voltage it takes to disagree!", 'smug'),
-        l('arachne', 'Children, catch this little firefly before she turns my loom into a lantern!', 'fierce'),
-        l('pippa_spark', "Careful! I'm faster on the rebound!", 'proud'),
+        l('arachne', 'Sparks, in my house? Do you have any idea how well silk burns?', 'alert'),
+        l('pippa_spark', "They say silk can't take a shock. Let's find out!", 'smug'),
+        l('arachne', 'Children, catch this little firefly before she burns the house down!', 'fierce'),
+        l('pippa_spark', "Careful! I'm faster than I look!", 'proud'),
       ],
       defeat: [
-        l('arachne', 'My spindles are smoking and my hair is standing on end. Go bother the foundry, child.', 'alert'),
+        l('arachne', 'My loom is smoking and my hair is standing on end. Go and bother somebody else, child.', 'alert'),
         l('pippa_spark', 'Zip, zap, no more loom! Tell me you saw that second barrel roll.', 'proud'),
       ],
     },
     moth: {
       intro: [
         l('arachne', 'Ah—a moth in my parlour. You are either remarkably brave or terribly short-sighted, doctor.', 'smug'),
-        l('dr_mottle', 'Neither, madam. Your annealed cavern silk resists flame, which is why I brought a solvent.', 'neutral'),
+        l('dr_mottle', 'Neither, madam. Your silk does not burn, so I brought something that melts it.', 'neutral'),
         l('arachne', 'How delightfully rude. Let us see if your little bottles dissolve quicker than my children bite.', 'fierce'),
         l('dr_mottle', 'For science, madam. Please try not to thrash.', 'smug'),
       ],
       defeat: [
-        l('arachne', 'You melted my prize anchor-strand in three seconds flat. Never darken my rafters again.', 'alert'),
-        l('dr_mottle', 'Dissolved cleanly at room temperature. I shall keep a tiny swatch for my notebook.', 'proud'),
+        l('arachne', 'You melted my finest thread in three seconds flat. Never darken my door again.', 'alert'),
+        l('dr_mottle', 'It melted beautifully. I shall keep a tiny piece for my notebook.', 'proud'),
       ],
     },
   },
@@ -149,51 +149,51 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
   boss_rook: {
     terrier: {
       intro: [
-        l('rook_calloway', "Well, well. Buster's pup, flying straight into the back room without even flashing a lamp.", 'smug'),
-        l('barnaby', "Rook Calloway. Uncle's chart had your name inked right beside the contraband lanes.", 'fierce'),
+        l('rook_calloway', "Well, well. Buster's pup, flying straight into the back room without even knocking.", 'smug'),
+        l('barnaby', "Rook Calloway. My uncle wrote your name on his map, right next to the smugglers.", 'fierce'),
         l('rook_calloway', "He trusted me with his plane, kid, not his wallet. Ante up—let's see if you inherited his hands.", 'smug'),
-        l('barnaby', "Deal the cards, Rook. I'm taking answers out of your hide if I have to.", 'fierce'),
+        l('barnaby', "Deal the cards, Rook. I'll beat the answers out of you if I have to.", 'fierce'),
       ],
       defeat: [
-        l('rook_calloway', 'Whoa—easy, pup! Straight hand, clean win. I fold.', 'alert'),
+        l('rook_calloway', 'Whoa, easy, pup! You won, fair and square. I fold.', 'alert'),
         l('barnaby', 'Then talk. What were you hauling for Buster?', 'fierce'),
-        l('rook_calloway', "Not over an open wire. Meet me at the Post door—I'll bring the manifest.", 'smug'),
+        l('rook_calloway', "Not over the radio. I'll come by the Post and tell you there.", 'smug'),
       ],
     },
     broadhead: {
       intro: [
-        l('rook_calloway', "Hold the shutters—that's Sergeant Bruiser's broadhead. Thought the old escort squad retired.", 'alert'),
-        l('sgt_bruiser', "Winghound Post still flies, Calloway. And you still owe me two crates of flare shells from '26.", 'fierce'),
+        l('rook_calloway', "Hold on, that's Sergeant Bruiser. Thought you'd retired.", 'alert'),
+        l('sgt_bruiser', "Winghound Post still flies, Calloway. And you've owed me two crates of flares since '26.", 'fierce'),
         l('rook_calloway', "Ancient history, Sarge! Sit down, draw five, and let's settle it gentleman-style.", 'smug'),
         l('sgt_bruiser', "I don't play cards, Rook. I flip tables.", 'fierce'),
       ],
       defeat: [
         l('rook_calloway', "Still hits like a freight train, Sarge. Keep the crates—they're yours.", 'alert'),
-        l('sgt_bruiser', "Table's flipped. Next time keep your runners out of the mail lanes.", 'proud'),
+        l('sgt_bruiser', "Table's flipped. Next time, keep your boys away from the mail.", 'proud'),
       ],
     },
     swift: {
       intro: [
-        l('rook_calloway', 'Wait—is that the little courier who beat my fastest runner on the Ridge Express?', 'smug'),
-        l('pippa_spark', "By four lengths, Calloway! And I wasn't even running my spare coil.", 'proud'),
+        l('rook_calloway', 'Wait—is that the little courier who beat my fastest pilot in the Ridge Express race?', 'smug'),
+        l('pippa_spark', "By a mile, Calloway! And I wasn't even trying.", 'proud'),
         l('rook_calloway', "Cocky little spark. Let's see how you handle a tighter room and my smoke screen.", 'fierce'),
         l('pippa_spark', 'Deal fast! I get twitchy when people stall.', 'smug'),
       ],
       defeat: [
-        l('rook_calloway', "Alright, alright—you're quick. You read my break before I even banked.", 'alert'),
+        l('rook_calloway', "Alright, alright—you're quick. You knew my move before I did.", 'alert'),
         l('pippa_spark', 'Saw your tell, Rook. You always dip your left wing in the smoke!', 'proud'),
       ],
     },
     moth: {
       intro: [
-        l('rook_calloway', "Dr. Mottle? Didn't figure an Imperial assayer would slump down to a smugglers' roost.", 'smug'),
-        l('dr_mottle', 'Former assayer, Mr. Calloway. I am here to audit the rather unusual freight on your manifest.', 'neutral'),
-        l('rook_calloway', 'Nobody audits my back room without putting skin on the felt, Doc.', 'fierce'),
-        l('dr_mottle', 'I count molecules for a living. Do shuffle carefully.', 'smug'),
+        l('rook_calloway', "Dr. Mottle? Didn't think a proper scientist would visit a place like this.", 'smug'),
+        l('dr_mottle', 'I left the proper job, Mr. Calloway. I am here about the odd things in your crates.', 'neutral'),
+        l('rook_calloway', 'Nobody looks in my crates without playing a hand first, Doc.', 'fierce'),
+        l('dr_mottle', 'I count very small things for a living. Do shuffle carefully.', 'smug'),
       ],
       defeat: [
-        l('rook_calloway', "Never playing odds against a chemist again. My paint's peeling off the fuselage.", 'alert'),
-        l('dr_mottle', 'Simple probability, Mr. Calloway. Better luck with the next experiment.', 'proud'),
+        l('rook_calloway', "Never playing odds against a chemist again. My paint's peeling off.", 'alert'),
+        l('dr_mottle', 'It is only maths, Mr. Calloway. Better luck next time.', 'proud'),
       ],
     },
   },
@@ -201,51 +201,51 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
   boss_ignis: {
     terrier: {
       intro: [
-        l('ignis', "Another brass-nosed hound in my smelter? Your uncle didn't bring enough draft to cool my hearth—neither do you.", 'fierce'),
+        l('ignis', "Another hound in my foundry? Your uncle couldn't stand the heat, and neither will you.", 'fierce'),
         l('barnaby', 'You knew Buster? What was a mail pilot buying from a foundry this deep?', 'alert'),
-        l('ignis', 'Heavy iron, thick patience, and silence. Show me if your struts hold heat before you ask questions!', 'fierce'),
-        l('barnaby', "Turn up the bellows, Vulcan—I'm coming through!", 'fierce'),
+        l('ignis', 'Iron, and no questions asked. Show me you can take the heat before you ask any more!', 'fierce'),
+        l('barnaby', "Turn it up, then, Vulcan! I'm coming through!", 'fierce'),
       ],
       defeat: [
-        l('ignis', "Hah! Cooled my dampers fair and square. You've got Buster's iron ribs after all.", 'proud'),
-        l('barnaby', 'Then tell me what he forged down here.', 'neutral'),
-        l('ignis', "Bellows brass, stamped with a Post mark. Ask Odile—I'll wire the foundry slip upstairs.", 'smug'),
+        l('ignis', "Hah! You beat me fair and square. You're as tough as Buster after all.", 'proud'),
+        l('barnaby', 'Then tell me what he had made down here.', 'neutral'),
+        l('ignis', "Parts for a set of bellows, paid for in stamps. Ask Odile. I'll send her the old order.", 'smug'),
       ],
     },
     broadhead: {
       intro: [
-        l('ignis', "Now that's proper plate! A broadhead forged for flak, not pretty paper parcels.", 'proud'),
-        l('sgt_bruiser', 'Hundred and twenty rivets of boiler steel, big fella. Built to take a hammer.', 'neutral'),
-        l('ignis', "Good! Been itching to test my slag-hammers on an airframe that won't fold on the first ring!", 'fierce'),
+        l('ignis', "Now that's a proper plane! Built for a fight, not for parcels.", 'proud'),
+        l('sgt_bruiser', 'Solid steel, big fella. Built to take a hammer.', 'neutral'),
+        l('ignis', "Good! I've been wanting to hit something that won't break on the first swing!", 'fierce'),
         l('sgt_bruiser', "Swing away, Vulcan. Let's see whose iron cracks first.", 'fierce'),
       ],
       defeat: [
-        l('ignis', "By the crucible—your hull barely blushed. Finest scrap I've had all season.", 'proud'),
+        l('ignis', "Hardly a dent in you! Best scrap I've had all season.", 'proud'),
         l('sgt_bruiser', 'Good bout. You hit like my old drill sergeant.', 'proud'),
       ],
     },
     swift: {
       intro: [
-        l('ignis', "What's this buzzing gnat doing over my crucibles? One thermal will roast your wings off!", 'fierce'),
-        l('pippa_spark', "You're solid cast iron from nose to rudder! Oh, this is going to conduct beautifully!", 'proud'),
-        l('ignis', "Little wire-witch! Let's see how your sparks like six hundred pounds of molten slag!", 'fierce'),
-        l('pippa_spark', 'Ooh, hot metal! Watch your earthing strap!', 'smug'),
+        l('ignis', "What's this gnat buzzing round my fires? You'll roast your wings off!", 'fierce'),
+        l('pippa_spark', "You're solid iron from top to toe! Oh, this is going to be so much fun!", 'proud'),
+        l('ignis', "Little witch! Let's see how your sparks like a bucket of melted iron!", 'fierce'),
+        l('pippa_spark', 'Ooh, hot metal! You know that conducts, right?', 'smug'),
       ],
       defeat: [
-        l('ignis', 'Gah—my relays are welded shut! You little lightning-bug!', 'alert'),
-        l('pippa_spark', 'Grounded! Literally grounded. Best updrafts in the sky down here.', 'proud'),
+        l('ignis', 'Gah! I’m tingling all over! You little lightning bug!', 'alert'),
+        l('pippa_spark', 'Shocking, isn’t it? I love it down here. It’s so warm!', 'proud'),
       ],
     },
     moth: {
       intro: [
-        l('ignis', 'A chemist in my foundry? Keep your glass vials away from my temper-baths!', 'alert'),
-        l('dr_mottle', 'You bring the heat, Master Vulcan, and I bring the reagents. Do you know what acid does to red-hot iron?', 'smug'),
-        l('ignis', 'I know what my furnace does to a smart mouth! Stokers, flood the flue!', 'fierce'),
-        l('dr_mottle', 'Splendid. Let us observe the reaction rate.', 'neutral'),
+        l('ignis', 'A chemist in my foundry? Keep your bottles away from my fires!', 'alert'),
+        l('dr_mottle', 'You bring the heat, Master Vulcan, and I bring the acid. Do you know what it does to red-hot iron?', 'smug'),
+        l('ignis', 'I know what my furnace does to a smart mouth! Boys, turn up the heat!', 'fierce'),
+        l('dr_mottle', 'Splendid. Let us see who melts first.', 'neutral'),
       ],
       defeat: [
-        l('ignis', 'Pitted my best furnace plate right down to the rivets. Take your bottles and fly on!', 'alert'),
-        l('dr_mottle', 'An exemplary crucible, truly. I took thorough notes throughout.', 'proud'),
+        l('ignis', 'You ate holes in my best furnace! Take your bottles and go!', 'alert'),
+        l('dr_mottle', 'A lovely furnace, truly. I took notes the whole time.', 'proud'),
       ],
     },
   },
@@ -253,51 +253,51 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
   boss_purrdition: {
     terrier: {
       intro: [
-        l('purrdition', 'Halt, little hound! You burst into my Ashen Sanctum unannounced, tracking cloud-soot across my nave!', 'fierce'),
-        l('barnaby', "Sorry about the carpet, Your Majesty. Uncle Buster's chart said your crown hums when you sulk.", 'smug'),
-        l('purrdition', 'Insolent pup! That note is royal resonance! Strike the organ pipes—teach him reverence!', 'fierce'),
+        l('purrdition', 'Halt, little hound! You burst into my Sanctum unannounced, with soot on your boots!', 'fierce'),
+        l('barnaby', "Sorry about the carpet, Your Majesty. Uncle Buster's map says your crown hums when you sulk.", 'smug'),
+        l('purrdition', 'Insolent pup! That is a royal hum! Strike up the organ, and teach him some respect!', 'fierce'),
         l('barnaby', "Sounds flat to me. Let's give it a tap!", 'fierce'),
       ],
       defeat: [
-        l('purrdition', 'My crown—cracked clear through the brim! Listen to it ring... how dare you!', 'alert'),
-        l('barnaby', "Hold on—that's not gold under the soot. That's bell bronze.", 'alert'),
-        l('purrdition', 'Out! Take your uncouth ears out of my sanctum before I send the bill to your Post!', 'fierce'),
+        l('purrdition', 'My crown! You cracked it! Listen to it ring... how dare you!', 'alert'),
+        l('barnaby', "Hold on, that's not gold under the soot. That's bronze. That's a bell.", 'alert'),
+        l('purrdition', 'Out! Get out of my Sanctum before I send your Post the bill!', 'fierce'),
       ],
     },
     broadhead: {
       intro: [
         l('purrdition', 'An iron-clad ruffian in my cathedral? Tell me you at least brought an invitation!', 'fierce'),
         l('sgt_bruiser', "Got my invitation right here, Your Majesty. It's belt-fed.", 'neutral'),
-        l('purrdition', 'Blasphemy! Choir-guns, raise the ash-curtain and scour this brute from my aisle!', 'fierce'),
+        l('purrdition', 'How dare you! Choir, throw this brute out of my church!', 'fierce'),
         l('sgt_bruiser', "Loudest sermon I've ever sat through. Let's wrap it up.", 'fierce'),
       ],
       defeat: [
-        l('purrdition', 'My pipes! My vestments! You have the manners of a trench mortar!', 'alert'),
-        l('sgt_bruiser', 'Church is out. Form up and clear the smoke.', 'proud'),
+        l('purrdition', 'My organ! My robes! You have the manners of a cannonball!', 'alert'),
+        l('sgt_bruiser', 'Church is out. Everybody go home.', 'proud'),
       ],
     },
     swift: {
       intro: [
         l('purrdition', 'Who let a crackling little street-urchin smash through my rose window?!', 'alert'),
-        l('pippa_spark', 'Several windows, actually! Your acoustics in here are wild—watch what a coil-pop does!', 'smug'),
-        l('purrdition', 'Silence! Nobody upstages the Crimson Sovereign in his own choir!', 'fierce'),
+        l('pippa_spark', 'Several windows, actually! It’s so echoey in here! Listen to this!', 'smug'),
+        l('purrdition', 'Silence! Nobody upstages the Crimson Sovereign in his own house!', 'fierce'),
         l('pippa_spark', 'Too late! Here comes the encore!', 'proud'),
       ],
       defeat: [
-        l('purrdition', 'My crown is ringing like a dinner gong! Out of my nave, you little tornado!', 'alert'),
+        l('purrdition', 'My crown is ringing like a dinner gong! Out, you little tornado!', 'alert'),
         l('pippa_spark', 'Sorry about the crown! And the organ! And the other organ!', 'proud'),
       ],
     },
     moth: {
       intro: [
-        l('purrdition', 'Wait—I know that wing-cut. You are the assayer who inspected my regalia ten years ago!', 'alert'),
-        l('dr_mottle', 'I am, Your Majesty. I sent a corrected assay card this morning; it may have been slightly corrosive.', 'smug'),
-        l('purrdition', 'You dared call my royal crown impure?! Burn the heretic from the rafters!', 'fierce'),
-        l('dr_mottle', 'Impure? No—I called it lead-washed bell bronze. Let us verify.', 'neutral'),
+        l('purrdition', 'Wait, I know you. You are the man who tested my crown ten years ago!', 'alert'),
+        l('dr_mottle', 'I am, Your Majesty. I sent you the corrected results this morning. Do not touch the letter. It burns.', 'smug'),
+        l('purrdition', 'You dared to say my crown is not gold?! Burn him!', 'fierce'),
+        l('dr_mottle', 'I said it is bronze, painted over with lead. Let us check.', 'neutral'),
       ],
       defeat: [
-        l('purrdition', 'My gilding—stripped bare! You ruined my finest piece!', 'alert'),
-        l('dr_mottle', 'Bell bronze beneath common lead. I owe your foundryman an apology; it is quite lovely work.', 'proud'),
+        l('purrdition', 'You took the shine off! You ruined my finest piece!', 'alert'),
+        l('dr_mottle', 'Bell bronze, just as I said. Whoever cast it did lovely work.', 'proud'),
       ],
     },
   },
@@ -305,50 +305,50 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
   boss_vault_king: {
     terrier: {
       intro: [
-        l('vault_king', 'Another Hound! Your uncle still carries an open requisition for four hundred brass gear-teeth—payable on delivery!', 'smug'),
-        l('barnaby', 'Wait—Buster bought clockwork gears from the Treasury? When?!', 'alert'),
-        l('vault_king', 'When? Why, his courier settled the latest shipment this very spring! Now pay the surcharge or be liquidated!', 'fierce'),
-        l('barnaby', "This spring?! Don't you dare close that ledger until I've read every line!", 'fierce'),
+        l('vault_king', 'Another Hound! Your uncle still owes me for four hundred brass gear teeth!', 'smug'),
+        l('barnaby', 'Wait, Buster was buying gear teeth? When?!', 'alert'),
+        l('vault_king', 'When? Why, the last order came in this very spring! Now pay up or be shot down!', 'fierce'),
+        l('barnaby', "This spring?! Don't you dare close that book until I've read every line!", 'fierce'),
       ],
       defeat: [
-        l('vault_king', 'My spotless quarterly ledger—perforated! Very well, I am billing Winghound Post directly!', 'alert'),
-        l('barnaby', 'Send the whole invoice, King. Every date, every brass tooth!', 'fierce'),
+        l('vault_king', 'My spotless books, full of holes! Very well, I am billing Winghound Post!', 'alert'),
+        l('barnaby', 'Send the whole invoice, King. Every date, every last tooth!', 'fierce'),
       ],
     },
     broadhead: {
       intro: [
-        l('vault_king', 'An unlicensed armoured escort crossing the Bullion Rail? Unacceptable—open the reserve chutes!', 'fierce'),
-        l('sgt_bruiser', "Relax, banker. I'm not robbing your train; I just fly through whatever blocks the lane.", 'neutral'),
-        l('vault_king', "Every dent in my hull costs more than your entire squadron's pension! Liquidate him!", 'fierce'),
+        l('vault_king', 'An armed plane, next to my gold? Unacceptable! Stop him!', 'fierce'),
+        l('sgt_bruiser', "Relax, banker. I'm not robbing you. I just fly through whatever's in the way.", 'neutral'),
+        l('vault_king', "Every dent in my ship costs more than your whole pension! Shoot him down!", 'fierce'),
         l('sgt_bruiser', 'I open safes the loud way. Brace your doors.', 'fierce'),
       ],
       defeat: [
-        l('vault_king', 'My bullion trim! Do you know what the insurance premium on this fuselage is?!', 'alert'),
-        l('sgt_bruiser', 'Withdrawal complete. Troops get paid tonight.', 'proud'),
+        l('vault_king', 'My gold trim! Do you know what this ship costs to insure?!', 'alert'),
+        l('sgt_bruiser', 'I’d like to make a withdrawal. There. Done.', 'proud'),
       ],
     },
     swift: {
       intro: [
-        l('vault_king', 'Halt, unlicensed courier! Your crackling frame is interfering with my counting-engines!', 'alert'),
-        l('pippa_spark', 'Gold, copper, silver—you built a giant flying wire, just for me!', 'proud'),
-        l('vault_king', 'Preposterous! Guards, ground this manic little spark before she fuses my vaults!', 'fierce'),
-        l('pippa_spark', 'Watch the current! Coming in hot!', 'smug'),
+        l('vault_king', 'Halt! Your crackling is making my counting machines count wrong!', 'alert'),
+        l('pippa_spark', 'Gold, copper, silver! It’s like you built a giant wire, just for me!', 'proud'),
+        l('vault_king', 'Preposterous! Guards, stop her before she blows every fuse I own!', 'fierce'),
+        l('pippa_spark', 'Too late! Coming in hot!', 'smug'),
       ],
       defeat: [
-        l('vault_king', 'Every fuse on the bullion deck is blown! My abacus is smoking!', 'alert'),
-        l('pippa_spark', 'Short circuit, long payday! See you next quarter!', 'proud'),
+        l('vault_king', 'Every fuse on the ship is blown! My abacus is smoking!', 'alert'),
+        l('pippa_spark', 'Sorry about the lights! See you next time!', 'proud'),
       ],
     },
     moth: {
       intro: [
-        l('vault_king', 'Dr. Mottle?! You were dismissed from the Imperial Assay Board—what business have you in my Treasury?', 'alert'),
-        l('dr_mottle', 'A private check on your bullion purity, Your Majesty. Gold resists nearly every acid. Nearly.', 'smug'),
-        l('vault_king', 'Aqua regia?! On my hull?! Seal the coin-gates and shoot that moth down at once!', 'fierce'),
-        l('dr_mottle', 'One part nitric, three parts hydrochloric. Hold still, please.', 'neutral'),
+        l('vault_king', 'Dr. Mottle?! You lost your job testing gold! What are you doing in my Treasury?', 'alert'),
+        l('dr_mottle', 'Testing your gold, Your Majesty. Almost no acid can harm it. Almost.', 'smug'),
+        l('vault_king', 'Acid?! On my gold?! Shut the gates and shoot that moth down at once!', 'fierce'),
+        l('dr_mottle', 'I mixed it fresh this morning. Hold still, please.', 'neutral'),
       ],
       defeat: [
-        l('vault_king', 'You dissolved my crest! My royal stamp! I shall have your licence revoked twice!', 'alert'),
-        l('dr_mottle', 'Pure twenty-two karat—my compliments to the mint. Good day, sir.', 'proud'),
+        l('vault_king', 'You melted my crest! I shall have you fired twice!', 'alert'),
+        l('dr_mottle', 'Real gold, all of it. My compliments. Good day, sir.', 'proud'),
       ],
     },
   },
@@ -356,49 +356,49 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
   boss_nyx_void: {
     terrier: {
       intro: [
-        l('nyx_void', "Barnaby Hound. Four years since the third pylon, and you still drift left when you're angry.", 'smug'),
-        l('barnaby', "You stole Buster's charts, Nyx! Four years without a word—now his compass drops straight to you!", 'fierce'),
-        l('nyx_void', "I didn't steal a thing I wasn't owed, pup. Turn that biplane round before you break something you can't mend.", 'fierce'),
-        l('barnaby', 'Not until I know what you did with him. Hold your line!', 'fierce'),
+        l('nyx_void', "Barnaby Hound. Four years since that race, and you still drift left when you're angry.", 'smug'),
+        l('barnaby', "You stole Buster's charts, Nyx! Four years without a word, and now his compass points straight at you!", 'fierce'),
+        l('nyx_void', "I took what I was owed, pup. Turn round before you break something you can't mend.", 'fierce'),
+        l('barnaby', 'Not until I know what you did with him!', 'fierce'),
       ],
       defeat: [
-        l('nyx_void', 'Cracked my meridian ring... fine. You want your uncle? Ask him why he never came home.', 'alert'),
+        l('nyx_void', 'You cracked my ring... fine. You want your uncle? Ask him why he never came home.', 'alert'),
         l('barnaby', "Nyx—wait! What's that supposed to mean?!", 'alert'),
       ],
     },
     broadhead: {
       intro: [
-        l('nyx_void', 'Sergeant Bruiser. Still flying escort for a Hound who never tells his wingmen the whole brief.', 'smug'),
-        l('sgt_bruiser', "I flew behind Buster in the storms, Baroness. I'll fly behind the boy down here too.", 'fierce'),
-        l('nyx_void', 'Loyalty is a heavy ballast in the dark, Sergeant. This sky is already mapped, and it is mine.', 'fierce'),
+        l('nyx_void', 'Sergeant Bruiser. Still flying for a Hound who never tells his friends the whole story.', 'smug'),
+        l('sgt_bruiser', "I followed Buster through storms, Baroness. I'll follow the boy down here too.", 'fierce'),
+        l('nyx_void', 'Loyalty is a heavy thing to carry in the dark, Sergeant. Go home. This sky is mine.', 'fierce'),
         l('sgt_bruiser', "Never could read a map. I just go through what's on it.", 'fierce'),
       ],
       defeat: [
-        l('nyx_void', 'Cracked my outer ring. You still hit like the old guard, Sergeant.', 'alert'),
+        l('nyx_void', 'You cracked my ring. You still hit hard, Sergeant.', 'alert'),
         l('sgt_bruiser', 'Rings, stars, tricks. None of it was armour.', 'proud'),
       ],
     },
     swift: {
       intro: [
-        l('nyx_void', 'The Ridge Express courier? Odile is sending children down into the dark now?', 'smug'),
-        l('pippa_spark', "I'm faster than your lamps, Baroness! Mapped this whole abyss, did you? Bet I can lap it!", 'proud'),
-        l('nyx_void', 'Speed without a bearing just gets you lost quicker, little spark. Let me show you the edge.', 'fierce'),
-        l('pippa_spark', 'Hold onto your star-charts! Coming around the outside!', 'smug'),
+        l('nyx_void', 'The little racer? Odile is sending children down into the dark now?', 'smug'),
+        l('pippa_spark', "I'm faster than your lamps, Baroness! Is this whole place yours? Bet I can lap it!", 'proud'),
+        l('nyx_void', 'If you don’t know the way, speed just gets you lost sooner, little spark.', 'fierce'),
+        l('pippa_spark', 'Hold on to your maps! Here I come!', 'smug'),
       ],
       defeat: [
-        l('nyx_void', "You clipped my meridian vane. Don't boast too loud down here, spark.", 'alert'),
+        l('nyx_void', "You clipped my ring. Don't boast too loudly down here, spark.", 'alert'),
         l('pippa_spark', 'I lapped it! Somebody write that down!', 'proud'),
       ],
     },
     moth: {
       intro: [
-        l('nyx_void', 'Dr. Mottle. I wondered when my former assayer would stop reading the plates and come look for himself.', 'smug'),
-        l('dr_mottle', 'Good evening, Baroness. Your darkroom is colder than I recall—and the compass needle is singing.', 'neutral'),
+        l('nyx_void', 'Dr. Mottle. I wondered when you would leave your desk and come to look for yourself.', 'smug'),
+        l('dr_mottle', 'Good evening, Baroness. It is colder than I remember, and the compass is humming.', 'neutral'),
         l('nyx_void', 'You always asked one question too many, Mottle. Even a chemist runs out of air down here.', 'fierce'),
-        l('dr_mottle', 'A vacuum is awkward for my flames, true. I shall simply improvise.', 'smug'),
+        l('dr_mottle', 'No air is a nuisance for my fires, true. I shall make do.', 'smug'),
       ],
       defeat: [
-        l('nyx_void', 'Well played, doctor. Keep your reagents away from the deep.', 'alert'),
+        l('nyx_void', 'Well played, doctor. Keep your bottles away from what’s below.', 'alert'),
         l('dr_mottle', 'Even the dark has a boiling point. Remarkable.', 'proud'),
       ],
     },
@@ -407,22 +407,22 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
   boss_maw_leviathan: {
     terrier: {
       intro: [
-        l('charybdis', 'Another brass spark rattling down my throat. Your kin used to fly quieter than you.', 'neutral'),
-        l('barnaby', "You know Buster's pieces? The machine is shaking itself loose—what are you sitting on down here?", 'alert'),
+        l('charybdis', 'Another little spark rattling down my throat. Your uncle flew more quietly than you.', 'neutral'),
+        l('barnaby', "You knew Buster? The machine is shaking itself loose. What are you sitting on down here?", 'alert'),
         l('charybdis', 'Something older than your maps, little hound. Keep your guns quiet or I will swallow them whole.', 'fierce'),
         l('barnaby', "I need to see what's underneath your lantern, Charybdis. Move aside!", 'fierce'),
       ],
       defeat: [
         l('charybdis', 'Hush. You will wake it.', 'alert'),
-        l('barnaby', "Wait—the whole trench just rolled over. That wasn't her...", 'alert'),
+        l('barnaby', "Wait, the whole sea floor just rolled over. That wasn't her...", 'alert'),
       ],
     },
     broadhead: {
       intro: [
-        l('charybdis', 'Heavy iron sinking down the current. You will sit hard in my belly, old hound.', 'neutral'),
+        l('charybdis', 'So much iron, sinking down to me. You will sit hard in my belly, old hound.', 'neutral'),
         l('sgt_bruiser', "I've eaten in worse mess halls than you, big girl. Open wide.", 'fierce'),
-        l('charybdis', 'Loud, blunt, and too big for my gullet. Let us see if your rivets hold the pressure.', 'fierce'),
-        l('sgt_bruiser', "Pressure's just weather. Hold your teeth.", 'fierce'),
+        l('charybdis', 'Loud, blunt, and too big to swallow. The deep crushes things like you.', 'fierce'),
+        l('sgt_bruiser', "It can try. Mind your teeth.", 'fierce'),
       ],
       defeat: [
         l('charybdis', 'Too much iron, too much noise... sink past my lantern, soldier.', 'alert'),
@@ -432,24 +432,24 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
     swift: {
       intro: [
         l('charybdis', 'Little crackling minnow, darting between my teeth. Do you know how deep you are?', 'neutral'),
-        l('pippa_spark', "Big teeth, slow jaw—I like my odds! Just don't sneeze while I'm in the draft!", 'smug'),
+        l('pippa_spark', "Big teeth, slow jaw. I like my odds! Just don't sneeze while I'm in here!", 'smug'),
         l('charybdis', 'Noisy little spark. Come closer to the lantern and catch your breath.', 'fierce'),
-        l('pippa_spark', 'Pass! Banking hard!', 'proud'),
+        l('pippa_spark', 'No thanks! Bye!', 'proud'),
       ],
       defeat: [
         l('charybdis', 'Stung my tongue like a hornet... go on, quick spark.', 'alert'),
-        l('pippa_spark', 'Out through the gills! Never doing that again. Maybe once.', 'proud'),
+        l('pippa_spark', 'I’m out! Never doing that again. Maybe once.', 'proud'),
       ],
     },
     moth: {
       intro: [
-        l('charybdis', 'Sweet and bitter smoke on your wings. You smell like the brass jars that sink down from the spires.', 'neutral'),
-        l('dr_mottle', 'A remarkable acoustic biology—though I should warn you, my cargo is deeply indigestible.', 'smug'),
+        l('charybdis', 'Sweet and bitter smoke on your wings. You smell like the bottles that sink down here.', 'neutral'),
+        l('dr_mottle', 'What a remarkable creature. I should warn you, my cargo is very bad for the stomach.', 'smug'),
         l('charybdis', 'Everything softens in the deep eventually, little moth.', 'fierce'),
         l('dr_mottle', 'Your digestion is about to become very interesting.', 'neutral'),
       ],
       defeat: [
-        l('charybdis', 'Bitter! Sour as brine-copper! Out of my throat, chemist!', 'alert'),
+        l('charybdis', 'Bitter! Sour! Out of my throat, chemist!', 'alert'),
         l('dr_mottle', 'I did warn you not to swallow it.', 'proud'),
       ],
     },
@@ -458,9 +458,9 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
   boss_solarius_light: {
     terrier: {
       intro: [
-        l('solarius', 'Ah—the terrier with the brass compass. Tell me, does your uncle know you are climbing into his choir?', 'smug'),
+        l('solarius', 'Ah, the terrier with the compass. Tell me, does your uncle know you are climbing into his choir?', 'smug'),
         l('barnaby', "You've seen Buster?! The storm under the Maw just woke up—where is he?!", 'alert'),
-        l('solarius', 'Before I answer, pilot, prove your wings can hold a note in the zenith glare!', 'fierce'),
+        l('solarius', 'I will answer, pilot, once you have shown me how you fly!', 'fierce'),
         l('barnaby', "Ring your bells, Solarius. I'm getting every word out of you!", 'fierce'),
       ],
       defeat: [
@@ -470,38 +470,38 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
     },
     broadhead: {
       intro: [
-        l('solarius', 'An iron war-bird ascending into pure bronze song? How wonderfully improbable.', 'smug'),
+        l('solarius', 'A flying tank, up here among the bells? How wonderful.', 'smug'),
         l('sgt_bruiser', 'Bright up here. Makes a big golden target easy to aim at.', 'neutral'),
-        l('solarius', 'Then let us hear what chord a flak cannon strikes against the Spire!', 'fierce'),
+        l('solarius', 'Then let us hear what your guns can sing!', 'fierce'),
         l('sgt_bruiser', 'Short, loud, and right on beat.', 'fierce'),
       ],
       defeat: [
-        l('solarius', 'Remarkable stick-work, Sergeant. The bells ring clear for you.', 'proud'),
+        l('solarius', 'Beautiful flying, Sergeant. The bells ring for you.', 'proud'),
         l('sgt_bruiser', 'Lights out. Best fight I had all war.', 'proud'),
       ],
     },
     swift: {
       intro: [
-        l('solarius', 'A swift trailing lightning into the solar zenith? Care to race a beam of noon, little pilot?', 'smug'),
+        l('solarius', 'Lightning, all the way up here? Care to race a beam of light, little pilot?', 'smug'),
         l('pippa_spark', 'Fast as light, are you? Good—I was starting to get bored!', 'proud'),
-        l('solarius', 'Magnificent! Hold your wingtips steady and sing with the Spire!', 'fierce'),
-        l('pippa_spark', "My coils are already humming! Let's go!", 'proud'),
+        l('solarius', 'Magnificent! Fly straight, and sing with us!', 'fierce'),
+        l('pippa_spark', "I'm already humming! Let's go!", 'proud'),
       ],
       defeat: [
-        l('solarius', 'Ha! You actually cut inside my noon arc! The choir salutes you, spark.', 'proud'),
-        l('pippa_spark', 'My coils are singing! Can we go again?!', 'proud'),
+        l('solarius', 'Ha! You actually beat my light! The choir salutes you, spark.', 'proud'),
+        l('pippa_spark', 'That was brilliant! Can we go again?!', 'proud'),
       ],
     },
     moth: {
       intro: [
-        l('solarius', 'A glass-laden moth rising into blinding light? Surely you know the proverb, doctor.', 'smug'),
-        l('dr_mottle', 'Pure solar resonance. I have always wanted to observe what compound stains it.', 'neutral'),
-        l('solarius', 'How delightfully scientific! Step into the choir-beam and test your theory!', 'fierce'),
+        l('solarius', 'A moth, flying into a bright light? Surely you know how that ends, doctor.', 'smug'),
+        l('dr_mottle', 'I do. I have always wanted to know what colour I can turn it.', 'neutral'),
+        l('solarius', 'How delightful! Step into the light and find out!', 'fierce'),
         l('dr_mottle', 'Gladly. Mind your stained glass.', 'smug'),
       ],
       defeat: [
-        l('solarius', 'Emerald smoke across my golden nave... truly, you are an artist of sorts, doctor.', 'proud'),
-        l('dr_mottle', 'Acid green, as it turns out. Lovely in leaded glass.', 'proud'),
+        l('solarius', 'Green smoke, all over my gold... you are an artist of sorts, doctor.', 'proud'),
+        l('dr_mottle', 'Green, as it turns out. It suits the windows.', 'proud'),
       ],
     },
   },
@@ -524,120 +524,120 @@ interface RematchLinePair {
 export const BOSS_REMATCH_TIERS: Record<ActBossKind, Record<BossRematchTier, RematchLinePair>> = {
   boss_zeppelin: {
     grudge: {
-      intro: 'Double-bolted my ballast and doubled the toll! You will not puncture my dignity twice!',
-      defeat: 'Blast it all—that was my spare pennant! Keep flying, hound, I am calling the shipyards!',
+      intro: 'I doubled the guns and I doubled the toll! You will not make a fool of me twice!',
+      defeat: 'Blast it all, that was my spare flag! Go on, hound. I need a repair crew.',
     },
     respect: {
-      intro: 'Ha! Winghound Post on schedule! Guns to salute, crew—show this ace a proper sunset broadside!',
-      defeat: 'Clean pass, pilot. The customs buoys will log you as exempt until next Tuesday.',
+      intro: 'Ha! Winghound Post on schedule! Crew, show this ace a proper welcome!',
+      defeat: 'Well flown, pilot. No tolls for you until next Tuesday.',
     },
     lullaby: {
-      intro: 'My whole hull has been humming like a brass kettle since Tuesday! Tell me you know what is shaking the clouds!',
-      defeat: 'Go lower, then! Whatever is buzzing under the cloud floor is ruining my tea service!',
+      intro: 'My whole ship has been humming like a kettle since Tuesday! Tell me you know what is shaking the clouds!',
+      defeat: 'Go lower, then! Whatever is humming down there is ruining my tea!',
     },
     watch: {
-      intro: 'Courtesy inspection for the Watch! Let us see if the Post still keeps its cannons oiled!',
+      intro: 'An inspection, for the Watch! Let us see if the Post can still shoot!',
       defeat: 'Splendid form, as always! Give Buster my grudging regards over the kettle.',
     },
   },
   boss_arachne: {
     grudge: {
-      intro: 'Double-gauge anchor silk this morning, dear. Let us see how neatly your wings clip through it.',
-      defeat: 'Still sharp, still rude. Leave a coil of wire at the gate next time, will you?',
+      intro: 'I made the silk twice as thick this time, dear. Let us see you cut through that.',
+      defeat: 'Still sharp, still rude. Bring a present next time, will you?',
     },
     respect: {
-      intro: 'Right on the warm draft. My looms knew your engine pitch before you cleared the shaft.',
-      defeat: 'Clean weave, clean cut. Pass through, ace—the cavern draft is yours.',
+      intro: 'There you are. I knew your engine before I saw you.',
+      defeat: 'Neatly done. Go on through, ace.',
     },
     lullaby: {
-      intro: 'Every strand in my loom is vibrating in D-flat, dear. The whole shaft is ringing like a cello.',
-      defeat: 'Hurry down, then. My rafters will not stay strung if that hum grows any louder.',
+      intro: 'Every thread in my house is humming, dear. It is like living inside a cello.',
+      defeat: 'Hurry down, then. My webs will not hold if that hum gets any louder.',
     },
     watch: {
-      intro: 'The new Watch passes through my parlour! Come, let us keep both our reflexes braided tight.',
-      defeat: 'Fine flying. Tell Odile I sent two spools of fresh harness-silk on the evening wire.',
+      intro: 'The new Watch passes through my parlour! Come, let us both keep in practice.',
+      defeat: 'Fine flying. Tell Odile I am sending her two spools of my best silk.',
     },
   },
   boss_rook: {
     grudge: {
       intro: 'Fresh deck, thicker smoke, and I checked my own sleeves twice. Sit down and ante up!',
-      defeat: 'Still reading my bank-angle? Alright, alright—you win the pot.',
+      defeat: 'Still know all my moves? Alright, alright, you win.',
     },
     respect: {
-      intro: 'My favourite regular at the back-room table! Deal fast, ace—let us run a clean five-card hand.',
-      defeat: 'Never bet against Winghound Post on a straight run. Lane is clear.',
+      intro: 'My favourite regular at the back-room table! Sit down, ace. Let’s play a clean hand.',
+      defeat: 'Never bet against Winghound Post. Go on through.',
     },
     lullaby: {
-      intro: 'Even the lanterns down here are swinging in rhythm. Whatever Buster built is rattling my floorboards.',
-      defeat: 'Go find the rest of the pieces, ace. My smugglers are spooked enough as it is.',
+      intro: 'Even the lanterns down here are swinging in rhythm. Whatever this thing is, it’s rattling my floorboards.',
+      defeat: 'Go and sort it out, ace. My boys are spooked enough as it is.',
     },
     watch: {
-      intro: 'Post watch on patrol? Good—keep the rust off your trigger on my smoke screen first.',
-      defeat: 'Sharp as ever. See you by Odile’s doorway when the kettle whistles.',
+      intro: 'Off to the Watch? Good. Get some practice in on me first.',
+      defeat: 'Sharp as ever. See you at Odile’s when the kettle’s on.',
     },
   },
   boss_ignis: {
     grudge: {
-      intro: 'Ran the dampers twice as hot for your return! Let us see if your struts still laugh at slag!',
-      defeat: 'Stubborn iron! Cooled my hearth a second time—go on before you quench the whole floor!',
+      intro: 'I made it twice as hot for you! Let’s see you laugh at that!',
+      defeat: 'Stubborn iron! Beaten twice! Go on, before you put all my fires out!',
     },
     respect: {
-      intro: 'Good! A proper forge-test walks right down the flue. Show me how your barrels hold temper today!',
-      defeat: 'Honest metal and honest flying. My anvil salutes you, pilot.',
+      intro: 'Good! A proper fight at last! Show me what those guns can do today!',
+      defeat: 'Honest metal and honest flying. Good work, pilot.',
     },
     lullaby: {
-      intro: 'My bellows are pulling cold air up from below, pilot—and the iron pipes are singing back at them!',
-      defeat: 'Take the heat and go down! Whatever is shaking the bedrock belongs to your Post!',
+      intro: 'There’s cold air coming up from below, pilot, and all my pipes are singing!',
+      defeat: 'Take the heat and go down! Whatever is shaking the ground is your job, not mine!',
     },
     watch: {
-      intro: 'Watch shift through the Molten Core! Come warm your cowling against a proper crucible!',
-      defeat: 'Tempered and true. Tell Buster his bellows plates are holding another ten years easy.',
+      intro: 'Off to the Watch? Come and warm up at a proper fire first!',
+      defeat: 'Good and strong. Tell Buster his bellows will last another ten years easy.',
     },
   },
   boss_purrdition: {
     grudge: {
-      intro: 'I had my crown riveted in triple brass! Come and test your nerve against the Choir again!',
-      defeat: 'Again?! My nave—my acoustics! Take your racket out of my sanctum!',
+      intro: 'I had my crown made three times stronger! Come and face the Choir again!',
+      defeat: 'Again?! Take your racket out of my Sanctum!',
     },
     respect: {
-      intro: 'The ace of Winghound Post returns to the aisle. Very well—raise the organ pipes for a worthy soloist!',
-      defeat: 'A thunderous recital. The Crimson Sovereign grants you safe passage.',
+      intro: 'The ace of Winghound Post returns. Very well! Music, for a worthy guest!',
+      defeat: 'A fine performance. The Crimson Sovereign lets you pass.',
     },
     lullaby: {
-      intro: 'My crown has not stopped humming since yesterday! The very pillars of my Sanctum are out of tune!',
-      defeat: 'Go silence whatever is rattling my bronze, pilot—before the choir loses its pitch entirely!',
+      intro: 'My crown has not stopped humming since yesterday! My whole Sanctum is out of tune!',
+      defeat: 'Go and stop whatever is doing it, pilot, before my choir goes mad!',
     },
     watch: {
-      intro: 'Ah, the keepers of the dusk route! Come—let us tune the organ pipes against your thunder!',
-      defeat: 'Magnificent resonance! The Sanctum rings on pitch today.',
+      intro: 'Ah, the Watch! Come, make some noise with me!',
+      defeat: 'Magnificent! The whole Sanctum is in tune today.',
     },
   },
   boss_vault_king: {
     grudge: {
-      intro: 'Compound interest is now in effect, pilot! Every dent from last quarter shall be collected in full!',
-      defeat: 'My margins! My gilded trim! I am adding a hazard surcharge to your entire postal district!',
+      intro: 'You owe me interest now, pilot! You will pay for every dent!',
+      defeat: 'My profits! My lovely gold! I am raising the price of stamps!',
     },
     respect: {
-      intro: 'Opening an Approved Adversary ledger for your approach. Let us audit your firepower properly!',
-      defeat: 'Account balanced—painfully. Proceed through the bullion lanes with my grudging seal.',
+      intro: 'I have opened an account in your name, pilot. Let us see what you are worth!',
+      defeat: 'Paid in full, and painfully. You may pass.',
     },
     lullaby: {
-      intro: 'Every coin-drawer in the Treasury is rattling in six-eight time! Tell me your Post has an explanation!',
-      defeat: 'Settle that tremor below at once! Half my bullion stacks are marching off their shelves!',
+      intro: 'Every coin in the Treasury is rattling like a dance band! Tell me you can explain it!',
+      defeat: 'Go and stop that shaking at once! My gold is falling off its shelves!',
     },
     watch: {
-      intro: 'A Watch inspection on the Bullion Rail? Very well—let us see if the Post is still worth its stamps!',
-      defeat: 'Ledger cleared. Send Buster a reminder that his 1927 requisition is still on file.',
+      intro: 'The Watch, at my door? Very well, let us see if the Post is still worth its stamps!',
+      defeat: 'All settled. Remind Buster that he still owes me for 1927.',
     },
   },
   boss_nyx_void: {
     grudge: {
-      intro: 'Tightened the meridian ring since your last pass. Let us see if that was luck.',
-      defeat: 'Not luck, then. Keep your nose straight in the dark.',
+      intro: 'I’ve mended the ring since last time. Let’s see if that was luck.',
+      defeat: 'Not luck, then. Fly carefully down there.',
     },
     respect: {
-      intro: 'Steady approach, clean line. You finally learned to read the lamps.',
-      defeat: 'Clean cut through the dark. You earned the lane.',
+      intro: 'That was a good approach. You’re finally learning.',
+      defeat: 'Good flying. Go on, you earned it.',
     },
     lullaby: {
       intro: 'You shake it loose a piece at a time. At least I do it on purpose.',
@@ -651,10 +651,10 @@ export const BOSS_REMATCH_TIERS: Record<ActBossKind, Record<BossRematchTier, Rem
   boss_maw_leviathan: {
     grudge: {
       intro: 'Back in my current so soon, sharp spark? My lantern burns brighter this time.',
-      defeat: 'Easy, old girl... slip past the lantern light, then.',
+      defeat: 'Sharp little thing... go on past, then.',
     },
     respect: {
-      intro: 'I know that engine beat on the dark tide. Come—test your wings against my draft.',
+      intro: 'I know the sound of that engine. Come, little one. Show me.',
       defeat: 'Steady little spark. The deep lets you pass.',
     },
     lullaby: {
@@ -662,26 +662,26 @@ export const BOSS_REMATCH_TIERS: Record<ActBossKind, Record<BossRematchTier, Rem
       defeat: 'Easy, old girl. Just passing through the lantern light.',
     },
     watch: {
-      intro: 'The Watch glides down the throat. Swim steady by my lantern, little hound.',
-      defeat: 'A gentle hum in the trench tonight. Fly clear, Watch.',
+      intro: 'The Watch comes down again. Stay close to my lantern, little hound.',
+      defeat: 'It hums so gently tonight. Go safely, Watch.',
     },
   },
   boss_solarius_light: {
     grudge: {
-      intro: 'I pitched the choir higher for your return, pilot. Let us see if your wings still hold the chord!',
+      intro: 'The choir sings louder this time, pilot. Let us see if you can keep up!',
       defeat: 'You sing loud for a fellow keeping watch over a storm.',
     },
     respect: {
-      intro: 'The ace climbs into noon once more! Hold your bearing—the Spire greets you in full brass!',
-      defeat: 'The Spire rang clear today, Solarius. Hold the chord until I am back.',
+      intro: 'The ace is back! Fly well, pilot. The whole Spire is watching!',
+      defeat: 'That sounded good today, Solarius. Keep it going until I’m back.',
     },
     lullaby: {
-      intro: 'Every cable in the Spire trembles with the deep chord below. Climb through the glare, pilot!',
-      defeat: 'The Spire rang clear today, Solarius. Hold the chord until I am back.',
+      intro: 'The whole Spire trembles with the hum below. Come up into the light, pilot!',
+      defeat: 'That sounded good today, Solarius. Keep it going until I’m back.',
     },
     watch: {
-      intro: 'The Watch rises to check the bells! Sing with the choir, pilot—the brass holds true!',
-      defeat: 'Pitch true from zenith to trench. Clear skies for the Watch.',
+      intro: 'The Watch rises to check the bells! Sing with us, pilot!',
+      defeat: 'In tune, from top to bottom. Clear skies to the Watch.',
     },
   },
 };
@@ -737,18 +737,18 @@ export function getBossRematchLines(
 
 /** One-time radio line when entering the first Sky Event node on a save. */
 const FIRST_SKY_EVENT_LINE: Record<StarterPlaneId, string> = {
-  terrier: "Weather's turning odd—that's not ordinary cloud-shear. Hold your stick steady!",
-  broadhead: "Crosswind's got teeth up here. Trim the flaps and fly straight through it.",
-  swift: "Whoa, feel that barometric drop! This sky's got tricks—let's dance!",
-  moth: 'Fascinating atmospheric anomaly—not ordinary cloud-shear at all. Mind the instruments.',
+  terrier: "Weather's turning strange. That's no ordinary wind. Stay sharp!",
+  broadhead: "Nasty bit of weather. Keep calm and fly straight through it.",
+  swift: "Whoa, my ears just popped! This sky's got tricks. Let's go!",
+  moth: 'Fascinating. That is not normal weather at all. Do be careful.',
 };
 
 /** One-time radio line when launching the first Altitude 1+ ("Old Weather") climb. */
 const FIRST_ALTITUDE_LINE: Record<StarterPlaneId, string> = {
-  terrier: "Old Weather's thicker up on this shelf. Every stray patrol's twice as touchy—fly sharp.",
-  broadhead: 'Old Weather air—heavy, cold, and mean. Keep the iron up front.',
-  swift: "Ooh, thin air and crackly clouds! Every patrol up here's spoiling for a sprint!",
-  moth: 'Old Weather pressure shelf. Higher volatility across every patrol—splendid test conditions.',
+  terrier: "The Old Weather's thicker up here, and the cats are twice as jumpy. Stay sharp.",
+  broadhead: 'Old Weather. Heavy, cold and mean. Keep your guard up.',
+  swift: "Ooh, crackly clouds! And everybody up here wants a fight!",
+  moth: 'The Old Weather is stronger up here, and everyone is in a foul mood. Splendid.',
 };
 
 export function buildFirstSkyEventChatter(planeId: StarterPlaneId): RadioTransmission {

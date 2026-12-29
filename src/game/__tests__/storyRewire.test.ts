@@ -250,7 +250,7 @@ describe('Story Rewire & Living Post', () => {
       ...baseFacts,
       bossLowestHpPct: 0.08,
     });
-    expect(heartbreak).toContain("hair's breadth");
+    expect(heartbreak).toContain('So very close');
 
     const flawless = pickOdileLine(makeMeta({ totalRuns: 3, playedBeats: ['S1', 'S2'] }), 0, {
       ...baseFacts,
@@ -259,7 +259,7 @@ describe('Story Rewire & Living Post', () => {
       hullShare: 1,
       flawlessBossKind: 'boss_zeppelin',
     });
-    expect(flawless).toContain('Not a fresh rivet needed');
+    expect(flawless).toContain('Not one scratch');
 
     const baronCracked = pickOdileLine(makeMeta({ totalRuns: 3, playedBeats: ['S1', 'S2'] }), 0, {
       ...baseFacts,

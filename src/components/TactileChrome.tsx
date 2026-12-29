@@ -19,6 +19,7 @@ import type { FlatDefenseProfile, RelicId, RunState, StarterPlaneId } from '../g
 import { useFullscreen } from '../hooks/useFullscreen';
 import { BrassScripIcon } from './BrassScripIcon';
 import { RelicCharm } from './ModuleIcon';
+import { RuleText } from './Term';
 
 export const PILOT_PORTRAIT_BY_PLANE: Record<StarterPlaneId, string> = {
   terrier: barnabyPortraitUrl,
@@ -109,7 +110,7 @@ export function WaxSealStamp({
 }) {
   return (
     <span
-      className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[10px] font-mono-tabular font-extrabold uppercase tracking-wider whitespace-nowrap shrink-0 ${
+      className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[11px] font-mono-tabular font-extrabold uppercase tracking-wider whitespace-nowrap shrink-0 ${
         { gold: 'wh-wax-gold', crimson: 'wh-wax-crimson', indigo: 'wh-wax-indigo' }[tone]
       } ${className}`}
     >
@@ -272,7 +273,7 @@ export function FlightStripBar({
                   className="h-full wh-enamel-hull transition-[width] duration-150"
                   style={{ width: `${hullPct}%` }}
                 />
-                <div className="absolute inset-0 flex items-center justify-center text-[10.5px] sm:text-[11px] short:text-[10px] font-mono-tabular font-bold text-[#FFF8EA] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                <div className="absolute inset-0 flex items-center justify-center text-[11px] font-mono-tabular font-bold text-[#FFF8EA] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                   Hull {run.hull}/{defenseProfile.maxHull}
                 </div>
               </div>
@@ -346,8 +347,8 @@ export function FlightStripBar({
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="text-xs text-[#442B14] leading-snug mt-0.5">
-                {inspectedRelic.summary}
+              <div className="text-[13px] font-medium text-[#2B190B] leading-snug mt-0.5">
+                <RuleText text={inspectedRelic.summary} />
               </div>
             </div>
           </div>

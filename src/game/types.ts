@@ -606,8 +606,6 @@ export interface CastNode {
   rimeStacksOnHit: number;
   accentColor: string;
   triggers: TriggerBinding[];
-  /** Prismatic Chamber boss retrofit: cycles fire, frost, acid, lightning each volley. */
-  isPrismatic?: boolean;
   /** Double-Stamped boss retrofit on this gun: echoes 0.12s later at 70% power. */
   doubleStampedEcho?: boolean;
   /** Slow Burn rare modifier: burn ticks from this gun trigger On-Hit (max 3/s, non-recursive). */

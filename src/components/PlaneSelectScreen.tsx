@@ -19,6 +19,7 @@ import {
   PilotPortraitMedallion,
   PILOT_PORTRAIT_BY_PLANE,
 } from './TactileChrome';
+import { RuleText } from './Term';
 
 interface PlaneSelectScreenProps {
   meta: MetaSaveState;
@@ -149,10 +150,10 @@ export function PlaneSelectScreen({
                   <h2 className="font-display text-2xl sm:text-3xl short:text-lg font-bold leading-tight">
                     {activePlane.name}
                   </h2>
-                  <p className="font-display italic text-sm sm:text-base short:text-xs leading-snug text-[#6B3A12]">
+                  <p className="italic text-sm short:text-xs leading-snug text-[#6B3A12]">
                     “{PILOT_MOTTO[selectedPlane]}”
                   </p>
-                  <p className="short:hidden text-sm leading-snug">{activePlane.tagline}</p>
+                  <p className="short:hidden text-sm sm:text-base font-semibold leading-snug">{activePlane.tagline}</p>
                 </div>
               </div>
               <div className="flex gap-8">
@@ -184,7 +185,7 @@ export function PlaneSelectScreen({
               <div className="flex items-center gap-3">
                 <RelicCharm id={activeRelic.id} className="w-11 h-11 short:w-8 short:h-8" />
                 <p className="text-[13px] sm:text-sm short:text-xs leading-snug">
-                  <strong>{activeRelic.name}.</strong> {activeRelic.summary}
+                  <strong>{activeRelic.name}.</strong> <RuleText text={activeRelic.summary} />
                 </p>
               </div>
             </div>

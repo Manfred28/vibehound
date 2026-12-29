@@ -42,19 +42,20 @@ function shoot(world: EngineWorldState, node: Parameters<typeof emitCastNode>[1]
 }
 
 describe('elements reach the shots', () => {
-  const NONE = { ignite: false, rime: 0, acid: 0, charge: 0, arcs: 0 };
-
-  it('Prismatic Chamber changes element every volley', () => {
-    const barrel = fitRetrofit(makeBarrel(['heavy_brass', 'rivet_bolt']), 'prismatic_chamber', 1);
-    const node = compileBarrelPlan(barrel, []).blocks[0].rootNodes[0];
+  it('Prismatic Chamber puts all four elements on every hit, for 25% less damage', () => {
+    const plain = makeBarrel(['heavy_brass', 'rivet_bolt']);
+    const plainNode = compileBarrelPlan(plain, []).blocks[0].rootNodes[0];
+    const node = compileBarrelPlan(fitRetrofit(plain, 'prismatic_chamber', 1), []).blocks[0].rootNodes[0];
     const world = createInitialWorldState();
-    expect([0, 1, 2, 3, 4].map(() => shoot(world, node))).toEqual([
-      { ...NONE, ignite: true },
-      { ...NONE, rime: 1 },
-      { ...NONE, acid: 1 },
-      { ...NONE, charge: 1 },
-      { ...NONE, ignite: true },
-    ]);
+    const all = { ignite: true, rime: 1, acid: 1, charge: 1, arcs: 0 };
+    expect([0, 1].map(() => shoot(world, node))).toEqual([all, all]);
+    expect(node.damage).toBeCloseTo(plainNode.damage * 0.75);
+  });
+
+  it('Prismatic Chamber keeps the extra stacks of a gun that has its own element', () => {
+    const barrel = fitRetrofit(makeBarrel(['hoarfrost_needle']), 'prismatic_chamber', 0);
+    const node = compileBarrelPlan(barrel, []).blocks[0].rootNodes[0];
+    expect(shoot(createInitialWorldState(), node)).toMatchObject({ ignite: true, rime: 2, acid: 1, charge: 1 });
   });
 
   it.each([

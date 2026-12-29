@@ -118,7 +118,7 @@ export function Term({ id, children, plain = false, className = '' }: TermProps)
             role="tooltip"
             aria-hidden="true"
             style={{ ...style, width: 'max-content', maxWidth: POPOVER_WIDTH }}
-            className="pointer-events-none z-[80] block px-2.5 py-1.5 rounded-md bg-[#0B101B] border border-[#D4A048]/60 shadow-[0_6px_16px_rgba(0,0,0,0.7)] text-left text-[11px] leading-snug font-sans text-[#F4EFE6]"
+            className="pointer-events-none z-[80] block px-2.5 py-1.5 rounded-md bg-[#0B101B] border border-[#D4A048]/60 shadow-[0_6px_16px_rgba(0,0,0,0.7)] text-left text-xs leading-snug font-sans text-[#F4EFE6]"
           >
             <strong className="block font-semibold text-[#F5C563]">{entry.title}</strong>
             <span className="block">{entry.body}</span>
@@ -129,13 +129,33 @@ export function Term({ id, children, plain = false, className = '' }: TermProps)
   );
 }
 
+/** Amounts a player compares: +25%, 0.4s, 2.5x, 45°. */
+const FIGURE_PATTERN = /([+-]?\d+(?:\.\d+)?(?:%|x\b|s\b|°)?)/;
+
+/** Rule text with its figures in bold, so a card can be compared at a glance. Safe inside buttons. */
+export function RuleText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(FIGURE_PATTERN).map((part, i) =>
+        i % 2 === 1 ? (
+          <strong key={i} className="font-extrabold">
+            {part}
+          </strong>
+        ) : (
+          part
+        )
+      )}
+    </>
+  );
+}
+
 /**
  * Renders a formatted stat string, wrapping known glossary tokens (e.g. "Payload")
  * in `<Term>` so jargon inside stat lines gets the same popover.
  */
 export function GlossaryText({ text }: { text: string }) {
   const tokens = GLOSSARY_INLINE_TOKENS;
-  if (!tokens.some((t) => text.includes(t.token))) return <>{text}</>;
+  if (!tokens.some((t) => text.includes(t.token))) return <RuleText text={text} />;
   const pattern = new RegExp(`\\b(${tokens.map((t) => t.token).join('|')})\\b`, 'g');
   const parts = text.split(pattern);
   return (
@@ -147,7 +167,7 @@ export function GlossaryText({ text }: { text: string }) {
             {part}
           </Term>
         ) : (
-          <span key={i}>{part}</span>
+          <RuleText key={i} text={part} />
         );
       })}
     </>

@@ -14,6 +14,7 @@ import { RelicCharm } from './ModuleIcon';
 import { PinnedBarrelDock } from './PinnedBarrelDock';
 import { ModuleCard, SceneShell, useRareDealtSound } from './SceneShell';
 import { BrassCornerRivets, CrimsonRibbonBanner } from './TactileChrome';
+import { RuleText } from './Term';
 import { useTuneUpFitting } from './TuneUpOverwriteDialog';
 import { TuneUpSheets } from './TuneUpSheets';
 
@@ -176,8 +177,8 @@ export function NodeRewardModal({
                   <div className="font-display text-lg sm:text-xl short:text-base font-bold text-[#FFF7E4] leading-tight">
                     {relic.name}
                   </div>
-                  <p className="text-[13px] sm:text-sm short:text-xs text-[#EBDCC0] leading-snug">
-                    {relic.summary}
+                  <p className="text-sm sm:text-base short:text-[13px] text-[#FFF7E4] leading-snug">
+                    <RuleText text={relic.summary} />
                   </p>
                   {showsLore && (
                     <p className="font-display italic text-xs text-[#D4B886] leading-snug mt-1">
@@ -225,7 +226,7 @@ export function NodeRewardModal({
                       setFullNotice(false);
                       onRerollModules();
                     }}
-                    className="wh-btn-brass min-h-[42px] px-4 rounded-lg text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="wh-btn-steel min-h-[42px] px-4 rounded-lg text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {rerollCost === 0 ? (
                       'Second look'
@@ -233,7 +234,7 @@ export function NodeRewardModal({
                       <>
                         New crate
                         <BrassScripIcon size={16} />
-                        {rerollCost}
+                        <span className="text-[#FFD873]">-{rerollCost}</span>
                       </>
                     )}
                   </button>

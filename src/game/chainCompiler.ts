@@ -5,7 +5,7 @@
 
 import { MODULE_BLUEPRINTS } from './ordnance/moduleCatalog';
 import { canOrbit, canReturn, hasFlyingShot, isLivingGun, modifierFitsGun, triggerFitsGun } from './ordnance/gunFit';
-import { addNodeElements, getElementFields, getNodeElements } from './ordnance/nodeElements';
+import { addNodeElements, getElementFields, getNodeElements, giveAllElements } from './ordnance/nodeElements';
 import { isRechargingTrigger, relayMinPower, relayRechargeSec } from './ordnance/relayCharge';
 import type {
   BarrelState,
@@ -515,8 +515,8 @@ function buildCastNode(
   };
 }
 
-/** Prismatic Chamber's price for carrying four elements. */
-const PRISMATIC_DAMAGE_MULT = 0.7;
+/** Prismatic Chamber's price for carrying four elements at once (decision 0058). */
+const PRISMATIC_DAMAGE_MULT = 0.75;
 /** How much of a module Lone Wolf and Double-Stamped add on top of the module itself. */
 const SECOND_COPY_SCALE = 0.4;
 
@@ -557,7 +557,7 @@ function compileSequence(
   const pinballActive = retrofits.includes('pinball_breech');
   const applyPostBuildRetrofits = (node: CastNode, slotIdx: number): void => {
     if (slotIdx === prismaticSlot) {
-      node.isPrismatic = true;
+      giveAllElements(node);
       node.damage *= PRISMATIC_DAMAGE_MULT;
     }
     if (slotIdx === doubleStampedSlot) node.doubleStampedEcho = true;

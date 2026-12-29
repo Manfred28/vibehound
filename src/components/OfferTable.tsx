@@ -2,6 +2,7 @@ import { compileFlightPlan, getFight, type FlightState } from '../game/challenge
 import { MODULE_BLUEPRINTS } from '../game/ordnance/moduleCatalog';
 import type { ModuleArchetypeId } from '../game/types';
 import { ModuleIcon } from './ModuleIcon';
+import { RuleText } from './Term';
 
 interface OfferTableProps {
   flight: FlightState;
@@ -67,7 +68,7 @@ export function OfferTable({ flight, onChoose }: OfferTableProps) {
                   </span>
                   {id && (
                     <span className="block text-[13px] leading-tight">
-                      {MODULE_BLUEPRINTS[id].baseSummary}
+                      <RuleText text={MODULE_BLUEPRINTS[id].baseSummary} />
                     </span>
                   )}
                   <span className="block text-[13px] font-bold">

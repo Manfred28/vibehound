@@ -36,14 +36,14 @@ export const PILOT_MOTTO: Record<StarterPlaneId, string> = {
 /** Lines said mid-fight that single out Barnaby, reworded for any pilot. */
 const OPEN_MID_FIGHT_LINES: Record<string, string> = {
   'Enough courtesy. Pin him to the stone.': 'Enough courtesy. Pin that hound to the stone.',
-  'Wake up, little ones. Clip his rudder.': 'Wake up, little ones. Clip that rudder.',
-  'Strike the choir-coils. Burn him from the nave.':
-    'Strike the choir-coils. Burn that hound from the nave.',
+  'Wake up, little ones. Bite his tail.': 'Wake up, little ones. Bite that tail.',
+  'Lightning! Burn him out of my church!':
+    'Lightning! Burn that hound out of my church!',
   'Total Eclipse. Hold your line if you can, Barnaby.': 'Total Eclipse. Hold your line if you can.',
-  'Behind your rudder, Barnaby.': 'Behind your rudder, hound.',
-  'Full zenith. Show the Spire how a mail hound flies.':
-    'Full zenith. Show the Spire how a hound flies.',
-  'Full reserve release. Bury him in bullion.': 'Full reserve release. Bury that hound in bullion.',
+  'Behind you, Barnaby.': 'Behind you, hound.',
+  'All the light we have! Show us how a mail hound flies.':
+    'All the light we have! Show us how a hound flies.',
+  'Open every vault. Bury him in gold!': 'Open every vault. Bury that hound in gold!',
 };
 
 /** Each pilot meets the bosses for the first time themselves, so seen ids are kept per pilot. */

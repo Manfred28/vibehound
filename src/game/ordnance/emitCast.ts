@@ -12,12 +12,11 @@ import type { EmitCastOptions, ResolvedCast } from './castTypes';
 import { emitBeams } from './emitBeam';
 import { emitBullets } from './emitBullets';
 import { emitSirenDrops } from './emitSiren';
-import { withPrismaticElement } from './nodeElements';
 import { RELAY_MIN_POWER, spendRelayCharge } from './relayCharge';
 
 export function emitCastNode(
   world: EngineWorldState,
-  rawNode: CastNode,
+  node: CastNode,
   originX: number,
   originY: number,
   baseAngle: number,
@@ -26,13 +25,7 @@ export function emitCastNode(
   onEnemyDeath?: (e: EnemyUnit) => void,
   options?: EmitCastOptions
 ): void {
-  if (rawNode.depth > MAX_CHAIN_DEPTH) return;
-
-  let node = rawNode;
-  if (rawNode.isPrismatic) {
-    node = withPrismaticElement(rawNode, world.prismaticVolleyIndex);
-    world.prismaticVolleyIndex += 1;
-  }
+  if (node.depth > MAX_CHAIN_DEPTH) return;
 
   let resolvedRootShotId = options?.rootShotId ?? 0;
   if (node.depth === 0 && !resolvedRootShotId && !options?.isGhost && !options?.skipRippleQueue) {
@@ -128,7 +121,7 @@ export function emitCastNode(
   if (node.doubleStampedEcho && !options?.skipDoubleStamp && world.delayedMythicCasts.length < 24) {
     world.delayedMythicCasts.push({
       delay: 0.12,
-      node: rawNode,
+      node,
       spreadScale,
       damageScale: (options?.damageScale ?? 1) * DOUBLE_STAMP_GUN_POWER,
       suppressTriggers: Boolean(options?.suppressTriggers),
