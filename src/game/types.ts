@@ -4,6 +4,7 @@
  */
 
 import type { FlightState } from './challenges/flight';
+import type { EnemyKind } from './engineState';
 
 export type ModuleKind = 'projectile' | 'modifier' | 'multicast' | 'trigger';
 
@@ -746,6 +747,8 @@ export interface RunMapNode {
   skyEventModifier?: WaveModifierId;
   skirmishIntel?: SkirmishIntelId;
   airspaceFront?: AirspaceFrontId;
+  /** Who strays into this fight from Ascension 1. Rolled with the map, so a retry meets the same cat. */
+  strayKind?: EnemyKind;
 }
 
 export interface ActMap {
@@ -788,6 +791,7 @@ export interface CombatEncounterConfig {
   skyEventModifier?: WaveModifierId;
   skirmishIntel?: SkirmishIntelId;
   airspaceFront?: AirspaceFrontId;
+  strayKind?: EnemyKind;
   ascension: AscensionLevel;
   actNumber: 1 | 2 | 3;
   /** Newcomer help (docs/META_RULES.md): below 1 the boss starts with less hull. */

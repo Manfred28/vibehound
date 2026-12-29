@@ -66,9 +66,19 @@ describe('Boss packs', () => {
   });
 
   it('a stray is never one of the pack', () => {
-    const [enc] = fights('boss_arachne', 1, 1);
-    const stray = buildWaveRosterForEncounter(enc, 1).at(-1)!;
-    expect(getRegularKinds(enc)).not.toContain(stray.kind);
+    for (const act of [1, 2, 3] as const) {
+      for (const { kind } of ACT_BOSS_POOLS[act]) {
+        for (const enc of fights(kind, act, 1)) {
+          // Maps saved before strays were rolled carry none.
+          for (const e of [enc, { ...enc, strayKind: undefined }]) {
+            if (e.skyEventModifier === 'rival_ace_duel') continue;
+            const stray = buildWaveRosterForEncounter(e, 1).at(-1)!.kind;
+            expect(STRAYS[act]).toContain(stray);
+            expect(getRegularKinds(e)).not.toContain(stray);
+          }
+        }
+      }
+    }
   });
 });
 
@@ -77,8 +87,31 @@ describe('Ascension ranks', () => {
     const act = getActMap(generateRunMap(3), 2);
     const waves = (rank: AscensionLevel, type: RunNodeType) =>
       buildWaveRosterForEncounter(buildCombatEncounter(act, act.nodes.find((n) => n.type === type)!, rank), 1);
-    expect(waves(1, 'skirmish')).toEqual([...waves(0, 'skirmish'), { kind: STRAYS[2], count: 1 }]);
+    const { strayKind } = act.nodes.find((n) => n.type === 'skirmish')!;
+    expect(waves(1, 'skirmish')).toEqual([...waves(0, 'skirmish'), { kind: strayKind, count: 1 }]);
     expect(waves(5, 'boss')).toEqual(waves(0, 'boss'));
+  });
+
+  it('1: each fight rolls its own stray, the same in every wave and on every retry', () => {
+    const met = { 1: new Set<string>(), 2: new Set<string>(), 3: new Set<string>() };
+    let mixedActs = 0;
+    for (let seed = 1; seed < 40; seed += 1) {
+      const map = generateRunMap(seed, {}, 1);
+      expect(generateRunMap(seed, {}, 1)).toEqual(map);
+      for (const act of map.acts) {
+        const inAct = new Set<string>();
+        for (const node of act.nodes.filter((n) => n.type === 'skirmish' || n.type === 'elite')) {
+          const enc = buildCombatEncounter(act, node, 1);
+          const strays = [1, 2, 3].map((wave) => buildWaveRosterForEncounter(enc, wave).at(-1)!.kind);
+          expect(new Set(strays)).toEqual(new Set([node.strayKind]));
+          inAct.add(strays[0]);
+          met[act.act].add(strays[0]);
+        }
+        if (inAct.size > 1) mixedActs += 1;
+      }
+    }
+    for (const act of [1, 2, 3] as const) expect([...met[act]].sort()).toEqual([...STRAYS[act]].sort());
+    expect(mixedActs).toBeGreaterThan(80);
   });
 
   it('2: every ace carries a relic, and a burst one goes off when it falls', () => {

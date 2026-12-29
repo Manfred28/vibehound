@@ -58,10 +58,14 @@ export function getRegularKinds(
   return (enc.actBossKind && BOSS_PACKS[enc.actBossKind]?.kinds) ?? ACT_ROSTERS[enc.act];
 }
 
-function getStray(enc: CombatEncounterConfig): EnemyKind {
-  const stray = STRAYS[enc.act];
-  // Where the strays already live, the locals they pushed out come back instead.
-  return getRegularKinds(enc).includes(stray) ? ACT_ROSTERS[enc.act][0] : stray;
+/** One stray for a whole fight, never a cat that already flies there. */
+export function rollStray(
+  enc: Pick<CombatEncounterConfig, 'act' | 'actBossKind'>,
+  rng: () => number
+): EnemyKind {
+  const locals = getRegularKinds(enc);
+  const pool = STRAYS[enc.act].filter((kind) => !locals.includes(kind));
+  return pool[Math.floor(rng() * pool.length)];
 }
 
 export function buildCombatEncounter(
@@ -113,6 +117,7 @@ export function buildCombatEncounter(
       isBossNode: false,
       isEliteNode: true,
       airspaceFront: node.airspaceFront,
+      strayKind: node.strayKind,
       ascension,
     };
   }
@@ -154,6 +159,7 @@ export function buildCombatEncounter(
       isEliteNode: false,
       skyEventModifier: modifier,
       airspaceFront: node.airspaceFront,
+      strayKind: node.strayKind,
       ascension,
     };
   }
@@ -177,6 +183,7 @@ export function buildCombatEncounter(
     skyEventModifier: node.skyEventModifier,
     skirmishIntel: node.skirmishIntel,
     airspaceFront: node.airspaceFront,
+    strayKind: node.strayKind,
     ascension,
   };
 }
@@ -221,7 +228,9 @@ export function buildWaveRosterForEncounter(
   ) {
     return roster;
   }
-  return [...roster, { kind: getStray(enc), count: waveNum === 1 ? 1 : 2 }];
+  // Maps saved before strays were rolled have none: they get the first of the pool.
+  const stray = enc.strayKind ?? rollStray(enc, () => 0);
+  return [...roster, { kind: stray, count: waveNum === 1 ? 1 : 2 }];
 }
 
 function getActRoster(

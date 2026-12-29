@@ -65,7 +65,7 @@ describe('Ascension 6: New Tricks', () => {
   });
 
   it('every cat a run can send has one', () => {
-    const flying = new Set<EnemyKind>(Object.values(STRAYS));
+    const flying = new Set<EnemyKind>(Object.values(STRAYS).flat());
     for (const act of [1, 2, 3] as const) {
       for (const boss of ACT_BOSS_POOLS[act]) getRegularKinds({ act, actBossKind: boss.kind }).forEach((k) => flying.add(k));
     }
