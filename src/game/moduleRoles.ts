@@ -64,7 +64,7 @@ export const MODULE_ROLES: Record<ModuleArchetypeId, ModuleRoleRecord> = {
   cryo_choke: { id: 'cryo_choke', kind: 'modifier', niche: 'Pack 1 Frost modifier', ruleNotes: 'Adds Rime stacks to any projectile' },
   alkahest_catalyst: { id: 'alkahest_catalyst', kind: 'modifier', niche: 'Pack 1 Acid damage payoff', ruleNotes: 'Tag-gated by acid_enabler' },
   orbit_gimbal: { id: 'orbit_gimbal', kind: 'modifier', niche: 'Close guard, or a guard for another shot', ruleNotes: 'Spends pierce per hit; links share the On-Hit partial charge; only orbiting Chaff clears bullets, within its own limits (ORD-R2)' },
-  boomerang_vane: { id: 'boomerang_vane', kind: 'modifier', niche: 'Repeat hits for a pilot who dodges', ruleNotes: 'Catching it ends it, so moving pays (ORD-R7)' },
+  boomerang_vane: { id: 'boomerang_vane', kind: 'modifier', niche: 'Repeat hits for a pilot who dodges', ruleNotes: 'Goes out again dodged or caught, but a catch costs 70% of its damage, so moving pays (ORD-R7)' },
   counterweight: { id: 'counterweight', kind: 'modifier', niche: 'Gap trade: slower prior gun for stronger next gun', ruleNotes: 'Link card; doubles prior gun reload/recharge and multiplies next gun damage' },
   y_pipe: { id: 'y_pipe', kind: 'modifier', niche: 'Fork-and-rejoin trigger splitter', ruleNotes: 'Link card; splits trigger across next two guns and rejoins downstream triggers' },
   hand_me_down: { id: 'hand_me_down', kind: 'modifier', niche: 'Spare pierce/bounce payload scaler', ruleNotes: 'Link card; scales triggered gun by remaining pierce and bounces (cap 8)' },
