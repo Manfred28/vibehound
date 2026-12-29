@@ -33,12 +33,14 @@ export const SOLAR_CROWN_ASCENSIONS: Record<AscensionLevel, { title: string; sum
 export const TOP_ASCENSION: AscensionLevel = 6;
 
 /**
- * Chill Mode: harsher cap on enemy bullets in flight and slightly easier bosses.
- * Winning in Chill Mode never unlocks higher Altitudes.
+ * Chill Mode: harsher cap on enemy bullets in flight, slightly lower enemy fire rate,
+ * and slightly easier bosses. Always flies at Altitude 0 and never unlocks higher Altitudes.
  */
 export const CHILL_MODE_RULES = {
   /** Maximum active enemy bullets allowed on screen at once. */
   maxEnemyBullets: 45,
+  /** Non-boss enemy shot cooldown multiplier (25% longer cooldown = 20% lower fire rate). */
+  enemyFireCooldownMult: 1.25,
   /** Boss hull multiplier (15% less hull). */
   bossHullMult: 0.85,
   /** Boss movement and attack rhythm multiplier (12% calmer). */

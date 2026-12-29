@@ -195,4 +195,41 @@ describe('Chill Mode', () => {
     const chillBoss = buildCombatEncounter(actMap, bossNode, 6, 1, true);
     expect(chillBoss.ascension).toBe(0);
   });
+
+  it('slightly lowers regular enemy fire rate via longer shot cooldowns', () => {
+    const chill = startFight('skirmish', 1, true);
+    const standard = startFight('skirmish', 1, false);
+
+    // Step until wave 1 spawns a regular enemy inside the arena and fires once
+    const runUntilFirstReset = (engine: WinghoundEngine): number => {
+      let scoutId: number | null = null;
+      let seenCooldown = -1;
+      for (let i = 0; i < 600; i += 1) {
+        engine.step(1 / 60);
+        const currentId: number | null = scoutId;
+        const scout: (typeof engine.world.enemies)[number] | undefined = engine.world.enemies.find(
+          (e) => (currentId === null ? e.kind === 'tabby_scout' : e.id === currentId)
+        );
+        if (!scout) continue;
+        if (scoutId === null) {
+          scoutId = scout.id;
+          scout.hp = 1e6;
+          scout.maxHp = 1e6;
+        }
+        // Place inside arena (off player's centerline) so it can fire without waiting for entry drift
+        scout.x = 320;
+        scout.y = 220;
+        if (seenCooldown >= 0 && scout.fireCooldown > seenCooldown + 0.5) {
+          return scout.fireCooldown;
+        }
+        seenCooldown = scout.fireCooldown;
+      }
+      return -1;
+    };
+
+    const chillResetCd = runUntilFirstReset(chill);
+    const stdResetCd = runUntilFirstReset(standard);
+    expect(stdResetCd).toBeGreaterThan(1);
+    expect(chillResetCd).toBeCloseTo(stdResetCd * CHILL_MODE_RULES.enemyFireCooldownMult, 2);
+  });
 });

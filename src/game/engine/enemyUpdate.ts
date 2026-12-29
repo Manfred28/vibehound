@@ -1,6 +1,7 @@
 /**
  * Enemy AI Tick, Spatial Hash Rebuild, and Squad Fire-Token Budget (docs/ENEMY_RULES.md).
  */
+import { CHILL_MODE_RULES } from '../ascension';
 import { getMaxConcurrentMobFireTokens } from '../enemies/scaling';
 import { updateBossAimAxis, updateBossCloseQuarters } from '../enemies/shared';
 import { getEnemyHandler } from '../enemyRegistry';
@@ -126,6 +127,8 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
       }
     }
 
+    const prevFireCooldown = e.fireCooldown;
+    const prevAceSpecialCooldown = e.aceSpecialCooldown;
     w.activeEnemyUpdateKind = e.kind;
     const handler = getEnemyHandler(e.kind);
     const outcome = isPerforming(w, e)
@@ -140,6 +143,17 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
       thinkAboutLantern(w, e, () =>
         updateAceMiniboss(rt, e, behaviorDt, Math.atan2(p.y - e.y, p.x - e.x), canFire)
       );
+    }
+    if (w.activeEncounter?.chillMode && !isBoss) {
+      if (e.fireCooldown > prevFireCooldown) {
+        e.fireCooldown *= CHILL_MODE_RULES.enemyFireCooldownMult;
+      }
+      if (
+        e.aceSpecialCooldown !== undefined &&
+        (prevAceSpecialCooldown === undefined || e.aceSpecialCooldown > prevAceSpecialCooldown)
+      ) {
+        e.aceSpecialCooldown *= CHILL_MODE_RULES.enemyFireCooldownMult;
+      }
     }
     if (outcome === 'remove') {
       e.pendingRemoval = true;

@@ -55,6 +55,7 @@ export function spawnEnemy(
   const aceProfile = isMiniboss ? getAceMinibossProfile(kind) : null;
   const arrivalWardSec = isBoss ? 0 : Math.max(isMiniboss ? 1.0 : 0, squadRules?.wardSec ?? 0);
 
+  const chillFireMult = enc?.chillMode && !isBoss ? CHILL_MODE_RULES.enemyFireCooldownMult : 1;
   const enemy: EnemyUnit = {
     id: w.nextEnemyId++,
     kind,
@@ -72,7 +73,7 @@ export function spawnEnemy(
     level: act,
     scoreValue: handler.getScoreValue(isElite, isMiniboss),
     dropChance: handler.getBaseDropChance(isElite, isMiniboss),
-    fireCooldown: handler.getInitialFireCooldown(),
+    fireCooldown: handler.getInitialFireCooldown() * chillFireMult,
     stateTimer: 0,
     telegraphTimer: 0,
     telegraphAngle: Math.PI / 2,
@@ -96,7 +97,7 @@ export function spawnEnemy(
     isMiniboss,
     minibossName: aceProfile?.name,
     minibossSubtitle: aceProfile?.subtitle,
-    aceSpecialCooldown: isMiniboss ? 2.8 : undefined,
+    aceSpecialCooldown: isMiniboss ? 2.8 * chillFireMult : undefined,
     spawnWardTimer: arrivalWardSec > 0 ? arrivalWardSec : undefined,
     spawnWardMax: arrivalWardSec > 0 ? arrivalWardSec : undefined,
   };

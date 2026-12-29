@@ -257,7 +257,7 @@ export function PlaneSelectScreen({
                     </span>
                   </div>
                   <p className="short:hidden text-xs leading-snug text-[#EBDCC0]">
-                    Flies at Altitude 0 with fewer enemy bullets and slightly easier bosses. Does not unlock higher Altitudes.
+                    Flies at Altitude 0 with calmer enemy fire, fewer bullets on screen, and slightly easier bosses. Does not unlock higher Altitudes.
                   </p>
                 </div>
                 <ToggleSwitch

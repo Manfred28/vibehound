@@ -498,7 +498,7 @@ export function PostScreen({
             type="button"
             role="switch"
             aria-checked={chillMode}
-            title="Flies at Altitude 0 with fewer enemy bullets and slightly easier bosses. Does not unlock higher Altitudes."
+            title="Flies at Altitude 0 with calmer enemy fire, fewer bullets on screen, and slightly easier bosses. Does not unlock higher Altitudes."
             onClick={() => setChillMode((v) => !v)}
             className={`min-h-[52px] short:min-h-[44px] px-3 sm:px-4 rounded-xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 border-2 transition-colors ${
               chillMode
