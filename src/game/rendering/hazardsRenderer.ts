@@ -145,109 +145,305 @@ export function renderRuneSeals(
 
     if (s.isBoneCage) {
       const armed = s.age >= 0.48;
+      const armT = Math.min(1, s.age / 0.48);
+      const remainFrac = Math.max(0, 1 - t);
       const gate = s.gateAngle ?? 0;
       const gateHalf = 0.49;
+      // Converge bone walls smoothly during the 0.48s arming snap-in
+      const wallR = armed ? s.radius : s.radius + (1 - armT) * (1 - armT) * 26;
+      const wallAlpha = armed ? 1 : 0.42 + armT * 0.55;
 
-      // Subtle dark interior tint
-      ctx.fillStyle = armed ? 'rgba(127, 29, 29, 0.12)' : 'rgba(127, 29, 29, 0.06)';
-      ctx.beginPath();
-      ctx.arc(0, 0, s.radius, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.save();
+      ctx.globalAlpha = wallAlpha;
 
-      // Two curved solid crimson-bone perimeter barrier arcs (leaving 2 wide 56° open exit gates!)
-      ctx.strokeStyle = armed ? '#FEF3C7' : 'rgba(254, 243, 199, 0.5)';
-      ctx.lineWidth = armed ? 6.5 : 3.2;
-      ctx.lineCap = 'round';
-      for (const base of [gate, gate + Math.PI]) {
-        ctx.beginPath();
-        ctx.arc(0, 0, s.radius, base + gateHalf, base + Math.PI - gateHalf);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = armed ? '#DC2626' : 'rgba(220, 38, 38, 0.45)';
-      ctx.lineWidth = armed ? 2.8 : 1.5;
-      for (const base of [gate, gate + Math.PI]) {
-        ctx.beginPath();
-        ctx.arc(0, 0, s.radius, base + gateHalf, base + Math.PI - gateHalf);
-        ctx.stroke();
-      }
-
-      // Calm solid emerald safe exit gate arcs + outward escape chevrons (3-shape safe-pocket grammar)
+      // Wide glowing emerald OPEN EXIT passage lanes at the two opposite 56° gates
+      // (drawn first so the spiked barrier gateposts frame them cleanly)
       for (const g of [gate, gate + Math.PI]) {
-        drawSafePocketArc(ctx, s.radius, g - gateHalf * 0.82, g + gateHalf * 0.82, '#6EE7B7', 2.4);
-        const gx = Math.cos(g) * (s.radius + 7);
-        const gy = Math.sin(g) * (s.radius + 7);
+        const gStart = g - gateHalf * 0.92;
+        const gEnd = g + gateHalf * 0.92;
+
+        // Soft emerald open-passage carpet spanning across the perimeter
         ctx.save();
-        ctx.translate(gx, gy);
-        ctx.rotate(g);
-        ctx.strokeStyle = '#6EE7B7';
-        ctx.lineWidth = 2.1;
         ctx.beginPath();
-        ctx.moveTo(-4, -6);
-        ctx.lineTo(4, 0);
-        ctx.lineTo(-4, 6);
-        ctx.stroke();
+        ctx.arc(0, 0, wallR + 22, gStart, gEnd);
+        ctx.arc(0, 0, Math.max(8, wallR - 18), gEnd, gStart, true);
+        ctx.closePath();
+        const laneGrad = ctx.createRadialGradient(0, 0, Math.max(6, wallR - 18), 0, 0, wallR + 22);
+        laneGrad.addColorStop(0, 'rgba(52, 211, 153, 0.04)');
+        laneGrad.addColorStop(0.5, armed ? 'rgba(52, 211, 153, 0.24)' : 'rgba(52, 211, 153, 0.14)');
+        laneGrad.addColorStop(1, 'rgba(52, 211, 153, 0.02)');
+        ctx.fillStyle = laneGrad;
+        ctx.fill();
         ctx.restore();
+
+        // Crisp safe-passage emerald threshold arc
+        drawSafePocketArc(ctx, wallR, g - gateHalf * 0.88, g + gateHalf * 0.88, '#6EE7B7', 2.8);
+
+        // Animated double outward escape chevrons (>>) guiding players through the open gate
+        const flow = (world.totalTime * 1.9) % 1;
+        for (let c = 0; c < 2; c += 1) {
+          const phase = (flow + c * 0.5) % 1;
+          const distR = wallR - 6 + phase * 26;
+          const chevAlpha = Math.sin(phase * Math.PI) * (armed ? 0.95 : 0.65);
+          const gx = Math.cos(g) * distR;
+          const gy = Math.sin(g) * distR;
+          ctx.save();
+          ctx.translate(gx, gy);
+          ctx.rotate(g);
+          ctx.strokeStyle = `rgba(11, 17, 30, ${(chevAlpha * 0.7).toFixed(2)})`;
+          ctx.lineWidth = 4.4;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-5, -8.5);
+          ctx.lineTo(4.5, 0);
+          ctx.lineTo(-5, 8.5);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(167, 243, 208, ${chevAlpha.toFixed(2)})`;
+          ctx.lineWidth = 2.3;
+          ctx.beginPath();
+          ctx.moveTo(-5, -8.5);
+          ctx.lineTo(4.5, 0);
+          ctx.lineTo(-5, 8.5);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
+
+      // Two deadly spiked Gothic bone-and-crimson barrier walls (matching ~13px wall hitbox)
+      const barrierSpan = Math.PI - gateHalf * 2;
+      const spikeCount = 8;
+      const pulse = 0.78 + 0.22 * Math.sin(world.totalTime * 12);
+
+      for (const base of [gate, gate + Math.PI]) {
+        const aStart = base + gateHalf;
+        const aEnd = base + Math.PI - gateHalf;
+
+        // Subtle danger halo tightly hugging ONLY the wall band (interior stays clearly open/safe!)
+        ctx.strokeStyle = armed
+          ? `rgba(220, 38, 38, ${(0.28 * pulse).toFixed(2)})`
+          : 'rgba(220, 38, 38, 0.14)';
+        ctx.lineWidth = armed ? 22 : 12;
+        ctx.lineCap = 'butt';
+        ctx.beginPath();
+        ctx.arc(0, 0, wallR, aStart, aEnd);
+        ctx.stroke();
+
+        // Dark ink structural fence backing
+        ctx.strokeStyle = 'rgba(15, 6, 10, 0.88)';
+        ctx.lineWidth = armed ? 13 : 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, wallR, aStart, aEnd);
+        ctx.stroke();
+
+        // Glowing crimson energy barrier core
+        ctx.strokeStyle = armed ? '#DC2626' : 'rgba(220, 38, 38, 0.55)';
+        ctx.lineWidth = armed ? 8.5 : 4.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, wallR, aStart, aEnd);
+        ctx.stroke();
+
+        // Ivory bone-ribbed spine along the center of the barrier
+        ctx.strokeStyle = armed ? '#FEF3C7' : 'rgba(254, 243, 199, 0.65)';
+        ctx.lineWidth = armed ? 3.2 : 2.0;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 0, wallR, aStart, aEnd);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Sharp inward & outward bone spikes along the deadly fence so it reads unmistakably as a barbed wall
+        const spikeReach = armed ? 11.5 : 6.5;
+        for (let k = 0; k <= spikeCount; k += 1) {
+          const frac = k / spikeCount;
+          const a = aStart + frac * barrierSpan;
+          const cos = Math.cos(a);
+          const sin = Math.sin(a);
+          const tx = -sin;
+          const ty = cos;
+          const isPost = k === 0 || k === spikeCount;
+
+          if (isPost) {
+            // Heavy gothic bone-iron gatepost pillar marking exact wall edge vs open exit
+            const px = cos * wallR;
+            const py = sin * wallR;
+            ctx.fillStyle = '#1C0A0E';
+            ctx.strokeStyle = armed ? '#FEF3C7' : '#FCA5A5';
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.arc(px, py, armed ? 6.8 : 4.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = armed ? '#EF4444' : '#FCA5A5';
+            ctx.beginPath();
+            ctx.arc(px, py, armed ? 2.8 : 2.0, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Alternating inward/outward ivory fangs with dark ink outline
+            for (const dir of [-1, 1] as const) {
+              const baseR = wallR + dir * 3.5;
+              const tipR = wallR + dir * (3.5 + spikeReach);
+              ctx.fillStyle = armed ? '#FEF3C7' : 'rgba(254, 243, 199, 0.72)';
+              ctx.strokeStyle = '#1C0A0E';
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(cos * tipR, sin * tipR);
+              ctx.lineTo(cos * baseR + tx * 4.2, sin * baseR + ty * 4.2);
+              ctx.lineTo(cos * baseR - tx * 4.2, sin * baseR - ty * 4.2);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Remaining-duration drain gauge hugging the outside of each barrier arc
+        if (armed && remainFrac > 0.02) {
+          const mid = (aStart + aEnd) * 0.5;
+          const halfSpan = (barrierSpan * 0.5) * remainFrac;
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(0, 0, wallR + 17, mid - halfSpan, mid + halfSpan);
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
       ctx.restore();
       continue;
     }
 
     if (s.isCrimsonSmash) {
-      const urgent = t > 0.76;
-      const flash = t > 0.88 && Math.floor(world.totalTime * 28) % 2 === 0;
+      const urgent = t > 0.74;
+      const flash = t > 0.86 && Math.floor(world.totalTime * 28) % 2 === 0;
+      const easeDrop = 1 - Math.pow(1 - t, 2.2);
 
-      // High-impact crimson slam danger zone wash
-      const grad = ctx.createRadialGradient(0, 0, 10, 0, 0, s.radius);
+      // Dark-crimson impact target ground wash
+      const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, s.radius);
       grad.addColorStop(
         0,
-        flash ? 'rgba(254, 240, 138, 0.55)' : `rgba(220, 38, 38, ${(0.22 + t * 0.34).toFixed(2)})`
+        flash ? 'rgba(254, 240, 138, 0.58)' : `rgba(220, 38, 38, ${(0.24 + t * 0.34).toFixed(2)})`
       );
-      grad.addColorStop(0.65, `rgba(153, 27, 27, ${(0.14 + t * 0.24).toFixed(2)})`);
-      grad.addColorStop(1, 'rgba(69, 10, 10, 0.04)');
+      grad.addColorStop(0.62, `rgba(153, 27, 27, ${(0.15 + t * 0.24).toFixed(2)})`);
+      grad.addColorStop(1, 'rgba(69, 10, 10, 0.03)');
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(0, 0, s.radius, 0, Math.PI * 2);
       ctx.fill();
 
+      // Looming dark overhead impact shadow growing as the slam descends
+      const shadowR = s.radius * (0.22 + 0.78 * easeDrop);
+      ctx.fillStyle = `rgba(24, 4, 8, ${(0.16 + t * 0.26).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, shadowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expanding crimson shockwave fill ring approaching the outer boundary
+      ctx.strokeStyle = flash ? '#FFFFFF' : urgent ? '#FEF08A' : 'rgba(239, 68, 68, 0.85)';
+      ctx.lineWidth = urgent ? 3.4 : 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(8, s.radius * t), 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 8 radial shock cracks + perimeter ember-scatter arrowheads (previewing the exact 8-way ember burst)
+      const emberAlpha = 0.35 + t * 0.6;
+      for (let k = 0; k < 8; k += 1) {
+        const a = (k / 8) * Math.PI * 2 + 0.2;
+        const cos = Math.cos(a);
+        const sin = Math.sin(a);
+        ctx.strokeStyle = urgent
+          ? `rgba(254, 240, 138, ${(emberAlpha * 0.58).toFixed(2)})`
+          : `rgba(248, 113, 113, ${(emberAlpha * 0.36).toFixed(2)})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cos * 16, sin * 16);
+        ctx.lineTo(cos * (s.radius - 6), sin * (s.radius - 6));
+        ctx.stroke();
+
+        // Outward ember-burst indicator chevron on the rim
+        const tipR = s.radius + 9 + (urgent ? Math.sin(world.totalTime * 22) * 2.5 : 0);
+        const baseR = s.radius + 1;
+        const tx = -sin * 4.2;
+        const ty = cos * 4.2;
+        ctx.fillStyle = urgent ? '#FEF08A' : '#FB923C';
+        ctx.strokeStyle = '#1C0A0E';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cos * tipR, sin * tipR);
+        ctx.lineTo(cos * baseR + tx, sin * baseR + ty);
+        ctx.lineTo(cos * baseR - tx, sin * baseR - ty);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
       // Heavy outer hazard boundary (dark contrast backing + dashed imminent perimeter)
       ctx.beginPath();
       ctx.arc(0, 0, s.radius, 0, Math.PI * 2);
-      strokeContrastBacking(ctx, urgent ? 6.2 : 5.0, 0.65);
-      ctx.strokeStyle = urgent ? '#FEF08A' : 'rgba(248, 113, 113, 0.9)';
+      strokeContrastBacking(ctx, urgent ? 6.4 : 5.2, 0.72);
+      ctx.strokeStyle = urgent ? '#FEF08A' : 'rgba(248, 113, 113, 0.94)';
       ctx.lineWidth = urgent ? 3.5 : 2.4;
       ctx.setLineDash([12, 6]);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.strokeStyle = urgent ? 'rgba(254, 240, 138, 0.7)' : 'rgba(248, 113, 113, 0.45)';
-      ctx.lineWidth = 1.8;
+      // Descending overhead Gothic slam sigil plummeting vertically from above onto (0, 0)
+      const dropY = -105 * Math.pow(1 - t, 1.75);
+      const dropScale = 0.75 + 0.45 * t;
+      ctx.save();
+      // Vertical descent streak lines linking overhead weight to impact center
+      if (dropY < -6) {
+        const streakGrad = ctx.createLinearGradient(0, dropY - 24, 0, 0);
+        streakGrad.addColorStop(0, 'rgba(254, 240, 138, 0)');
+        streakGrad.addColorStop(0.55, urgent ? 'rgba(254, 240, 138, 0.52)' : 'rgba(248, 113, 113, 0.38)');
+        streakGrad.addColorStop(1, 'rgba(220, 38, 38, 0.08)');
+        ctx.strokeStyle = streakGrad;
+        ctx.lineWidth = 2.2;
+        for (const sx of [-14, 0, 14]) {
+          ctx.beginPath();
+          ctx.moveTo(sx, dropY - 14);
+          ctx.lineTo(sx * 0.55, 0);
+          ctx.stroke();
+        }
+      }
+
+      // Descending heavy crimson-and-gold spiked hammer-crown sigil
+      ctx.translate(0, dropY);
+      ctx.scale(dropScale, dropScale);
+      ctx.fillStyle = flash ? '#FEF9C3' : '#991B1B';
+      ctx.strokeStyle = urgent ? '#FEF08A' : '#FCA5A5';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(-s.radius * 0.85, 0);
-      ctx.lineTo(s.radius * 0.85, 0);
-      ctx.moveTo(0, -s.radius * 0.85);
-      ctx.lineTo(0, s.radius * 0.85);
+      for (let i = 0; i < 8; i += 1) {
+        const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const r = i % 2 === 0 ? 18 : 9.5;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
 
-      // Expanding pressure ring (fills out to radius as impact nears)
-      ctx.strokeStyle = flash ? '#FFFFFF' : urgent ? '#FEF08A' : '#EF4444';
-      ctx.lineWidth = urgent ? 3.2 : 2.2;
+      ctx.fillStyle = urgent ? '#FFFFFF' : '#FEF08A';
       ctx.beginPath();
-      ctx.arc(0, 0, Math.max(8, s.radius * t), 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
-      // Converging overhead slam shadow (shrinks inward toward impact center!)
-      const convergeR = Math.max(12, s.radius * (1 - t * 0.86));
-      ctx.strokeStyle = 'rgba(254, 243, 199, 0.78)';
-      ctx.lineWidth = 2.6;
+      // Solid outer countdown sweep arc with ink backing
       ctx.beginPath();
-      ctx.arc(0, 0, convergeR, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Solid outer countdown sweep arc
+      ctx.arc(0, 0, s.radius + 5, -Math.PI / 2, -Math.PI / 2 + t * Math.PI * 2);
+      strokeContrastBacking(ctx, 6.4, 0.65);
       ctx.strokeStyle = urgent ? '#FEF08A' : '#DC2626';
-      ctx.lineWidth = 4.2;
-      ctx.beginPath();
-      ctx.arc(0, 0, s.radius + 4, -Math.PI / 2, -Math.PI / 2 + t * Math.PI * 2);
+      ctx.lineWidth = 3.8;
+      ctx.lineCap = 'round';
       ctx.stroke();
 
       ctx.restore();

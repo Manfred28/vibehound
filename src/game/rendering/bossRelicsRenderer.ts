@@ -5,17 +5,32 @@ import { BALL_RADIUS, LANTERN_RADIUS, LANTERN_SEC } from '../relics/bossRelics';
 function renderBall(ctx: CanvasRenderingContext2D, x: number, y: number, spin: number): void {
   ctx.save();
   ctx.translate(x, y);
+
+  // Subtle cool-teal motion halo
+  const halo = ctx.createRadialGradient(0, 0, BALL_RADIUS * 0.4, 0, 0, BALL_RADIUS + 10);
+  halo.addColorStop(0, 'rgba(34, 211, 238, 0.28)');
+  halo.addColorStop(1, 'rgba(34, 211, 238, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(0, 0, BALL_RADIUS + 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
   ctx.rotate(spin);
-  ctx.fillStyle = '#0E7490';
-  ctx.strokeStyle = '#0F172A';
-  ctx.lineWidth = 4;
+  const sphereGrad = ctx.createRadialGradient(-BALL_RADIUS * 0.3, -BALL_RADIUS * 0.3, 3, 0, 0, BALL_RADIUS);
+  sphereGrad.addColorStop(0, '#38BDF8');
+  sphereGrad.addColorStop(0.55, '#0E7490');
+  sphereGrad.addColorStop(1, '#083344');
+  ctx.fillStyle = sphereGrad;
+  ctx.strokeStyle = '#0B1324';
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
   ctx.arc(0, 0, BALL_RADIUS, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.clip();
-  ctx.lineWidth = 3;
-  for (const [tilt, color] of [[0, '#67E8F9'], [1.1, '#22D3EE'], [2.2, '#A5F3FC']] as const) {
+  ctx.lineWidth = 2.6;
+  for (const [tilt, color] of [[0, '#67E8F9'], [1.1, '#22D3EE'], [2.2, '#CFFAFE']] as const) {
     ctx.save();
     ctx.rotate(tilt);
     ctx.strokeStyle = color;
@@ -28,35 +43,112 @@ function renderBall(ctx: CanvasRenderingContext2D, x: number, y: number, spin: n
     ctx.restore();
   }
   ctx.restore();
+
+  // Non-rotating specular sheen so the spinning ball reads as a 3D orb
+  const sheen = ctx.createRadialGradient(-BALL_RADIUS * 0.35, -BALL_RADIUS * 0.35, 1, 0, 0, BALL_RADIUS);
+  sheen.addColorStop(0, 'rgba(236, 254, 255, 0.42)');
+  sheen.addColorStop(0.45, 'rgba(236, 254, 255, 0)');
+  sheen.addColorStop(1, 'rgba(2, 6, 23, 0.45)');
+  ctx.fillStyle = sheen;
+  ctx.beginPath();
+  ctx.arc(0, 0, BALL_RADIUS - 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 function renderLantern(ctx: CanvasRenderingContext2D, x: number, y: number, left: number): void {
-  const burnt = 1 - left / LANTERN_SEC;
+  const burnt = Math.max(0, Math.min(1, 1 - left / LANTERN_SEC));
   ctx.save();
   ctx.translate(x, y);
-  const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 70);
-  glow.addColorStop(0, 'rgba(240, 253, 250, 0.9)');
-  glow.addColorStop(0.35, 'rgba(94, 234, 212, 0.45)');
-  glow.addColorStop(1, 'rgba(94, 234, 212, 0)');
+
+  // Soft bioluminescent sea-lantern halo
+  const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 74);
+  glow.addColorStop(0, 'rgba(240, 253, 250, 0.82)');
+  glow.addColorStop(0.35, 'rgba(45, 212, 191, 0.36)');
+  glow.addColorStop(1, 'rgba(45, 212, 191, 0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(0, 0, 70, 0, Math.PI * 2);
+  ctx.arc(0, 0, 74, 0, Math.PI * 2);
   ctx.fill();
-  // The ring fills out to the size of the burst.
-  ctx.strokeStyle = 'rgba(153, 246, 228, 0.7)';
-  ctx.lineWidth = 2;
+
+  // Outer perimeter ring + expanding detonation tide ring
+  ctx.strokeStyle = 'rgba(153, 246, 228, 0.24)';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([7, 5]);
+  ctx.beginPath();
+  ctx.arc(0, 0, LANTERN_RADIUS, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = 'rgba(153, 246, 228, 0.72)';
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.arc(0, 0, LANTERN_RADIUS * burnt, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = '#F0FDFA';
-  ctx.strokeStyle = '#0F172A';
+
+  // Top brass hanging ring bail
+  ctx.strokeStyle = '#EAB308';
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.rect(-8, -10, 16, 20);
+  ctx.arc(0, -18.5, 4.2, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Glass lantern chamber (curved Fresnel mantle)
+  const glassGrad = ctx.createRadialGradient(0, 0, 1.5, 0, 0, 13);
+  glassGrad.addColorStop(0, '#FFFFFF');
+  glassGrad.addColorStop(0.42, '#99F6E4');
+  glassGrad.addColorStop(0.82, '#14B8A6');
+  glassGrad.addColorStop(1, '#0F766E');
+  ctx.fillStyle = glassGrad;
+  ctx.strokeStyle = '#0F172A';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-8.5, -10);
+  ctx.quadraticCurveTo(-10.5, 0, -8.5, 10);
+  ctx.lineTo(8.5, 10);
+  ctx.quadraticCurveTo(10.5, 0, 8.5, -10);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#D9A443';
-  ctx.fillRect(-11, -14, 22, 5);
-  ctx.fillRect(-11, 9, 22, 5);
+
+  // Bright pulsing wick flame core
+  const flameScale = 0.85 + burnt * 0.45;
+  ctx.fillStyle = '#F0FDFA';
+  ctx.beginPath();
+  ctx.ellipse(0, 0.5, 3.4 * flameScale, 5.4 * flameScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Vertical brass protective cage ribs
+  ctx.strokeStyle = '#78350F';
+  ctx.lineWidth = 1.6;
+  for (const cx of [-4.6, 0, 4.6]) {
+    ctx.beginPath();
+    ctx.moveTo(cx, -10);
+    ctx.lineTo(cx, 10);
+    ctx.stroke();
+  }
+
+  // Domed riveted brass chimney hood
+  const brassGrad = ctx.createLinearGradient(-12, 0, 12, 0);
+  brassGrad.addColorStop(0, '#78350F');
+  brassGrad.addColorStop(0.45, '#FDE68A');
+  brassGrad.addColorStop(1, '#B45309');
+  ctx.fillStyle = brassGrad;
+  ctx.strokeStyle = '#0F172A';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-11.5, -9.5);
+  ctx.quadraticCurveTo(0, -19, 11.5, -9.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Weighted brass lantern base collar
+  ctx.beginPath();
+  ctx.roundRect(-11.5, 9.5, 23, 5.2, 2);
+  ctx.fill();
+  ctx.stroke();
+
   ctx.restore();
 }
 

@@ -6,10 +6,14 @@ import type { EnemyKind } from './enemyTypes';
 export interface HoldZoneState {
   x: number;
   y: number;
+  targetX?: number;
+  targetY?: number;
   radius: number;
-  progress: number; // 0..1
+  progress: number; // 0..1 across all wave relays
   isPlayerInside: boolean;
   completed: boolean;
+  lockedWave?: number;
+  totalRelays?: number;
   intensityTier: 1 | 2 | 3;
   reinforceTimer: number;
   eliteSpawnedForTier2: boolean;

@@ -545,30 +545,157 @@ export function drawLivingWeapons(
 
   if (lw.queenWasp) {
     const q = lw.queenWasp;
+    const wingBeat = Math.sin(t * 36);
+    const wingSpread = 0.34 + Math.abs(wingBeat) * 0.24;
+
     ctx.save();
     ctx.translate(q.x, q.y);
     ctx.rotate(q.angle);
-    ctx.fillStyle = '#4C1D95';
-    ctx.strokeStyle = '#FDE047';
-    ctx.lineWidth = 1.8;
+
+    // Subtle royal-violet & gold flight aura
+    const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 22);
+    aura.addColorStop(0, 'rgba(232, 121, 249, 0.35)');
+    aura.addColorStop(0.6, 'rgba(124, 58, 237, 0.14)');
+    aura.addColorStop(1, 'rgba(124, 58, 237, 0)');
+    ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.moveTo(13, 0);
-    ctx.lineTo(-9, -7);
-    ctx.lineTo(-5, 0);
-    ctx.lineTo(-9, 7);
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Twin buzzing translucent gossamer wings (fore & hind pair)
+    for (const side of [-1, 1] as const) {
+      ctx.save();
+      ctx.scale(1, side);
+      ctx.rotate(-0.48 - wingSpread * 0.45);
+      ctx.fillStyle = 'rgba(254, 249, 195, 0.44)';
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(-1, -10.5, 4.6, 10.5, 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Wing venation rib
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(0, -2);
+      ctx.lineTo(-2.5, -17);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Rear serrated gilded stinger
+    ctx.fillStyle = '#FEF08A';
+    ctx.strokeStyle = '#1E1033';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-16.5, 0);
+    ctx.lineTo(-10.5, -2.5);
+    ctx.lineTo(-10.5, 2.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    // Banded royal-violet & antique gold abdomen
+    const abdGrad = ctx.createLinearGradient(-12, -5, 2, 5);
+    abdGrad.addColorStop(0, '#3B0764');
+    abdGrad.addColorStop(0.5, '#6D28D9');
+    abdGrad.addColorStop(1, '#2E1065');
+    ctx.fillStyle = abdGrad;
+    ctx.strokeStyle = '#140826';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(-5.5, 0, 7.2, 4.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold wasp stripes across abdomen
+    ctx.strokeStyle = '#FACC15';
+    ctx.lineWidth = 1.8;
+    for (const sx of [-8.8, -5.5, -2.4]) {
+      const halfH = sx === -5.5 ? 4.0 : 3.0;
+      ctx.beginPath();
+      ctx.moveTo(sx, -halfH);
+      ctx.lineTo(sx, halfH);
+      ctx.stroke();
+    }
+
+    // Armored brass-crested thorax & head
+    const thoraxGrad = ctx.createRadialGradient(4, -1.5, 1, 3.5, 0, 7);
+    thoraxGrad.addColorStop(0, '#FDE047');
+    thoraxGrad.addColorStop(0.55, '#B45309');
+    thoraxGrad.addColorStop(1, '#4C1D95');
+    ctx.fillStyle = thoraxGrad;
+    ctx.strokeStyle = '#140826';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.ellipse(4.2, 0, 5.8, 4.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Crowned head & glowing emerald-gold compound eyes
+    ctx.fillStyle = '#581C87';
+    ctx.strokeStyle = '#140826';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(10.5, 0, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#FDE047';
+    ctx.beginPath();
+    ctx.arc(11.6, -1.8, 1.25, 0, Math.PI * 2);
+    ctx.arc(11.6, 1.8, 1.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Swept brass antennae
+    ctx.strokeStyle = '#FDE047';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(13, -1.5);
+    ctx.quadraticCurveTo(16.5, -4.5, 17.5, -6.5);
+    ctx.moveTo(13, 1.5);
+    ctx.quadraticCurveTo(16.5, 4.5, 17.5, 6.5);
+    ctx.stroke();
+
     ctx.restore();
-    // Orbiting drones
+
+    // Orbiting winged mini-wasp drones
     for (let d = 0; d < q.drones; d += 1) {
       const a = t * 3.2 + (d * Math.PI * 2) / Math.max(1, q.drones);
-      const dx = q.x + Math.cos(a) * 22;
-      const dy = q.y + Math.sin(a) * 22;
-      ctx.fillStyle = '#E879F9';
+      const dx = q.x + Math.cos(a) * 23;
+      const dy = q.y + Math.sin(a) * 23;
+      const heading = a + Math.PI * 0.5;
+      const flap = Math.sin(t * 44 + d * 2.1) * 0.35;
+
+      ctx.save();
+      ctx.translate(dx, dy);
+      ctx.rotate(heading);
+
+      // Tiny buzzing wings
+      ctx.fillStyle = 'rgba(254, 243, 199, 0.55)';
       ctx.beginPath();
-      ctx.arc(dx, dy, 3.2, 0, Math.PI * 2);
+      ctx.ellipse(-0.5, -4.5 + flap, 2.0, 4.2, 0.25, 0, Math.PI * 2);
+      ctx.ellipse(-0.5, 4.5 - flap, 2.0, 4.2, -0.25, 0, Math.PI * 2);
       ctx.fill();
+
+      // Banded drone body
+      ctx.fillStyle = '#A855F7';
+      ctx.strokeStyle = '#1E1033';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4.8, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FDE047';
+      ctx.fillRect(-1.4, -2.0, 1.8, 4.0);
+      ctx.beginPath();
+      ctx.arc(3.6, 0, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
     }
   }
 }

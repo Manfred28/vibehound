@@ -69,11 +69,15 @@ export function queueWaveForCurrentEncounter(rt: EngineRuntime): void {
   w.waveBannerTimer = leadingMiniboss ? 2.6 : 2.0;
 
   // Sky Events have one, and so does the bad-weather skirmish of Ascension 3
-  if (enc.skyEventModifier && w.wave === 1) {
-    const spec = WAVE_MODIFIERS[enc.skyEventModifier];
-    w.activeWaveModifier = spec;
-    w.stageModifierTriggered = true;
-    WAVE_MODIFIER_HANDLERS[enc.skyEventModifier]?.setupWave(rt.modifierCtx, w.wave);
+  if (enc.skyEventModifier) {
+    if (w.wave === 1) {
+      const spec = WAVE_MODIFIERS[enc.skyEventModifier];
+      w.activeWaveModifier = spec;
+      w.stageModifierTriggered = true;
+      WAVE_MODIFIER_HANDLERS[enc.skyEventModifier]?.setupWave(rt.modifierCtx, w.wave);
+    } else {
+      WAVE_MODIFIER_HANDLERS[enc.skyEventModifier]?.onWaveStart?.(rt.modifierCtx, w.wave);
+    }
   }
 }
 
@@ -178,8 +182,11 @@ export function updateWaveSpawner(rt: EngineRuntime, dt: number): void {
     return;
   }
 
-  // Wait until all enemies and warnings are cleared
-  if (w.enemies.length > 0 || w.spawnWarnings.length > 0) {
+  // Wait until all enemies, warnings, and active wave-modifier objectives (e.g. Hold the Line relay) are cleared
+  const modifierBlocking = w.activeWaveModifier
+    ? WAVE_MODIFIER_HANDLERS[w.activeWaveModifier.id]?.isBlockingWaveClear(w) ?? false
+    : false;
+  if (w.enemies.length > 0 || w.spawnWarnings.length > 0 || modifierBlocking) {
     w.waveClearDelay = 0;
     return;
   }

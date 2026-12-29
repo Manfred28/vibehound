@@ -19,11 +19,29 @@ import {
   drawMuzzleFlash,
   drawSpinningPropBlur,
 } from '../unitAnimations';
+import { drawPainterlyFlameStamp, drawSoftBurnSmoke } from './fireZoneRenderer';
+
+/** Single reusable offscreen scratch buffer for silhouette-clipped burning-model overlays (zero per-frame allocations). */
+const BURN_SCRATCH_SIZE = 448;
+let burnScratchCanvas: HTMLCanvasElement | null = null;
+let burnScratchCtx: CanvasRenderingContext2D | null = null;
+
+function getBurnScratch(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
+  if (typeof document === 'undefined') return null;
+  if (!burnScratchCanvas) {
+    burnScratchCanvas = document.createElement('canvas');
+    burnScratchCanvas.width = BURN_SCRATCH_SIZE;
+    burnScratchCanvas.height = BURN_SCRATCH_SIZE;
+    burnScratchCtx = burnScratchCanvas.getContext('2d');
+  }
+  if (!burnScratchCtx) return null;
+  return { canvas: burnScratchCanvas, ctx: burnScratchCtx };
+}
 
 export function renderLootDrops(
   ctx: CanvasRenderingContext2D,
   world: EngineWorldState,
-  _atlas: SpriteAtlas
+  atlas: SpriteAtlas
 ): void {
   const tNow = world.totalTime;
   for (const drop of world.lootDrops) {
@@ -242,13 +260,42 @@ export function renderLootDrops(
       }
     } else {
       const meta = RARITY_META[drop.rarity] ?? RARITY_META.common;
-      ctx.fillStyle = '#18202E';
-      ctx.strokeStyle = meta.color;
-      ctx.lineWidth = 2;
+      const spriteKey =
+        drop.kind === 'weapon'
+          ? 'loot_weapon'
+          : drop.kind === 'module'
+            ? 'loot_module'
+            : drop.kind === 'cube'
+              ? 'loot_cube'
+              : drop.kind === 'relic'
+                ? 'loot_relic'
+                : drop.kind === 'seal' || drop.kind === 'signet'
+                  ? 'loot_warrant_scroll'
+                  : 'loot_craft_orb';
+      const sprite = atlas.units[spriteKey];
+
+      // Rarity beacon halo behind painted crate/chest/orb
+      const halo = ctx.createRadialGradient(0, 0, 3, 0, 0, 28);
+      halo.addColorStop(0, `${meta.color}70`);
+      halo.addColorStop(0.6, `${meta.color}24`);
+      halo.addColorStop(1, `${meta.color}00`);
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(0, 0, 10 * pulse, 0, Math.PI * 2);
+      ctx.arc(0, 0, 28, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
+
+      if (sprite?.ready) {
+        const size = 34 * pulse;
+        ctx.drawImage(sprite.canvas, -size * 0.5, -size * 0.5, size, size);
+      } else {
+        ctx.fillStyle = '#18202E';
+        ctx.strokeStyle = meta.color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 11 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
     }
 
     ctx.restore();
@@ -1156,18 +1203,18 @@ export function renderEnemies(
     // Archetype underlay (sniper sightline telegraph, lunge vector, golden bullion aura, etc.)
     handler.drawUnderlay?.(ctx, e, world.totalTime, world.projectileOutlines);
 
-    // Warm ember heat-haze underlay beneath Ignited enemies (paired with flame tongues drawn over the hull)
+    // Subtle warm ember cast beneath ignited hulls (kept delicate so the silhouette-clipped flaming overlay leads)
     if (e.igniteTimer > 0) {
       ctx.save();
       ctx.translate(e.x, e.y);
-      const pulse = 0.5 + 0.5 * Math.sin(world.totalTime * 13 + e.id);
-      const heatGlow = ctx.createRadialGradient(0, 0, e.radius * 0.25, 0, 0, e.radius + 11);
-      heatGlow.addColorStop(0, `rgba(251, 146, 60, ${0.18 + pulse * 0.1})`);
-      heatGlow.addColorStop(0.68, `rgba(234, 88, 12, ${0.26 + pulse * 0.12})`);
-      heatGlow.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      const pulse = 0.5 + 0.5 * Math.sin(world.totalTime * 10 + e.id);
+      const heatGlow = ctx.createRadialGradient(0, 0, e.radius * 0.25, 0, 0, e.radius + 7);
+      heatGlow.addColorStop(0, `rgba(234, 88, 12, ${(0.12 + pulse * 0.06).toFixed(3)})`);
+      heatGlow.addColorStop(0.7, `rgba(180, 42, 14, ${(0.08 + pulse * 0.04).toFixed(3)})`);
+      heatGlow.addColorStop(1, 'rgba(180, 42, 14, 0)');
       ctx.fillStyle = heatGlow;
       ctx.beginPath();
-      ctx.arc(0, 0, e.radius + 11, 0, Math.PI * 2);
+      ctx.arc(0, 0, e.radius + 7, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -1345,17 +1392,92 @@ export function renderEnemies(
     }
     const flash = e.hitFlash > 0;
 
-    ctx.save();
-    ctx.translate(e.x, e.y);
+    const burnScratch = e.igniteTimer > 0 && sprite && sprite.ready ? getBurnScratch() : null;
+    if (burnScratch && sprite && sprite.ready) {
+      // Composite the enemy sprite into our reusable scratch canvas, then clip an animated
+      // flaming firelight wash strictly to the model's exact silhouette (`source-atop`).
+      const halfBox = Math.min(
+        BURN_SCRATCH_SIZE * 0.5 - 4,
+        Math.ceil(Math.max(e.radius * 2.45, handler.isBoss ? 196 : 86))
+      );
+      const cx = BURN_SCRATCH_SIZE * 0.5;
+      const cy = BURN_SCRATCH_SIZE * 0.5;
+      const bctx = burnScratch.ctx;
 
-    if (sprite && sprite.ready) {
-      handler.drawSprite(ctx, e, sprite, flash, world.totalTime);
+      bctx.save();
+      bctx.globalCompositeOperation = 'source-over';
+      bctx.globalAlpha = 1;
+      bctx.clearRect(cx - halfBox, cy - halfBox, halfBox * 2, halfBox * 2);
+      bctx.translate(cx, cy);
+      handler.drawSprite(bctx, e, sprite, flash, world.totalTime);
+
+      // Animated rising firelight & scorched-ember sheen clipped strictly to the sprite's pixels
+      const tNow = world.totalTime;
+      const fadeInOut = Math.min(1, e.igniteTimer / 0.35);
+      const flicker = 0.8 + 0.2 * Math.sin(tNow * 12.5 + e.id * 1.9);
+      const span = Math.max(24, e.radius * 1.35);
+      const scroll = ((tNow * 1.45 + e.id * 0.37) % 1) * span * 1.4;
+
+      bctx.globalCompositeOperation = 'source-atop';
+
+      // Base warm ember glow clinging along the hull
+      const baseWash = bctx.createRadialGradient(0, span * 0.22, span * 0.1, 0, 0, span * 1.25);
+      baseWash.addColorStop(0, `rgba(255, 198, 92, ${(0.34 * flicker * fadeInOut).toFixed(3)})`);
+      baseWash.addColorStop(0.55, `rgba(234, 88, 12, ${(0.28 * flicker * fadeInOut).toFixed(3)})`);
+      baseWash.addColorStop(1, `rgba(153, 27, 27, ${(0.18 * fadeInOut).toFixed(3)})`);
+      bctx.fillStyle = baseWash;
+      bctx.fillRect(-halfBox, -halfBox, halfBox * 2, halfBox * 2);
+
+      // Scrolling bright fire-lick shimmer bands rising across wings & fuselage
+      const bandY = span * 0.85 - scroll;
+      const bandGrad = bctx.createLinearGradient(-span * 0.35, bandY + span * 0.55, span * 0.35, bandY - span * 0.55);
+      bandGrad.addColorStop(0, 'rgba(234, 88, 12, 0)');
+      bandGrad.addColorStop(0.38, `rgba(251, 146, 60, ${(0.34 * fadeInOut).toFixed(3)})`);
+      bandGrad.addColorStop(0.54, `rgba(254, 240, 138, ${(0.46 * flicker * fadeInOut).toFixed(3)})`);
+      bandGrad.addColorStop(0.7, `rgba(249, 115, 22, ${(0.26 * fadeInOut).toFixed(3)})`);
+      bandGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      bctx.fillStyle = bandGrad;
+      bctx.fillRect(-halfBox, -halfBox, halfBox * 2, halfBox * 2);
+
+      // Secondary subtle flame reflection licking the upper silhouette
+      drawPainterlyFlameStamp(
+        bctx,
+        Math.sin(tNow * 5 + e.id) * e.radius * 0.24,
+        e.radius * 0.45,
+        e.radius * 1.85,
+        1.45,
+        Math.sin(tNow * 6 + e.id) * 0.14,
+        tNow,
+        e.id * 3 + 7,
+        0.48 * fadeInOut
+      );
+
+      bctx.restore();
+
+      ctx.drawImage(
+        burnScratch.canvas,
+        cx - halfBox,
+        cy - halfBox,
+        halfBox * 2,
+        halfBox * 2,
+        e.x - halfBox,
+        e.y - halfBox,
+        halfBox * 2,
+        halfBox * 2
+      );
     } else {
-      ctx.rotate(e.angle);
-      handler.drawProceduralFallback(ctx, e, flash);
-    }
+      ctx.save();
+      ctx.translate(e.x, e.y);
 
-    ctx.restore();
+      if (sprite && sprite.ready) {
+        handler.drawSprite(ctx, e, sprite, flash, world.totalTime);
+      } else {
+        ctx.rotate(e.angle);
+        handler.drawProceduralFallback(ctx, e, flash);
+      }
+
+      ctx.restore();
+    }
 
     // Bastion British Shorthair: Rotating Frontal Solar Shield Arc (deflects non-piercing frontal fire)
     if (
@@ -1404,127 +1526,88 @@ export function renderEnemies(
       ctx.restore();
     }
 
-    // Multi-layered gouache Burning Flame & Oil-Smoke VFX drawn OVER burning enemies
+    // Slipstream-trailing painterly flame licks, feathered charcoal smoke & embers over burning enemies
     if (e.igniteTimer > 0) {
       ctx.save();
       ctx.translate(e.x, e.y);
       const tNow = world.totalTime;
-      const baseScale = handler.isBoss ? 1.32 : e.isElite ? 1.08 : 0.9;
+      const fadeOut = Math.min(1, e.igniteTimer / 0.35);
+      const baseScale = handler.isBoss ? 1.28 : e.isElite ? 1.05 : 0.88;
 
-      // Subtle warm thermal glow + rising charcoal oil-smoke wisp off the hull
-      const heatGlow = ctx.createRadialGradient(0, -e.radius * 0.1, 2, 0, 0, e.radius * 1.1);
-      heatGlow.addColorStop(0, 'rgba(251, 146, 60, 0.26)');
-      heatGlow.addColorStop(0.6, 'rgba(185, 28, 28, 0.14)');
-      heatGlow.addColorStop(1, 'rgba(185, 28, 28, 0)');
-      ctx.fillStyle = heatGlow;
-      ctx.beginPath();
-      ctx.arc(0, 0, e.radius * 1.1, 0, Math.PI * 2);
-      ctx.fill();
+      // Blend upward buoyancy with aircraft slipstream (-vx, -vy) so flames stream naturally behind moving planes
+      const spd = Math.hypot(e.vx, e.vy);
+      const trailX = spd > 18 ? (-e.vx / spd) * Math.min(1, spd / 150) * 0.72 : 0;
+      const trailY = -0.78 + (spd > 18 ? (-e.vy / spd) * Math.min(1, spd / 150) * 0.55 : 0);
+      const trailLen = Math.hypot(trailX, trailY) || 1;
+      const dirX = trailX / trailLen;
+      const dirY = trailY / trailLen;
+      // Angle for drawPainterlyFlameStamp (where angle = 0 points straight along -Y)
+      const slipAngle = Math.atan2(dirX, -dirY);
 
+      // Soft feathered charcoal oil-smoke puffs trailing along the slipstream
       const smokeCount = handler.isBoss ? 3 : 2;
       for (let sm = 0; sm < smokeCount; sm += 1) {
-        const sc = (tNow * 0.85 + e.id * 0.41 + sm * (1 / smokeCount)) % 1;
-        const smx = Math.sin(e.id * 1.9 + sm * 2.4 + sc * 3.8) * e.radius * 0.45;
-        const smy = -e.radius * 0.28 - sc * (e.radius * 0.8 + 18);
-        const smr = (4.5 + sc * 6.5) * baseScale;
-        const smAlpha = Math.sin(sc * Math.PI) * 0.34;
-        ctx.fillStyle = `rgba(32, 20, 18, ${smAlpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(smx, smy, smr, 0, Math.PI * 2);
-        ctx.fill();
+        const sc = (tNow * 0.78 + e.id * 0.41 + sm * (1 / smokeCount)) % 1;
+        const driftDist = e.radius * 0.25 + sc * (e.radius * 0.95 + 24);
+        const sideWobble = Math.sin(e.id * 1.9 + sm * 2.4 + sc * 4.2) * (4 + sc * 7);
+        const smx = dirX * driftDist - dirY * sideWobble;
+        const smy = dirY * driftDist + dirX * sideWobble;
+        const smSize = (18 + sc * 22) * baseScale;
+        const smAlpha = Math.sin(sc * Math.PI) * 0.42 * fadeOut;
+        drawSoftBurnSmoke(ctx, smx, smy, smSize, smAlpha);
       }
 
-      const flameCount = handler.isBoss ? 7 : e.isElite ? 6 : 5;
-      const span = e.radius * 0.78;
-      for (let fi = 0; fi < flameCount; fi += 1) {
-        const norm = (fi / (flameCount - 1)) * 2 - 1;
-        const p1 = tNow * (11.2 + (fi % 3) * 2.3) + e.id * 1.7 + fi * 1.45;
-        const p2 = tNow * (17.5 + (fi % 2) * 3.1) - e.id + fi * 2.1;
-        const flicker = 0.78 + 0.28 * Math.sin(p1) + 0.1 * Math.sin(p2);
-        const lean = Math.sin(p1 * 0.68) * 3.4 * baseScale;
-        const whip = Math.sin(p2 * 0.88) * 2.4 * baseScale;
-        const fx = norm * span + lean * 0.28;
-        const fy = -e.radius * 0.1 + Math.abs(norm) * e.radius * 0.26;
-        const fh = (12.5 + (1 - Math.abs(norm) * 0.45) * 8.5) * baseScale * flicker;
-        const fw = (5.0 + (1 - Math.abs(norm) * 0.35) * 2.2) * baseScale;
+      // Varied pre-painted flame licks anchored around fuselage & wing-roots (not a stiff flat line)
+      const flameAnchors: ReadonlyArray<readonly [number, number, number, number]> = handler.isBoss
+        ? [
+            [-0.48, 0.16, 0.82, -0.14],
+            [-0.18, -0.14, 1.0, -0.05],
+            [0.16, 0.08, 0.96, 0.06],
+            [0.46, -0.06, 0.8, 0.15],
+            [0.0, 0.28, 0.86, 0.0],
+          ]
+        : [
+            [-0.42, 0.12, 0.82, -0.12],
+            [0.04, -0.08, 1.0, 0.02],
+            [0.4, 0.14, 0.8, 0.13],
+          ];
 
-        // 1. Deep crimson-vermilion outer envelope with S-curve lick
-        ctx.fillStyle = 'rgba(185, 28, 28, 0.78)';
-        ctx.beginPath();
-        ctx.moveTo(fx - fw, fy + fw * 0.15);
-        ctx.bezierCurveTo(
-          fx - fw * 1.05 + lean * 0.25,
-          fy - fh * 0.32,
-          fx - fw * 0.35 + lean * 0.72,
-          fy - fh * 0.72,
-          fx + lean + whip,
-          fy - fh
+      for (let fi = 0; fi < flameAnchors.length; fi += 1) {
+        const [ax, ay, sizeMult, angBias] = flameAnchors[fi];
+        const fx = ax * e.radius;
+        const fy = ay * e.radius;
+        const flameH = (18 + e.radius * 0.52) * sizeMult * baseScale;
+        const wobble = Math.sin(tNow * (6.5 + fi) + e.id * 1.7 + fi * 2.1) * 0.08;
+        drawPainterlyFlameStamp(
+          ctx,
+          fx,
+          fy,
+          flameH,
+          1.12,
+          slipAngle + angBias + wobble,
+          tNow,
+          e.id * 13 + fi * 5,
+          0.74 * fadeOut
         );
-        ctx.bezierCurveTo(
-          fx + fw * 0.42 + lean * 0.68,
-          fy - fh * 0.68,
-          fx + fw * 1.02 + lean * 0.2,
-          fy - fh * 0.3,
-          fx + fw,
-          fy + fw * 0.15
-        );
-        ctx.quadraticCurveTo(fx, fy + fw * 0.55, fx - fw, fy + fw * 0.15);
-        ctx.closePath();
-        ctx.fill();
-
-        // 2. Blazing tangerine mid flame
-        ctx.fillStyle = 'rgba(249, 115, 22, 0.88)';
-        ctx.beginPath();
-        ctx.moveTo(fx - fw * 0.66, fy + fw * 0.08);
-        ctx.bezierCurveTo(
-          fx - fw * 0.62 + lean * 0.22,
-          fy - fh * 0.3,
-          fx - fw * 0.2 + lean * 0.65,
-          fy - fh * 0.62,
-          fx + lean * 0.75 + whip * 0.68,
-          fy - fh * 0.78
-        );
-        ctx.bezierCurveTo(
-          fx + fw * 0.24 + lean * 0.6,
-          fy - fh * 0.58,
-          fx + fw * 0.6 + lean * 0.18,
-          fy - fh * 0.28,
-          fx + fw * 0.66,
-          fy + fw * 0.08
-        );
-        ctx.closePath();
-        ctx.fill();
-
-        // 3. Incandescent butter-gold core tongue
-        ctx.fillStyle = 'rgba(254, 240, 138, 0.94)';
-        ctx.beginPath();
-        ctx.moveTo(fx - fw * 0.38, fy);
-        ctx.quadraticCurveTo(
-          fx - fw * 0.18 + lean * 0.2,
-          fy - fh * 0.32,
-          fx + lean * 0.45 + whip * 0.3,
-          fy - fh * 0.52
-        );
-        ctx.quadraticCurveTo(fx + fw * 0.18 + lean * 0.2, fy - fh * 0.32, fx + fw * 0.38, fy);
-        ctx.closePath();
-        ctx.fill();
       }
 
-      // Rising glowing embers drifting off the burning hull
-      const sparkCount = handler.isBoss ? 6 : 4;
+      // Crisp warm ember sparks peeling off into the slipstream
+      const sparkCount = handler.isBoss ? 5 : 3;
       for (let si = 0; si < sparkCount; si += 1) {
-        const cycle = (tNow * 1.65 + e.id * 0.37 + si * (1 / sparkCount)) % 1;
-        const sx = Math.sin(e.id * 2.3 + si * 2.7 + cycle * 4.8) * e.radius * 0.74;
-        const sy = -e.radius * 0.15 - cycle * (e.radius * 0.98 + 18);
-        const alpha = (1 - cycle * cycle) * 0.92;
+        const cycle = (tNow * 1.45 + e.id * 0.37 + si * (1 / sparkCount)) % 1;
+        const dist = e.radius * 0.2 + cycle * (e.radius * 1.05 + 22);
+        const lateral = Math.sin(e.id * 2.3 + si * 2.7 + cycle * 4.6) * e.radius * 0.56;
+        const sx = dirX * dist - dirY * lateral;
+        const sy = dirY * dist + dirX * lateral;
+        const alpha = (1 - cycle * cycle) * 0.82 * fadeOut;
         ctx.fillStyle =
-          cycle < 0.32
-            ? `rgba(255, 251, 235, ${alpha.toFixed(3)})`
+          cycle < 0.3
+            ? `rgba(255, 248, 220, ${alpha.toFixed(3)})`
             : si % 2 === 0
-              ? `rgba(254, 240, 138, ${alpha.toFixed(3)})`
+              ? `rgba(253, 224, 130, ${alpha.toFixed(3)})`
               : `rgba(251, 146, 60, ${alpha.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(sx, sy, (1 - cycle * 0.5) * (handler.isBoss ? 2.5 : 1.85), 0, Math.PI * 2);
+        ctx.arc(sx, sy, (1 - cycle * 0.52) * (handler.isBoss ? 2.2 : 1.65), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();

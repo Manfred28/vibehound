@@ -52,9 +52,9 @@ export const WAVE_MODIFIERS: Record<WaveModifierId, WaveModifierSpec> = {
   hold_the_line: {
     id: 'hold_the_line',
     name: 'Hold the Line',
-    shortRule: 'Stay inside the ring to charge the beacon',
-    bannerSubtitle: 'Guard the beacon. Every wave is bigger than the last',
-    lootSummary: '+25% Drops · Very High Luck · Ace Cache',
+    shortRule: 'Stay inside the ring to lock each wave relay',
+    bannerSubtitle: 'Hold each shifting ring across 5 waves. Every wave is bigger than the last',
+    lootSummary: '+25% Drops · Relay Scrip · Ace Cache',
     threatTags: ['ring_360', 'divers'],
     dropChanceMult: 1.25,
     rarityLuckBoost: 0.75,
@@ -354,6 +354,8 @@ export interface WaveModifierHandler {
    * return false to use the standard scaled wave queue.
    */
   setupWave: (ctx: WaveModifierContext, waveNum: number) => boolean;
+  /** Optional hook invoked when a multi-wave encounter advances to wave 2+. */
+  onWaveStart?: (ctx: WaveModifierContext, waveNum: number) => void;
   /** Optional custom elite index selection for standard scaled queues. */
   selectEliteIndices?: (waveNum: number, scaledCount: number) => Set<number>;
   /** Optional spawn edge picker for standard scaled queues. */
@@ -375,38 +377,88 @@ export interface WaveModifierHandler {
   renderUnderLayer?: (world: EngineWorldState, ctx: CanvasRenderingContext2D) => void;
 }
 
+function pickNextHoldZoneSpot(
+  world: EngineWorldState,
+  prevX: number,
+  prevY: number,
+  radius: number
+): { x: number; y: number } {
+  const ab = world.arenaBounds;
+  const margin = Math.min(radius + 34, 215);
+  const minX = Math.min((ab.minX + ab.maxX) * 0.5, ab.minX + margin);
+  const maxX = Math.max((ab.minX + ab.maxX) * 0.5, ab.maxX - margin);
+  const minY = Math.min((ab.minY + ab.maxY) * 0.5, ab.minY + margin);
+  const maxY = Math.max((ab.minY + ab.maxY) * 0.5, ab.maxY - margin);
+
+  let bestX = (minX + maxX) * 0.5;
+  let bestY = (minY + maxY) * 0.5;
+  let bestDist = -1;
+
+  for (let i = 0; i < 16; i += 1) {
+    const cx = minX + Math.random() * Math.max(1, maxX - minX);
+    const cy = minY + Math.random() * Math.max(1, maxY - minY);
+    const d = Math.hypot(cx - prevX, cy - prevY);
+    if (d >= 260) {
+      return { x: cx, y: cy };
+    }
+    if (d > bestDist) {
+      bestDist = d;
+      bestX = cx;
+      bestY = cy;
+    }
+  }
+  return { x: bestX, y: bestY };
+}
+
 const holdTheLineHandler: WaveModifierHandler = {
   spec: WAVE_MODIFIERS.hold_the_line,
   alertTone: 'event',
 
-  setupWave({ world }, waveNum) {
-    // Contested Airspace Beacon near the arena centre (360° arena: reinforcements arrive from every edge)
+  setupWave({ world }) {
+    // Contested Airspace Beacon near arena center; shifts to a fresh pocket each wave across all 5 waves
+    const totalRelays = Math.max(1, world.totalStageWaves || 1);
+    const startX = WORLD_W * 0.5 + (Math.random() - 0.5) * 160;
+    const startY = WORLD_H * 0.5 + (Math.random() - 0.5) * 60;
     world.holdZone = {
-      x: WORLD_W * 0.5 + (Math.random() - 0.5) * 160,
-      y: WORLD_H * 0.5 + (Math.random() - 0.5) * 60,
+      x: startX,
+      y: startY,
+      targetX: startX,
+      targetY: startY,
       radius: 186,
       progress: 0,
       isPlayerInside: false,
       completed: false,
+      lockedWave: 0,
+      totalRelays,
       intensityTier: 1,
-      reinforceTimer: 2.5,
+      reinforceTimer: 3.0,
       eliteSpawnedForTier2: false,
       tier3ElitesSpawned: 0,
     };
-    // Manageable opening skirmish; reinforcement director escalates fairly while beacon < 100%
-    const [lightKind, heavyKind, sniperKind] = world.biomeRegularKinds;
-    const introCount = 3;
-    for (let i = 0; i < introCount; i += 1) {
-      let kind: EnemyKind = lightKind;
-      if (i === introCount - 1 && waveNum >= 2) kind = sniperKind;
-      else if (i === 1) kind = heavyKind;
-      world.waveSpawnQueue.push({
-        kind,
-        delay: i === 0 ? 0.45 : 0.7,
-        isElite: false,
-      });
-    }
-    return true;
+    // Let the encounter's standard escalating wave roster (plus Ascension strays) populate each wave
+    return false;
+  },
+
+  onWaveStart({ world }, waveNum) {
+    const hz = world.holdZone;
+    if (!hz || hz.completed) return;
+
+    const totalRelays = Math.max(hz.totalRelays ?? 1, world.totalStageWaves || 1, waveNum);
+    hz.totalRelays = totalRelays;
+    const nextSpot = pickNextHoldZoneSpot(world, hz.x, hz.y, hz.radius);
+    hz.targetX = nextSpot.x;
+    hz.targetY = nextSpot.y;
+    hz.reinforceTimer = 2.6;
+    hz.intensityTier = waveNum >= 4 ? 3 : waveNum >= 2 ? 2 : 1;
+
+    spawnFloatingText(
+      world,
+      nextSpot.x,
+      nextSpot.y - 24,
+      `RELAY ${waveNum}/${totalRelays} SIGNAL SHIFTED`,
+      '#F5B041',
+      1.15
+    );
   },
 
   update(ctx, dt) {
@@ -414,14 +466,43 @@ const holdTheLineHandler: WaveModifierHandler = {
     const hz = world.holdZone;
     if (!hz) return;
 
+    // Smoothly glide beacon toward the current wave's target pocket
+    const tx = hz.targetX ?? hz.x;
+    const ty = hz.targetY ?? hz.y;
+    const moveDx = tx - hz.x;
+    const moveDy = ty - hz.y;
+    const moveDist = Math.hypot(moveDx, moveDy);
+    if (moveDist > 1) {
+      const step = Math.min(moveDist, 280 * dt);
+      hz.x += (moveDx / moveDist) * step;
+      hz.y += (moveDy / moveDist) * step;
+    } else {
+      hz.x = tx;
+      hz.y = ty;
+    }
+
     const dx = world.player.x - hz.x;
     const dy = world.player.y - hz.y;
     hz.isPlayerInside = dx * dx + dy * dy <= hz.radius * hz.radius;
 
-    if (!hz.completed) {
+    const totalRelays = Math.max(1, hz.totalRelays ?? world.totalStageWaves ?? 1);
+    const currentWave = Math.min(totalRelays, Math.max(1, world.wave || 1));
+    const waveTarget = Math.min(1, currentWave / totalRelays);
+    const waveAlreadyLocked = (hz.lockedWave ?? 0) >= currentWave;
+
+    if (!hz.completed && !waveAlreadyLocked) {
       if (hz.isPlayerInside) {
-        // 11.5 seconds cumulative hold time to reach 100%; pauses cleanly when outside (non-punitive)
-        hz.progress = Math.min(1, hz.progress + dt / 11.5);
+        // Multi-wave Hold the Line locks 1 relay per wave (~4.5s/wave, faster when sky is clear)
+        const secPerRelay = totalRelays > 1 ? 4.5 : 11.5;
+        const skyEmpty =
+          world.enemies.length === 0 &&
+          world.waveSpawnQueue.length === 0 &&
+          world.spawnWarnings.length === 0;
+        const emptyBoost = totalRelays > 1 && skyEmpty ? 1.65 : 1;
+        hz.progress = Math.min(
+          waveTarget,
+          hz.progress + (dt / (secPerRelay * totalRelays)) * emptyBoost
+        );
       }
 
       const nextTier: 1 | 2 | 3 =
@@ -439,13 +520,15 @@ const holdTheLineHandler: WaveModifierHandler = {
         );
       }
 
-      // Escalating reinforcement director with fair caps so dodging inside the beacon is viable
+      // Non-bloating trickle reinforcements: in multi-wave mode only sends 1 cat if sky empties before lock
       hz.reinforceTimer -= dt;
-      const maxActive = 4 + hz.intensityTier; // T1=5, T2=6, T3=7
+      const activeTotal =
+        world.enemies.length + world.waveSpawnQueue.length + world.spawnWarnings.length;
+      const maxActive = totalRelays > 1 ? 1 : 4 + hz.intensityTier;
       if (hz.reinforceTimer <= 0) {
-        if (world.enemies.length < maxActive) {
-          const burst = hz.intensityTier === 1 ? 1 : 2;
-          const room = Math.max(1, maxActive - world.enemies.length);
+        if (activeTotal < maxActive) {
+          const burst = totalRelays > 1 ? 1 : hz.intensityTier === 1 ? 1 : 2;
+          const room = Math.max(1, maxActive - activeTotal);
           const count = Math.min(burst, room);
           const [lightKind, heavyKind, sniperKind] = world.biomeRegularKinds;
           const activeElites = world.enemies.filter((u) => u.isElite).length;
@@ -460,7 +543,7 @@ const holdTheLineHandler: WaveModifierHandler = {
             else if (r > bomberThresh) kind = heavyKind;
 
             let spawnElite = false;
-            if (activeElites + elitesAddedThisBurst < 1) {
+            if (totalRelays === 1 && activeElites + elitesAddedThisBurst < 1) {
               if (hz.intensityTier === 2 && !hz.eliteSpawnedForTier2) {
                 spawnElite = true;
                 hz.eliteSpawnedForTier2 = true;
@@ -472,42 +555,66 @@ const holdTheLineHandler: WaveModifierHandler = {
               }
             }
 
-            // Queue through the engine's spawn director: stage-weighted edge, chevron warning and
-            // >=220px safe entry, same as any other regular spawn.
             world.waveSpawnQueue.push({ kind, delay: 0.12, isElite: spawnElite });
           }
         }
         hz.reinforceTimer =
-          hz.intensityTier === 1 ? 2.85 : hz.intensityTier === 2 ? 2.35 : 1.95;
+          totalRelays > 1
+            ? 3.2
+            : hz.intensityTier === 1
+              ? 2.85
+              : hz.intensityTier === 2
+                ? 2.35
+                : 1.95;
       }
 
-      if (hz.progress >= 1) {
-        hz.completed = true;
-        world.waveSpawnQueue = [];
-        world.waveBannerText = null;
-        world.waveBannerTimer = 0;
-        spawnBlastRing(world, hz.x, hz.y, hz.radius * 1.2, '#34D399', true);
-        soundEngine.playBeaconSecured();
-        world.modifierClearCrateAwarded = true;
-        if (world.activeBounty) {
+      if (hz.progress >= waveTarget - 0.0005) {
+        hz.progress = waveTarget;
+        hz.lockedWave = currentWave;
+
+        if (currentWave >= totalRelays) {
+          hz.progress = 1;
+          hz.completed = true;
+          world.waveSpawnQueue = [];
+          world.waveBannerText = null;
+          world.waveBannerTimer = 0;
+          spawnBlastRing(world, hz.x, hz.y, hz.radius * 1.2, '#34D399', true);
+          soundEngine.playBeaconSecured();
+          world.modifierClearCrateAwarded = true;
+          if (world.activeBounty) {
+            spawnFloatingText(
+              world,
+              hz.x,
+              hz.y - 18,
+              'LINE HELD — CLEAR HOSTILES!',
+              '#34D399',
+              1.4
+            );
+          } else {
+            ctx.spawnModifierBonusCrate(hz.x, hz.y, 'LINE HELD — CACHE DROPPED!');
+          }
+          world.waveClearGraceSec = Math.max(world.waveClearGraceSec, 3.2);
+        } else {
+          world.scripCollectedInEncounter += 5;
+          spawnBlastRing(world, hz.x, hz.y, hz.radius * 0.95, '#34D399', true);
+          soundEngine.playBeaconSecured();
           spawnFloatingText(
             world,
             hz.x,
             hz.y - 18,
-            'LINE HELD — CLEAR HOSTILES!',
+            `RELAY ${currentWave}/${totalRelays} LOCKED · +5 SCRIP`,
             '#34D399',
-            1.4
+            1.25
           );
-        } else {
-          ctx.spawnModifierBonusCrate(hz.x, hz.y, 'LINE HELD — CACHE DROPPED!');
         }
-        world.waveClearGraceSec = Math.max(world.waveClearGraceSec, 3.2);
       }
     }
   },
 
   isBlockingWaveClear(world) {
-    return Boolean(world.holdZone && !world.holdZone.completed);
+    const hz = world.holdZone;
+    if (!hz || hz.completed) return false;
+    return (hz.lockedWave ?? 0) < Math.max(1, world.wave || 1);
   },
 
   shouldHideHud(world) {
@@ -527,6 +634,11 @@ const holdTheLineHandler: WaveModifierHandler = {
         accentHex: mod.accentHex,
       };
     }
+    const totalRelays = Math.max(1, hz.totalRelays ?? world.totalStageWaves ?? 1);
+    const currentWave = Math.min(totalRelays, Math.max(1, world.wave || 1));
+    const waveLocked = (hz.lockedWave ?? 0) >= currentWave;
+    const relayPrefix = totalRelays > 1 ? `RELAY ${currentWave}/${totalRelays} · ` : '';
+
     return {
       id: mod.id,
       name: mod.name,
@@ -535,10 +647,12 @@ const holdTheLineHandler: WaveModifierHandler = {
       accentHex: mod.accentHex,
       progress: hz.progress,
       statusLabel: hz.completed
-        ? 'SECURED'
-        : hz.isPlayerInside
-          ? 'HOLDING'
-          : 'PAUSED',
+        ? 'BEACON SECURED'
+        : waveLocked
+          ? `${relayPrefix}CLEAR SQUADRON`
+          : hz.isPlayerInside
+            ? `${relayPrefix}HOLDING`
+            : `${relayPrefix}ENTER BEACON`,
       intensityTier: hz.intensityTier,
     };
   },
@@ -547,8 +661,33 @@ const holdTheLineHandler: WaveModifierHandler = {
     const hz = world.holdZone;
     if (!hz) return;
 
-    const holding = hz.isPlayerInside || hz.completed;
+    const totalRelays = Math.max(1, hz.totalRelays ?? world.totalStageWaves ?? 1);
+    const currentWave = Math.min(totalRelays, Math.max(1, world.wave || 1));
+    const waveLocked = (hz.lockedWave ?? 0) >= currentWave;
+    const holding = hz.isPlayerInside || hz.completed || waveLocked;
     const activeColor = holding ? '#34D399' : '#F59E0B';
+
+    // Relocation tether + destination reticle while the beacon glides to a new wave pocket
+    const tx = hz.targetX ?? hz.x;
+    const ty = hz.targetY ?? hz.y;
+    if (Math.hypot(tx - hz.x, ty - hz.y) > 8) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(245, 176, 65, 0.42)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(hz.x, hz.y);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(245, 176, 65, 0.34)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(tx, ty, hz.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(hz.x, hz.y);
@@ -566,8 +705,8 @@ const holdTheLineHandler: WaveModifierHandler = {
     ctx.arc(0, 0, hz.radius, 0, Math.PI * 2);
     ctx.fill();
 
-    // Expanding emerald sonar capture pulse while Barnaby is actively charging the beacon
-    if (hz.isPlayerInside && !hz.completed) {
+    // Expanding emerald sonar capture pulse while actively charging the current wave relay
+    if (hz.isPlayerInside && !hz.completed && !waveLocked) {
       const wavePhase = (world.totalTime * 0.95) % 1;
       const pulseR = 16 + wavePhase * (hz.radius - 18);
       ctx.strokeStyle = `rgba(52, 211, 153, ${(1 - wavePhase) * 0.42})`;
@@ -596,7 +735,7 @@ const holdTheLineHandler: WaveModifierHandler = {
 
     // Inner counter-rotating astrolabe degree ring
     ctx.save();
-    ctx.rotate(-world.totalTime * (hz.isPlayerInside ? 0.32 : 0.09));
+    ctx.rotate(-world.totalTime * (hz.isPlayerInside && !waveLocked ? 0.32 : 0.09));
     ctx.strokeStyle = holding
       ? 'rgba(110, 231, 183, 0.24)'
       : 'rgba(212, 160, 72, 0.24)';
@@ -607,6 +746,19 @@ const holdTheLineHandler: WaveModifierHandler = {
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
+
+    // Subtle track showing this wave's relay target wedge
+    if (totalRelays > 1 && !hz.completed) {
+      const segStart = -Math.PI / 2 + Math.PI * 2 * ((currentWave - 1) / totalRelays);
+      const segEnd = -Math.PI / 2 + Math.PI * 2 * (currentWave / totalRelays);
+      ctx.strokeStyle = waveLocked
+        ? 'rgba(52, 211, 153, 0.25)'
+        : 'rgba(245, 176, 65, 0.32)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(0, 0, hz.radius - 6, segStart, segEnd);
+      ctx.stroke();
+    }
 
     // Radial progress arc (top 12 o'clock clockwise) with crisp end-bead
     if (hz.progress > 0) {
@@ -630,9 +782,29 @@ const holdTheLineHandler: WaveModifierHandler = {
       ctx.fill();
     }
 
+    // Crisp brass relay divider notches around the progress ring (5 segments for 5 waves)
+    if (totalRelays > 1) {
+      for (let seg = 0; seg < totalRelays; seg += 1) {
+        const a = -Math.PI / 2 + (seg / totalRelays) * Math.PI * 2;
+        ctx.strokeStyle = 'rgba(11, 17, 30, 0.85)';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (hz.radius - 12), Math.sin(a) * (hz.radius - 12));
+        ctx.lineTo(Math.cos(a) * (hz.radius + 1), Math.sin(a) * (hz.radius + 1));
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.82)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (hz.radius - 11), Math.sin(a) * (hz.radius - 11));
+        ctx.lineTo(Math.cos(a) * (hz.radius), Math.sin(a) * (hz.radius));
+        ctx.stroke();
+      }
+    }
+
     // Clockwise rotating 16-tick brass aviation vernier scale & 4 cardinal diamonds
     ctx.save();
-    ctx.rotate(world.totalTime * (hz.isPlayerInside ? 0.55 : 0.14));
+    ctx.rotate(world.totalTime * (hz.isPlayerInside && !waveLocked ? 0.55 : 0.14));
     for (let t = 0; t < 16; t += 1) {
       const a = (t / 16) * Math.PI * 2;
       const isCardinal = t % 4 === 0;
@@ -688,11 +860,14 @@ const holdTheLineHandler: WaveModifierHandler = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const pct = Math.round(hz.progress * 100);
+    const relayTag = totalRelays > 1 ? `RELAY ${currentWave}/${totalRelays} · ` : '';
     const statusText = hz.completed
       ? 'BEACON SECURED · 100%'
-      : hz.isPlayerInside
-        ? `HOLDING · T${hz.intensityTier} · ${pct}%`
-        : `ENTER BEACON · T${hz.intensityTier} · ${pct}%`;
+      : waveLocked
+        ? `${relayTag}LOCKED · CLEAR WAVE`
+        : hz.isPlayerInside
+          ? `${relayTag}HOLDING · ${pct}%`
+          : `${relayTag}ENTER BEACON · ${pct}%`;
     const labelW = ctx.measureText(statusText).width + 16;
     const labelY = hz.radius - 19;
     ctx.fillStyle = 'rgba(11, 17, 30, 0.84)';
@@ -1454,9 +1629,9 @@ const airshipEscortHandler: WaveModifierHandler = {
     }
   },
 
-  isBlockingWaveClear(world) {
-    const escort = world.airshipEscort;
-    return Boolean(escort && !escort.destroyed && !escort.delivered);
+  isBlockingWaveClear() {
+    // Inter-wave transitions advance normally; final victory waits for the airship to leave in waveSpawner.ts
+    return false;
   },
 
   getHudInfo(world) {

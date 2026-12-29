@@ -18,6 +18,7 @@ import ignisUrl from '../assets/images/boss_ignis_cat_v2_1796911944677.jpg';
 import mawUrl from '../assets/images/boss_maw_leviathan_1796812372672.jpg';
 import nyxUrl from '../assets/images/boss_nyx_void_1796389383236.jpg';
 import purrditionUrl from '../assets/images/boss_purrdition_cat_v2_1796911948783.jpg';
+import rookUrl from '../assets/images/boss_rook_lurcher_1798238382309.jpg';
 import solariusUrl from '../assets/images/boss_solarius_light_1796898492026.jpg';
 import vaultKingUrl from '../assets/images/boss_vault_king_1796478950483.jpg';
 import zeppelinUrl from '../assets/images/cat_boss_baron_1795831768647.jpg';
@@ -44,7 +45,7 @@ const ARENA_PREVIEW_BY_BIOME: Record<BiomeActConfig['id'], string> = {
 
 export const BOSS_TOKEN_ART: Partial<Record<BossKindId, string>> = {
   boss_zeppelin: zeppelinUrl,
-  boss_rook: siameseUrl,
+  boss_rook: rookUrl,
   boss_arachne: arachneUrl,
   boss_ignis: ignisUrl,
   boss_purrdition: purrditionUrl,

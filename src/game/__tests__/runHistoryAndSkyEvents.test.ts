@@ -281,4 +281,77 @@ describe('New Sky Events: Airship Escort, Stormfront Slalom, Rival Ace Duel', ()
     expect(roster[0].count).toBe(1);
     expect(roster[0].isMiniboss).toBe(true);
   });
+
+  it('standard Sky Events run for 5 escalating waves while Hold the Line locks 1 relay per wave', () => {
+    const map = generateRunMap(3030, undefined, 0);
+    const actMap = getActMap(map, 1);
+    const holdNode: RunMapNode = {
+      id: 'a1_r2_c1',
+      act: 1,
+      row: 2,
+      col: 1,
+      xNorm: 0.5,
+      type: 'sky_event',
+      label: 'Sky Event',
+      nextIds: [],
+      visited: false,
+      cleared: false,
+      skyEventModifier: 'hold_the_line',
+    };
+
+    const enc = buildCombatEncounter(actMap, holdNode, 0);
+    expect(enc.totalWaves).toBe(5);
+    expect(enc.title).toBe('Hold the Line');
+    expect(buildWaveRosterForEncounter(enc, 4).some((entry) => entry.isElite)).toBe(true);
+
+    const world = createInitialWorldState();
+    world.activeEncounter = enc;
+    world.activeWaveModifier = WAVE_MODIFIERS.hold_the_line;
+    world.wave = 1;
+    world.totalStageWaves = enc.totalWaves;
+    const ctx = {
+      world,
+      spawnEnemy: vi.fn(),
+      spawnModifierBonusCrate: vi.fn(),
+      damagePlayer: vi.fn(),
+    };
+    const handler = WAVE_MODIFIER_HANDLERS.hold_the_line;
+    handler.setupWave(ctx, 1);
+    const hz = world.holdZone!;
+
+    // Wave 1 blocks clear until Relay 1/5 locks, and caps at 20% instead of finishing in Wave 1
+    expect(handler.isBlockingWaveClear(world)).toBe(true);
+    world.player.x = hz.x;
+    world.player.y = hz.y;
+    for (let i = 0; i < 600; i += 1) {
+      handler.update(ctx, 1 / 60);
+    }
+    expect(hz.completed).toBe(false);
+    expect(hz.lockedWave).toBe(1);
+    expect(hz.progress).toBeCloseTo(0.2, 2);
+    expect(handler.isBlockingWaveClear(world)).toBe(false);
+
+    // Wave 2 shifts the beacon target and re-blocks until Relay 2/5 is locked
+    const prevX = hz.x;
+    const prevY = hz.y;
+    world.wave = 2;
+    handler.onWaveStart!(ctx, 2);
+    expect(Math.hypot((hz.targetX ?? prevX) - prevX, (hz.targetY ?? prevY) - prevY)).toBeGreaterThan(80);
+    expect(handler.isBlockingWaveClear(world)).toBe(true);
+
+    // Finish Waves 2..5
+    for (let w = 2; w <= 5; w += 1) {
+      world.wave = w;
+      if (w > 2) handler.onWaveStart!(ctx, w);
+      for (let i = 0; i < 600; i += 1) {
+        world.player.x = hz.x;
+        world.player.y = hz.y;
+        handler.update(ctx, 1 / 60);
+      }
+      expect(hz.lockedWave).toBe(w);
+    }
+    expect(hz.completed).toBe(true);
+    expect(hz.progress).toBe(1);
+    expect(handler.isBlockingWaveClear(world)).toBe(false);
+  });
 });

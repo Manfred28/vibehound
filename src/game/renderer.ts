@@ -173,7 +173,7 @@ export function renderGameWorld(
   renderWorldHazards(ctx, world, 'ground');
   renderVortexZones(ctx, world);
   renderFireZoneBeds(ctx, world);
-  renderFireZoneFlames(ctx, world, 0.6);
+  renderFireZoneFlames(ctx, world, 0.5);
   renderMineProximityRings(ctx, world);
   renderSirenDrops(ctx, world);
   renderBlastRings(ctx, world);
@@ -182,7 +182,7 @@ export function renderGameWorld(
   renderMawEchoPhantom(ctx, world, atlas);
   renderDyingUnits(ctx, world, atlas);
   renderEnemies(ctx, world, atlas, input.usedTouchInput || input.autoAimEnabled);
-  renderFireZoneFlames(ctx, world, 0.32);
+  renderFireZoneFlames(ctx, world, 0.17);
   renderWorldHazards(ctx, world, 'aboveEnemies');
   renderBossRelics(ctx, world);
   renderPlayer(ctx, world, atlas);

@@ -128,6 +128,7 @@ export function buildCombatEncounter(
     const isDuel = modifier === 'rival_ace_duel';
     const isEscort = modifier === 'airship_escort';
     const isSlalom = modifier === 'stormfront_slalom';
+    const isHold = modifier === 'hold_the_line';
     return {
       id: `enc_${node.id}`,
       nodeId: node.id,
@@ -144,7 +145,9 @@ export function buildCombatEncounter(
             ? 'Stormfront Slalom'
             : isDuel
               ? 'Rival Ace Duel'
-              : 'Sky Event Sortie',
+              : isHold
+                ? 'Hold the Line'
+                : 'Sky Event Sortie',
       subtitle: isBaron
         ? 'Shoot the Baron down before he gets away to open his Bazaar.'
         : isEscort
@@ -153,8 +156,10 @@ export function buildCombatEncounter(
             ? 'Fly through the amber gates for speed and Scrip.'
             : isDuel
               ? 'Defeat the Rival Ace 1-on-1 to earn a Field Tune-Up.'
-              : 'Finish the challenge to earn a Field Tune-Up.',
-      totalWaves: isDuel ? 1 : 2,
+              : isHold
+                ? 'Hold each shifting beacon ring across 5 waves to earn a Field Tune-Up.'
+                : 'Survive all 5 waves to earn a Field Tune-Up.',
+      totalWaves: isDuel ? 1 : isBaron ? 2 : 5,
       isBossNode: false,
       isEliteNode: false,
       skyEventModifier: modifier,
@@ -277,14 +282,35 @@ function getActRoster(
     }
     if (waveNum === 1) {
       return [
-        { kind: light, count: 4 },
+        { kind: light, count: 3 },
         { kind: heavy, count: 1 },
       ];
     }
+    if (waveNum === 2) {
+      return [
+        { kind: light, count: 3 },
+        { kind: sniper, count: 2 },
+      ];
+    }
+    if (waveNum === 3) {
+      return [
+        { kind: light, count: 2 },
+        { kind: heavy, count: 2 },
+        { kind: sniper, count: 1 },
+      ];
+    }
+    if (waveNum === 4) {
+      return [
+        { kind: light, count: 3 },
+        { kind: heavy, count: 1, isElite: true },
+        { kind: sniper, count: 1 },
+      ];
+    }
     return [
-      { kind: light, count: 3 },
+      { kind: light, count: 2 },
       { kind: heavy, count: 1 },
       { kind: sniper, count: 2 },
+      { kind: light, count: 1, isElite: true },
     ];
   }
 
