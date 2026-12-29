@@ -15,10 +15,12 @@ import {
 import type { EnemyBulletStyle } from '../sprites';
 import {
   computeHitJolt,
+  computePreFireCharge,
   computeRecoilKinematics,
   computeSpawnScale,
   drawBossPhaseDamageOverlay,
   drawMuzzleFlash,
+  drawPreFireGlint,
   drawSpiderLegs,
 } from '../unitAnimations';
 import {
@@ -120,6 +122,7 @@ export const spiderSkitterHandler: EnemyArchetypeHandler = {
         e.vx = e.dashVx;
         e.vy = e.dashVy;
         e.fireCooldown = 0.14;
+        e.recoilTimer = 0.14;
         spawnExplosionParticles(ctx.world, e.x, e.y, '#C084FC', 8);
       }
     } else if (e.dashState === 'lunge') {
@@ -163,6 +166,7 @@ export const spiderSkitterHandler: EnemyArchetypeHandler = {
         } else {
           // Execute a crisp evasive sidestep/back-hop dodge perpendicular to Barnaby's aim!
           if (e.isMiniboss) {
+            e.recoilTimer = 0.16;
             const atk = getScaledEnemyAttack('spider_venom', e.level, true);
             for (let s = 0; s < 5; s += 1) {
               const a = angleToPlayer + (s / 5) * Math.PI * 2;
@@ -360,6 +364,7 @@ export const spiderWeaverHandler: EnemyArchetypeHandler = {
         e.fireCooldown = e.isMiniboss
           ? Math.max(1.35, 1.85 - e.level * 0.05)
           : Math.max(1.9, 2.85 - ctx.world.wave * 0.08);
+        e.recoilTimer = 0.17;
         const atk = getScaledEnemyAttack('spider_web', e.level, e.isElite || Boolean(e.isMiniboss));
         const spd = Math.min(
           e.isMiniboss ? 250 : 235,
@@ -480,12 +485,13 @@ export const spiderWeaverHandler: EnemyArchetypeHandler = {
     const rec = computeRecoilKinematics(e, 5.5);
     const hit = computeHitJolt(e);
     const pulse = Math.sin(totalTime * 5.2 + e.id) * 0.045;
+    const preCharge = computePreFireCharge(e, 0.34);
     // v2 spider_weaver sprite faces straight DOWN (+Y, 6 o'clock), matching all standard enemies
     ctx.rotate(e.angle - Math.PI / 2 + Math.sin(totalTime * 3.8 + e.id) * 0.04);
-    ctx.translate(hit.jitterX, rec.kickY);
+    ctx.translate(hit.jitterX, rec.kickY - preCharge * 3.2);
     ctx.scale(
-      spawnS * rec.scaleX * hit.scaleX * (1 + pulse),
-      spawnS * rec.scaleY * hit.scaleY * (1 - pulse * 0.7)
+      spawnS * rec.scaleX * hit.scaleX * (1 + pulse + preCharge * 0.09),
+      spawnS * rec.scaleY * hit.scaleY * (1 - pulse * 0.7 - preCharge * 0.08)
     );
 
     // Subtle articulated weaver harness struts beneath the painted brass rig
@@ -496,11 +502,13 @@ export const spiderWeaverHandler: EnemyArchetypeHandler = {
       strokeHex: '#6B21A8',
       highlightHex: '#F0ABFC',
       speedMult: 0.9,
+      telegraphCrouch: preCharge > 0.12,
     });
 
     const ox = -drawW * sprite.pivotX;
     const oy = -drawH * sprite.pivotY;
-    const weaverFrame = (e.recoilTimer ?? 0) > 0 ? 2 : e.telegraphTimer > 0 ? 1 : 0;
+    const weaverFrame =
+      (e.recoilTimer ?? 0) > 0 ? 2 : e.telegraphTimer > 0 || preCharge > 0.12 ? 1 : 0;
     drawUnitSpriteWithFlash(
       ctx,
       sprite,
@@ -512,6 +520,10 @@ export const spiderWeaverHandler: EnemyArchetypeHandler = {
       false,
       weaverFrame
     );
+
+    if (preCharge > 0.08) {
+      drawPreFireGlint(ctx, 0, oy + drawH * 0.85, preCharge, '#E879F9', e.isMiniboss ? 11 : 8);
+    }
 
     if (rec.flashFrac > 0.15) {
       drawMuzzleFlash(ctx, 0, oy + drawH * 0.88, rec.flashFrac, '#C084FC', e.isMiniboss ? 14 : 10);

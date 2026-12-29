@@ -1,7 +1,9 @@
 import {
+  DyingUnitFx,
   EnemyKind,
   EnemyUnit,
   EngineWorldState,
+  MAX_DYING_UNITS,
   spawnBlastRing,
   spawnParticle,
 } from './engineState';
@@ -63,6 +65,231 @@ export function computeHitJolt(e: EnemyUnit): {
     scaleY: 1 - f * 0.045,
     jitterX: Math.sin(e.stateTimer * 75 + e.id * 3.1) * f * 1.8,
   };
+}
+
+export interface BarrelRollKinematics {
+  phase: 'none' | 'anticipation' | 'execution' | 'recovery';
+  /** Signed X scale implementing 360-degree axial foreshortening and settle overshoot. */
+  scaleX: number;
+  scaleY: number;
+  /** Subtle altitude climb/dive scale as the biplane arcs over bullets. */
+  liftScale: number;
+  /** Local roll-yaw lean and recovery wing-rock in radians. */
+  extraRot: number;
+  /** Local nose tuck/surge offset along fuselage (+Y = aft). */
+  offsetY: number;
+  /** 0..1 intensity of golden corkscrew slipstream & i-frame sheen. */
+  rollGlow: number;
+  /** 0..1 underside shadow darkening while passing through inverted belly. */
+  bellyShade: number;
+  /** 0..1 progress through the active 360° roll execution. */
+  execProgress: number;
+  /** 0..1 progress through the recovery wing-leveling settle. */
+  recoveryProgress: number;
+}
+
+const ROLL_ANTICIPATION_SHARE = 0.16;
+const ROLL_RECOVERY_SEC = 0.2;
+
+/**
+ * Three-moment Barrel-Roll kinematics (VISUAL_RULES #6):
+ * 1. Anticipation (opening 16% of dash): crisp counter-bank tuck & wing compression (zero input delay).
+ * 2. Execution (remaining 84% of dash): full 360° axial roll with altitude lift, belly pass & corkscrew sheen.
+ * 3. Recovery (0.20s post-dash): damped wing-leveling overshoot spring settling back to level flight.
+ */
+export function computeBarrelRollKinematics(
+  dashTimer: number,
+  dashDuration: number,
+  dashRecoveryTimer: number,
+  rollSign: 1 | -1
+): BarrelRollKinematics {
+  if (dashTimer > 0 && dashDuration > 0) {
+    const u = Math.max(0, Math.min(1, 1 - dashTimer / dashDuration));
+    if (u < ROLL_ANTICIPATION_SHARE) {
+      const a = u / ROLL_ANTICIPATION_SHARE;
+      const tuck = Math.sin(a * Math.PI);
+      return {
+        phase: 'anticipation',
+        scaleX: 1 - tuck * 0.16,
+        scaleY: 1 + tuck * 0.08,
+        liftScale: 1 - tuck * 0.03,
+        extraRot: -rollSign * tuck * 0.16,
+        offsetY: tuck * 4.5,
+        rollGlow: a * 0.45,
+        bellyShade: 0,
+        execProgress: 0,
+        recoveryProgress: 0,
+      };
+    }
+
+    const r = (u - ROLL_ANTICIPATION_SHARE) / (1 - ROLL_ANTICIPATION_SHARE);
+    // Smooth ease-in-out acceleration through the inverted apex
+    const easedR = r < 0.5 ? 2 * r * r : 1 - Math.pow(-2 * r + 2, 2) / 2;
+    const theta = easedR * Math.PI * 2;
+    const cosT = Math.cos(theta);
+    const signX = cosT < 0 ? -1 : 1;
+    const foreshorten = Math.max(0.22, Math.abs(cosT));
+    const arc = Math.sin(r * Math.PI);
+
+    return {
+      phase: 'execution',
+      scaleX: signX * foreshorten,
+      scaleY: 1 + arc * 0.12,
+      liftScale: 1 + arc * 0.15,
+      extraRot: rollSign * arc * 0.18,
+      offsetY: -arc * 3.5,
+      rollGlow: 0.45 + arc * 0.55,
+      bellyShade: Math.max(0, -cosT) * 0.28,
+      execProgress: r,
+      recoveryProgress: 0,
+    };
+  }
+
+  if (dashRecoveryTimer > 0) {
+    const rec = Math.max(0, Math.min(1, 1 - dashRecoveryTimer / ROLL_RECOVERY_SEC));
+    const damp = Math.exp(-rec * 4.4);
+    const settle = Math.sin(rec * Math.PI);
+    return {
+      phase: 'recovery',
+      scaleX: 1 + settle * 0.11 * damp,
+      scaleY: 1 - settle * 0.06 * damp,
+      liftScale: 1 + (1 - rec) * 0.04,
+      extraRot: rollSign * Math.sin(rec * Math.PI * 1.5) * 0.15 * damp,
+      offsetY: settle * 1.8 * damp,
+      rollGlow: (1 - rec) * 0.28,
+      bellyShade: 0,
+      execProgress: 1,
+      recoveryProgress: rec,
+    };
+  }
+
+  return {
+    phase: 'none',
+    scaleX: 1,
+    scaleY: 1,
+    liftScale: 1,
+    extraRot: 0,
+    offsetY: 0,
+    rollGlow: 0,
+    bellyShade: 0,
+    execProgress: 0,
+    recoveryProgress: 0,
+  };
+}
+
+/**
+ * Purely visual pre-fire anticipation charge (0..1) derived from existing enemy timers
+ * without altering fire cadence or simulation timing.
+ */
+export function computePreFireCharge(e: EnemyUnit, windupSec = 0.3): number {
+  if (e.telegraphTimer > 0) {
+    return Math.min(1, Math.max(0, 1 - e.telegraphTimer / Math.max(0.12, windupSec)));
+  }
+  if (e.stateTimer < 0.55 || e.fireCooldown <= 0 || e.fireCooldown > windupSec) {
+    return 0;
+  }
+  return 1 - e.fireCooldown / windupSec;
+}
+
+/**
+ * Draws a crisp contracting anticipation glint at an enemy weapon port just before firing.
+ */
+export function drawPreFireGlint(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  charge: number,
+  hex: string,
+  radius = 8
+): void {
+  if (charge <= 0.08) return;
+  const eased = charge * charge;
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Contracting gather ring pulling energy inward
+  const ringR = radius * (1.85 - eased * 1.15);
+  ctx.strokeStyle = hex;
+  ctx.globalAlpha = 0.25 + eased * 0.6;
+  ctx.lineWidth = 1.2 + eased * 0.9;
+  ctx.beginPath();
+  ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Rising 4-point muzzle core glint
+  const coreR = radius * (0.25 + eased * 0.58);
+  ctx.globalAlpha = 0.45 + eased * 0.55;
+  ctx.fillStyle = '#FFFBEB';
+  ctx.beginPath();
+  ctx.moveTo(0, -coreR * 1.5);
+  ctx.lineTo(coreR * 0.36, -coreR * 0.36);
+  ctx.lineTo(coreR * 1.5, 0);
+  ctx.lineTo(coreR * 0.36, coreR * 0.36);
+  ctx.lineTo(0, coreR * 1.5);
+  ctx.lineTo(-coreR * 0.36, coreR * 0.36);
+  ctx.lineTo(-coreR * 1.5, 0);
+  ctx.lineTo(-coreR * 0.36, -coreR * 0.36);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+export type DyingUnitPhase = 'anticipation' | 'execution' | 'recovery';
+
+export function computeDyingUnitPhase(du: DyingUnitFx): DyingUnitPhase {
+  if (du.age < du.anticipationSec) return 'anticipation';
+  const postDur = Math.max(0.01, du.maxAge - du.anticipationSec);
+  const postFrac = (du.age - du.anticipationSec) / postDur;
+  return postFrac < 0.62 ? 'execution' : 'recovery';
+}
+
+/**
+ * Advances purely cosmetic 3-moment enemy death sequences:
+ * Anticipation (white-hot swell) -> Execution (biome death burst + tumbling wreck) -> Recovery (smoke & settle).
+ */
+export function tickDyingUnits(world: EngineWorldState, dt: number): void {
+  for (let i = 0; i < MAX_DYING_UNITS; i += 1) {
+    const du = world.dyingUnits[i];
+    if (!du.active) continue;
+    du.age += dt;
+    if (du.age >= du.maxAge) {
+      du.active = false;
+      continue;
+    }
+    if (du.age >= du.anticipationSec) {
+      if (!du.popped) {
+        du.popped = true;
+        spawnBiomeDeathBurst(world, du, du.isBoss);
+      }
+      du.x += du.vx * dt;
+      du.y += du.vy * dt;
+      const damp = Math.pow(0.92, dt * 60);
+      du.vx *= damp;
+      du.vy *= damp;
+      du.angle += du.spin * dt;
+      du.spin *= Math.pow(0.96, dt * 60);
+
+      du.smokeAccum += dt;
+      const smokeInterval = du.isBoss ? 0.045 : 0.08;
+      if (du.smokeAccum >= smokeInterval) {
+        du.smokeAccum = 0;
+        spawnParticle(
+          world,
+          du.x + (Math.random() - 0.5) * 10,
+          du.y + (Math.random() - 0.5) * 10,
+          (Math.random() - 0.5) * 26,
+          -14 - Math.random() * 24,
+          du.isBoss ? 10 : 5.5,
+          du.isBoss ? 0.42 : 0.3,
+          'rgba(51, 65, 85, 0.52)',
+          0.94,
+          'smoke',
+          Math.random() * Math.PI * 2,
+          (Math.random() - 0.5) * 3
+        );
+      }
+    }
+  }
 }
 
 /**
@@ -614,7 +841,7 @@ function getBiomeFamily(
  */
 export function spawnBiomeDeathBurst(
   world: EngineWorldState,
-  e: EnemyUnit,
+  e: Pick<EnemyUnit, 'kind' | 'x' | 'y' | 'isMiniboss' | 'isElite'>,
   isBoss: boolean
 ): void {
   const family = getBiomeFamily(e.kind);

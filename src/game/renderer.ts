@@ -29,6 +29,7 @@ import {
   renderVortexZones,
 } from './rendering/effectsRenderer';
 import {
+  renderDyingUnits,
   renderEnemies,
   renderLootDrops,
   renderPlayer,
@@ -179,6 +180,7 @@ export function renderGameWorld(
   renderLootDrops(ctx, world, atlas);
   renderCrackedBaron(ctx, world, atlas);
   renderMawEchoPhantom(ctx, world, atlas);
+  renderDyingUnits(ctx, world, atlas);
   renderEnemies(ctx, world, atlas, input.usedTouchInput || input.autoAimEnabled);
   renderFireZoneFlames(ctx, world, 0.32);
   renderWorldHazards(ctx, world, 'aboveEnemies');

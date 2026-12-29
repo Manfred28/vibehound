@@ -5,6 +5,7 @@ import { soundEngine } from '../audio';
 import {
   clearEnemyBulletsNear,
   spawnBlastRing,
+  spawnDyingUnitFx,
   spawnExplosionParticles,
   spawnFloatingText,
   WORLD_H,
@@ -30,12 +31,13 @@ export function handleEnemyDeath(rt: EngineRuntime, enemy: EnemyUnit): void {
 
   const isBoss = enemy.kind.startsWith('boss_');
   const isMiniboss = Boolean(enemy.isMiniboss && !isBoss);
+  spawnDyingUnitFx(w, enemy);
   spawnExplosionParticles(
     w,
     enemy.x,
     enemy.y,
     isBoss || isMiniboss ? '#FBBF24' : enemy.isElite ? '#F43F5E' : '#FB923C',
-    isBoss ? 36 : isMiniboss ? 28 : enemy.isElite ? 20 : 12
+    isBoss ? 22 : isMiniboss ? 16 : enemy.isElite ? 12 : 7
   );
   if (isBoss || isMiniboss || enemy.isElite) {
     spawnBlastRing(w, enemy.x, enemy.y, isBoss ? 140 : isMiniboss ? 104 : 74, '#FBBF24', true);

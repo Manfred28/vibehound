@@ -91,6 +91,8 @@ export function startEncounter(
   p.shieldFlash = 0;
   p.dashTimer = 0;
   p.dashDuration = opts.defenseProfile.dashDurationSec;
+  p.dashRollSign = 1;
+  p.dashRecoveryTimer = 0;
   p.maxDashCharges = opts.defenseProfile.dashCharges;
   p.dashCharges = opts.defenseProfile.dashCharges;
   p.dashCooldownTimer = 0;

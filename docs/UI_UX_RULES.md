@@ -9,7 +9,7 @@
 5. **If It Moves, You Can Go There**: On the Sky Chart, only stops you can fly to are in colour and moving. Everything else is a still grey silhouette, except the Act Boss, which always looms. Map scouts are a sign for "a fight", never a preview of the enemies inside. The player flies the plane with WASD, arrows or a drag and lands by staying over an open stop for about half a second; clicking a stop or pressing its number flies there by itself. Nothing on the map can hurt the player, and the whole Act always fits on one screen.
 6. **The Painting Is the Interface**: Places (Bazaar, Field Hangar, plane select) put choices on things in the scene. Do not cover the painting with a dark overlay and a grid of cards.
 7. **Every Menu Works Without a Mouse**: Arrow keys move between controls, `1`-`9` press the control with that `data-hotkey`, `Enter` confirms (`useMenuNavigation`). Full-screen layers carry `data-ui-layer` or `role="dialog"` so keys reach only the front one.
-8. **Nothing Hides Behind Motion**: Motion never delays input by more than a second, can be skipped, and turns off with the system's reduced-motion setting. Buttons click through `useUiSounds`; a control with its own sound sets `data-sfx="none"`.
+8. **Nothing Hides Behind Motion**: Motion follows the **Three-Moment Motion** rule (`VISUAL_RULES` #6: anticipation → execution → recovery), never delays input by more than a second, can be skipped, and turns off with the system's reduced-motion setting. Buttons click through `useUiSounds`; a control with its own sound sets `data-sfx="none"`.
 
 ---
 

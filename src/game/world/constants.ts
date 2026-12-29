@@ -22,6 +22,8 @@ export const MAX_ARC_BOLTS = 44;
 
 export const MAX_BLAST_RINGS = 24;
 
+export const MAX_DYING_UNITS = 28;
+
 export const MAX_PLAYER_BEAMS = 24;
 
 export const MAX_SIREN_DROPS = 18;

@@ -9,8 +9,11 @@ import {
 } from '../engineState';
 import {
   computeHitJolt,
+  computePreFireCharge,
   computeRecoilKinematics,
   computeSpawnScale,
+  drawMuzzleFlash,
+  drawPreFireGlint,
 } from '../unitAnimations';
 import { ENEMY_DROP_RATES, getScaledEnemyAttack } from './scaling';
 import {
@@ -132,6 +135,7 @@ export const lightSeraphRagdollHandler: EnemyArchetypeHandler = {
       }
 
       soundEngine.playPrismLock();
+      e.recoilTimer = 0.16;
       e.fireCooldown = Math.max(1.25, (e.isMiniboss ? 1.55 : 1.95) / cadence);
     } else {
       // Follow-up twin aimed prism lances flanking Barnaby's vector
@@ -157,6 +161,7 @@ export const lightSeraphRagdollHandler: EnemyArchetypeHandler = {
           'light_seraph_ragdoll'
         );
       }
+      e.recoilTimer = 0.16;
       e.fireCooldown = Math.max(1.1, (e.isMiniboss ? 1.4 : 1.78) / cadence);
     }
 
@@ -173,30 +178,41 @@ export const lightSeraphRagdollHandler: EnemyArchetypeHandler = {
     const rec = computeRecoilKinematics(e, 4.5);
     const jolt = computeHitJolt(e);
     const glide = Math.sin(totalTime * 4.6 + e.id) * 3.8;
+    const preCharge = computePreFireCharge(e, 0.34);
     const drawW = e.isMiniboss ? 92 : e.isElite ? 76 : 64;
     const drawH = drawW * (sprite.height / sprite.width);
+    const oy = -drawH * sprite.pivotY;
 
     ctx.save();
-    ctx.translate(jolt.jitterX, glide + rec.kickY);
+    ctx.translate(jolt.jitterX, glide + rec.kickY - preCharge * 3.0);
     ctx.rotate(Math.max(-0.22, Math.min(0.22, e.vx * 0.0011)));
-    ctx.scale(spawnS * rec.scaleX * jolt.scaleX, spawnS * rec.scaleY * jolt.scaleY);
+    ctx.scale(
+      spawnS * rec.scaleX * jolt.scaleX * (1 + preCharge * 0.08),
+      spawnS * rec.scaleY * jolt.scaleY * (1 - preCharge * 0.07)
+    );
     const seraphFrame =
       (e.recoilTimer ?? 0) > 0
         ? 2
-        : e.telegraphTimer > 0 || Math.sin(totalTime * 6.5 + e.id) > 0.25
+        : e.telegraphTimer > 0 || preCharge > 0.12 || Math.sin(totalTime * 6.5 + e.id) > 0.25
           ? 1
           : 0;
     drawUnitSpriteWithFlash(
       ctx,
       sprite,
       -drawW * sprite.pivotX,
-      -drawH * sprite.pivotY,
+      oy,
       drawW,
       drawH,
       e.hitFlash,
       false,
       seraphFrame
     );
+    if (preCharge > 0.08) {
+      drawPreFireGlint(ctx, 0, oy + drawH * 0.86, preCharge, '#FDE047', e.isMiniboss ? 10 : 7.5);
+    }
+    if (rec.flashFrac > 0.15) {
+      drawMuzzleFlash(ctx, 0, oy + drawH * 0.88, rec.flashFrac, '#FDE047', e.isMiniboss ? 13 : 9);
+    }
     ctx.restore();
   },
 
@@ -305,6 +321,7 @@ export const lightBastionShorthairHandler: EnemyArchetypeHandler = {
         );
       }
       spawnExplosionParticles(world, e.x, e.y, '#F5B041', 6);
+      e.recoilTimer = 0.17;
       e.fireCooldown = Math.max(1.35, (e.isMiniboss ? 1.65 : 2.15) / cadence);
     } else {
       // Direct aimed Sun-Disc + flanking bank discs
@@ -329,6 +346,7 @@ export const lightBastionShorthairHandler: EnemyArchetypeHandler = {
           { bouncesRemaining: 1 }
         );
       }
+      e.recoilTimer = 0.17;
       e.fireCooldown = Math.max(1.4, (e.isMiniboss ? 1.75 : 2.2) / cadence);
     }
 
@@ -344,29 +362,40 @@ export const lightBastionShorthairHandler: EnemyArchetypeHandler = {
     const rec = computeRecoilKinematics(e, 3.8);
     const jolt = computeHitJolt(e);
     const bob = Math.sin(totalTime * 2.8 + e.id) * 2.6;
+    const preCharge = computePreFireCharge(e, 0.34);
     const drawW = e.isMiniboss ? 102 : e.isElite ? 84 : 72;
     const drawH = drawW * (sprite.height / sprite.width);
+    const oy = -drawH * sprite.pivotY;
 
     ctx.save();
-    ctx.translate(jolt.jitterX, bob + rec.kickY);
-    ctx.scale(spawnS * rec.scaleX * jolt.scaleX, spawnS * rec.scaleY * jolt.scaleY);
+    ctx.translate(jolt.jitterX, bob + rec.kickY - preCharge * 2.6);
+    ctx.scale(
+      spawnS * rec.scaleX * jolt.scaleX * (1 + preCharge * 0.08),
+      spawnS * rec.scaleY * jolt.scaleY * (1 - preCharge * 0.07)
+    );
     const bastionFrame =
       (e.recoilTimer ?? 0) > 0
         ? 2
-        : e.telegraphTimer > 0 || e.fireCooldown < 0.45
+        : e.telegraphTimer > 0 || preCharge > 0.12
           ? 1
           : 0;
     drawUnitSpriteWithFlash(
       ctx,
       sprite,
       -drawW * sprite.pivotX,
-      -drawH * sprite.pivotY,
+      oy,
       drawW,
       drawH,
       e.hitFlash,
       false,
       bastionFrame
     );
+    if (preCharge > 0.08) {
+      drawPreFireGlint(ctx, 0, oy + drawH * 0.86, preCharge, '#F5B041', e.isMiniboss ? 11 : 8);
+    }
+    if (rec.flashFrac > 0.15) {
+      drawMuzzleFlash(ctx, 0, oy + drawH * 0.88, rec.flashFrac, '#F5B041', e.isMiniboss ? 14 : 10);
+    }
     ctx.restore();
   },
 
@@ -443,6 +472,7 @@ export const lightOracleBirmanHandler: EnemyArchetypeHandler = {
         isBoss: Boolean(e.isMiniboss),
       });
       soundEngine.playHaloMineChime();
+      e.recoilTimer = 0.17;
       e.fireCooldown = Math.max(1.45, (e.isMiniboss ? 1.8 : 2.35) / cadence);
     } else {
       // Twin-arc Velocity-Ramping Solar Sickles: launch slow, brake mid-lane, then curve sharply inward!
@@ -474,6 +504,7 @@ export const lightOracleBirmanHandler: EnemyArchetypeHandler = {
           );
         }
       }
+      e.recoilTimer = 0.17;
       e.fireCooldown = Math.max(1.25, (e.isMiniboss ? 1.65 : 2.05) / cadence);
     }
 
@@ -490,29 +521,40 @@ export const lightOracleBirmanHandler: EnemyArchetypeHandler = {
     const rec = computeRecoilKinematics(e, 4.2);
     const jolt = computeHitJolt(e);
     const hover = Math.sin(totalTime * 3.8 + e.id) * 4.5;
+    const preCharge = computePreFireCharge(e, 0.34);
     const drawW = e.isMiniboss ? 96 : e.isElite ? 78 : 66;
     const drawH = drawW * (sprite.height / sprite.width);
+    const oy = -drawH * sprite.pivotY;
 
     ctx.save();
-    ctx.translate(jolt.jitterX, hover + rec.kickY);
-    ctx.scale(spawnS * rec.scaleX * jolt.scaleX, spawnS * rec.scaleY * jolt.scaleY);
+    ctx.translate(jolt.jitterX, hover + rec.kickY - preCharge * 2.8);
+    ctx.scale(
+      spawnS * rec.scaleX * jolt.scaleX * (1 + preCharge * 0.08),
+      spawnS * rec.scaleY * jolt.scaleY * (1 - preCharge * 0.07)
+    );
     const oracleFrame =
       (e.recoilTimer ?? 0) > 0
         ? 2
-        : e.telegraphTimer > 0 || e.fireCooldown < 0.45
+        : e.telegraphTimer > 0 || preCharge > 0.12
           ? 1
           : 0;
     drawUnitSpriteWithFlash(
       ctx,
       sprite,
       -drawW * sprite.pivotX,
-      -drawH * sprite.pivotY,
+      oy,
       drawW,
       drawH,
       e.hitFlash,
       false,
       oracleFrame
     );
+    if (preCharge > 0.08) {
+      drawPreFireGlint(ctx, 0, oy + drawH * 0.86, preCharge, '#7DD3FC', e.isMiniboss ? 10 : 7.5);
+    }
+    if (rec.flashFrac > 0.15) {
+      drawMuzzleFlash(ctx, 0, oy + drawH * 0.88, rec.flashFrac, '#FDE047', e.isMiniboss ? 13 : 9);
+    }
     ctx.restore();
   },
 

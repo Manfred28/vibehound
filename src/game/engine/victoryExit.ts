@@ -14,6 +14,7 @@ import {
   WORLD_W,
 } from '../engineState';
 import { updateFireZonesAndStatus, updatePlayerBullets } from '../ordnanceCombat';
+import { tickDyingUnits } from '../unitAnimations';
 import { emitHudSnapshot } from './hudSnapshot';
 import { updateLoot } from './lootSystem';
 import type { EngineRuntime } from './runtime';
@@ -60,6 +61,7 @@ export function tickVictoryExit(rt: EngineRuntime, dt: number): boolean {
   p.propAngle += dt * 42;
   p.scarfPhase += dt * 11;
   p.dashTimer = 0;
+  p.dashRecoveryTimer = 0;
   p.hitFlash = Math.max(0, p.hitFlash - dt);
   p.recoilTimer = 0;
   const ease = Math.min(1, dt * 7);
@@ -95,6 +97,7 @@ export function tickVictoryExit(rt: EngineRuntime, dt: number): boolean {
   updateParticles(w, dt);
   updateFloatingTexts(w, dt);
   updateTransientFx(w, dt);
+  tickDyingUnits(w, dt);
 
   w.hudEmitAccum += dt;
   if (w.hudEmitAccum >= 0.065) {

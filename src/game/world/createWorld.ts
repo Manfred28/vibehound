@@ -12,6 +12,7 @@ import {
   GRID_ROWS,
   MAX_ARC_BOLTS,
   MAX_BLAST_RINGS,
+  MAX_DYING_UNITS,
   MAX_FIRE_ZONES,
   MAX_PLAYER_BEAMS,
   MAX_SIREN_DROPS,
@@ -21,7 +22,13 @@ import {
   WORLD_H,
   WORLD_W,
 } from './constants';
-import type { ArcBolt, BlastRing, FloatingText, Particle } from './effectTypes';
+import type {
+  ArcBolt,
+  BlastRing,
+  DyingUnitFx,
+  FloatingText,
+  Particle,
+} from './effectTypes';
 import { createZeroKinematicCounts, type EnemyBullet } from './enemyBullets';
 import type { EnemyUnit } from './enemyTypes';
 import type {
@@ -196,6 +203,29 @@ export function createInitialWorldState(): EngineWorldState {
     });
   }
 
+  const dyingUnits: DyingUnitFx[] = [];
+  for (let i = 0; i < MAX_DYING_UNITS; i += 1) {
+    dyingUnits.push({
+      active: false,
+      kind: 'tabby_scout',
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      radius: 20,
+      isBoss: false,
+      isMiniboss: false,
+      isElite: false,
+      age: 0,
+      anticipationSec: 0.055,
+      maxAge: 0.36,
+      spin: 0,
+      popped: false,
+      smokeAccum: 0,
+    });
+  }
+
   const enemyBullets: EnemyBullet[] = [];
   for (let i = 0; i < ENEMY_BULLET_CAP; i += 1) {
     enemyBullets.push({
@@ -312,6 +342,8 @@ export function createInitialWorldState(): EngineWorldState {
       dashDuration: defenseProfile.dashDurationSec,
       dashDirX: 0,
       dashDirY: -1,
+      dashRollSign: 1,
+      dashRecoveryTimer: 0,
       dashCharges: defenseProfile.dashCharges,
       maxDashCharges: defenseProfile.dashCharges,
       dashCooldownTimer: 0,
@@ -345,6 +377,7 @@ export function createInitialWorldState(): EngineWorldState {
     vortexZones,
     arcBolts,
     blastRings,
+    dyingUnits,
     playerBeams,
     sirenDrops,
     activePlayerBulletCount: 0,
@@ -541,6 +574,7 @@ export function clearWorldPools(world: EngineWorldState): void {
   }
   for (let i = 0; i < MAX_ARC_BOLTS; i += 1) world.arcBolts[i].active = false;
   for (let i = 0; i < MAX_BLAST_RINGS; i += 1) world.blastRings[i].active = false;
+  for (let i = 0; i < MAX_DYING_UNITS; i += 1) world.dyingUnits[i].active = false;
   for (let i = 0; i < MAX_PLAYER_BEAMS; i += 1) world.playerBeams[i].active = false;
   for (let i = 0; i < MAX_SIREN_DROPS; i += 1) {
     world.sirenDrops[i].active = false;

@@ -46,6 +46,7 @@ import { isActBossKind } from './radioChatter';
 import { renderGameWorld } from './renderer';
 import { type SpriteAtlas, createSpriteAtlas } from './sprites';
 import type { CastPlan, FlatDefenseProfile, RelicId, RunStats, VisualSettings } from './types';
+import { tickDyingUnits } from './unitAnimations';
 import { WAVE_MODIFIER_HANDLERS } from './waveModifiers';
 
 export { WORLD_W, WORLD_H };
@@ -389,6 +390,7 @@ export class WinghoundEngine {
       }
       updateParticles(w, dt * 0.35);
       updateTransientFx(w, dt * 0.5);
+      tickDyingUnits(w, dt * 0.5);
       return;
     }
 
@@ -458,6 +460,7 @@ export class WinghoundEngine {
     updateParticles(w, dt);
     updateFloatingTexts(w, dt);
     updateTransientFx(w, dt);
+    tickDyingUnits(w, dt);
 
     // 10. Throttled HUD snapshot push (~15Hz)
     w.hudEmitAccum += dt;
