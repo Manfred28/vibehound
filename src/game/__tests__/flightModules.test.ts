@@ -124,11 +124,14 @@ describe('Orbit, Boomerang and In-Flight', () => {
     expect(riders.map((b) => b.visualPower)).toEqual([0.5, 0.5]);
   });
 
-  it('ends a boomerang that comes back to the plane', () => {
+  it('throws a caught boomerang back out, for the price of a hit', () => {
+    const enemy = addEnemy(900, 400);
     const b = fire('boomerang_vane', 'rivet_bolt');
-    fly(4);
-    expect(b.active).toBe(false);
-    expect(b.boomerangTurnsLeft).toBe(0);
+    const damage = b.damage;
+    fly(8);
+    const afterTurn = Math.round(damage * BOOMERANG_TURN_POWER);
+    expect(enemy.maxHp - enemy.hp).toBe(damage + Math.round(afterTurn * BOOMERANG_TURN_POWER));
+    expect(live()).toHaveLength(0);
   });
 
   it('throws a dodged boomerang again: a second hit, weaker, then it is over', () => {

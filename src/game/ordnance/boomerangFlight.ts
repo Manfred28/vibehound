@@ -1,6 +1,7 @@
 /**
  * Boomerang Vane: a shot turns back when it hits or runs out of range, and flies at where the plane
- * was. Touching the plane ends it. A shot that is dodged turns again and goes for the nearest enemy.
+ * was. Dodged or caught, it goes out again at the nearest enemy, but a catch costs as
+ * much damage as a hit, so that parking does not pay (ORD-R7).
  */
 import {
   EngineWorldState,
@@ -13,7 +14,7 @@ const MAX_THROW_PX = 520;
 /** How far a dodged shot flies past the place it aimed at before it turns again. */
 const OVERSHOOT_PX = 110;
 const CATCH_RADIUS = 26;
-/** Share of its damage a shot keeps at a turn if it hit something since the last one. */
+/** Share of its damage a shot keeps at a turn if it hit something since the last one, or was caught. */
 export const BOOMERANG_TURN_POWER = 0.3;
 const TURN_COLOR = '#FDE68A';
 
@@ -79,8 +80,11 @@ export function flyBoomerang(world: EngineWorldState, b: PlayerBullet): boolean 
     const dx = world.player.x - b.x;
     const dy = world.player.y - b.y;
     if (dx * dx + dy * dy <= CATCH_RADIUS * CATCH_RADIUS) {
-      endFlight(b);
-      return false;
+      if (!turnBoomerang(world, b, -1)) {
+        endFlight(b);
+        return false;
+      }
+      b.damage = Math.max(2, Math.round(b.damage * BOOMERANG_TURN_POWER));
     }
   }
   if (b.flownPx - b.boomerangLegStartPx >= b.boomerangLegPx && !turnBoomerang(world, b, -1)) {

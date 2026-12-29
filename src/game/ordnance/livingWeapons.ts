@@ -12,6 +12,7 @@
 import {
   WORLD_H,
   WORLD_W,
+  findAutoAimTarget,
   findNearestEnemy,
   spawnBlastRing,
   spawnExplosionParticles,
@@ -23,6 +24,7 @@ import {
 import type { SpriteAtlas } from '../sprites';
 import { createDefaultPlayerBullet } from '../world/playerBulletDefaults';
 import { blastEnemies, type Blast } from './blastHit';
+import { isInsideArena } from '../engine/spawnDirector';
 import { fireExpireTriggers, triggerBulletOnKill } from './bulletTriggers';
 import type { ResolvedCast } from './castTypes';
 import { writeCastToHitter } from './emitBullets';
@@ -31,6 +33,14 @@ import { isLivingGun } from './gunFit';
 export const LIVING_FEED_BATCH_SEC = 0.12;
 const SPIRE_RADIUS = 115;
 const SPIRE_MAX_GROWTH = 0.8;
+/** The spire holds its size this long after a feed, so one steady gun can grow it. */
+const SPIRE_DRAIN_DELAY_SEC = 1;
+/** With enemies in the sky but none in its field for this long, it refreezes on one of them. */
+export const SPIRE_IDLE_SEC = 1.5;
+/** How far from the plane a gun plants. */
+const PLANT_MIN_PX = 115;
+const PLANT_MAX_PX = 380;
+const SPIRE_PLANT_MAX_PX = 560;
 const MINE_RADIUS = 130;
 const MINE_MAX_RADIUS = 240;
 const MINE_MAX_FEEDS = 12;
@@ -52,6 +62,8 @@ export interface LivingCryoSpire extends LivingGun {
   /** 0 to 0.8. */
   radiusBonus: number;
   unfedSec: number;
+  /** Seconds since an enemy was last in its field. Stands still while the sky is empty. */
+  idleSec: number;
   buffedBulletSerials: Set<number>;
 }
 
@@ -109,7 +121,8 @@ function getPlantPoint(world: EngineWorldState, cast: ResolvedCast): { x: number
     const target =
       aimTargetX > 0 || aimTargetY > 0 ? { x: aimTargetX, y: aimTargetY } : near;
     dist = target ? Math.hypot(target.x - originX, target.y - originY) : 245;
-    dist = Math.max(115, Math.min(380, dist));
+    const maxDist = node.archetypeId === 'cryo_spire' ? SPIRE_PLANT_MAX_PX : PLANT_MAX_PX;
+    dist = Math.max(PLANT_MIN_PX, Math.min(maxDist, dist));
   }
   return {
     x: Math.max(48, Math.min(WORLD_W - 48, originX + Math.cos(baseAngle) * dist)),
@@ -148,13 +161,14 @@ export function feedLivingWeapon(world: EngineWorldState, cast: ResolvedCast): b
         baseRadius: SPIRE_RADIUS,
         radiusBonus: 0,
         unfedSec: 0,
+        idleSec: 0,
         buffedBulletSerials: new Set(),
       };
       spawnBlastRing(world, at.x, at.y, SPIRE_RADIUS, '#38BDF8', true);
     } else {
       const reach = spire.baseRadius * (1 + spire.radiusBonus) * 1.5;
       if (node.depth === 0 && Math.hypot(at.x - spire.x, at.y - spire.y) > reach) {
-        Object.assign(spire, at);
+        moveSpire(world, spire, at);
       }
       spire.radiusBonus = Math.min(SPIRE_MAX_GROWTH, spire.radiusBonus + 0.06);
       spire.unfedSec = 0;
@@ -288,12 +302,41 @@ export function updateLivingWeapons(
   updateQueen(world, dt, onEnemyDeath);
 }
 
+/** Shatters the spire where it stands and refreezes it at `to`. */
+function moveSpire(world: EngineWorldState, spire: LivingCryoSpire, to: { x: number; y: number }): void {
+  spawnExplosionParticles(world, spire.x, spire.y, '#A5F3FC', 10);
+  const ab = world.arenaBounds;
+  spire.x = Math.max(ab.minX + 48, Math.min(ab.maxX - 48, to.x));
+  spire.y = Math.max(ab.minY + 48, Math.min(ab.maxY - 48, to.y));
+  spire.idleSec = 0;
+  spawnBlastRing(world, spire.x, spire.y, spire.baseRadius * (1 + spire.radiusBonus), '#38BDF8', true);
+}
+
+/** A spire nobody is near does nothing, wherever a linked shot happened to plant it. */
+function followEnemies(world: EngineWorldState, spire: LivingCryoSpire, radius: number, dt: number): void {
+  const { x, y } = world.player;
+  const target = findAutoAimTarget(world, x, y);
+  // Cats still on their way in are not worth a move.
+  if (!target || !isInsideArena(world, target.x, target.y, 0)) return;
+  const isInField = (e: EnemyUnit) =>
+    e.hp > 0 && Math.hypot(e.x - spire.x, e.y - spire.y) <= radius + e.radius * BLAST_REACH;
+  if (world.enemies.some(isInField)) {
+    spire.idleSec = 0;
+    return;
+  }
+  spire.idleSec += dt;
+  if (spire.idleSec >= SPIRE_IDLE_SEC) moveSpire(world, spire, target);
+}
+
 function updateSpire(world: EngineWorldState, dt: number, onEnemyDeath: (e: EnemyUnit) => void): void {
   const spire = world.livingWeapons.cryoSpire;
   if (!spire) return;
   spire.unfedSec += dt;
-  spire.radiusBonus = Math.max(0, spire.radiusBonus - 0.15 * dt);
+  if (spire.unfedSec > SPIRE_DRAIN_DELAY_SEC) {
+    spire.radiusBonus = Math.max(0, spire.radiusBonus - 0.15 * dt);
+  }
   const radius = spire.baseRadius * (1 + spire.radiusBonus);
+  followEnemies(world, spire, radius, dt);
 
   // Your other shots gain a Chill and 30% damage on their way through, once each.
   for (const b of world.playerBullets) {
@@ -436,7 +479,9 @@ export function drawLivingWeapons(
 
   if (lw.cryoSpire) {
     const s = lw.cryoSpire;
-    const r = s.baseRadius * (1 + s.radiusBonus);
+    // The field draws in just before the spire moves.
+    const leaving = Math.max(0, Math.min(1, (s.idleSec - (SPIRE_IDLE_SEC - 0.35)) / 0.35));
+    const r = s.baseRadius * (1 + s.radiusBonus) * (1 - 0.6 * leaving);
     ctx.save();
     ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
     ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
