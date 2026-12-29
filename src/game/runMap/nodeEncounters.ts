@@ -108,7 +108,7 @@ export function buildCombatEncounter(
       actBossKind: actMap.bossKind,
       nodeType: 'elite',
       title: `Act ${actMap.act} Ace Squadron`,
-      subtitle: 'High-value elite wing guarding a Relic cache.',
+      subtitle: 'A squad of elite cats, guarding a relic.',
       totalWaves: 3,
       isBossNode: false,
       isEliteNode: true,
@@ -145,10 +145,10 @@ export function buildCombatEncounter(
         : isEscort
           ? 'Stay close to the postal airship and see it off to earn a Field Tune-Up.'
           : isSlalom
-            ? 'Thread amber storm gates for Tailwind surges and bonus Scrip.'
+            ? 'Fly through the amber gates for speed and Scrip.'
             : isDuel
               ? 'Defeat the Rival Ace 1-on-1 to earn a Field Tune-Up.'
-              : 'Complete the aerial challenge to earn a Field Tune-Up.',
+              : 'Finish the challenge to earn a Field Tune-Up.',
       totalWaves: isDuel ? 1 : 2,
       isBossNode: false,
       isEliteNode: false,
@@ -169,8 +169,8 @@ export function buildCombatEncounter(
     title: `${actMap.title} · ${node.label}`,
     subtitle:
       node.skirmishIntel === 'armored_escort'
-        ? 'All-Elite escort — clear for a guaranteed Upgraded Module.'
-        : 'Clear incoming cat squadrons for a Module Draft.',
+        ? 'Every cat is an Elite. Win to get an upgraded module.'
+        : 'Beat the cats to pick a module.',
     totalWaves: 3,
     isBossNode: false,
     isEliteNode: false,

@@ -497,7 +497,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
 
       const def = compileRunDefense({ ...run, elitesSlain: nextElitesSlain });
 
-      // Post-combat relic & airspace front healing (e.g. Lucky Aviator Scarf, Quiet Thermals)
+      // Post-combat relic & airspace front healing (e.g. Lucky Aviator Scarf, Calm Skies)
       const clearHeal = getRelicEncounterClearHullHeal(run.relicIds);
       const frontHeal =
         !isBoss && frontSpec && frontSpec.clearHullHealFrac > 0

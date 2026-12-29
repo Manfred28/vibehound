@@ -377,7 +377,7 @@ export function PinnedBarrelDock({
                 </span>
               )}
               <span className="text-[11px] font-mono-tabular uppercase tracking-wider font-bold text-[#6E4514]">
-                {inspectedModule.item.kind}
+                {inspectedModule.item.kind === 'projectile' ? 'gun' : inspectedModule.item.kind}
                 {inspectedModule.item.upgraded ? ' · +' : ''}
               </span>
             </div>

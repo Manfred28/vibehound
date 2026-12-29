@@ -52,8 +52,8 @@ export const WAVE_MODIFIERS: Record<WaveModifierId, WaveModifierSpec> = {
   hold_the_line: {
     id: 'hold_the_line',
     name: 'Hold the Line',
-    shortRule: 'Stay inside beacon to charge',
-    bannerSubtitle: 'Hold airspace beacon against escalating pincer waves',
+    shortRule: 'Stay inside the ring to charge the beacon',
+    bannerSubtitle: 'Guard the beacon. Every wave is bigger than the last',
     lootSummary: '+25% Drops · Very High Luck · Ace Cache',
     threatTags: ['ring_360', 'divers'],
     dropChanceMult: 1.25,
@@ -68,8 +68,8 @@ export const WAVE_MODIFIERS: Record<WaveModifierId, WaveModifierSpec> = {
   treasure_cat: {
     id: 'treasure_cat',
     name: 'Gilded Baron',
-    shortRule: 'Crack open the Gilded Baron & Elite escort for Scrip + Bazaar',
-    bannerSubtitle: 'Intercept the Gilded Baron & Elite escort to open his Bazaar',
+    shortRule: 'Shoot down the Gilded Baron to earn Scrip and open his Bazaar',
+    bannerSubtitle: 'Shoot down the Gilded Baron and his guards to open his Bazaar',
     lootSummary: 'Scrip Purse · Bazaar',
     threatTags: ['boss', 'boss_adds'],
     dropChanceMult: 1.15,
@@ -84,8 +84,8 @@ export const WAVE_MODIFIERS: Record<WaveModifierId, WaveModifierSpec> = {
   swarm: {
     id: 'swarm',
     name: 'Pincer Swarm',
-    shortRule: 'Squadrons close in from opposite edges at once',
-    bannerSubtitle: 'Heavy squadrons closing from opposite edges',
+    shortRule: 'Cats come from both sides at once',
+    bannerSubtitle: 'Cats are coming from both sides',
     lootSummary: '+30% Drops · High Luck · Brass+ Cache',
     threatTags: ['ring_360', 'pack_front'],
     dropChanceMult: 1.3,
@@ -100,8 +100,8 @@ export const WAVE_MODIFIERS: Record<WaveModifierId, WaveModifierSpec> = {
   ace_squadron: {
     id: 'ace_squadron',
     name: 'Ace Squadron',
-    shortRule: 'Multiple Elite Aces incoming',
-    bannerSubtitle: 'Veteran feline aces hunting in formation',
+    shortRule: 'Several Elite aces at once',
+    bannerSubtitle: 'The best pilots the cats have',
     lootSummary: 'Extra Elites · +15% Drops · High Luck · Ace Cache',
     threatTags: ['armored', 'pack_front'],
     dropChanceMult: 1.15,
@@ -116,8 +116,8 @@ export const WAVE_MODIFIERS: Record<WaveModifierId, WaveModifierSpec> = {
   flak_barrage: {
     id: 'flak_barrage',
     name: 'Flak Barrage',
-    shortRule: 'Weave through heavy anti-air artillery salvos',
-    bannerSubtitle: 'Heavy anti-air artillery saturating the airspace',
+    shortRule: 'Dodge the explosions',
+    bannerSubtitle: 'Big guns are firing up at you from below',
     lootSummary: '+35% Drops · Max Luck · Ace Cache',
     threatTags: ['bullet_hell'],
     dropChanceMult: 1.35,
@@ -132,8 +132,8 @@ export const WAVE_MODIFIERS: Record<WaveModifierId, WaveModifierSpec> = {
   high_altitude_crosswind: {
     id: 'high_altitude_crosswind',
     name: 'High-Altitude Crosswind',
-    shortRule: 'Periodic gale gusts push aircraft laterally — weave with Barrel-Roll',
-    bannerSubtitle: 'Shearing high-altitude crosswinds sweeping across the sky',
+    shortRule: 'Strong gusts push you sideways. Roll to fight them',
+    bannerSubtitle: 'Strong winds are blowing across the sky',
     lootSummary: 'Field Tune-Up Reward',
     threatTags: ['bullet_hell', 'ring_360'],
     dropChanceMult: 1.2,
@@ -164,8 +164,8 @@ export const WAVE_MODIFIERS: Record<WaveModifierId, WaveModifierSpec> = {
   stormfront_slalom: {
     id: 'stormfront_slalom',
     name: 'Stormfront Slalom',
-    shortRule: 'Thread amber storm gates for Tailwind surges, Roll refresh & bonus Scrip',
-    bannerSubtitle: 'Rolling lightning squalls sweeping the sky — thread the amber gates',
+    shortRule: 'Fly through the amber gates for speed, a fresh Roll and Scrip',
+    bannerSubtitle: 'Walls of storm are rolling in. Fly through the amber gates',
     lootSummary: 'Bonus Scrip · Field Tune-Up Reward',
     threatTags: ['bullet_hell', 'ring_360'],
     dropChanceMult: 1.2,
@@ -180,7 +180,7 @@ export const WAVE_MODIFIERS: Record<WaveModifierId, WaveModifierSpec> = {
   rival_ace_duel: {
     id: 'rival_ace_duel',
     name: 'Rival Ace Duel',
-    shortRule: '1-on-1 aerial duel — watch the golden dive line and counter-strafe',
+    shortRule: 'One against one. The golden line shows where the ace will dive',
     bannerSubtitle: 'A notorious feline ace challenges you to single combat',
     lootSummary: 'Field Tune-Up Reward',
     threatTags: ['boss', 'divers'],
@@ -1626,7 +1626,7 @@ const stormfrontSlalomHandler: WaveModifierHandler = {
       shortRule: mod.shortRule,
       lootSummary: mod.lootSummary,
       accentHex: mod.accentHex,
-      statusLabel: surging ? `TAILWIND SURGE · ${gates} GATES` : `GATES THREADED: ${gates}`,
+      statusLabel: surging ? `TAILWIND SURGE · ${gates} GATES` : `GATES PASSED: ${gates}`,
     };
   },
 

@@ -131,7 +131,7 @@ const deadStickOf = (rule: string, throughSec?: number): Partial<FlightRules> =>
   damageMult: 1.3,
   engine: { sec: throughSec ? 1.1 : 1.6, rate: 1.6, throughSec },
   critRollSec: 0.3,
-  twist: { name: 'Dead Stick', rule },
+  twist: { name: 'Engine Trouble', rule },
 });
 
 const beatOf = (rule: string, pattern: readonly number[], shots: number): Partial<FlightRules> => ({
@@ -389,7 +389,7 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
   },
   C9: {
     id: 'C9',
-    title: 'Dead Stick',
+    title: 'Engine Trouble',
     level: 'easy',
     from: "Barnaby's own log, the winter after Buster left",
     twist: 'The engine is dying. Your guns only fire for a moment after each roll.',

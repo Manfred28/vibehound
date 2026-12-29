@@ -29,7 +29,7 @@ describe('Barrel-Roll & Flat Brotato Defense', () => {
     expect(moth.dashCharges).toBe(1);
   });
 
-  it('applies Brass Bulkhead, Gilded Plating, Aerobatic Reserve, and Trimmed Ailerons cleanly', () => {
+  it('applies Brass Bulkhead, Gilded Plating, Aerobatic Reserve, and Quick Wings cleanly', () => {
     const def = compileFlatDefenseProfile(
       'terrier',
       ['brass_bulkhead', 'gilded_plating', 'aerobatic_reserve'],

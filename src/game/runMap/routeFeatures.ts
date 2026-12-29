@@ -90,7 +90,7 @@ export const AIRSPACE_FRONT_SPECS: Record<AirspaceFrontId, AirspaceFrontSpec> = 
   tailwind: {
     id: 'tailwind',
     name: 'Tailwind Corridor',
-    shortRule: 'Brisk waves · +35% Scrip',
+    shortRule: 'Faster waves · +35% Scrip',
     spawnDelayMult: 0.8,
     scripMult: 1.35,
     clearHullHealFrac: 0,
@@ -113,7 +113,7 @@ export const AIRSPACE_FRONT_SPECS: Record<AirspaceFrontId, AirspaceFrontSpec> = 
   },
   quiet_thermals: {
     id: 'quiet_thermals',
-    name: 'Quiet Thermals',
+    name: 'Calm Skies',
     shortRule: '+10% Hull/fight · -20% Scrip',
     spawnDelayMult: 1.12,
     scripMult: 0.8,

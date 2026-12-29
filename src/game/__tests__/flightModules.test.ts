@@ -186,7 +186,7 @@ describe('Orbit, Boomerang and In-Flight', () => {
     expect(warningsOf('boomerang_vane', 'chaff_canister')[0]).toContain('Does nothing for');
     expect(warningsOf('boomerang_vane', 'clockwork_mine')[0]).toContain('Does nothing for');
     expect(warningsOf('prism_beam', 'in_flight_trigger', 'rivet_bolt')[0]).toContain('Does nothing after Prism Beam');
-    expect(warningsOf('rivet_bolt', 'orbit_gimbal')[0]).toContain('has no Projectile after it');
+    expect(warningsOf('rivet_bolt', 'orbit_gimbal')[0]).toContain('has no gun after it');
     expect(warningsOf('rivet_bolt', 'orbit_gimbal', 'rail_slug')).toEqual([]);
   });
 

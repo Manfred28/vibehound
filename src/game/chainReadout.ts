@@ -358,7 +358,7 @@ export function buildPlainLanguageChainReadout(
       warnings.push(`${label} (Slot ${idx + 1}): ${misfit}.`);
       continue;
     }
-    warnings.push(`${label} (Slot ${idx + 1}) needs a Projectile before and after it.`);
+    warnings.push(`${label} (Slot ${idx + 1}) needs a gun before and after it.`);
   }
 
   for (const idx of plan.unusedSlotIndices) {
@@ -369,7 +369,7 @@ export function buildPlainLanguageChainReadout(
       warnings.push(`${label} (Slot ${idx + 1}): ${misfit}.`);
       continue;
     }
-    warnings.push(`${label} (Slot ${idx + 1}) has no Projectile after it — move it left.`);
+    warnings.push(`${label} (Slot ${idx + 1}) has no gun after it — move it left.`);
   }
 
   if (barrel) {
@@ -385,9 +385,9 @@ export function buildPlainLanguageChainReadout(
   if (plan.blocks.length === 0) {
     return {
       steps: [],
-      warnings: warnings.length > 0 ? warnings : ['Barrel has no Projectile module slotted.'],
+      warnings: warnings.length > 0 ? warnings : ['There is no gun in the barrel.'],
       hint: null,
-      headline: 'No active weapon — slot a Projectile module.',
+      headline: 'No gun in the barrel. Put one in to shoot.',
     };
   }
 
