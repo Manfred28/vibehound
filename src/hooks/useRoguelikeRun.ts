@@ -13,6 +13,7 @@ import { compileRunDefense } from '../game/flight/defense';
 import {
   type ChartPageId,
   getBossHullMult,
+  getBeatenBosses,
   getBossPools,
   getModulePool,
   getRelicPool,
@@ -244,7 +245,7 @@ export function useRoguelikeRun(): RoguelikeRunController {
       const barrel = createStarterBarrel(planeId);
       const effectiveAscension: AscensionLevel = chillMode ? 0 : ascension;
       const seed = Math.floor(Date.now() % 2147483647) || 1337;
-      const map = generateRunMap(seed, getBossPools(landed), effectiveAscension);
+      const map = generateRunMap(seed, getBossPools(landed), effectiveAscension, getBeatenBosses(landed));
       const draft: RunState = {
         runId: `run_${seed}_${Math.floor(Math.random() * 9999)}`,
         seed,

@@ -7,6 +7,7 @@
  * - No back-to-back Elite -> Elite or Bazaar -> Bazaar edges (including orphan donor edges)
  */
 
+import type { EnemyKind } from '../engineState';
 import type {
   AscensionLevel,
   ActMap,
@@ -18,7 +19,8 @@ import type {
   SkirmishIntelId,
   WaveModifierId,
 } from '../types';
-import { rollStray } from './nodeEncounters';
+import { sampleWithoutRepeats } from '../random';
+import { getRegularKinds, getStrayPool } from './nodeEncounters';
 import { SKIRMISH_INTEL_SPECS } from './routeFeatures';
 
 export function createSeededRng(seed: number): () => number {
@@ -519,34 +521,71 @@ function applyRank(actMap: ActMap, seed: number, rank: AscensionLevel): ActMap {
     const stop = pool[Math.floor(rng() * pool.length)];
     stop.skyEventModifier = rng() < 0.5 ? 'flak_barrage' : 'high_altitude_crosswind';
   }
-  return rollStrays(actMap, seed);
+  return actMap;
 }
 
-/** Rolls for every stop, with its own dice, so a stop has the same stray at every rank. */
-function rollStrays(actMap: ActMap, seed: number): ActMap {
-  const { act, bossKind } = actMap;
+/** The cats that fly in the acts of these bosses. */
+export function getKnownCats(beaten: readonly BossKindId[]): Set<EnemyKind> {
+  return new Set(
+    ([1, 2, 3] as const).flatMap((act) =>
+      ACT_BOSS_POOLS[act]
+        .filter((boss) => beaten.includes(boss.kind))
+        .flatMap((boss) => getRegularKinds({ act, actBossKind: boss.kind }))
+    )
+  );
+}
+
+/** Rival Ace Duels, hangars and bosses have no strays. */
+function hasStray(node: RunMapNode): boolean {
+  return node.type !== 'hangar' && node.type !== 'boss' && node.skyEventModifier !== 'rival_ace_duel';
+}
+
+/** The fights with strays a player may have flown last before this stop, past any without. */
+function getPreviousStrayFights(nodes: readonly RunMapNode[], node: RunMapNode): RunMapNode[] {
+  return nodes
+    .filter((n) => n.nextIds.includes(node.id))
+    .flatMap((n) => (hasStray(n) ? [n] : getPreviousStrayFights(nodes, n)));
+}
+
+/**
+ * Rolls one stray for every fight, with its own dice. No route meets the same stray twice in a row:
+ * a stop with no cat left sends the roll back to the stop before.
+ */
+function rollStrays(actMap: ActMap, seed: number, beaten?: readonly BossKindId[]): ActMap {
+  const { act, bossKind, nodes } = actMap;
   const rng = createSeededRng(seed + act * 104729);
-  for (const node of actMap.nodes) {
-    const stray = rollStray({ act, actBossKind: bossKind }, rng);
-    if (node.type !== 'hangar' && node.type !== 'boss') node.strayKind = stray;
+  const pool = getStrayPool({ act, actBossKind: bossKind }, beaten && getKnownCats(beaten));
+  const fights = nodes.filter(hasStray).sort((a, b) => a.row - b.row);
+  const previous = fights.map((fight) => getPreviousStrayFights(nodes, fight));
+
+  const rollFrom = (i: number): boolean => {
+    if (i === fights.length) return true;
+    for (const kind of sampleWithoutRepeats(pool, pool.length, rng)) {
+      if (previous[i].some((p) => p.strayKind === kind)) continue;
+      fights[i].strayKind = kind;
+      if (rollFrom(i + 1)) return true;
+    }
+    fights[i].strayKind = undefined;
+    return false;
+  };
+  if (!rollFrom(0)) {
+    // Too few cats known to avoid repeats.
+    for (const fight of fights) fight.strayKind = pool[Math.floor(rng() * pool.length)];
   }
   return actMap;
 }
 
+/** `beaten`: bosses this save has beaten, which decide who may stray in. Left out, all of them count. */
 export function generateRunMap(
   seed: number,
   bossPools: BossPools = {},
-  rank: AscensionLevel = 0
+  rank: AscensionLevel = 0,
+  beaten?: readonly BossKindId[]
 ): RunMapGraph {
   const rng = createSeededRng(seed);
-  return {
-    seed,
-    acts: [
-      applyRank(generateActMap(1, rng, bossPools), seed, rank),
-      applyRank(generateActMap(2, rng, bossPools), seed, rank),
-      applyRank(generateActMap(3, rng, bossPools), seed, rank),
-    ],
-  };
+  const makeAct = (act: 1 | 2 | 3) =>
+    rollStrays(applyRank(generateActMap(act, rng, bossPools), seed, rank), seed, beaten);
+  return { seed, acts: [makeAct(1), makeAct(2), makeAct(3)] };
 }
 
 export function getActMap(map: RunMapGraph, act: 1 | 2 | 3): ActMap {

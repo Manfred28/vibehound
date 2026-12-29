@@ -126,6 +126,9 @@ const RUNS_UNTIL_EARLY_PAGES = 7;
 
 export const hasBeaten = (meta: MetaSaveState, boss: BossKindId): boolean =>
   (meta.bossKills[boss] ?? 0) > 0;
+/** Every boss this save has beaten at least once. */
+export const getBeatenBosses = (meta: MetaSaveState): BossKindId[] =>
+  (Object.keys(meta.bossKills) as BossKindId[]).filter((boss) => hasBeaten(meta, boss));
 export const isRestored = (meta: MetaSaveState, id: ChartPageId): boolean =>
   meta.restoredPages.includes(id);
 

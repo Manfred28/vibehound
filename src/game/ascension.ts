@@ -113,11 +113,20 @@ export function getSquadRules(rank: AscensionLevel, act: 1 | 2 | 3): SquadRules 
 }
 
 /**
- * Rank 1: who may stray into each act. Every fight rolls one of them (`rollStray`).
- * An act's strays share a role, and so a hull: light in Act 1, sniper in Act 2, heavy in Act 3.
+ * Rank 1: who may stray into each act. The map rolls one of them for every fight, among the cats
+ * of bosses the player has beaten (`getStrayPool`). Picked by the hull they cost: decision 0061.
  */
 export const STRAYS: Record<1 | 2 | 3, readonly EnemyKind[]> = {
-  1: ['spider_skitter', 'magma_lynx', 'hell_imp'],
-  2: ['siamese_sniper', 'hell_warlock', 'eldritch_ocular', 'light_oracle_birman'],
-  3: ['hell_gargoyle', 'calico_bomber', 'spider_weaver', 'magma_tortie', 'void_maine_coon'],
+  1: [
+    'spider_skitter', 'magma_lynx', 'hell_imp', 'hell_warlock', 'magma_tortie', 'spider_weaver',
+    'light_seraph_ragdoll', 'eldritch_ocular', 'void_sphynx',
+  ],
+  2: [
+    'siamese_sniper', 'hell_warlock', 'eldritch_ocular', 'light_oracle_birman', 'spider_skitter',
+    'spider_weaver', 'void_maine_coon', 'hell_gargoyle', 'void_sphynx', 'tabby_scout',
+  ],
+  3: [
+    'hell_gargoyle', 'calico_bomber', 'spider_weaver', 'magma_tortie', 'void_maine_coon',
+    'siamese_sniper', 'hell_warlock',
+  ],
 };

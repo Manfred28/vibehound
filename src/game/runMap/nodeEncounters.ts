@@ -58,14 +58,16 @@ export function getRegularKinds(
   return (enc.actBossKind && BOSS_PACKS[enc.actBossKind]?.kinds) ?? ACT_ROSTERS[enc.act];
 }
 
-/** One stray for a whole fight, never a cat that already flies there. */
-export function rollStray(
+/** Who may stray into an act: never a cat that already flies there. Without `known`, any cat may. */
+export function getStrayPool(
   enc: Pick<CombatEncounterConfig, 'act' | 'actBossKind'>,
-  rng: () => number
-): EnemyKind {
+  known?: ReadonlySet<EnemyKind>
+): EnemyKind[] {
   const locals = getRegularKinds(enc);
   const pool = STRAYS[enc.act].filter((kind) => !locals.includes(kind));
-  return pool[Math.floor(rng() * pool.length)];
+  const met = known ? pool.filter((kind) => known.has(kind)) : pool;
+  // A save with too few wins on record still gets its strays.
+  return met.length > 0 ? met : pool;
 }
 
 export function buildCombatEncounter(
@@ -240,7 +242,7 @@ export function buildWaveRosterForEncounter(
     return roster;
   }
   // Maps saved before strays were rolled have none: they get the first of the pool.
-  const stray = enc.strayKind ?? rollStray(enc, () => 0);
+  const stray = enc.strayKind ?? getStrayPool(enc)[0];
   return [...roster, { kind: stray, count: waveNum === 1 ? 1 : 2 }];
 }
 
