@@ -201,7 +201,7 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     pivotY: 0.48,
   },
   player_broadhead: {
-    src: './src/assets/images/plane_iron_broadhead_1798125436656.jpg',
+    src: './src/assets/images/plane_iron_broadhead_v2_1798637634441.jpg',
     articulatedKind: 'bank_roll',
     maxDim: 272,
     pivotX: 0.5,
@@ -261,7 +261,7 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   },
   boss_zeppelin: {
     src: './src/assets/images/cat_boss_baron_1795831768647.jpg',
-    sheetSrc: './src/assets/images/boss_zeppelin_sheet_1797043605393.jpg',
+    sheetSrc: './src/assets/images/boss_zeppelin_sheet_v3_1798637631178.jpg',
     sheetFrameCount: 3,
     sheetRefFrame: 0,
     articulatedKind: 'shield_brace',
@@ -277,7 +277,7 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     pivotY: 0.56,
   },
   spider_weaver: {
-    src: './src/assets/images/spider_weaver_cat_v2_1796911936338.jpg',
+    src: './src/assets/images/spider_weaver_cat_v3_1798637636934.jpg',
     articulatedKind: 'mage_cast',
     maxDim: 288,
     pivotX: 0.5,
@@ -354,6 +354,9 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   },
   boss_purrdition: {
     src: './src/assets/images/boss_purrdition_clean_1798635071076.jpg',
+    sheetSrc: './src/assets/images/boss_purrdition_sheet_1798637633772.jpg',
+    sheetFrameCount: 3,
+    sheetRefFrame: 0,
     articulatedKind: 'wing_flap',
     maxDim: 496,
     pivotX: 0.5,
@@ -425,7 +428,7 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     pivotY: 0.52,
   },
   boss_nyx_ascendant: {
-    src: './src/assets/images/boss_nyx_ascendant_1796648524489.jpg',
+    src: './src/assets/images/boss_nyx_ascendant_v2_1798637633992.jpg',
     articulatedKind: 'wing_flap',
     maxDim: 480,
     pivotX: 0.5,

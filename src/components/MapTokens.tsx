@@ -39,7 +39,7 @@ import magmaLynxUrl from '../assets/images/magma_lynx_v2_1796154977004.jpg';
 import magmaTortieUrl from '../assets/images/magma_tortie_v2_1796154981075.jpg';
 import spiderFangUrl from '../assets/images/spider_fang_cat_v2_1796985524102.jpg';
 import spiderSkitterUrl from '../assets/images/spider_skitter_cat_v3_1796985549618.jpg';
-import spiderWeaverUrl from '../assets/images/spider_weaver_cat_v2_1796911936338.jpg';
+import spiderWeaverUrl from '../assets/images/spider_weaver_cat_v3_1798637636934.jpg';
 import vaultKoratUrl from '../assets/images/vault_korat_1798572370955.jpg';
 import vaultMunchkinUrl from '../assets/images/vault_munchkin_1798572371392.jpg';
 import vaultPersianUrl from '../assets/images/vault_persian_1798572394766.jpg';
