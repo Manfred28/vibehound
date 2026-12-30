@@ -244,6 +244,8 @@ export interface TwinLinkConduitHazard {
   phase?: 'slack' | 'warning' | 'live';
   phaseTimer?: number;
   slackSec?: number;
+  /** Shorter slack for a new wire's first turn; cleared once it has been live. */
+  openingSlackSec?: number;
   warningSec?: number;
   liveSec?: number;
   maxLength?: number;

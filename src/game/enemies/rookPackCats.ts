@@ -32,12 +32,14 @@ import type { EnemyArchetypeHandler } from './types';
 // ==================== ROOK'S PACK (THE BACK ROOM) ====================
 
 const PARTNER_SLACK_SEC = 2.2;
+/** A new wire warns sooner: Partners live about 3s, so most never got to use one. */
+const PARTNER_OPENING_SLACK_SEC = 1.0;
 const PARTNER_WARNING_SEC = 0.7;
 const PARTNER_LIVE_SEC = 1.6;
 const PARTNER_WIRE_MAX_LEN = 280;
 const PARTNER_ELITE_WIRE_MAX_LEN = 340;
 const PARTNER_ELITE_SPIN_RAD_PER_SEC = 0.8;
-const PARTNER_WIRE_SWEEP_SPEED = 110;
+const PARTNER_WIRE_SWEEP_SPEED = 160;
 const PARTNER_SHOT_VISIBLE_SPEED = 215;
 
 const BOUNCER_WALL_WARNING_SEC = 1.0;
@@ -170,6 +172,7 @@ function pairOrChipPartner(e: EnemyUnit, world: EngineWorldState, act: number): 
       phase: 'slack',
       phaseTimer: 0,
       slackSec: PARTNER_SLACK_SEC,
+      openingSlackSec: PARTNER_OPENING_SLACK_SEC,
       warningSec: PARTNER_WARNING_SEC,
       liveSec: PARTNER_LIVE_SEC,
       maxLength: eliteWire ? PARTNER_ELITE_WIRE_MAX_LEN : PARTNER_WIRE_MAX_LEN,
@@ -247,6 +250,7 @@ function pairOrChipPartner(e: EnemyUnit, world: EngineWorldState, act: number): 
     phase: 'slack',
     phaseTimer: 0,
     slackSec: PARTNER_SLACK_SEC,
+      openingSlackSec: PARTNER_OPENING_SLACK_SEC,
     warningSec: PARTNER_WARNING_SEC,
     liveSec: PARTNER_LIVE_SEC,
     maxLength: eliteWire ? PARTNER_ELITE_WIRE_MAX_LEN : PARTNER_WIRE_MAX_LEN,
@@ -264,8 +268,8 @@ function pairOrChipPartner(e: EnemyUnit, world: EngineWorldState, act: number): 
 /**
  * 1. Card Partner (`card_partner`) — Light, 75 hull in Act 1.
  * Pairs with the nearest free Partner (or throws a floating poker chip when alone).
- * Slack (2.2s, faint harmless wire + 1 aimed shot each) -> Warning (0.7s, taut >= 180px from player)
- * -> Live (1.6s, <= 280px long, sweeps at 110 px/s, 10 damage, hits at most once).
+ * Slack (1.0s for a new wire, then 2.2s, faint harmless wire + 1 aimed shot each) -> Warning (0.7s, taut >= 180px from player)
+ * -> Live (1.6s, <= 280px long, sweeps at 160 px/s, 10 damage, hits at most once).
  * Elite: wire up to 340px, turning at 0.8 rad/s while live.
  */
 export const cardPartnerHandler: EnemyArchetypeHandler = {
