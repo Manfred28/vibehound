@@ -200,14 +200,14 @@ describe('Articulated sprite edge feathering', () => {
 });
 
 describe('Combat sprite animation coverage (100% roster)', () => {
-  it('animates 100% of all 49 combat units with 8 verified in-sync 3-frame sheets on disk and 41 articulated units', () => {
+  it('animates 100% of all 50 combat units with 8 verified in-sync 3-frame sheets on disk and 42 articulated units', () => {
     const summary = getCombatSpriteAnimationManifestSummary();
-    // 49 units: 46 previous + 3 Rook Back Room cats (card_partner, card_bouncer, card_dealer).
-    expect(summary.totalCombatUnits).toBe(49);
-    expect(summary.animatedUnits).toBe(49);
+    // 50 units: 49 previous + Nyx's void_eclipse.
+    expect(summary.totalCombatUnits).toBe(50);
+    expect(summary.animatedUnits).toBe(50);
     expect(summary.staticUnits).toEqual([]);
     expect(summary.handPaintedSheetUnits.length).toBe(8);
-    expect(summary.articulatedOnlyUnits.length).toBe(41);
+    expect(summary.articulatedOnlyUnits.length).toBe(42);
     expect(summary.articulatedOnlyUnits).toEqual(
       expect.arrayContaining([
         'treasure_cat',
@@ -217,6 +217,7 @@ describe('Combat sprite animation coverage (100% roster)', () => {
         'card_partner',
         'card_bouncer',
         'card_dealer',
+        'void_eclipse',
       ])
     );
 

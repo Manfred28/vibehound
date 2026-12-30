@@ -59,10 +59,10 @@ describe('Boss packs', () => {
     }
   });
 
-  it('the bosses of a new chart keep the usual cats', () => {
-    for (const boss of ['boss_zeppelin', 'boss_ignis', 'boss_nyx_void'] as const) {
-      expect(bringsOwnCats(boss)).toBe(false);
-    }
+  it('of the bosses of a new chart, only Nyx brings her own cats', () => {
+    expect(bringsOwnCats('boss_zeppelin')).toBe(false);
+    expect(bringsOwnCats('boss_ignis')).toBe(false);
+    expect(bringsOwnCats('boss_nyx_void')).toBe(true);
   });
 
   it('a stray is never one of the pack', () => {

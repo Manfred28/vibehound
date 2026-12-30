@@ -310,6 +310,58 @@ export interface CardDealerLanesHazard {
   sourceLabel: string;
 }
 
+/**
+ * Eclipse Chartreux (`void_eclipse`): a black moon throws a band of shadow from the cat to the edge
+ * of the sky. Each flare burns everything outside the band.
+ */
+export interface MoonEclipseHazard {
+  ownerEnemyId: number;
+  ownerKind: EnemyKind;
+  /** Where the band starts: the cat, which stands still meanwhile. */
+  x: number;
+  y: number;
+  /** Direction of the band, and which way it turns while the flares burn. */
+  angle: number;
+  turnDir: 1 | -1;
+  halfWidth: number;
+  age: number;
+  /** Seconds before the first flare. */
+  riseSec: number;
+  flareCount: number;
+  flareGapSec: number;
+  burnSec: number;
+  damage: number;
+  accuracy: number;
+  hasHitPlayer: boolean;
+  flaresHeard: number;
+  sourceLabel: string;
+}
+
+/** Eclipse Tuxedo (`void_tuxedo`): the line his dash leaves in the sky, which opens a moment later. */
+export interface FencingCutHazard {
+  ownerEnemyId: number;
+  ownerKind: EnemyKind;
+  x1: number;
+  y1: number;
+  /** Tip of the cut so far. */
+  x2: number;
+  y2: number;
+  /** Seconds of dash left: the cut is still being drawn, toward `endX`, `endY`. */
+  dashLeft: number;
+  endX: number;
+  endY: number;
+  /** Counts up once the cut is finished. */
+  age: number;
+  holdSec: number;
+  burstSec: number;
+  halfWidth: number;
+  damage: number;
+  accuracy: number;
+  hasHitPlayer: boolean;
+  burstSoundPlayed: boolean;
+  sourceLabel: string;
+}
+
 /** Endgame Bounty Variant (Black-Market Heist): Mid-stage crimson flare to double Escrow spoils & add 2nd Mutator. */
 export interface HeistFlareHazard {
   x: number;

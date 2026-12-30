@@ -4,6 +4,7 @@
  * renderer already draws for a player is used (docs/VERIFICATION_RULES.md).
  */
 import { ENEMY_BULLET_SPEED_MULT } from '../../src/game/world/enemyBullets';
+import { getCutFuse, getEclipseTurnRate } from '../../src/game/engine/nyxHazards';
 import type { EnemyUnit } from '../../src/game/world/enemyTypes';
 import type { EngineWorldState } from '../../src/game/world/worldTypes';
 import { readTrick } from './trickThreats';
@@ -73,6 +74,19 @@ export type Threat =
       zone: EngineWorldState['sanctuaryZones'][number];
       from: number;
       to: number;
+      damage: number;
+    }
+  | {
+      /** Everything outside a slowly turning band burns at each of `flares`. */
+      kind: 'shade';
+      x: number;
+      y: number;
+      angle: number;
+      turn: number;
+      turnFrom: number;
+      hw: number;
+      flares: number[];
+      burn: number;
       damage: number;
     }
   | { kind: 'slow'; x: number; y: number; r: number; from: number; to: number; damage: number }
@@ -413,6 +427,41 @@ export const HAZARD_READERS: Record<string, HazardReader> = {
       }
     }
   },
+  moonEclipses: (w, out) => {
+    for (const h of w.moonEclipses) {
+      if (h.hasHitPlayer) continue;
+      const first = h.riseSec - h.age;
+      out.push({
+        kind: 'shade',
+        x: h.x,
+        y: h.y,
+        angle: h.angle,
+        turn: first > 0 ? 0 : getEclipseTurnRate(h, Math.hypot(w.player.x - h.x, w.player.y - h.y)),
+        turnFrom: Math.max(0, first),
+        hw: h.halfWidth,
+        flares: Array.from({ length: h.flareCount }, (_, i) => first + i * h.flareGapSec).filter((t) => t + h.burnSec > 0),
+        burn: h.burnSec,
+        damage: h.damage,
+      });
+    }
+  },
+  fencingCuts: (w, out) => {
+    for (const h of w.fencingCuts) {
+      if (h.hasHitPlayer) continue;
+      const fuse = getCutFuse(h);
+      out.push({
+        kind: 'segment',
+        x1: h.x1,
+        y1: h.y1,
+        x2: h.endX,
+        y2: h.endY,
+        hw: h.halfWidth,
+        from: Math.max(0, fuse),
+        to: fuse + h.burstSec,
+        damage: h.damage,
+      });
+    }
+  },
   sirenBeacons: notInRuns,
   heistFlares: notInRuns,
   stormEye: notInRuns,
@@ -520,6 +569,24 @@ function readEnemy(e: EnemyUnit, out: Threat[]): void {
       for (const a of e.bossSpecialLanes ?? [e.telegraphAngle]) {
         out.push(ray(e.x, e.y, a, FAR, 8, t, t + 1.2, WINDUP_DAMAGE));
       }
+      break;
+    case 'void_tuxedo':
+      if (e.dashState === 'lunge') {
+        out.push(ray(e.x, e.y, e.telegraphAngle, FAR, 8, t, t + 0.6, WINDUP_DAMAGE));
+        break;
+      }
+      // His own body, down the drawn dash line.
+      out.push({
+        kind: 'segment',
+        x1: e.x,
+        y1: e.y,
+        x2: e.blinkTargetX ?? e.x,
+        y2: e.blinkTargetY ?? e.y,
+        hw: e.radius * BODY_SCALE,
+        from: t,
+        to: t + 0.75,
+        damage: BODY_DAMAGE,
+      });
       break;
     case 'vault_munchkin': {
       const offs = e.isElite ? [-0.6, -0.3, 0, 0.3, 0.6] : [-0.35, 0, 0.35];

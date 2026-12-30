@@ -19,6 +19,7 @@ export type EnemyKind =
   | 'hell_warlock'
   | 'void_sphynx'
   | 'void_maine_coon'
+  | 'void_eclipse'
   | 'void_tuxedo'
   | 'eldritch_mawcat'
   | 'eldritch_ocular'

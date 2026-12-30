@@ -144,14 +144,20 @@ export const TOO_HARD_STRAYS: Record<1 | 2 | 3, readonly EnemyKind[]> = {
   1: [
     'vault_persian', 'vault_korat', 'eldritch_mawcat', 'light_oracle_birman', 'magma_caracal',
     'void_maine_coon', 'hell_gargoyle', 'light_bastion_shorthair', 'spider_fang', 'card_bouncer',
+    // Placeholder until `npm run stray-lab` has judged them.
+    'void_eclipse', 'void_tuxedo',
   ],
   2: [
     'vault_korat', 'light_seraph_ragdoll', 'hell_imp', 'eldritch_mawcat', 'calico_bomber',
     'light_bastion_shorthair', 'spider_fang', 'card_bouncer',
+    // Placeholder until `npm run stray-lab` has judged them.
+    'void_eclipse', 'void_tuxedo',
   ],
   3: [
     'light_seraph_ragdoll', 'vault_persian', 'vault_munchkin', 'spider_skitter', 'eldritch_ocular',
     'hell_imp', 'vault_korat', 'magma_caracal', 'magma_lynx', 'tabby_scout', 'eldritch_mawcat',
     'spider_fang', 'card_bouncer',
+    // Placeholder until `npm run stray-lab` has judged them.
+    'light_bastion_shorthair', 'light_oracle_birman',
   ],
 };

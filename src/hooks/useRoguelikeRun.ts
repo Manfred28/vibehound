@@ -29,7 +29,7 @@ import {
   rollModuleDraftChoices,
   rollRareModuleOffer,
 } from '../game/ordnance/draftPool';
-import { upgradeModuleItem } from '../game/ordnance/moduleCatalog';
+import { createModuleItem, upgradeModuleItem } from '../game/ordnance/moduleCatalog';
 import { recordRunStep } from '../game/persistence/choiceLog';
 import {
   loadActiveRun,
@@ -192,6 +192,15 @@ function rollBazaarStock(run: RunState, nodeId: string): BazaarStock {
   });
 }
 
+/** Local testing only: roughly what a run carries by Act 2 or 3. */
+function getSandboxSlots(act: 2 | 3): Pick<BarrelState, 'slotCount' | 'slots'> {
+  const slotCount = act === 3 ? 8 : 6;
+  const ids: ModuleArchetypeId[] = [
+    'twin_barrel', 'deadeye_lens', 'rivet_bolt', 'on_crit_trigger', 'heavy_brass', 'rail_slug',
+  ];
+  return { slotCount, slots: Array.from({ length: slotCount }, (_, i) => (ids[i] ? createModuleItem(ids[i], true) : null)) };
+}
+
 export function useRoguelikeRun(): RoguelikeRunController {
   const [meta, setMeta] = useState<MetaSaveState>(() => loadMetaSave());
   const [run, setRun] = useState<RunState | null>(() => loadActiveRun());
@@ -248,12 +257,16 @@ export function useRoguelikeRun(): RoguelikeRunController {
       const effectiveAscension: AscensionLevel = chillMode ? 0 : ascension;
       const seed = Math.floor(Date.now() % 2147483647) || 1337;
       const bossPools = { ...getBossPools(landed) };
+      let firstAct: 1 | 2 | 3 = 1;
       if (isDevSandboxEnabled() && typeof window !== 'undefined') {
-        const forcedBoss = new URLSearchParams(window.location.search).get('boss');
+        const params = new URLSearchParams(window.location.search);
+        const forcedBoss = params.get('boss');
         if (forcedBoss) {
           for (const actNum of [1, 2, 3] as const) {
             if (ACT_BOSS_POOLS[actNum].some((b) => b.kind === forcedBoss)) {
               bossPools[actNum] = [forcedBoss as BossKindId];
+              // `&skip` starts in that boss's act, with a barrel to match.
+              if (params.has('skip')) firstAct = actNum;
             }
           }
         }
@@ -265,12 +278,16 @@ export function useRoguelikeRun(): RoguelikeRunController {
         planeId,
         ascension: effectiveAscension,
         ...(chillMode ? { chillMode: true } : {}),
-        act: 1,
+        act: firstAct,
         map,
         currentNodeId: null,
         hull: 0,
         brassScrip: 30 + bonusScrip,
-        barrel: { ...barrel, reserveCapacity: barrel.reserveCapacity + bonusReserve },
+        barrel: {
+          ...barrel,
+          ...(firstAct !== 1 ? getSandboxSlots(firstAct) : {}),
+          reserveCapacity: barrel.reserveCapacity + bonusReserve,
+        },
         relicIds: [plane.starterRelicId],
         airframeTweaks: [],
         elitesSlain: 0,

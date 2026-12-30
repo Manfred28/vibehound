@@ -8,6 +8,7 @@
  * is calibrated against real players.
  */
 import { getCloudEdge, getGunRate } from '../../src/game/engine/flightSky';
+import { isInEclipseShade } from '../../src/game/engine/nyxHazards';
 import { ENEMY_BULLET_CAP, WORLD_H, WORLD_W } from '../../src/game/world/constants';
 import type { EnemyBullet } from '../../src/game/world/enemyBullets';
 import type { EngineWorldState } from '../../src/game/world/worldTypes';
@@ -91,6 +92,12 @@ function outsideSanctuary(t: Extract<Threat, { kind: 'outside' }>, x: number, y:
   return angleGap(Math.atan2(dy, dx), spun) > z.sectorHalfAngle - 0.06;
 }
 
+/** Slightly narrower than the band, as a careful player would treat it. */
+function outsideShade(t: Extract<Threat, { kind: 'shade' }>, x: number, y: number, time: number): boolean {
+  const angle = t.angle + t.turn * Math.max(0, time - t.turnFrom);
+  return !isInEclipseShade({ x: t.x, y: t.y, halfWidth: t.hw - 10 }, angle, x, y);
+}
+
 /** Whether a threat connects while flying (x0, y0) -> (x1, y1) during [t0, t1]. */
 function connects(t: Threat, x0: number, y0: number, x1: number, y1: number, t0: number, t1: number): boolean {
   switch (t.kind) {
@@ -148,6 +155,8 @@ function connects(t: Threat, x0: number, y0: number, x1: number, y1: number, t0:
     }
     case 'outside':
       return t.from <= t1 && t.to >= t0 && outsideSanctuary(t, x1, y1, t1);
+    case 'shade':
+      return t.flares.some((at) => at <= t1 && at + t.burn >= t0) && outsideShade(t, x1, y1, t1);
     case 'body':
       return (
         sweptDist(x0 - t.x - t.vx * t0, y0 - t.y - t.vy * t0, x1 - t.x - t.vx * t1, y1 - t.y - t.vy * t1) <=
@@ -204,6 +213,12 @@ function lingeringCost(t: Threat, x: number, y: number): number {
       const z = t.zone;
       if (z.kind === 'ring') return 6 + (Math.hypot(x - z.x, y - z.y) - z.radius) * 0.03;
       return 6 + angleGap(Math.atan2(y - z.y, x - z.x), z.sectorAngle) * 5;
+    }
+    case 'shade': {
+      // Head for the shade before the flares, and stay while any are left.
+      if (t.flares.at(-1)! + t.burn < HORIZON || !outsideShade(t, x, y, HORIZON)) return 0;
+      const across = Math.abs((y - t.y) * Math.cos(t.angle) - (x - t.x) * Math.sin(t.angle));
+      return 6 + Math.max(0, across - t.hw) * 0.03;
     }
     default:
       return 0;

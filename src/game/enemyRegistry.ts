@@ -30,7 +30,6 @@ import {
   eldritchOcularHandler,
   voidMaineCoonHandler,
   voidSphynxHandler,
-  voidTuxedoHandler,
 } from './enemies/endlessDarkVoid';
 import {
   voidLocustHandler,
@@ -49,6 +48,7 @@ import {
   vaultMunchkinHandler,
   vaultPersianHandler,
 } from './enemies/treasuryCats';
+import { voidEclipseHandler, voidTuxedoHandler } from './enemies/nyxPackCats';
 import {
   cardBouncerHandler,
   cardDealerHandler,
@@ -80,6 +80,7 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetypeHandler> = {
   hell_warlock: hellWarlockHandler,
   void_sphynx: voidSphynxHandler,
   void_maine_coon: voidMaineCoonHandler,
+  void_eclipse: voidEclipseHandler,
   void_tuxedo: voidTuxedoHandler,
   eldritch_mawcat: eldritchMawcatHandler,
   eldritch_ocular: eldritchOcularHandler,
