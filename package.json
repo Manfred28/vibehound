@@ -15,7 +15,8 @@
     "flight-sim": "tsx scripts/flightLogSim.ts",
     "engine-trace": "tsx scripts/engineTrace.ts",
     "lint:types": "tsc --noEmit",
-    "build-lab": "tsx scripts/buildLab.ts"
+    "build-lab": "tsx scripts/buildLab.ts",
+    "stray-lab": "tsx scripts/strayLab.ts"
   },
   "dependencies": {
     "firebase": "^13.4.0",

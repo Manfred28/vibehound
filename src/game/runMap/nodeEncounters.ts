@@ -61,14 +61,16 @@ export function getRegularKinds(
   return (enc.actBossKind && BOSS_PACKS[enc.actBossKind]?.kinds) ?? ACT_ROSTERS[enc.act];
 }
 
-/** One stray for a whole fight, never a cat that already flies there. */
-export function rollStray(
+/**
+ * Who may stray into an act: never a cat that already flies there, nor one outside `known`.
+ * Left out, every cat is known.
+ */
+export function getStrayPool(
   enc: Pick<CombatEncounterConfig, 'act' | 'actBossKind'>,
-  rng: () => number
-): EnemyKind {
+  known?: ReadonlySet<EnemyKind>
+): EnemyKind[] {
   const locals = getRegularKinds(enc);
-  const pool = STRAYS[enc.act].filter((kind) => !locals.includes(kind));
-  return pool[Math.floor(rng() * pool.length)];
+  return STRAYS[enc.act].filter((kind) => !locals.includes(kind) && (!known || known.has(kind)));
 }
 
 export function buildCombatEncounter(
@@ -238,13 +240,12 @@ export function buildWaveRosterForEncounter(
     enc.ascension < 1 ||
     enc.isBossNode ||
     enc.flight ||
-    enc.skyEventModifier === 'rival_ace_duel'
+    enc.skyEventModifier === 'rival_ace_duel' ||
+    !enc.strayKind
   ) {
     return roster;
   }
-  // Maps saved before strays were rolled have none: they get the first of the pool.
-  const stray = enc.strayKind ?? rollStray(enc, () => 0);
-  return [...roster, { kind: stray, count: waveNum === 1 ? 1 : 2 }];
+  return [...roster, { kind: enc.strayKind, count: waveNum === 1 ? 1 : 2 }];
 }
 
 function getActRoster(

@@ -746,7 +746,7 @@ export interface RunMapNode {
   skyEventModifier?: WaveModifierId;
   skirmishIntel?: SkirmishIntelId;
   airspaceFront?: AirspaceFrontId;
-  /** Who strays into this fight from Ascension 1. Rolled with the map, so a retry meets the same cat. */
+  /** Who strays into this fight from Ascension 1, if anyone. Rolled with the map, so a retry meets the same cat. */
   strayKind?: EnemyKind;
 }
 

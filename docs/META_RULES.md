@@ -17,7 +17,7 @@
    - All of it together may raise the win rate by at most 10 points at any rank. Measured at rank 5 before the route and hangar changes: 34% without, 42% with.
    - Never damage. Every upgrade can be switched off.
 4. **Ascension ranks add up** (`src/game/ascension.ts`). Players see them as **Altitude**; code, saves and docs keep the old name. In the story, the music is slipping.
-   - 1 Restless Sky: enemies from another region join every wave outside boss fights. Each fight rolls one kind from its act's pool (`STRAYS`), the same for all its waves. A pool holds one role, so every roll has the same hull, and never a cat that already flies in that fight.
+   - 1 Restless Sky: enemies from another region join every wave outside boss fights. The map rolls one kind per fight from its act's pool (`STRAYS`), the same for all its waves. Only cats that fly with a boss the player has beaten can come, never one that already flies in that fight, and no route meets the same stray twice in a row (decision `0062`).
    - 2 Loose Parts: aces carry a stray relic, a 4s shield or a slow burst when they fall. Boss recovery is 25%, not 40%.
    - 3 Bad Weather: one skirmish per act has flak or crosswind, named on the map. +2 damage per hit.
    - 4 Short Supply: Bazaar +15%, hangars repair 30% less, and one spare hangar per act is a skirmish. The one before the boss stays. Every enemy, bosses too, has 12% more Hull.

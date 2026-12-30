@@ -3,7 +3,7 @@
 ## Metadata
 - **Date**: `2026-12-29`
 - **Game/Balance Version**: `1.18.50`
-- **Status**: `Accepted`
+- **Status**: `Accepted`; pools replaced by `0062`
 - **Affected Files**: `src/game/ascension.ts`, `src/game/runMap/nodeEncounters.ts`, `src/game/runMap/mapGenerator.ts`, `src/game/types.ts`
 
 ## Context & Observed Data

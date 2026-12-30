@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHeadlessCanvas, installHeadlessBrowserGlobals } from '../../../scripts/lib/headlessEngine';
-import { STRAYS } from '../ascension';
+import { STRAYS, TOO_HARD_STRAYS } from '../ascension';
 import { compileBarrelPlan } from '../chainCompiler';
 import { getCanonicalEnemyHp } from '../enemies/scaling';
 import { WinghoundEngine } from '../engine';
@@ -8,7 +8,7 @@ import { FINAL_VERSES } from '../engine/finalVerse';
 import { damagePlayer, SAFE_RETURN_HULL } from '../engine/playerDamage';
 import { compileFlatDefenseProfile } from '../flight/defense';
 import { createStarterBarrel } from '../ordnance/draftPool';
-import { ACT_BOSS_POOLS, generateRunMap, getActMap } from '../runMap/mapGenerator';
+import { ACT_BOSS_POOLS, generateRunMap, getActMap, getAllRegularKinds, getKnownCats } from '../runMap/mapGenerator';
 import { bringsOwnCats, buildCombatEncounter, buildWaveRosterForEncounter, getRegularKinds } from '../runMap/nodeEncounters';
 import type { AscensionLevel, BossKindId, RunNodeType, RunStats } from '../types';
 
@@ -69,15 +69,20 @@ describe('Boss packs', () => {
     for (const act of [1, 2, 3] as const) {
       for (const { kind } of ACT_BOSS_POOLS[act]) {
         for (const enc of fights(kind, act, 1)) {
-          // Maps saved before strays were rolled carry none.
-          for (const e of [enc, { ...enc, strayKind: undefined }]) {
-            if (e.skyEventModifier === 'rival_ace_duel') continue;
-            const stray = buildWaveRosterForEncounter(e, 1).at(-1)!.kind;
-            expect(STRAYS[act]).toContain(stray);
-            expect(getRegularKinds(e)).not.toContain(stray);
-          }
+          if (enc.skyEventModifier === 'rival_ace_duel') continue;
+          const stray = buildWaveRosterForEncounter(enc, 1).at(-1)!.kind;
+          expect(STRAYS[act]).toContain(stray);
+          expect(getRegularKinds(enc)).not.toContain(stray);
         }
       }
+    }
+  });
+
+  it('every regular cat has been judged as a stray for every act (docs/ENEMY_RULES.md, rule 8)', () => {
+    const usual = { 1: 'boss_zeppelin', 2: 'boss_ignis', 3: 'boss_nyx_void' } as const;
+    for (const act of [1, 2, 3] as const) {
+      const judged = [...getRegularKinds({ act, actBossKind: usual[act] }), ...STRAYS[act], ...TOO_HARD_STRAYS[act]];
+      expect([...judged].sort()).toEqual([...getAllRegularKinds()].sort());
     }
   });
 });
@@ -92,26 +97,67 @@ describe('Ascension ranks', () => {
     expect(waves(5, 'boss')).toEqual(waves(0, 'boss'));
   });
 
-  it('1: each fight rolls its own stray, the same in every wave and on every retry', () => {
+  it('1: each fight keeps its stray in every wave and on every retry, and every stray of the pool turns up', () => {
     const met = { 1: new Set<string>(), 2: new Set<string>(), 3: new Set<string>() };
-    let mixedActs = 0;
     for (let seed = 1; seed < 40; seed += 1) {
       const map = generateRunMap(seed, {}, 1);
       expect(generateRunMap(seed, {}, 1)).toEqual(map);
       for (const act of map.acts) {
-        const inAct = new Set<string>();
         for (const node of act.nodes.filter((n) => n.type === 'skirmish' || n.type === 'elite')) {
           const enc = buildCombatEncounter(act, node, 1);
           const strays = [1, 2, 3].map((wave) => buildWaveRosterForEncounter(enc, wave).at(-1)!.kind);
           expect(new Set(strays)).toEqual(new Set([node.strayKind]));
-          inAct.add(strays[0]);
           met[act.act].add(strays[0]);
         }
-        if (inAct.size > 1) mixedActs += 1;
       }
     }
     for (const act of [1, 2, 3] as const) expect([...met[act]].sort()).toEqual([...STRAYS[act]].sort());
-    expect(mixedActs).toBeGreaterThan(80);
+  });
+
+  const starters: BossKindId[] = ['boss_zeppelin', 'boss_ignis', 'boss_nyx_void'];
+
+  it.each([
+    ['every boss beaten', undefined],
+    ['only the starting bosses beaten', starters],
+    ['too few beaten for every fight', ['boss_zeppelin'] as BossKindId[]],
+  ])('1: no route meets the same stray twice in a row (%s)', (_, beaten) => {
+    for (const rank of [1, 4] as const) {
+      for (let seed = 1; seed < 150; seed += 1) {
+        for (const act of generateRunMap(seed, {}, rank, beaten).acts) {
+          const walk = (id: string, last?: string) => {
+            const node = act.nodes.find((n) => n.id === id)!;
+            if (last) expect(node.strayKind).not.toBe(last);
+            // Hangars and duels never have one, so the fight before them still counts.
+            const skips = node.type === 'hangar' || node.skyEventModifier === 'rival_ace_duel';
+            for (const next of node.nextIds) walk(next, skips ? last : node.strayKind);
+          };
+          for (const node of act.nodes.filter((n) => n.row === 0)) walk(node.id);
+        }
+      }
+    }
+  });
+
+  it('1: only cats of beaten bosses stray in', () => {
+    const strays = (beaten: BossKindId[]) => {
+      const seen = new Set<string>();
+      for (let seed = 1; seed < 40; seed += 1) {
+        for (const act of generateRunMap(seed, {}, 1, beaten).acts) {
+          for (const node of act.nodes) if (node.strayKind) seen.add(node.strayKind);
+        }
+      }
+      return seen;
+    };
+    const early = strays(starters);
+    for (const kind of early) expect(getKnownCats(starters)).toContain(kind);
+    expect([...early].some((kind) => /spider|hell|eldritch/.test(kind))).toBe(false);
+    expect(strays([...starters, 'boss_arachne'])).toContain('spider_skitter');
+    // Nobody beaten yet: nobody strays in, and the squads fly as usual.
+    expect(strays([]).size).toBe(0);
+    const act = getActMap(generateRunMap(3, {}, 1, []), 1);
+    const [first] = act.nodes;
+    expect(buildWaveRosterForEncounter(buildCombatEncounter(act, first, 1), 1)).toEqual(
+      buildWaveRosterForEncounter(buildCombatEncounter(act, first, 0), 1)
+    );
   });
 
   it('2: every ace carries a relic, and a burst one goes off when it falls', () => {
