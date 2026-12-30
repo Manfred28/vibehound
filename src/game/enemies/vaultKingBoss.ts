@@ -4,6 +4,8 @@ import {
   clearEnemyBulletsNear,
   ENEMY_BULLET_RADII,
   spawnBlastRing,
+  canFitKinematicVolley,
+  ENEMY_BULLET_SPEED_MULT,
   spawnEnemyBullet,
   spawnExplosionParticles,
   spawnFloatingText,
@@ -25,6 +27,26 @@ import {
   steerAngleToward,
 } from './shared';
 import type { EnemyArchetypeHandler } from './types';
+
+/** Treasury Dial from Phase 2: these coins stop, hang, then fly back to the King, like his Munchkins'. */
+const DIAL_COIN_SPEED = 186;
+const DIAL_RECALL_COINS = 4;
+const DIAL_RECALL_STOP_PX = 300;
+const DIAL_RECALL_BRAKE_SEC = 0.25;
+const DIAL_RECALL_HANG_SEC = 0.8;
+const DIAL_RECALL_RETURN_VISIBLE_SPEED = 320;
+
+/** Opening volley in Phase 3: the middle bar grows on its way, like his Korats' coins. */
+const GROWING_BAR_START_PX = 110;
+const GROWING_BAR_RATE = 0.1;
+const GROWING_BAR_MAX_RADIUS = 30;
+
+/** Spokes of the dial's coins that come back: the ones thrown closest to the player. */
+function pickRecallSpokes(angles: number[], aimed: number): Set<number> {
+  const offAim = (s: number) => Math.abs(Math.atan2(Math.sin(angles[s] - aimed), Math.cos(angles[s] - aimed)));
+  const coins = angles.map((_, s) => s).filter((s) => s % 2 === 1);
+  return new Set(coins.sort((a, b) => offAim(a) - offAim(b)).slice(0, DIAL_RECALL_COINS));
+}
 
 /**
  * Grand Sovereign Bullion (`boss_vault_king`) — D-45 Pinnacle Gilded Vault Dreadnought.
@@ -355,6 +377,7 @@ export const bossVaultKingHandler: EnemyArchetypeHandler = {
             coinAtk
           );
         }
+        const growMiddleBar = e.phase === 3 && canFitKinematicVolley(world, 'swell', 1);
         for (const off of [-0.14, 0, 0.14]) {
           spawnEnemyBullet(
             world,
@@ -364,7 +387,21 @@ export const bossVaultKingHandler: EnemyArchetypeHandler = {
             292,
             ENEMY_BULLET_RADII.bullion_bar,
             'bullion_bar',
-            bullionAtk
+            bullionAtk,
+            undefined,
+            undefined,
+            undefined,
+            false,
+            undefined,
+            undefined,
+            growMiddleBar && off === 0
+              ? {
+                  kind: 'swell',
+                  triggerAt: GROWING_BAR_START_PX,
+                  swellRate: GROWING_BAR_RATE,
+                  maxRadius: GROWING_BAR_MAX_RADIUS,
+                }
+              : undefined
           );
         }
         e.bossStepIndex = 1;
@@ -383,19 +420,44 @@ export const bossVaultKingHandler: EnemyArchetypeHandler = {
         e.recoilTimer = 0.15;
         e.spiralAngle += 0.34;
         const spokes = e.phase === 3 ? 12 : e.phase === 2 ? 10 : 8;
+        const angles = Array.from(
+          { length: spokes },
+          (_, s) => (s % 2 === 0 ? e.spiralAngle : -e.spiralAngle) + (s / spokes) * Math.PI * 2
+        );
+        const recallSpokes =
+          e.phase >= 2 && canFitKinematicVolley(world, 'recall', DIAL_RECALL_COINS)
+            ? pickRecallSpokes(angles, aimed)
+            : new Set<number>();
+        const coinVisibleSpeed = DIAL_COIN_SPEED * ENEMY_BULLET_SPEED_MULT;
         for (let s = 0; s < spokes; s += 1) {
-          const a = (s % 2 === 0 ? e.spiralAngle : -e.spiralAngle) + (s / spokes) * Math.PI * 2;
+          const a = angles[s];
           const isBar = s % 2 === 0;
           spawnEnemyBullet(
             world,
             e.x,
             e.y + 18,
             a,
-            isBar ? 248 : 186,
+            isBar ? 248 : DIAL_COIN_SPEED,
             ENEMY_BULLET_RADII[isBar ? 'bullion_bar' : 'gold_coin'],
             isBar ? 'bullion_bar' : 'gold_coin',
             isBar ? bullionAtk : coinAtk,
-            5.0
+            5.0,
+            undefined,
+            undefined,
+            false,
+            undefined,
+            undefined,
+            recallSpokes.has(s)
+              ? {
+                  kind: 'recall',
+                  // Braking covers half the distance of full speed, so it adds half its time.
+                  triggerAt: DIAL_RECALL_STOP_PX / coinVisibleSpeed + DIAL_RECALL_BRAKE_SEC * 0.5,
+                  auxDuration: DIAL_RECALL_HANG_SEC,
+                  speedMult: DIAL_RECALL_RETURN_VISIBLE_SPEED / coinVisibleSpeed,
+                  brakeDuration: DIAL_RECALL_BRAKE_SEC,
+                  ownerId: e.id,
+                }
+              : undefined
           );
         }
         e.bossStepIndex = 3;

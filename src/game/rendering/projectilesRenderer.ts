@@ -2337,9 +2337,27 @@ export function renderEnemyBullets(
       ctx.save();
       ctx.translate(b.x, b.y);
       if (swellScale <= 1.35) {
-        ctx.rotate(world.totalTime * 10 + i * 0.8);
+        ctx.rotate(b.style === 'bullion_bar' ? b.angle : world.totalTime * 10 + i * 0.8);
         ctx.scale(swellScale * popScale, swellScale * popScale);
         ctx.drawImage(stamp, -half, -half);
+      } else if (b.style === 'bullion_bar') {
+        // Growing bullion bar: a flat ingot pointing along its flight, inside the rim that marks its reach.
+        const w = r * 1.72;
+        const h = r * 0.94;
+        ctx.fillStyle = 'rgba(120, 53, 15, 0.62)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.rotate(b.angle);
+        ctx.fillStyle = '#D97706';
+        ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
+        ctx.fillStyle = '#FDE047';
+        ctx.fillRect(-w * 0.41, -h * 0.34, w * 0.82, h * 0.68);
+        ctx.strokeStyle = '#1C1208';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(-w * 0.5, -h * 0.5, w, h);
+        ctx.fillStyle = 'rgba(255, 251, 235, 0.85)';
+        ctx.fillRect(-w * 0.34, -h * 0.26, w * 0.44, h * 0.14);
       } else {
         // Crisp vector medallion at larger radii so a radius-75 coin stays razor-sharp.
         const coinGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
