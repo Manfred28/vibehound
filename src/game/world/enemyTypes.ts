@@ -30,6 +30,9 @@ export type EnemyKind =
   | 'vault_munchkin'
   | 'vault_persian'
   | 'vault_korat'
+  | 'card_partner'
+  | 'card_bouncer'
+  | 'card_dealer'
   | 'treasure_cat'
   | 'boss_zeppelin'
   | 'boss_arachne'
@@ -322,6 +325,8 @@ export interface EnemyUnit {
   tetherPartnerId?: number;
   /** Rook Calloway duel state (`boss_rook`, Phase 5). See `enemies/rookDuelBoss.ts`. */
   rook?: RookDuelState;
+  /** Card Partner (`card_partner`): tracks whether this unit already fired its one aimed shot during Slack. */
+  cardShotFired?: boolean;
 }
 
 /** One telegraphed strafing lane (a strip of width `halfWidth * 2` from A to B). */

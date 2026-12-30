@@ -104,9 +104,26 @@ function connects(t: Threat, x0: number, y0: number, x1: number, y1: number, t0:
         ? Math.hypot(dx, dy) <= t.r + HIT_PAD
         : Math.abs(dx) <= t.hw + HIT_PAD && Math.abs(dy) <= t.hh + HIT_PAD;
     }
-    case 'segment':
+    case 'segment': {
       if (t.from > t1 || t.to < t0) return false;
-      return distToSegment(x1, y1, t.x1, t.y1, t.x2, t.y2) <= t.hw + HIT_PAD;
+      const travel = Math.max(0, t1 - t.from);
+      const sx = (t.vx ?? 0) * travel;
+      const sy = (t.vy ?? 0) * travel;
+      return distToSegment(x1, y1, t.x1 + sx, t.y1 + sy, t.x2 + sx, t.y2 + sy) <= t.hw + HIT_PAD;
+    }
+    case 'wall': {
+      if (t.from > t1 || t.to < t0) return false;
+      const w0 = t.pos + t.speed * Math.max(0, t0 - t.from);
+      const w1 = t.pos + t.speed * Math.max(0, t1 - t.from);
+      const p0Axis = t.axis === 'horizontal' ? y0 : x0;
+      const p1Axis = t.axis === 'horizontal' ? y1 : x1;
+      const d0 = p0Axis - w0;
+      const d1 = p1Axis - w1;
+      const reach = t.halfThickness + HIT_PAD;
+      if (d0 * d1 > 0 && Math.abs(d1) > reach && Math.abs(d0) > reach) return false;
+      const pPerp = t.axis === 'horizontal' ? x1 : y1;
+      return Math.abs(pPerp - t.gapCenter) > Math.max(8, t.gapHalfWidth - HIT_PAD * 0.5);
+    }
     case 'sweep': {
       if (t.from > t1 || t.to < t0) return false;
       const span = Math.max(0.01, t.to - t.from);
@@ -152,9 +169,26 @@ function lingeringCost(t: Threat, x: number, y: number): number {
     case 'box':
       return t.at > HORIZON && Math.abs(x - t.x) < t.hw + HIT_PAD && Math.abs(y - t.y) < t.hh + HIT_PAD ? 5 : 0;
     case 'segment': {
+      if (t.vx || t.vy) {
+        // Steer around a sweeping wire even if it arrives just past the rollout horizon.
+        if (t.to <= HORIZON) return 0;
+        const travel = Math.max(0, Math.min(t.to, HORIZON + 0.5) - t.from);
+        const sx = (t.vx ?? 0) * travel;
+        const sy = (t.vy ?? 0) * travel;
+        const inside = t.hw + HIT_PAD + 18 - distToSegment(x, y, t.x1 + sx, t.y1 + sy, t.x2 + sx, t.y2 + sy);
+        return inside > 0 ? 2 + (inside / (t.hw + HIT_PAD + 18)) * 5 : 0;
+      }
       if (t.from <= HORIZON) return 0;
       const inside = t.hw + HIT_PAD - distToSegment(x, y, t.x1, t.y1, t.x2, t.y2);
       return inside > 0 ? 2 + (inside / (t.hw + HIT_PAD)) * 5 : 0;
+    }
+    case 'wall': {
+      const pAxis = t.axis === 'horizontal' ? y : x;
+      const pPerp = t.axis === 'horizontal' ? x : y;
+      const wAtH = t.pos + t.speed * Math.max(0, HORIZON - t.from);
+      if (t.speed > 0 ? wAtH > pAxis + 24 : wAtH < pAxis - 24) return 0;
+      const miss = Math.abs(pPerp - t.gapCenter) - Math.max(12, t.gapHalfWidth - 22);
+      return miss > 0 ? 3 + miss * 0.04 : 0;
     }
     case 'ring': {
       // Line up with the gap before the ring arrives.

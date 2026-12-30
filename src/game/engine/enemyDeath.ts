@@ -17,6 +17,7 @@ import {
 import { getEnemyHandler } from '../enemyRegistry';
 import { onBossRelicKill } from '../relics/bossRelics';
 import { onRelicEnemyKilled } from '../relics/relicHooks';
+import { cleanupCardTableAttacksForOwner } from './hazardsSystem';
 import { noteFlightKill } from './flightSky';
 import { spawnDropForEnemyDeath } from './lootSystem';
 import type { EngineRuntime } from './runtime';
@@ -63,6 +64,7 @@ export function handleEnemyDeath(rt: EngineRuntime, enemy: EnemyUnit): void {
     getEnemyHandler(enemy.kind).onDeath?.(enemy, rt.enemyBehaviorCtx);
   }
   dropRecallCoinsForOwner(w, enemy.id);
+  cleanupCardTableAttacksForOwner(w, enemy.id);
   noteFlightKill(w);
   burstStrayRelic(w, enemy);
   onRelicEnemyKilled(w, enemy);

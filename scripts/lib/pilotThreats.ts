@@ -18,7 +18,21 @@ export type Threat =
       y1: number;
       x2: number;
       y2: number;
+      vx?: number;
+      vy?: number;
       hw: number;
+      from: number;
+      to: number;
+      damage: number;
+    }
+  | {
+      kind: 'wall';
+      axis: 'horizontal' | 'vertical';
+      pos: number;
+      speed: number;
+      gapCenter: number;
+      gapHalfWidth: number;
+      halfThickness: number;
       from: number;
       to: number;
       damage: number;
@@ -280,11 +294,89 @@ export const HAZARD_READERS: Record<string, HazardReader> = {
       });
     }
   },
+  empSqualls: (w, out) => {
+    for (const sq of w.empSqualls) {
+      if (sq.style !== 'card_wall') continue;
+      const from = Math.max(0, sq.telegraphSec - sq.age);
+      out.push({
+        kind: 'wall',
+        axis: sq.axis,
+        pos: sq.pos,
+        speed: sq.speed,
+        gapCenter: sq.gapCenter,
+        gapHalfWidth: sq.gapHalfWidth,
+        halfThickness: sq.halfThickness,
+        from,
+        to: from + 4.0,
+        damage: sq.damage,
+      });
+    }
+  },
+  twinLinkConduits: (w, out) => {
+    for (const link of w.twinLinkConduits) {
+      if (link.style !== 'card_wire') continue;
+      if (link.phase !== 'warning' && link.phase !== 'live') continue;
+      const eA = w.enemies.find((e) => e.id === link.enemyAId && e.hp > 0 && !e.pendingRemoval);
+      const eB =
+        link.enemyBId >= 0
+          ? w.enemies.find((e) => e.id === link.enemyBId && e.hp > 0 && !e.pendingRemoval)
+          : undefined;
+      if (!eA || (link.enemyBId >= 0 && !eB) || (link.enemyBId < 0 && !link.chip)) continue;
+      const ax = eA.x;
+      const ay = eA.y;
+      const bx = eB ? eB.x : link.chip!.x;
+      const by = eB ? eB.y : link.chip!.y;
+      const warnSec = link.warningSec ?? 0.7;
+      const liveSec = link.liveSec ?? 1.6;
+      const t = link.phaseTimer ?? 0;
+      const from = link.phase === 'warning' ? Math.max(0, warnSec - t) : 0;
+      const liveLeft = link.phase === 'live' ? Math.max(0, liveSec - t) : liveSec;
+      const speed = link.sweepSpeed ?? 110;
+      out.push({
+        kind: 'segment',
+        x1: ax,
+        y1: ay,
+        x2: bx,
+        y2: by,
+        vx: (link.sweepDx ?? 0) * speed,
+        vy: (link.sweepDy ?? 1) * speed,
+        hw: 7,
+        from,
+        to: from + liveLeft,
+        damage: link.damage,
+      });
+    }
+  },
+  cardDealerLanes: (w, out) => {
+    for (const h of w.cardDealerLanes) {
+      // Pilot must NOT see which lane is live before the reveal.
+      if (!h.revealed) continue;
+      const from = Math.max(0, h.dealSec + h.revealSec - h.age);
+      const to = h.dealSec + h.revealSec + h.strikeSec - h.age;
+      if (to <= 0) continue;
+      const nx = -h.dirY;
+      const ny = h.dirX;
+      for (const lane of h.lanes) {
+        if (!lane.isLive) continue;
+        const cx = h.originX + nx * lane.offset;
+        const cy = h.originY + ny * lane.offset;
+        out.push({
+          kind: 'segment',
+          x1: cx - h.dirX * FAR,
+          y1: cy - h.dirY * FAR,
+          x2: cx + h.dirX * FAR,
+          y2: cy + h.dirY * FAR,
+          hw: h.laneWidth * 0.5,
+          from,
+          to,
+          damage: h.damage,
+        });
+      }
+    }
+  },
   sirenBeacons: notInRuns,
   heistFlares: notInRuns,
   stormEye: notInRuns,
-  empSqualls: notInRuns,
-  twinLinkConduits: notInRuns,
   mawVortexes: notInRuns,
   trick: readTrick,
 };

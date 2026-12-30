@@ -40,6 +40,7 @@ import type {
 } from './enemyTypes';
 import type {
   BossBeamHazard,
+  CardDealerLanesHazard,
   CrackedBaronDock,
   EmpSquallHazard,
   FlakHazardZone,
@@ -356,6 +357,9 @@ export interface EngineWorldState {
   empSqualls: EmpSquallHazard[];
   empSquallTimer: number;
   twinLinkConduits: TwinLinkConduitHazard[];
+  cardDealerLanes: CardDealerLanesHazard[];
+  /** Shared 0.6s rest between Rook-pack big attacks (live wire, card wall, dealer lanes). */
+  cardTableCooldown: number;
   heistFlares: HeistFlareHazard[];
   stormEye: StormEyeHazard | null;
   mawVortexes: MawVortexHazard[];

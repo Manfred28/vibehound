@@ -80,6 +80,10 @@ export const ENEMY_THREAT_TAGS: Record<EnemyKind, readonly ScenarioId[]> = {
   vault_munchkin: ['pack_front'],
   vault_persian: ['armored', 'bullet_hell'],
   vault_korat: ['snipers'],
+  // The Back Room (Rook's Pack)
+  card_partner: ['pack_front'],
+  card_bouncer: ['armored', 'pack_front'],
+  card_dealer: ['snipers'],
   // Special / Loot
   treasure_cat: ['boss'],
   // Bosses

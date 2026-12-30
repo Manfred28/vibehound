@@ -789,7 +789,10 @@ function getBiomeFamily(
     kind === 'boss_vault_king' ||
     kind === 'vault_munchkin' ||
     kind === 'vault_persian' ||
-    kind === 'vault_korat'
+    kind === 'vault_korat' ||
+    kind === 'card_partner' ||
+    kind === 'card_bouncer' ||
+    kind === 'card_dealer'
   ) {
     return 'treasure';
   }
