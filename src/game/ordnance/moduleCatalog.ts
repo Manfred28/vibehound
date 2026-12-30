@@ -237,7 +237,7 @@ export const MODULE_BLUEPRINTS: Record<ModuleArchetypeId, ModuleBlueprint> = {
     accentColor: '#6366F1',
     tags: ['zone_control'],
     price: 65,
-    baseSummary: 'Rare: plants one giant mine; firing again feeds its blast (+8px radius, max 12). Your shots passing through add half their damage.',
+    baseSummary: 'Rare: plants one giant mine that drifts toward nearby foes; firing again feeds its blast (+8px radius, max 12). Your shots passing through add half their damage.',
     upgradedSummary: 'Bigger blast damage and a faster reload.',
     baseDamage: 40,
     upgradedDamage: 53,

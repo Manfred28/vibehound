@@ -5,7 +5,7 @@ import { PLANE_SPRITE_BY_PLANE } from './TactileChrome';
 /** Where each starter plane's live spinning propeller sits on its nose. */
 const PROPELLER_SPOT: Record<StarterPlaneId, { top: string; width: string }> = {
   terrier: { top: '4%', width: '34%' },
-  broadhead: { top: '7%', width: '46%' },
+  broadhead: { top: '5%', width: '38%' },
   swift: { top: '6%', width: '40%' },
   moth: { top: '5%', width: '36%' },
 };

@@ -666,7 +666,7 @@ export function renderPlayer(
       if (planeId === 'broadhead') {
         for (const side of [-1, 1]) {
           ctx.save();
-          ctx.translate(side * fW * 0.25, fOy + fH * 0.16);
+          ctx.translate(side * fW * 0.34, fOy + fH * 0.22);
           ctx.scale(1, -1);
           drawMuzzleFlash(ctx, 0, 0, recFrac, '#F5B041', 8.5);
           ctx.restore();

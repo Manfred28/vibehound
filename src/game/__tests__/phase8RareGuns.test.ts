@@ -141,6 +141,60 @@ describe('Phase 8 Rare Living Guns (Cryo-Spire, The Big One, Queen Wasp)', () =>
     expect(mine.x).toBeLessThan(mine.targetX);
   });
 
+  it('The Big One drifts toward foes instead of sitting idle in the dead zone and pops at max charge', () => {
+    const world = createInitialWorldState();
+    const barrel = makeBarrel([createModuleItem('big_mine'), null, null, null]);
+    const node = compileBarrelPlan(barrel, []).blocks[0].rootNodes[0];
+
+    // Plant via linked cast (depth 1) at (300, 300) with a foe 165px away (the old dead-zone trap!)
+    const linked = { ...node, depth: 1 };
+    emitCastNode(world, linked, 300, 300, 0, 1, -1);
+    const foe = {
+      id: 99,
+      kind: 'tabby_scout',
+      x: 465,
+      y: 300,
+      vx: 0,
+      vy: 0,
+      radius: 20,
+      hp: 5000,
+      maxHp: 5000,
+      armor: 0,
+      maxArmor: 0,
+    } as unknown as EnemyUnit;
+    world.enemies.push(foe);
+
+    // Tick 1.5s: mine should magnetically drift into trip range and detonate on the foe!
+    for (let i = 0; i < 90; i += 1) {
+      updateLivingWeapons(world, 1 / 60);
+    }
+    expect(world.livingWeapons.bigMine).toBeNull();
+    expect(foe.hp).toBeLessThan(5000);
+
+    // Full-charge (12 feeds) mine arms immediately if an enemy is inside its blast ring
+    const world2 = createInitialWorldState();
+    for (let i = 0; i < 12; i += 1) {
+      emitCastNode(world2, linked, 400, 400, 0, 1, -1);
+    }
+    const maxMine = world2.livingWeapons.bigMine!;
+    expect(maxMine.feedCount).toBe(12);
+    world2.enemies.push({
+      id: 100,
+      kind: 'tabby_scout',
+      x: 400 + Math.round(maxMine.radius * 0.85),
+      y: 400,
+      vx: 0,
+      vy: 0,
+      radius: 20,
+      hp: 5000,
+      maxHp: 5000,
+      armor: 0,
+      maxArmor: 0,
+    } as unknown as EnemyUnit);
+    emitCastNode(world2, linked, 400, 400, 0, 1, -1);
+    expect(maxMine.armed).toBe(true);
+  });
+
   it('Queen Wasp spawns one persistent hunter and batches feeds into dives', () => {
     const world = createInitialWorldState();
     const barrel = makeBarrel([createModuleItem('queen_wasp', true), null, null, null]);

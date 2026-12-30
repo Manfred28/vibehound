@@ -8,6 +8,7 @@ import {
   resolveSpeakerPortraitUrl,
 } from '../radioChatter';
 import {
+  featherAlphaEdgesInPlace,
   findHorizontalSpriteSegments,
   getCombatSpriteAnimationManifestSummary,
 } from '../sprites';
@@ -132,6 +133,69 @@ describe('Horizontal sprite sheet segment finder', () => {
       { startX: 110, endX: 170 },
       { startX: 210, endX: 265 },
     ]);
+  });
+
+  it('tightens gap bridging so narrow 3px-10px gaps on wide sheets never collapse into even thirds', () => {
+    // 900px wide sheet (default initialBridge = 11px) with narrow 4px and 8px gaps and asymmetric widths
+    const cols = new Array<number>(900).fill(0);
+    for (let x = 20; x <= 230; x += 1) cols[x] = 120;
+    for (let x = 235; x <= 620; x += 1) cols[x] = 160; // 4px gap at 231..234
+    for (let x = 629; x <= 880; x += 1) cols[x] = 110; // 8px gap at 621..628
+
+    const segs = findHorizontalSpriteSegments(cols, 3);
+    expect(segs).toEqual([
+      { startX: 20, endX: 230 },
+      { startX: 235, endX: 620 },
+      { startX: 629, endX: 880 },
+    ]);
+  });
+
+  it('splits touching frames along the lowest-density valley instead of clipping an even third', () => {
+    const cols = new Array<number>(300).fill(0);
+    for (let x = 10; x <= 289; x += 1) cols[x] = 80;
+    // Narrow low-density valleys at x=85 and x=215 (asymmetric: 75px, 130px, 74px)
+    cols[85] = 4;
+    cols[215] = 6;
+
+    const segs = findHorizontalSpriteSegments(cols, 3);
+    expect(segs).toHaveLength(3);
+    expect(segs[0].endX).toBe(84);
+    expect(segs[1].startX).toBe(85);
+    expect(segs[1].endX).toBe(214);
+    expect(segs[2].startX).toBe(215);
+  });
+});
+
+describe('Articulated sprite edge feathering', () => {
+  it('preserves 100% interior opacity while smoothly feathering requested edges', () => {
+    const w = 40;
+    const h = 30;
+    const data = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < w * h; i += 1) {
+      data[i * 4] = 200;
+      data[i * 4 + 1] = 150;
+      data[i * 4 + 2] = 100;
+      data[i * 4 + 3] = 255;
+    }
+
+    featherAlphaEdgesInPlace(data, w, h, { left: 8, right: 8, top: 4, bottom: 4 });
+
+    // Center interior pixel MUST stay completely opaque (the old destination-in bug wiped this to 0)
+    const centerIdx = (15 * w + 20) * 4 + 3;
+    expect(data[centerIdx]).toBe(255);
+
+    // Edge pixels ramp smoothly toward transparency without zeroing interior
+    const leftEdgeIdx = (15 * w + 0) * 4 + 3;
+    const midLeftIdx = (15 * w + 4) * 4 + 3;
+    const rightEdgeIdx = (15 * w + (w - 1)) * 4 + 3;
+    const topEdgeIdx = (0 * w + 20) * 4 + 3;
+    expect(data[leftEdgeIdx]).toBeGreaterThan(0);
+    expect(data[leftEdgeIdx]).toBeLessThan(32);
+    expect(data[midLeftIdx]).toBeGreaterThan(data[leftEdgeIdx]);
+    expect(data[midLeftIdx]).toBeLessThan(255);
+    expect(data[rightEdgeIdx]).toBe(data[leftEdgeIdx]);
+    expect(data[topEdgeIdx]).toBeGreaterThan(0);
+    expect(data[topEdgeIdx]).toBeLessThan(64);
   });
 });
 

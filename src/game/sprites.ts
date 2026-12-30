@@ -323,7 +323,7 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   },
   boss_ignis: {
     src: './src/assets/images/boss_ignis_cat_v2_1796911944677.jpg',
-    sheetSrc: './src/assets/images/boss_ignis_sheet_v2_1798635072716.jpg',
+    sheetSrc: './src/assets/images/boss_ignis_sheet_v3_1798665321523.jpg',
     sheetFrameCount: 3,
     sheetRefFrame: 0,
     articulatedKind: 'ignis_bellows',
@@ -437,9 +437,10 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   // Rook Calloway's bespoke obsidian-lacquer & gilt-brass Sable Lurcher sprite & 3-frame sheet.
   boss_rook: {
     src: './src/assets/images/boss_rook_lurcher_1798238382309.jpg',
-    sheetSrc: './src/assets/images/boss_rook_sheet_1798635074414.jpg',
+    sheetSrc: './src/assets/images/boss_rook_sheet_v2_1798665322573.jpg',
     sheetFrameCount: 3,
     sheetRefFrame: 0,
+    sheetPreRotateDeg: [0, -35, 0],
     articulatedKind: 'sniper_tuck',
     maxDim: 384,
     pivotX: 0.5,
@@ -854,57 +855,90 @@ export function findHorizontalSpriteSegments(
   if (w <= 0 || expectedFrames <= 0) return [];
   if (expectedFrames === 1) return [{ startX: 0, endX: w - 1 }];
 
-  const bridge = maxBridgeGapPx ?? Math.max(4, Math.round(w * 0.012));
-  const rawSpans: Array<{ startX: number; endX: number; mass: number }> = [];
+  const minSegWidth = Math.max(6, Math.round(w * 0.04));
 
-  let inSpan = false;
-  let spanStart = 0;
-  let spanMass = 0;
-  let gapCount = 0;
-  let lastNonEmptyX = 0;
+  const collectSpans = (bridge: number): Array<{ startX: number; endX: number; mass: number }> => {
+    const rawSpans: Array<{ startX: number; endX: number; mass: number }> = [];
+    let inSpan = false;
+    let spanStart = 0;
+    let spanMass = 0;
+    let gapCount = 0;
+    let lastNonEmptyX = 0;
 
-  for (let x = 0; x < w; x += 1) {
-    const c = colAlphaCounts[x];
-    if (c > 0) {
-      if (!inSpan) {
-        inSpan = true;
-        spanStart = x;
-        spanMass = c;
-      } else {
-        spanMass += c;
-      }
-      lastNonEmptyX = x;
-      gapCount = 0;
-    } else if (inSpan) {
-      gapCount += 1;
-      if (gapCount > bridge) {
-        rawSpans.push({ startX: spanStart, endX: lastNonEmptyX, mass: spanMass });
-        inSpan = false;
-        spanMass = 0;
+    for (let x = 0; x < w; x += 1) {
+      const c = colAlphaCounts[x];
+      if (c > 0) {
+        if (!inSpan) {
+          inSpan = true;
+          spanStart = x;
+          spanMass = c;
+        } else {
+          spanMass += c;
+        }
+        lastNonEmptyX = x;
         gapCount = 0;
+      } else if (inSpan) {
+        gapCount += 1;
+        if (gapCount > bridge) {
+          rawSpans.push({ startX: spanStart, endX: lastNonEmptyX, mass: spanMass });
+          inSpan = false;
+          spanMass = 0;
+          gapCount = 0;
+        }
       }
     }
-  }
-  if (inSpan) {
-    rawSpans.push({ startX: spanStart, endX: lastNonEmptyX, mass: spanMass });
+    if (inSpan) {
+      rawSpans.push({ startX: spanStart, endX: lastNonEmptyX, mass: spanMass });
+    }
+    return rawSpans.filter((s) => s.endX - s.startX + 1 >= minSegWidth);
+  };
+
+  // Try the default bridge first (absorbs detached sparks inside a pose), then tighten
+  // progressively when tight inter-frame green gaps would otherwise be bridged together.
+  const initialBridge = maxBridgeGapPx ?? Math.max(4, Math.round(w * 0.012));
+  const candidateBridges =
+    maxBridgeGapPx !== undefined
+      ? [initialBridge]
+      : [initialBridge, Math.min(4, initialBridge), 2, 1, 0];
+
+  for (let bi = 0; bi < candidateBridges.length; bi += 1) {
+    const bridge = candidateBridges[bi];
+    if (bi > 0 && bridge >= candidateBridges[bi - 1]) continue;
+    const filtered = collectSpans(bridge);
+    if (filtered.length >= expectedFrames) {
+      return filtered
+        .sort((a, b) => b.mass - a.mass)
+        .slice(0, expectedFrames)
+        .sort((a, b) => a.startX - b.startX)
+        .map(({ startX, endX }) => ({ startX, endX }));
+    }
   }
 
-  const minSegWidth = Math.max(6, Math.round(w * 0.04));
-  const filtered = rawSpans.filter((s) => s.endX - s.startX + 1 >= minSegWidth);
-
-  if (filtered.length >= expectedFrames) {
-    return filtered
-      .sort((a, b) => b.mass - a.mass)
-      .slice(0, expectedFrames)
-      .sort((a, b) => a.startX - b.startX)
-      .map(({ startX, endX }) => ({ startX, endX }));
+  // Valley-minimum fallback when adjacent frames physically touch (e.g. overlapping wingtips):
+  // split at the lowest opaque column near each expected divider instead of blindly slicing at w/N.
+  const cuts: number[] = [0];
+  const searchHalf = Math.max(4, Math.round(w * 0.12));
+  for (let i = 1; i < expectedFrames; i += 1) {
+    const ideal = Math.round((i * w) / expectedFrames);
+    const lo = Math.max(cuts[i - 1] + minSegWidth, ideal - searchHalf);
+    const hi = Math.min(w - minSegWidth * (expectedFrames - i), ideal + searchHalf);
+    let bestX = ideal;
+    let bestCount = Number.POSITIVE_INFINITY;
+    for (let x = lo; x <= hi; x += 1) {
+      const c = colAlphaCounts[x];
+      if (c < bestCount || (c === bestCount && Math.abs(x - ideal) < Math.abs(bestX - ideal))) {
+        bestCount = c;
+        bestX = x;
+      }
+    }
+    cuts.push(bestX);
   }
+  cuts.push(w);
 
-  // Fallback: evenly split width if frames physically touched on the sheet
   const fallback: Array<{ startX: number; endX: number }> = [];
   for (let i = 0; i < expectedFrames; i += 1) {
-    const startX = Math.floor((i * w) / expectedFrames);
-    const endX = Math.max(startX, Math.floor(((i + 1) * w) / expectedFrames) - 1);
+    const startX = cuts[i];
+    const endX = Math.max(startX, cuts[i + 1] - 1);
     fallback.push({ startX, endX });
   }
   return fallback;
@@ -1011,6 +1045,39 @@ function sliceChromaKeyHorizontalSheet(
 }
 
 /**
+ * Softens alpha smoothly along requested edges of an RGBA pixel buffer in place.
+ * Avoids Canvas2D `destination-in` with partial rects, which clears every pixel outside the strip.
+ */
+export function featherAlphaEdgesInPlace(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  feather: { left?: number; right?: number; top?: number; bottom?: number }
+): void {
+  const fL = Math.max(0, feather.left ?? 0);
+  const fR = Math.max(0, feather.right ?? 0);
+  const fT = Math.max(0, feather.top ?? 0);
+  const fB = Math.max(0, feather.bottom ?? 0);
+  if (fL <= 0 && fR <= 0 && fT <= 0 && fB <= 0) return;
+
+  for (let y = 0; y < h; y += 1) {
+    let yScale = 1;
+    if (fT > 0 && y < fT) yScale *= (y + 0.5) / fT;
+    if (fB > 0 && y >= h - fB) yScale *= (h - 0.5 - y) / fB;
+    const rowOff = y * w;
+    for (let x = 0; x < w; x += 1) {
+      let scale = yScale;
+      if (fL > 0 && x < fL) scale *= (x + 0.5) / fL;
+      if (fR > 0 && x >= w - fR) scale *= (w - 0.5 - x) / fR;
+      if (scale < 1) {
+        const idx = (rowOff + x) * 4 + 3;
+        data[idx] = Math.round(data[idx] * Math.max(0, scale));
+      }
+    }
+  }
+}
+
+/**
  * Pre-bakes 3 anatomically articulated pose canvases once at load time (zero runtime pixel cost)
  * by cleanly separating outer wings/limbs/jaws from the central hull with feathered overlap.
  */
@@ -1034,7 +1101,7 @@ function bakeArticulatedCanvases(
     });
   }
 
-  /** Extracts a sub-rectangle with optional soft alpha-feathered seams so articulated slices blend without boxy cut lines. */
+  /** Extracts a sub-rectangle with pixel-exact alpha-feathered seams so articulated slices blend without boxy cut lines. */
   const makeFeatheredSlice = (
     sx: number,
     sy: number,
@@ -1046,37 +1113,17 @@ function bakeArticulatedCanvases(
     sCtx.imageSmoothingEnabled = true;
     sCtx.imageSmoothingQuality = 'high';
     sCtx.drawImage(trimmed, sx, sy, sw, sh, 0, 0, sw, sh);
-    sCtx.globalCompositeOperation = 'destination-in';
 
-    if (feather.left && feather.left > 0) {
-      const grad = sCtx.createLinearGradient(0, 0, feather.left, 0);
-      grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(1, 'rgba(0,0,0,1)');
-      sCtx.fillStyle = grad;
-      sCtx.fillRect(0, 0, feather.left, sh);
+    if (
+      (feather.left && feather.left > 0) ||
+      (feather.right && feather.right > 0) ||
+      (feather.top && feather.top > 0) ||
+      (feather.bottom && feather.bottom > 0)
+    ) {
+      const imgData = sCtx.getImageData(0, 0, sw, sh);
+      featherAlphaEdgesInPlace(imgData.data, sw, sh, feather);
+      sCtx.putImageData(imgData, 0, 0);
     }
-    if (feather.right && feather.right > 0) {
-      const grad = sCtx.createLinearGradient(sw - feather.right, 0, sw, 0);
-      grad.addColorStop(0, 'rgba(0,0,0,1)');
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      sCtx.fillStyle = grad;
-      sCtx.fillRect(sw - feather.right, 0, feather.right, sh);
-    }
-    if (feather.top && feather.top > 0) {
-      const grad = sCtx.createLinearGradient(0, 0, 0, feather.top);
-      grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(1, 'rgba(0,0,0,1)');
-      sCtx.fillStyle = grad;
-      sCtx.fillRect(0, 0, sw, feather.top);
-    }
-    if (feather.bottom && feather.bottom > 0) {
-      const grad = sCtx.createLinearGradient(0, sh - feather.bottom, 0, sh);
-      grad.addColorStop(0, 'rgba(0,0,0,1)');
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      sCtx.fillStyle = grad;
-      sCtx.fillRect(0, sh - feather.bottom, sw, feather.bottom);
-    }
-    sCtx.globalCompositeOperation = 'source-over';
     return slice;
   };
 

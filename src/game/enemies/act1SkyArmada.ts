@@ -1536,10 +1536,10 @@ export const bossZeppelinHandler: EnemyArchetypeHandler = {
       frameIdx
     );
 
-    // Twin port & starboard dreadnought propeller blurs (T1 only — T2 has painted lateral turrets & rear nacelles)
+    // Twin port & starboard stern stabilizer propeller blurs (clear of the painted side gatling turrets)
     const propSpeed = 42 + (e.phase - 1) * 16;
-    drawSpinningPropBlur(ctx, -drawW * 0.34, oy + drawH * 0.62, 22, totalTime, 1.1, propSpeed);
-    drawSpinningPropBlur(ctx, drawW * 0.34, oy + drawH * 0.62, 22, totalTime, 3.7, propSpeed);
+    drawSpinningPropBlur(ctx, -drawW * 0.24, oy + drawH * 0.14, 14, totalTime, 1.1, propSpeed);
+    drawSpinningPropBlur(ctx, drawW * 0.24, oy + drawH * 0.14, 14, totalTime, 3.7, propSpeed);
 
     // Swelling crimson-brass (or Void-amethyst) Imperial Yarn-Ball charge orb at Baron's prow muzzle!
     if (isCharging) {

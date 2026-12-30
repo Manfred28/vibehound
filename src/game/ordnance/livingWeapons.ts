@@ -41,12 +41,34 @@ export const SPIRE_IDLE_SEC = 1.5;
 const PLANT_MIN_PX = 115;
 const PLANT_MAX_PX = 380;
 const SPIRE_PLANT_MAX_PX = 560;
+const MINE_PLANT_MAX_PX = 540;
 const MINE_RADIUS = 130;
 const MINE_MAX_RADIUS = 240;
 const MINE_MAX_FEEDS = 12;
 const MINE_TRIP_RADIUS = 84;
+const MINE_ARM_SEC = 0.35;
+const MINE_GLIDE_SPEED = 340;
+const MINE_DRIFT_BASE_SPEED = 155;
 /** Share of an enemy's own radius that counts toward being inside a blast, as for the common blasts. */
 const BLAST_REACH = 0.45;
+
+function getMineTripRadius(mine: LivingBigMine): number {
+  return Math.max(MINE_TRIP_RADIUS, Math.round(mine.radius * 0.56));
+}
+
+function findNearestInArenaEnemy(world: EngineWorldState, x: number, y: number): EnemyUnit | null {
+  let best: EnemyUnit | null = null;
+  let bestD2 = Infinity;
+  for (const e of world.enemies) {
+    if (e.hp <= 0 || !isInsideArena(world, e.x, e.y, 0)) continue;
+    const d2 = (e.x - x) ** 2 + (e.y - y) ** 2;
+    if (d2 < bestD2) {
+      bestD2 = d2;
+      best = e;
+    }
+  }
+  return best;
+}
 
 interface LivingGun {
   x: number;
@@ -121,7 +143,12 @@ function getPlantPoint(world: EngineWorldState, cast: ResolvedCast): { x: number
     const target =
       aimTargetX > 0 || aimTargetY > 0 ? { x: aimTargetX, y: aimTargetY } : near;
     dist = target ? Math.hypot(target.x - originX, target.y - originY) : 245;
-    const maxDist = node.archetypeId === 'cryo_spire' ? SPIRE_PLANT_MAX_PX : PLANT_MAX_PX;
+    const maxDist =
+      node.archetypeId === 'cryo_spire'
+        ? SPIRE_PLANT_MAX_PX
+        : node.archetypeId === 'big_mine'
+          ? MINE_PLANT_MAX_PX
+          : PLANT_MAX_PX;
     dist = Math.max(PLANT_MIN_PX, Math.min(maxDist, dist));
   }
   return {
@@ -198,19 +225,20 @@ export function feedLivingWeapon(world: EngineWorldState, cast: ResolvedCast): b
     } else {
       mine.unfedSec = 0;
       mine.feedFlash = 1;
-      // Only glide to a new aim point on direct player shots when no cat is already inside blast range.
+      const tripRadius = getMineTripRadius(mine);
+      // Only hold position if a cat is already inside the trip radius (about to arm it anyway).
       if (
         !mine.armed &&
         node.depth === 0 &&
-        Math.hypot(at.x - mine.x, at.y - mine.y) > mine.radius * 1.4
+        Math.hypot(at.x - mine.x, at.y - mine.y) > Math.max(76, mine.radius * 0.45)
       ) {
-        const { x: mx, y: my, radius: mr } = mine;
-        const enemyNearMine = world.enemies.some(
+        const { x: mx, y: my } = mine;
+        const enemyTrippingMine = world.enemies.some(
           (e) =>
             e.hp > 0 &&
-            (e.x - mx) ** 2 + (e.y - my) ** 2 <= (mr * 0.95 + e.radius) ** 2
+            (e.x - mx) ** 2 + (e.y - my) ** 2 <= (tripRadius + e.radius * BLAST_REACH) ** 2
         );
-        if (!enemyNearMine) {
+        if (!enemyTrippingMine) {
           mine.targetX = at.x;
           mine.targetY = at.y;
         }
@@ -219,6 +247,18 @@ export function feedLivingWeapon(world: EngineWorldState, cast: ResolvedCast): b
         mine.feedCount += 1;
         mine.radius = Math.min(MINE_MAX_RADIUS, mine.radius + 8);
         feed(mine, damage);
+      } else if (!mine.armed) {
+        // At full charge, feeding again pops the mine immediately if any enemy is inside its blast ring.
+        const { x: mx, y: my, radius: mr } = mine;
+        const enemyInBlast = world.enemies.some(
+          (e) =>
+            e.hp > 0 &&
+            (e.x - mx) ** 2 + (e.y - my) ** 2 <= (mr + e.radius * BLAST_REACH) ** 2
+        );
+        if (enemyInBlast) {
+          mine.armed = true;
+          mine.armTimer = MINE_ARM_SEC;
+        }
       }
     }
     gun = mine;
@@ -367,14 +407,53 @@ function updateBigMine(world: EngineWorldState, dt: number, onEnemyDeath: (e: En
   mine.unfedSec += dt;
   mine.feedFlash = Math.max(0, mine.feedFlash - dt * 4.5);
 
+  const ab = world.arenaBounds;
+  const clampX = (x: number) => Math.max(ab.minX + 36, Math.min(ab.maxX - 36, x));
+  const clampY = (y: number) => Math.max(ab.minY + 36, Math.min(ab.maxY - 36, y));
+
   if (!mine.armed) {
     const dx = mine.targetX - mine.x;
     const dy = mine.targetY - mine.y;
     const dist = Math.hypot(dx, dy);
-    if (dist > 1) {
-      const step = Math.min(dist, 340 * dt);
-      mine.x += (dx / dist) * step;
-      mine.y += (dy / dist) * step;
+    if (dist > 8) {
+      const step = Math.min(dist, MINE_GLIDE_SPEED * dt);
+      mine.x = clampX(mine.x + (dx / dist) * step);
+      mine.y = clampY(mine.y + (dy / dist) * step);
+    } else {
+      if (dist > 0.5) {
+        mine.x = clampX(mine.targetX);
+        mine.y = clampY(mine.targetY);
+      }
+      // Magnetic proximity drift: never sit stranded in empty air while enemies are in the arena.
+      const quarry = findNearestInArenaEnemy(world, mine.x, mine.y);
+      if (quarry) {
+        const qx = quarry.x - mine.x;
+        const qy = quarry.y - mine.y;
+        const qDist = Math.hypot(qx, qy);
+        if (qDist > 4) {
+          const driftSpeed = MINE_DRIFT_BASE_SPEED + mine.feedCount * 5;
+          const step = Math.min(qDist, driftSpeed * dt);
+          mine.x = clampX(mine.x + (qx / qDist) * step);
+          mine.y = clampY(mine.y + (qy / qDist) * step);
+          mine.targetX = mine.x;
+          mine.targetY = mine.y;
+        }
+      }
+    }
+  } else {
+    // Gentle magnetic pull while arming so fast cats cannot effortlessly slip out of the blast.
+    const quarry = findNearestInArenaEnemy(world, mine.x, mine.y);
+    if (quarry) {
+      const qx = quarry.x - mine.x;
+      const qy = quarry.y - mine.y;
+      const qDist = Math.hypot(qx, qy);
+      if (qDist > 10 && qDist <= mine.radius + quarry.radius) {
+        const step = Math.min(qDist - 10, 68 * dt);
+        mine.x = clampX(mine.x + (qx / qDist) * step);
+        mine.y = clampY(mine.y + (qy / qDist) * step);
+        mine.targetX = mine.x;
+        mine.targetY = mine.y;
+      }
     }
   }
 
@@ -390,22 +469,27 @@ function updateBigMine(world: EngineWorldState, dt: number, onEnemyDeath: (e: En
     mine.storedDamage -= (mine.storedDamage - mine.baseDamage) * 0.08 * dt;
   }
 
-  // Your other shots pass through and leave half their damage.
+  // Your other shots pass through and leave half their damage (catch radius scales slightly with size).
+  const absorbR = 54 + mine.feedCount * 2;
+  const absorbR2 = absorbR * absorbR;
   for (const b of world.playerBullets) {
     if (!b.active || mine.absorbedBulletSerials.has(b.serial)) continue;
-    if ((b.x - mine.x) ** 2 + (b.y - mine.y) ** 2 > 54 * 54) continue;
+    if ((b.x - mine.x) ** 2 + (b.y - mine.y) ** 2 > absorbR2) continue;
     mine.absorbedBulletSerials.add(b.serial);
     mine.storedDamage += b.damage * 0.5;
     mine.unfedSec = 0;
   }
 
   if (!mine.armed) {
+    const tripRadius = getMineTripRadius(mine);
+    const fullChargeBlastTrip = mine.feedCount >= MINE_MAX_FEEDS;
+    const effectiveTrip = fullChargeBlastTrip ? mine.radius * 0.92 : tripRadius;
     mine.armed = world.enemies.some(
       (e) =>
         e.hp > 0 &&
-        (e.x - mine.x) ** 2 + (e.y - mine.y) ** 2 <= (MINE_TRIP_RADIUS + e.radius * BLAST_REACH) ** 2
+        (e.x - mine.x) ** 2 + (e.y - mine.y) ** 2 <= (effectiveTrip + e.radius * BLAST_REACH) ** 2
     );
-    mine.armTimer = 0.4;
+    mine.armTimer = MINE_ARM_SEC;
     return;
   }
   mine.armTimer -= dt;
@@ -507,7 +591,7 @@ export function drawLivingWeapons(
 
   if (lw.bigMine) {
     const m = lw.bigMine;
-    const armProgress = m.armed ? Math.max(0, Math.min(1, 1 - m.armTimer / 0.4)) : 0;
+    const armProgress = m.armed ? Math.max(0, Math.min(1, 1 - m.armTimer / MINE_ARM_SEC)) : 0;
     const feedSwell = 1 + m.feedFlash * 0.12;
     const breathe = m.armed
       ? 1 + armProgress * 0.14 + Math.sin(t * 14) * 0.04
@@ -526,13 +610,32 @@ export function drawLivingWeapons(
       ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.strokeStyle = m.armed ? 'rgba(249, 115, 22, 0.82)' : 'rgba(251, 191, 36, 0.34)';
+    ctx.strokeStyle = m.armed
+      ? 'rgba(249, 115, 22, 0.82)'
+      : m.feedCount >= MINE_MAX_FEEDS
+        ? 'rgba(251, 191, 36, 0.62)'
+        : 'rgba(251, 191, 36, 0.34)';
     ctx.lineWidth = m.armed ? 2.2 : 1.6;
     ctx.setLineDash([7, 6]);
     ctx.beginPath();
     ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+
+    // Subtle directional magnetic pull indicator toward the nearest quarry while drifting
+    if (!m.armed) {
+      const quarry = findNearestInArenaEnemy(world, m.x, m.y);
+      if (quarry) {
+        const ang = Math.atan2(quarry.y - m.y, quarry.x - m.x);
+        const arcR = bodyDia * 0.64;
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, arcR, ang - 0.55, ang + 0.55);
+        ctx.stroke();
+      }
+    }
 
     // Soft warm core aura beneath the mine chassis
     const auraR = bodyDia * 0.72;
