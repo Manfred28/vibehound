@@ -6,8 +6,10 @@
  * telegraphed archetype-specific signature maneuver so Aces function as true minibosses.
  */
 import { spawnImplodingHalo } from '../enemies/implodingHalo';
+import { spawnCardBouncerWallSet, spawnCardDealerHand } from '../enemies/rookPackCats';
 import { soundEngine } from '../audio';
 import { getScaledEnemyAttack } from '../enemies/scaling';
+import { canStartCardTableAttack } from './hazardsSystem';
 import {
   canFitKinematicVolley,
   ENEMY_BULLET_RADII,
@@ -89,6 +91,18 @@ const ACE_MINIBOSS_PROFILES: Partial<Record<EnemyKind, AceMinibossProfile>> = {
     subtitle: 'Keeper of the Combination',
     accentHex: '#D4AF5F',
     signatureLabel: 'Double Ladder',
+  },
+  card_bouncer: {
+    name: '"Tiny" McGraw',
+    subtitle: 'Back-Room Doorman',
+    accentHex: '#F5B041',
+    signatureLabel: 'Cut the Deck',
+  },
+  card_dealer: {
+    name: 'Queenie Vance',
+    subtitle: 'Three-Card Ace',
+    accentHex: '#FB7185',
+    signatureLabel: 'Find the Lady',
   },
 };
 
@@ -513,6 +527,67 @@ function fireAceSignatureManeuver(
         );
       }
       soundEngine.playLavaBurst();
+      break;
+    }
+
+    case 'card_bouncer': {
+      // "Tiny" McGraw: Cut the Deck (P1) or Downward + Sideways set (P2) when lock is free; never overlap sets.
+      if (canStartCardTableAttack(w) && !e.cardAceState?.followupSideWall) {
+        spawnCardBouncerWallSet(w, e);
+        e.dashTimer = 5.2;
+      } else {
+        const spreads = isP2 ? [-0.46, -0.23, 0, 0.23, 0.46] : [-0.36, -0.18, 0, 0.18, 0.36];
+        for (const spread of spreads) {
+          const a = aim + spread;
+          spawnEnemyBullet(
+            w,
+            e.x + Math.cos(a) * 24,
+            e.y + Math.sin(a) * 24,
+            a,
+            230 / ENEMY_BULLET_SPEED_MULT,
+            ENEMY_BULLET_RADII.boss_diamond,
+            'boss_diamond',
+            atk,
+            5.5,
+            undefined,
+            undefined,
+            false,
+            e.kind
+          );
+        }
+        soundEngine.playRailSnap();
+      }
+      break;
+    }
+
+    case 'card_dealer': {
+      // Queenie Vance: Find the Lady (P2) or Monte hand (P1) when lock is free, plus a crisp 3-card fan fallback.
+      if (canStartCardTableAttack(w)) {
+        spawnCardDealerHand(w, e, true);
+        if (e.phase === 1) {
+          e.cardAceState = { ...e.cardAceState, handChainLeft: Math.max(e.cardAceState?.handChainLeft ?? 0, 1) };
+        }
+      } else {
+        for (const spread of [-0.26, 0, 0.26]) {
+          const a = aim + spread;
+          spawnEnemyBullet(
+            w,
+            e.x + Math.cos(a) * 20,
+            e.y + Math.sin(a) * 20,
+            a,
+            215 / ENEMY_BULLET_SPEED_MULT,
+            ENEMY_BULLET_RADII.boss_diamond,
+            'boss_diamond',
+            atk,
+            5.5,
+            undefined,
+            undefined,
+            false,
+            e.kind
+          );
+        }
+        soundEngine.playRailSnap();
+      }
       break;
     }
 

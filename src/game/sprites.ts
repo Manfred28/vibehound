@@ -537,7 +537,7 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     articulatedKind: 'sniper_tuck',
     maxDim: 296,
     pivotX: 0.5,
-    pivotY: 0.55,
+    pivotY: 0.56,
   },
   boss_solarius_light: {
     src: './src/assets/images/boss_solarius_light_1796898492026.jpg',

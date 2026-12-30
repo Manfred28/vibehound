@@ -783,16 +783,21 @@ export function emitBossPhaseDamageParticles(
 
 function getBiomeFamily(
   kind: EnemyKind
-): 'sky' | 'cavern' | 'molten' | 'sanctum' | 'void' | 'celestial' | 'treasure' {
+): 'sky' | 'cavern' | 'molten' | 'sanctum' | 'void' | 'celestial' | 'treasure' | 'parlor' {
+  if (
+    kind === 'boss_rook' ||
+    kind === 'card_partner' ||
+    kind === 'card_bouncer' ||
+    kind === 'card_dealer'
+  ) {
+    return 'parlor';
+  }
   if (
     kind === 'treasure_cat' ||
     kind === 'boss_vault_king' ||
     kind === 'vault_munchkin' ||
     kind === 'vault_persian' ||
-    kind === 'vault_korat' ||
-    kind === 'card_partner' ||
-    kind === 'card_bouncer' ||
-    kind === 'card_dealer'
+    kind === 'vault_korat'
   ) {
     return 'treasure';
   }
@@ -845,6 +850,7 @@ function getBiomeFamily(
 /**
  * Spawns a distinctive, biome-themed multi-layer death burst when an enemy or boss falls:
  * - Act 1 Sky Armada: tumbling fur/canvas feathers, brass rivets & warm gouache smoke puffs
+ * - Act 1 Back Room (Rook): tumbling ivory/crimson card shards, gilt brass sparks & parlor smoke
  * - Act 2 Cinder Caverns: shattering amethyst shards & snapping violet silk-web filaments
  * - Act 3 Molten Core: incandescent volcanic magma sparks, basalt shards & dark ash plumes
  * - Act 4 Ashen Sanctum: crimson-gold brimstone banish ring, bone shards & hellfire embers
@@ -857,6 +863,69 @@ export function spawnBiomeDeathBurst(
 ): void {
   const family = getBiomeFamily(e.kind);
   const scale = isBoss ? 2.2 : e.isMiniboss ? 1.6 : e.isElite ? 1.25 : 1.0;
+
+  if (family === 'parlor') {
+    spawnBlastRing(world, e.x, e.y, 44 * scale, isBoss ? '#F5B041' : '#FB7185', true);
+    const smokeCount = Math.round(5 * scale);
+    for (let i = 0; i < smokeCount; i += 1) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 24 + Math.random() * 76 * scale;
+      spawnParticle(
+        world,
+        e.x + (Math.random() - 0.5) * 14,
+        e.y + (Math.random() - 0.5) * 14,
+        Math.cos(a) * spd,
+        Math.sin(a) * spd,
+        6.5 + Math.random() * 5.5 * scale,
+        0.44 + Math.random() * 0.3,
+        i % 2 === 0 ? 'rgba(51, 36, 40, 0.55)' : 'rgba(244, 239, 230, 0.48)',
+        0.93,
+        'smoke',
+        Math.random() * Math.PI * 2,
+        (Math.random() - 0.5) * 2.5
+      );
+    }
+    const cardPalette = ['#FEF3C7', '#BE123C', '#18181B', '#F5B041'];
+    const cardCount = Math.round(12 * scale);
+    for (let i = 0; i < cardCount; i += 1) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 72 + Math.random() * 190 * scale;
+      spawnParticle(
+        world,
+        e.x,
+        e.y,
+        Math.cos(a) * spd,
+        Math.sin(a) * spd - 14,
+        4.4 + Math.random() * 2.4,
+        0.48 + Math.random() * 0.38,
+        cardPalette[i % cardPalette.length],
+        0.92,
+        'shard',
+        Math.random() * Math.PI * 2,
+        (Math.random() - 0.5) * 16
+      );
+    }
+    const sparkCount = Math.round(7 * scale);
+    for (let i = 0; i < sparkCount; i += 1) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 105 + Math.random() * 210 * scale;
+      spawnParticle(
+        world,
+        e.x,
+        e.y,
+        Math.cos(a) * spd,
+        Math.sin(a) * spd,
+        3.0 + Math.random() * 2.0,
+        0.24 + Math.random() * 0.18,
+        i % 2 === 0 ? '#FDE68A' : '#FDA4AF',
+        0.9,
+        'spark',
+        a,
+        0
+      );
+    }
+    return;
+  }
 
   if (family === 'treasure') {
     spawnBlastRing(world, e.x, e.y, 76, '#FDE047', true);

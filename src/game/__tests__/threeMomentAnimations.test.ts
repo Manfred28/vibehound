@@ -224,6 +224,9 @@ describe('Three-Moment Motion (Anticipation -> Execution -> Recovery)', () => {
       'light_seraph_ragdoll',
       'light_bastion_shorthair',
       'light_oracle_birman',
+      'card_partner',
+      'card_bouncer',
+      'card_dealer',
     ])('%s sets positive recoilTimer upon firing', (kind) => {
       const handler = getEnemyHandler(kind);
       const e = makeTestEnemy(kind, {
@@ -232,6 +235,7 @@ describe('Three-Moment Motion (Anticipation -> Execution -> Recovery)', () => {
         targetX: 640,
         targetY: 220,
         fireCooldown: 0.02,
+        dashTimer: 0.02,
         stateTimer: 1.4,
       });
       const ctx: EnemyBehaviorContext = {
@@ -248,7 +252,6 @@ describe('Three-Moment Motion (Anticipation -> Execution -> Recovery)', () => {
         }
         if (maxRecoilSeen > 0) break;
       }
-
       expect(maxRecoilSeen).toBeGreaterThan(0);
     });
   });

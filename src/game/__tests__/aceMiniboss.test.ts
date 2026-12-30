@@ -57,6 +57,8 @@ describe('Ace Minibosses', () => {
       'void_maine_coon',
       'light_bastion_shorthair',
       'vault_persian',
+      'card_bouncer',
+      'card_dealer',
     ];
     const names = new Set(aceKinds.map((k) => getAceMinibossProfile(k).name));
     expect(names.size).toBe(aceKinds.length);
@@ -65,6 +67,14 @@ describe('Ace Minibosses', () => {
       subtitle: 'Keeper of the Combination',
       accentHex: '#D4AF5F',
       signatureLabel: 'Double Ladder',
+    });
+    expect(getAceMinibossProfile('card_bouncer')).toMatchObject({
+      name: '"Tiny" McGraw',
+      signatureLabel: 'Cut the Deck',
+    });
+    expect(getAceMinibossProfile('card_dealer')).toMatchObject({
+      name: 'Queenie Vance',
+      signatureLabel: 'Find the Lady',
     });
 
     for (const act of [1, 2, 3] as const) {

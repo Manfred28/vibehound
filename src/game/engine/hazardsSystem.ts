@@ -1769,7 +1769,7 @@ export function updateEmpSqualls(
       );
       if (!owner) {
         world.empSqualls.splice(i, 1);
-        releaseCardTableAttackLock(world);
+        if (!hasActiveCardTableAttack(world)) releaseCardTableAttackLock(world);
         continue;
       }
     }
@@ -1784,7 +1784,7 @@ export function updateEmpSqualls(
     const done = sq.speed >= 0 ? sq.pos > hi + exitPad : sq.pos < lo - exitPad;
     if (done) {
       world.empSqualls.splice(i, 1);
-      if (isCardWall) {
+      if (isCardWall && !hasActiveCardTableAttack(world)) {
         releaseCardTableAttackLock(world);
       }
       continue;
@@ -1997,6 +1997,30 @@ export function updateTwinLinkConduits(
         }
       }
 
+      // Elite Card Partner: turn the live wire around its moving midpoint at 0.8 rad/s.
+      if (phase === 'live' && link.spinSpeed && Math.abs(link.spinSpeed) > 1e-4) {
+        const curBx = eB ? eB.x : link.chip!.x;
+        const curBy = eB ? eB.y : link.chip!.y;
+        const mx = (eA.x + curBx) * 0.5;
+        const my = (eA.y + curBy) * 0.5;
+        const hx = (curBx - eA.x) * 0.5;
+        const hy = (curBy - eA.y) * 0.5;
+        const dTheta = link.spinSpeed * dt;
+        const cos = Math.cos(dTheta);
+        const sin = Math.sin(dTheta);
+        const nhx = hx * cos - hy * sin;
+        const nhy = hx * sin + hy * cos;
+        eA.x = clampCoord(mx - nhx, ab.minX + 34, ab.maxX - 34);
+        eA.y = clampCoord(my - nhy, ab.minY + 34, ab.maxY - 34);
+        if (eB) {
+          eB.x = clampCoord(mx + nhx, ab.minX + 34, ab.maxX - 34);
+          eB.y = clampCoord(my + nhy, ab.minY + 34, ab.maxY - 34);
+        } else if (link.chip) {
+          link.chip.x = clampCoord(mx + nhx, ab.minX + 34, ab.maxX - 34);
+          link.chip.y = clampCoord(my + nhy, ab.minY + 34, ab.maxY - 34);
+        }
+      }
+
       // Enforce maxLength between endpoints during warning and live.
       if (phase === 'warning' || phase === 'live') {
         const bx = eB ? eB.x : link.chip!.x;
@@ -2132,7 +2156,8 @@ export function updateTwinLinkConduits(
 }
 
 /**
- * Updates Card Dealer three-card monte lanes and ticks the shared Rook-pack big-attack cooldown.
+ * Updates Card Dealer three-card / five-card monte lanes and Queenie Vance's Find the Lady,
+ * and ticks the shared Rook-pack big-attack cooldown.
  */
 export function updateCardDealerLanes(
   world: EngineWorldState,
@@ -2162,27 +2187,104 @@ export function updateCardDealerLanes(
     const ny = h.dirX;
     const playerPerp = (p.x - h.originX) * nx + (p.y - h.originY) * ny;
 
-    // Reveal beat: choose the live lane honestly at the reveal moment (60% player's own lane, 40% another).
+    if (h.findTheLady) {
+      const ftl = h.findTheLady;
+      // Apply completed swaps in order so lane.offset always reflects swapped positions cleanly.
+      while (
+        ftl.swapsApplied < ftl.swaps.length &&
+        h.age >= ftl.peekSec + (ftl.swapsApplied + 1) * ftl.swapSec
+      ) {
+        const [a, b] = ftl.swaps[ftl.swapsApplied];
+        const tmp = h.lanes[a].offset;
+        h.lanes[a].offset = h.lanes[b].offset;
+        h.lanes[b].offset = tmp;
+        ftl.swapsApplied += 1;
+        soundEngine.playRailSnap();
+      }
+      const swapsEnd = ftl.peekSec + ftl.swaps.length * ftl.swapSec;
+      const glintStart = swapsEnd + Math.max(0, ftl.settleSec - ftl.glintSec);
+      if (!h.revealed && h.age >= swapsEnd) {
+        // Swaps finished: a watchful player now knows where the live lane settled.
+        h.revealed = true;
+      }
+      if (!h.revealSoundPlayed && h.age >= glintStart) {
+        h.revealSoundPlayed = true;
+        soundEngine.playThermalCharge();
+      }
+      const strikeStart = swapsEnd + ftl.settleSec;
+      const strikeEnd = strikeStart + h.strikeSec;
+      if (h.age >= strikeStart && h.age < strikeEnd) {
+        if (!h.strikeSoundPlayed) {
+          h.strikeSoundPlayed = true;
+          soundEngine.playShot('beam');
+        }
+        if (!h.hasHitPlayer && p.invulnTimer <= 0) {
+          const hitHalfW = h.laneWidth * 0.5 + PLAYER_HITBOX_RADIUS;
+          const hit = h.lanes.some(
+            (lane) => lane.isLive && Math.abs(playerPerp - lane.offset) <= hitHalfW
+          );
+          if (hit) {
+            h.hasHitPlayer = true;
+            damagePlayer(h.damage, h.accuracy, false, false, h.sourceLabel);
+          }
+        }
+      }
+      if (h.age >= strikeEnd) {
+        world.cardDealerLanes.splice(i, 1);
+        releaseCardTableAttackLock(world);
+      }
+      continue;
+    }
+
+    // Standard / Elite reveal beat: choose live lane(s) honestly at Reveal (60% includes player's own lane).
     if (!h.revealed && h.age >= h.dealSec) {
       h.revealed = true;
       const halfW = h.laneWidth * 0.5;
       const playerLaneIdx = h.lanes.findIndex((lane) => Math.abs(playerPerp - lane.offset) <= halfW);
-      let liveIdx: number;
-      if (playerLaneIdx >= 0 && h.lanes.length > 1) {
-        if (Math.random() < 0.6) {
-          liveIdx = playerLaneIdx;
-        } else {
-          const others: number[] = [];
-          for (let k = 0; k < h.lanes.length; k += 1) {
-            if (k !== playerLaneIdx) others.push(k);
+      const wantLive = Math.min(h.lanes.length, Math.max(1, h.liveCount ?? 1));
+      const chosen = new Set<number>();
+
+      if (wantLive === 2 && h.lanes.length >= 3) {
+        // Elite 5-lane hand: two live lanes, NEVER next to each other.
+        const allPairs: Array<[number, number]> = [];
+        for (let a = 0; a < h.lanes.length; a += 1) {
+          for (let b = a + 2; b < h.lanes.length; b += 1) {
+            allPairs.push([a, b]);
           }
-          liveIdx = others[Math.floor(Math.random() * others.length)];
         }
+        let pool = allPairs;
+        if (playerLaneIdx >= 0) {
+          const withPlayer = allPairs.filter(([a, b]) => a === playerLaneIdx || b === playerLaneIdx);
+          const withoutPlayer = allPairs.filter(([a, b]) => a !== playerLaneIdx && b !== playerLaneIdx);
+          if (Math.random() < 0.6 && withPlayer.length > 0) {
+            pool = withPlayer;
+          } else if (withoutPlayer.length > 0) {
+            pool = withoutPlayer;
+          }
+        }
+        const [a, b] = pool[Math.floor(Math.random() * pool.length)];
+        chosen.add(a);
+        chosen.add(b);
       } else {
-        liveIdx = Math.floor(Math.random() * h.lanes.length);
+        let liveIdx: number;
+        if (playerLaneIdx >= 0 && h.lanes.length > 1) {
+          if (Math.random() < 0.6) {
+            liveIdx = playerLaneIdx;
+          } else {
+            const others: number[] = [];
+            for (let k = 0; k < h.lanes.length; k += 1) {
+              if (k !== playerLaneIdx) others.push(k);
+            }
+            liveIdx = others[Math.floor(Math.random() * others.length)];
+          }
+        } else {
+          liveIdx = Math.floor(Math.random() * h.lanes.length);
+        }
+        chosen.add(liveIdx);
       }
+
       for (let k = 0; k < h.lanes.length; k += 1) {
-        h.lanes[k].isLive = k === liveIdx;
+        h.lanes[k].isLive = chosen.has(k);
       }
       if (!h.revealSoundPlayed) {
         h.revealSoundPlayed = true;

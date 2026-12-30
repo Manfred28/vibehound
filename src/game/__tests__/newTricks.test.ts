@@ -65,13 +65,11 @@ describe('Ascension 6: New Tricks', () => {
   });
 
   it('every cat a run can send has one', () => {
-    // Stage 1 prototype: Rook's pack tricks (Hot Chip, Shown the Door, Switch Seats) land in Stage 2.
-    const prototypeWithoutTricks = new Set<EnemyKind>(['card_partner', 'card_bouncer', 'card_dealer']);
     const flying = new Set<EnemyKind>(Object.values(STRAYS).flat());
     for (const act of [1, 2, 3] as const) {
       for (const boss of ACT_BOSS_POOLS[act]) getRegularKinds({ act, actBossKind: boss.kind }).forEach((k) => flying.add(k));
     }
-    expect([...flying].filter((k) => !TRICKS[k] && !prototypeWithoutTricks.has(k))).toEqual([]);
+    expect([...flying].filter((k) => !TRICKS[k])).toEqual([]);
   });
 
   it.each(kinds)('%s: plays out, stays finite, and leaves the cat inside the arena', (kind) => {
@@ -108,6 +106,7 @@ describe('Ascension 6: New Tricks', () => {
         'void_maine_coon',
         'vault_munchkin',
         'vault_korat',
+        'card_bouncer',
       ].includes(k)
   );
   it.each(staysPut)('%s: hits a player who does nothing', (kind) => {
@@ -309,5 +308,107 @@ describe('Ascension 6: New Tricks', () => {
     }
     expect(hits).toBe(1);
     panic.engine.destroy();
+  });
+
+  it('Partner (Hot Chip): keeping moving at 291 px/s dodges all 3 bounces, standing still gets hit', () => {
+    // Failing path: standing still gets hit by bounce 1
+    const still = perform('card_partner');
+    while (still.w.trick === still.s) {
+      still.w.player.invulnTimer = 0;
+      still.engine.step(DT);
+    }
+    expect(still.w.stageDamageTakenBySource['card_partner.trick'] ?? 0).toBeGreaterThan(0);
+    still.engine.destroy();
+
+    // Safe path: wait 0.25s then keep moving at 291 px/s across the arena
+    const moving = perform('card_partner');
+    moving.w.player.x = 240;
+    moving.w.player.y = 440;
+    moving.w.trick = null;
+    const sMove = startTrick(moving.w, moving.e);
+    let elapsed = 0;
+    while (moving.w.trick === sMove) {
+      moving.w.player.invulnTimer = 0;
+      if (elapsed >= 0.25) {
+        moving.w.player.x += 291 * DT;
+      }
+      moving.engine.step(DT);
+      elapsed += DT;
+    }
+    expect(moving.w.stageDamageTakenBySource['card_partner.trick'] ?? 0).toBe(0);
+    moving.engine.destroy();
+  });
+
+  it('Bouncer (Shown the Door): room behind you is harmless, pinned near the edge slams for damage once', () => {
+    // Safe path: plenty of space behind player
+    const safe = perform('card_bouncer');
+    safe.e.x = 640;
+    safe.e.y = 200;
+    safe.w.player.x = 640;
+    safe.w.player.y = 400;
+    safe.w.trick = null;
+    const sSafe = startTrick(safe.w, safe.e);
+    while (safe.w.trick === sSafe) {
+      safe.w.player.invulnTimer = 0;
+      safe.engine.step(DT);
+    }
+    expect(safe.w.stageDamageTakenBySource['card_bouncer.trick'] ?? 0).toBe(0);
+    safe.engine.destroy();
+
+    // Failing path: near bottom edge -> shoved into edge for 1 hit
+    const pinned = perform('card_bouncer');
+    pinned.e.x = 640;
+    pinned.e.y = 320;
+    pinned.w.player.x = 640;
+    pinned.w.player.y = 620;
+    pinned.w.trick = null;
+    const sPin = startTrick(pinned.w, pinned.e);
+    let hits = 0;
+    let lastDmg = 0;
+    while (pinned.w.trick === sPin) {
+      pinned.w.player.invulnTimer = 0;
+      pinned.engine.step(DT);
+      const dmg = pinned.w.stageDamageTakenBySource['card_bouncer.trick'] ?? 0;
+      if (dmg > lastDmg) {
+        hits += 1;
+        lastDmg = dmg;
+      }
+    }
+    expect(hits).toBe(1);
+    pinned.engine.destroy();
+  });
+
+  it('Dealer (Switch Seats): leaving after swap is safe, staying hurts, and nearby bullets abort the swap', () => {
+    // Safe path: after swap, wait 0.25s then fly out of the 80px burst at 291 px/s
+    const escape = perform('card_dealer');
+    let afterSwap = 0;
+    while (escape.w.trick === escape.s) {
+      escape.w.player.invulnTimer = 0;
+      if (escape.s.meter === 1) {
+        if (afterSwap >= 0.25) escape.w.player.x += 291 * DT;
+        afterSwap += DT;
+      }
+      escape.engine.step(DT);
+    }
+    expect(escape.w.stageDamageTakenBySource['card_dealer.trick'] ?? 0).toBe(0);
+    escape.engine.destroy();
+
+    // Safety abort: a bullet within 120px of Dealer's spot prevents the swap from starting/finishing
+    const blocked = perform('card_dealer');
+    const origPx = blocked.w.player.x;
+    const origPy = blocked.w.player.y;
+    blocked.w.enemyBullets[0].active = true;
+    blocked.w.enemyBullets[0].x = blocked.e.x + 50;
+    blocked.w.enemyBullets[0].y = blocked.e.y;
+    blocked.w.enemyBullets[0].vx = 0;
+    blocked.w.enemyBullets[0].vy = 0;
+    blocked.w.enemyBullets[0].lifetime = 5;
+    while (blocked.w.trick === blocked.s) {
+      blocked.engine.step(DT);
+    }
+    expect(blocked.w.player.x).toBeCloseTo(origPx, 0);
+    expect(blocked.w.player.y).toBeCloseTo(origPy, 0);
+    expect(blocked.w.stageDamageTakenBySource['card_dealer.trick'] ?? 0).toBe(0);
+    blocked.engine.destroy();
   });
 });

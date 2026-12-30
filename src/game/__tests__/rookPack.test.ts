@@ -57,12 +57,14 @@ function spawnCat(
   kind: EnemyKind,
   x: number,
   y: number,
-  opts: { dashTimer?: number; stateTimer?: number } = {}
+  opts: { dashTimer?: number; stateTimer?: number; isElite?: boolean; isMiniboss?: boolean; phase?: 1 | 2 | 3 } = {}
 ) {
   const w = engine.world;
   const id = w.nextEnemyId++;
-  const hp = getCanonicalEnemyHp(kind, 1);
-  const armor = getCanonicalEnemyArmor(kind, 1);
+  const isElite = Boolean(opts.isElite);
+  const isMiniboss = Boolean(opts.isMiniboss);
+  const hp = getCanonicalEnemyHp(kind, 1, isElite, isMiniboss);
+  const armor = getCanonicalEnemyArmor(kind, 1, isElite, isMiniboss);
   const e = {
     id,
     kind,
@@ -91,14 +93,15 @@ function spawnCat(
     scorchedBonus: 0,
     sunderTimer: 0,
     sunderBonus: 0,
-    phase: 1 as const,
+    phase: (opts.phase ?? 1) as 1 | 2 | 3,
     spiralAngle: 0,
     orbitDir: 1,
     targetX: x,
     targetY: y,
     scoreValue: 100,
     dropChance: 0.16,
-    isElite: false,
+    isElite,
+    isMiniboss,
     dashTimer: opts.dashTimer ?? 0.2,
     cardShotFired: false,
   };
@@ -357,5 +360,191 @@ describe("Rook's card-table pack (Stage 1 prototype)", () => {
     }
     expect(w.stageDamageTakenBySource['card_bouncer.wall'] ?? 0).toBe(0);
     engine.destroy();
+  });
+
+  it('Elite Partner stretches up to 340px, turns at 0.8 rad/s while live, and does not break if spawned as Ace', () => {
+    const engine = createRookTestEngine();
+    const w = engine.world;
+    w.player.x = 640;
+    w.player.y = 500;
+    spawnCat(engine, 'card_partner', 500, 220, { isElite: true });
+    spawnCat(engine, 'card_partner', 800, 220, { isElite: true });
+
+    engine.step(DT);
+    const link = w.twinLinkConduits[0];
+    expect(link.maxLength).toBe(340);
+    expect(Math.abs(link.spinSpeed ?? 0)).toBeCloseTo(0.8, 3);
+
+    // Advance into Live and verify wire rotates cleanly.
+    let angleStart: number | null = null;
+    let angleLater: number | null = null;
+    for (let i = 0; i < 60 * 6; i += 1) {
+      w.player.invulnTimer = 1;
+      engine.step(DT);
+      if (link.phase === 'live') {
+        const a = w.enemies.find((e) => e.id === link.enemyAId)!;
+        const b = w.enemies.find((e) => e.id === link.enemyBId)!;
+        const ang = Math.atan2(b.y - a.y, b.x - a.x);
+        if (angleStart === null) angleStart = ang;
+        else angleLater = ang;
+      }
+    }
+    expect(angleStart).not.toBeNull();
+    expect(angleLater).not.toBeNull();
+    expect(Math.abs(angleLater! - angleStart!)).toBeGreaterThan(0.2);
+    engine.destroy();
+
+    // Ace Partner safety: spawning as miniboss must run cleanly with finite coordinates.
+    const aceEngine = createRookTestEngine();
+    spawnCat(aceEngine, 'card_partner', 640, 220, { isMiniboss: true });
+    for (let i = 0; i < 60 * 4; i += 1) {
+      aceEngine.world.player.invulnTimer = 1;
+      aceEngine.step(DT);
+    }
+    expect(Number.isFinite(aceEngine.world.enemies[0].x + aceEngine.world.enemies[0].y)).toBe(true);
+    aceEngine.destroy();
+  });
+
+  it('Elite Bouncer spawns a second wall 1.1s later shifted 220px over, and corner-start player can reach the gap at 291 px/s', () => {
+    vi.spyOn(Math, 'random').mockImplementation(createSeededRng(17));
+    const engine = createRookTestEngine();
+    const w = engine.world;
+    w.player.x = 60; // Near left corner!
+    w.player.y = 660;
+    spawnCat(engine, 'card_bouncer', 640, 180, { isElite: true, dashTimer: 0.05 });
+
+    for (let i = 0; i < 15 && w.empSqualls.length === 0; i += 1) engine.step(DT);
+    expect(w.empSqualls).toHaveLength(2);
+    const [w1, w2] = w.empSqualls;
+    expect(w2.delaySec).toBeCloseTo(1.1, 2);
+    expect(w2.telegraphSec - w1.telegraphSec).toBeCloseTo(1.1, 2);
+    expect(Math.abs(w2.gapCenter - w1.gapCenter)).toBeCloseTo(220, 0);
+
+    // Dodge wall 1 then wall 2 at 291 px/s after 0.25s reaction without rolling.
+    let t = 0;
+    while (w.empSqualls.length > 0 && t < 8) {
+      const targetWall = w.empSqualls[0];
+      if (t >= 0.25) {
+        const dx = targetWall.gapCenter - w.player.x;
+        if (Math.abs(dx) > 4) {
+          w.player.x += Math.sign(dx) * Math.min(Math.abs(dx), 291 * DT);
+        }
+      }
+      w.player.invulnTimer = 0;
+      engine.step(DT);
+      t += DT;
+    }
+    expect(w.stageDamageTakenBySource['card_bouncer.wall'] ?? 0).toBe(0);
+    engine.destroy();
+  });
+
+  it('Ace Bouncer ("Tiny" McGraw): Phase 1 Cut the Deck aligns top/bottom gaps; Phase 2 sends sideways 320 px/s wall only after downward wall passes', () => {
+    // Phase 1: Cut the Deck
+    const p1 = createRookTestEngine();
+    spawnCat(p1, 'card_bouncer', 640, 180, { isMiniboss: true, phase: 1, dashTimer: 0.05 });
+    for (let i = 0; i < 15 && p1.world.empSqualls.length === 0; i += 1) p1.step(DT);
+    expect(p1.world.empSqualls).toHaveLength(2);
+    expect(p1.world.empSqualls[0].speed).toBe(240);
+    expect(p1.world.empSqualls[1].speed).toBe(-240);
+    expect(p1.world.empSqualls[0].gapCenter).toBe(p1.world.empSqualls[1].gapCenter);
+    p1.destroy();
+
+    // Phase 2: Downward wall first, sideways wall (320 px/s) only after downward wall exits
+    const p2 = createRookTestEngine();
+    spawnCat(p2, 'card_bouncer', 640, 180, { isMiniboss: true, phase: 2, dashTimer: 0.05 });
+    let sawDownward = false;
+    let sawSideways = false;
+    for (let i = 0; i < 60 * 10; i += 1) {
+      p2.world.player.invulnTimer = 1;
+      p2.step(DT);
+      const horiz = p2.world.empSqualls.filter((s) => s.axis === 'horizontal');
+      const vert = p2.world.empSqualls.filter((s) => s.axis === 'vertical');
+      // Never overlap horizontal and vertical walls!
+      expect(horiz.length > 0 && vert.length > 0).toBe(false);
+      if (horiz.length > 0) sawDownward = true;
+      if (vert.length > 0) {
+        expect(sawDownward).toBe(true);
+        expect(Math.abs(vert[0].speed)).toBe(320);
+        sawSideways = true;
+        break;
+      }
+    }
+    expect(sawDownward).toBe(true);
+    expect(sawSideways).toBe(true);
+    p2.destroy();
+  });
+
+  it('Elite Dealer deals 5 lanes with 2 live lanes that are NEVER adjacent', () => {
+    vi.spyOn(Math, 'random').mockImplementation(createSeededRng(99));
+    for (let trial = 0; trial < 20; trial += 1) {
+      const engine = createRookTestEngine();
+      const w = engine.world;
+      w.player.x = 640 + ((trial % 5) - 2) * 92;
+      w.player.y = 480;
+      spawnCat(engine, 'card_dealer', 640, 140, { isElite: true, dashTimer: 0.05 });
+      for (let i = 0; i < 15 && w.cardDealerLanes.length === 0; i += 1) engine.step(DT);
+      const hand = w.cardDealerLanes[0];
+      expect(hand.lanes).toHaveLength(5);
+      for (let i = 0; i < 65 && !hand.revealed; i += 1) engine.step(DT);
+      expect(hand.revealed).toBe(true);
+      const liveIndices = hand.lanes
+        .map((l, idx) => (l.isLive ? idx : -1))
+        .filter((idx) => idx >= 0);
+      expect(liveIndices).toHaveLength(2);
+      expect(Math.abs(liveIndices[1] - liveIndices[0])).toBeGreaterThanOrEqual(2);
+      engine.destroy();
+    }
+  });
+
+  it('Ace Dealer (Queenie Vance): Phase 1 chains 3 hands + fires 3-card fans; Phase 2 plays Find the Lady swaps', () => {
+    // Phase 1: 3-card fan between hands & chained hands at new angles
+    const p1 = createRookTestEngine();
+    spawnCat(p1, 'card_dealer', 640, 140, { isMiniboss: true, phase: 1, dashTimer: 2.2 });
+    let sawFan = false;
+    let handsSeen = 0;
+    let hadHand = false;
+    for (let i = 0; i < 60 * 10; i += 1) {
+      p1.world.player.invulnTimer = 1;
+      p1.step(DT);
+      if (p1.world.activeEnemyBulletCount >= 3) sawFan = true;
+      const nowHasHand = p1.world.cardDealerLanes.length > 0;
+      if (nowHasHand && !hadHand) handsSeen += 1;
+      hadHand = nowHasHand;
+    }
+    expect(sawFan).toBe(true);
+    expect(handsSeen).toBeGreaterThanOrEqual(3);
+    p1.destroy();
+
+    // Phase 2: Find the Lady (0.5s peek, 2 swaps x 0.45s, 0.5s settle, 0.15s strike)
+    const p2 = createRookTestEngine();
+    spawnCat(p2, 'card_dealer', 640, 140, { isMiniboss: true, phase: 2, dashTimer: 0.05 });
+    for (let i = 0; i < 15 && p2.world.cardDealerLanes.length === 0; i += 1) p2.step(DT);
+    const hand = p2.world.cardDealerLanes[0];
+    expect(hand.findTheLady).toBeDefined();
+    expect(hand.findTheLady!.swaps).toHaveLength(2);
+    // Run through peek & swaps; verify swaps apply and revealed becomes true after swaps finish
+    for (let i = 0; i < 60 * 2.5 && p2.world.cardDealerLanes.length > 0; i += 1) {
+      p2.world.player.invulnTimer = 1;
+      p2.step(DT);
+    }
+    expect(hand.findTheLady!.swapsApplied).toBe(2);
+    expect(hand.revealed).toBe(true);
+    p2.destroy();
+  });
+
+  it('Rook shares no cats with other packs and flight log rosters remain unchanged', () => {
+    const rook = getRegularKinds({ act: 1, actBossKind: 'boss_rook' });
+    const baron = getRegularKinds({ act: 1, actBossKind: 'boss_zeppelin' });
+    const nyx = getRegularKinds({ act: 3, actBossKind: 'boss_nyx_void' });
+    const solarius = getRegularKinds({ act: 3, actBossKind: 'boss_solarius_light' });
+    for (const cat of rook) {
+      expect(baron).not.toContain(cat);
+      expect(nyx).not.toContain(cat);
+      expect(solarius).not.toContain(cat);
+    }
+    // Flight logs keep ACT_ROSTERS untouched even if bossKind is set.
+    expect(
+      getRegularKinds({ act: 1, actBossKind: 'boss_rook', flight: { id: 'F1', name: 'Test', rosterAct: 1 } as never })
+    ).toEqual(['tabby_scout', 'calico_bomber', 'siamese_sniper']);
   });
 });

@@ -2652,6 +2652,9 @@ export function renderEmpSqualls(
     const t = Math.max(0, Math.min(1, sq.age / Math.max(0.1, sq.telegraphSec)));
 
     if (sq.style === 'card_wall') {
+      const delay = sq.delaySec ?? 0;
+      if (sq.age < delay) continue;
+      const wallT = Math.max(0, Math.min(1, (sq.age - delay) / Math.max(0.1, sq.telegraphSec - delay)));
       const gapLo = sq.gapCenter - sq.gapHalfWidth;
       const gapHi = sq.gapCenter + sq.gapHalfWidth;
       const pulse = 0.5 + 0.5 * Math.sin(world.totalTime * 11);
@@ -2665,46 +2668,49 @@ export function renderEmpSqualls(
         const cardH = 32;
         if (isTelegraph) {
           // Warm crimson-gold illuminated edge warning strip + cards fanning into place.
-          const edgeY = sq.pos;
-          const bandH = 18 + t * 14;
-          const grad = ctx.createLinearGradient(0, edgeY, 0, edgeY + dir * bandH * 1.9);
-          grad.addColorStop(0, `rgba(244, 63, 94, ${(0.32 + t * 0.34).toFixed(2)})`);
-          grad.addColorStop(0.55, `rgba(212, 160, 72, ${(0.18 + t * 0.22).toFixed(2)})`);
+          const edgePos = sq.pos;
+          const bandH = 18 + wallT * 14;
+          const grad =
+            sq.axis === 'horizontal'
+              ? ctx.createLinearGradient(0, edgePos, 0, edgePos + dir * bandH * 1.9)
+              : ctx.createLinearGradient(edgePos, 0, edgePos + dir * bandH * 1.9, 0);
+          grad.addColorStop(0, `rgba(244, 63, 94, ${(0.32 + wallT * 0.34).toFixed(2)})`);
+          grad.addColorStop(0.55, `rgba(212, 160, 72, ${(0.18 + wallT * 0.22).toFixed(2)})`);
           grad.addColorStop(1, 'rgba(212, 160, 72, 0)');
           ctx.fillStyle = grad;
           if (sq.axis === 'horizontal') {
-            ctx.fillRect(start, dir > 0 ? edgeY : edgeY - bandH * 1.9, end - start, bandH * 1.9);
+            ctx.fillRect(start, dir > 0 ? edgePos : edgePos - bandH * 1.9, end - start, bandH * 1.9);
           } else {
-            ctx.fillRect(dir > 0 ? edgeY : edgeY - bandH * 1.9, start, bandH * 1.9, end - start);
+            ctx.fillRect(dir > 0 ? edgePos : edgePos - bandH * 1.9, start, bandH * 1.9, end - start);
           }
 
           // Crisp dashed warning border along wall segments.
-          ctx.strokeStyle = `rgba(254, 240, 138, ${(0.55 + t * 0.4).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(254, 240, 138, ${(0.55 + wallT * 0.4).toFixed(2)})`;
           ctx.lineWidth = 2.4;
           ctx.setLineDash([12, 7]);
           ctx.lineDashOffset = -world.totalTime * 70;
           ctx.beginPath();
           if (sq.axis === 'horizontal') {
-            ctx.moveTo(start, edgeY + dir * 10);
-            ctx.lineTo(end, edgeY + dir * 10);
+            ctx.moveTo(start, edgePos + dir * 10);
+            ctx.lineTo(end, edgePos + dir * 10);
           } else {
-            ctx.moveTo(edgeY + dir * 10, start);
-            ctx.lineTo(edgeY + dir * 10, end);
+            ctx.moveTo(edgePos + dir * 10, start);
+            ctx.lineTo(edgePos + dir * 10, end);
           }
           ctx.stroke();
           ctx.setLineDash([]);
 
           // Preview card silhouettes emerging from the edge.
-          const slide = dir * (-10 + t * 16);
+          const slide = dir * (-10 + wallT * 16);
           for (let pos = start + 14; pos < end - 8; pos += cardPitch) {
             ctx.save();
             if (sq.axis === 'horizontal') {
-              ctx.translate(pos, edgeY + slide);
+              ctx.translate(pos, edgePos + slide);
             } else {
-              ctx.translate(edgeY + slide, pos);
+              ctx.translate(edgePos + slide, pos);
               ctx.rotate(Math.PI / 2);
             }
-            ctx.globalAlpha = 0.45 + t * 0.45;
+            ctx.globalAlpha = 0.45 + wallT * 0.45;
             ctx.fillStyle = '#FFFDF5';
             ctx.strokeStyle = '#18100A';
             ctx.lineWidth = 1.6;
@@ -3276,6 +3282,127 @@ export function renderCardDealerLanes(
 
   for (const h of world.cardDealerLanes) {
     const angle = Math.atan2(h.dirY, h.dirX);
+    const ftl = h.findTheLady;
+
+    if (ftl) {
+      const swapsEnd = ftl.peekSec + ftl.swaps.length * ftl.swapSec;
+      const glintStart = swapsEnd + Math.max(0, ftl.settleSec - ftl.glintSec);
+      const strikeStart = swapsEnd + ftl.settleSec;
+      const inPeek = h.age < ftl.peekSec;
+      const inSwap = h.age >= ftl.peekSec && h.age < swapsEnd;
+      const inGlint = h.age >= glintStart && h.age < strikeStart;
+      const inStrike = h.age >= strikeStart;
+      const strikeFrac = inStrike
+        ? Math.min(1, (h.age - strikeStart) / Math.max(0.05, h.strikeSec))
+        : 0;
+
+      // Compute smooth visual offset for each lane during active swap animation.
+      const visualOffsets = h.lanes.map((lane) => lane.offset);
+      if (inSwap) {
+        const swapIdx = Math.min(
+          ftl.swaps.length - 1,
+          Math.floor((h.age - ftl.peekSec) / Math.max(0.05, ftl.swapSec))
+        );
+        if (swapIdx >= ftl.swapsApplied) {
+          const raw = Math.max(
+            0,
+            Math.min(1, (h.age - ftl.peekSec - swapIdx * ftl.swapSec) / Math.max(0.05, ftl.swapSec))
+          );
+          const ease = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+          const [a, b] = ftl.swaps[swapIdx];
+          const offA = h.lanes[a].offset;
+          const offB = h.lanes[b].offset;
+          visualOffsets[a] = offA + (offB - offA) * ease;
+          visualOffsets[b] = offB + (offA - offB) * ease;
+        }
+      }
+
+      ctx.save();
+      ctx.translate(h.originX, h.originY);
+      ctx.rotate(angle);
+
+      for (let idx = 0; idx < h.lanes.length; idx += 1) {
+        const lane = h.lanes[idx];
+        const yCenter = visualOffsets[idx];
+        const halfW = h.laneWidth * 0.5;
+
+        if (inStrike) {
+          if (!lane.isLive) continue;
+          const fade = 1 - strikeFrac * 0.45;
+          ctx.fillStyle = `rgba(244, 63, 94, ${(0.72 * fade).toFixed(2)})`;
+          ctx.fillRect(-span, yCenter - halfW, span * 2, h.laneWidth);
+          ctx.fillStyle = `rgba(255, 251, 235, ${(0.88 * fade).toFixed(2)})`;
+          ctx.fillRect(-span, yCenter - halfW * 0.45, span * 2, h.laneWidth * 0.45);
+          continue;
+        }
+
+        const showFace = (inPeek || inGlint) && lane.isLive;
+        if (showFace) {
+          const gFrac = inGlint
+            ? Math.min(1, (h.age - glintStart) / Math.max(0.05, ftl.glintSec))
+            : 1;
+          ctx.fillStyle = `rgba(225, 29, 72, ${(0.24 + gFrac * 0.24 + pulse * 0.06).toFixed(3)})`;
+          ctx.fillRect(-span, yCenter - halfW, span * 2, h.laneWidth);
+          ctx.strokeStyle = '#FFF1F2';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(-span, yCenter - halfW + 1.5);
+          ctx.lineTo(span, yCenter - halfW + 1.5);
+          ctx.moveTo(-span, yCenter + halfW - 1.5);
+          ctx.lineTo(span, yCenter + halfW - 1.5);
+          ctx.stroke();
+
+          for (let cx = -510; cx <= 510; cx += 170) {
+            ctx.save();
+            ctx.translate(cx, yCenter);
+            ctx.fillStyle = '#FFFDF5';
+            ctx.strokeStyle = '#18100A';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.roundRect(-24, -18, 48, 36, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#E11D48';
+            ctx.font = '700 18px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Q♥', 0, 1);
+            ctx.restore();
+          }
+        } else {
+          // Face-down lane (during swaps & non-glint settle).
+          ctx.fillStyle = inSwap ? 'rgba(212, 160, 72, 0.12)' : 'rgba(212, 160, 72, 0.09)';
+          ctx.fillRect(-span, yCenter - halfW + 2, span * 2, h.laneWidth - 4);
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.58)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([12, 10]);
+          ctx.beginPath();
+          ctx.moveTo(-span, yCenter - halfW + 2);
+          ctx.lineTo(span, yCenter - halfW + 2);
+          ctx.moveTo(-span, yCenter + halfW - 2);
+          ctx.lineTo(span, yCenter + halfW - 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          for (let cx = -510; cx <= 510; cx += 170) {
+            ctx.save();
+            ctx.translate(cx, yCenter);
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.78)';
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(-24, -17, 48, 34, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      ctx.restore();
+      continue;
+    }
+
     const dealFrac = Math.min(1, h.age / Math.max(0.05, h.dealSec));
     const inReveal = h.revealed && h.age < h.dealSec + h.revealSec;
     const inStrike = h.age >= h.dealSec + h.revealSec;
