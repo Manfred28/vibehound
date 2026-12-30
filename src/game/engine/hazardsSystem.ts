@@ -1762,15 +1762,31 @@ export function updateEmpSqualls(
 
   for (let i = world.empSqualls.length - 1; i >= 0; i -= 1) {
     const sq = world.empSqualls[i];
+    const isCardWall = sq.style === 'card_wall';
+    if (isCardWall && sq.ownerEnemyId !== undefined) {
+      const owner = world.enemies.find(
+        (e) => e.id === sq.ownerEnemyId && e.hp > 0 && !e.pendingRemoval
+      );
+      if (!owner) {
+        world.empSqualls.splice(i, 1);
+        releaseCardTableAttackLock(world);
+        continue;
+      }
+    }
+
     sq.age += dt;
     if (sq.age < sq.telegraphSec) continue;
 
     sq.pos += sq.speed * dt;
     const lo = sq.axis === 'horizontal' ? bounds.minY : bounds.minX;
     const hi = sq.axis === 'horizontal' ? bounds.maxY : bounds.maxX;
-    const done = sq.speed >= 0 ? sq.pos > hi + 48 : sq.pos < lo - 48;
+    const exitPad = isCardWall ? 24 : 48;
+    const done = sq.speed >= 0 ? sq.pos > hi + exitPad : sq.pos < lo - exitPad;
     if (done) {
       world.empSqualls.splice(i, 1);
+      if (isCardWall) {
+        releaseCardTableAttackLock(world);
+      }
       continue;
     }
 
@@ -1778,32 +1794,114 @@ export function updateEmpSqualls(
       const playerAxisCoord = sq.axis === 'horizontal' ? p.y : p.x;
       const playerPerpCoord = sq.axis === 'horizontal' ? p.x : p.y;
       if (Math.abs(playerAxisCoord - sq.pos) <= sq.halfThickness + PLAYER_HITBOX_RADIUS) {
-        sq.triggeredPlayer = true;
         const inGap = Math.abs(playerPerpCoord - sq.gapCenter) <= sq.gapHalfWidth;
-        if (inGap) {
-          // Clean thread through copper grounding gap: ES boost + Overcharge!
-          if (p.maxShield > 0) {
-            p.shield = Math.min(p.maxShield, p.shield + Math.max(20, Math.round(p.maxShield * 0.25)));
-            p.esDelayTimer = 0;
-            p.shieldFlash = 0.35;
+        if (isCardWall) {
+          // Card wall: pure damage hazard outside the gap, hits at most once, no EMP side effects.
+          if (!inGap && p.invulnTimer <= 0) {
+            sq.triggeredPlayer = true;
+            soundEngine.playRailSnap();
+            damagePlayer(sq.damage, sq.accuracy, false, false, sq.sourceLabel ?? 'card_bouncer.wall');
           }
-          world.empOverchargeTimer = Math.max(world.empOverchargeTimer, 3.6);
-          soundEngine.playEscrowUnlock();
-          spawnBlastRing(world, p.x, p.y, 68, '#22D3EE', true);
-          spawnFloatingText(world, p.x, p.y - 26, 'GROUNDED! +20% OVERCHARGE', '#22D3EE', 1.05);
-        } else if (p.invulnTimer <= 0) {
-          world.empJamTimer = Math.max(world.empJamTimer, 1.35);
-          soundEngine.playShot('arc');
-          damagePlayer(sq.damage, sq.accuracy, false, false, 'bounty.emp_squall');
-          spawnFloatingText(world, p.x, p.y - 26, 'EMP JAM!', '#F43F5E', 1.05);
+        } else {
+          sq.triggeredPlayer = true;
+          if (inGap) {
+            // Clean thread through copper grounding gap: ES boost + Overcharge!
+            if (p.maxShield > 0) {
+              p.shield = Math.min(p.maxShield, p.shield + Math.max(20, Math.round(p.maxShield * 0.25)));
+              p.esDelayTimer = 0;
+              p.shieldFlash = 0.35;
+            }
+            world.empOverchargeTimer = Math.max(world.empOverchargeTimer, 3.6);
+            soundEngine.playEscrowUnlock();
+            spawnBlastRing(world, p.x, p.y, 68, '#22D3EE', true);
+            spawnFloatingText(world, p.x, p.y - 26, 'GROUNDED! +20% OVERCHARGE', '#22D3EE', 1.05);
+          } else if (p.invulnTimer <= 0) {
+            world.empJamTimer = Math.max(world.empJamTimer, 1.35);
+            soundEngine.playShot('arc');
+            damagePlayer(sq.damage, sq.accuracy, false, false, 'bounty.emp_squall');
+            spawnFloatingText(world, p.x, p.y - 26, 'EMP JAM!', '#F43F5E', 1.05);
+          }
         }
       }
     }
   }
 }
 
+export const CARD_TABLE_GAP_SEC = 0.6;
+export const CARD_WIRE_MIN_WARN_DIST = 180;
+
+/** True while any Rook-pack big attack (warning or live wire, card wall, or dealer lanes) is in play. */
+export function hasActiveCardTableAttack(world: EngineWorldState): boolean {
+  if (world.cardDealerLanes.length > 0) return true;
+  for (let i = 0; i < world.empSqualls.length; i += 1) {
+    if (world.empSqualls[i].style === 'card_wall') return true;
+  }
+  for (let i = 0; i < world.twinLinkConduits.length; i += 1) {
+    const link = world.twinLinkConduits[i];
+    if (link.style === 'card_wire' && (link.phase === 'warning' || link.phase === 'live')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** True when no Rook-pack big attack is active and the 0.6s gap since the previous one has elapsed. */
+export function canStartCardTableAttack(world: EngineWorldState): boolean {
+  return !hasActiveCardTableAttack(world) && world.cardTableCooldown <= 0;
+}
+
+/** Starts the 0.6s cooldown between Rook-pack big attacks. */
+export function releaseCardTableAttackLock(world: EngineWorldState): void {
+  world.cardTableCooldown = Math.max(world.cardTableCooldown, CARD_TABLE_GAP_SEC);
+}
+
+/** Immediately removes any card-table attacks owned by a dying enemy and releases the shared lock. */
+export function cleanupCardTableAttacksForOwner(world: EngineWorldState, ownerId: number): void {
+  for (let i = world.twinLinkConduits.length - 1; i >= 0; i -= 1) {
+    const link = world.twinLinkConduits[i];
+    if (link.style !== 'card_wire') continue;
+    if (link.enemyAId === ownerId || link.enemyBId === ownerId) {
+      const heldLock = link.phase === 'warning' || link.phase === 'live';
+      world.twinLinkConduits.splice(i, 1);
+      if (heldLock) releaseCardTableAttackLock(world);
+    }
+  }
+  for (let i = world.empSqualls.length - 1; i >= 0; i -= 1) {
+    const sq = world.empSqualls[i];
+    if (sq.style === 'card_wall' && sq.ownerEnemyId === ownerId) {
+      world.empSqualls.splice(i, 1);
+      releaseCardTableAttackLock(world);
+    }
+  }
+  for (let i = world.cardDealerLanes.length - 1; i >= 0; i -= 1) {
+    if (world.cardDealerLanes[i].ownerEnemyId === ownerId) {
+      world.cardDealerLanes.splice(i, 1);
+      releaseCardTableAttackLock(world);
+    }
+  }
+}
+
+function pointToSegmentDistance(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number
+): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  const t = lenSq > 1e-6 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq)) : 0;
+  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+}
+
+function clampCoord(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
+}
+
 /**
- * Updates Endgame Bounty Twin-Link Conduits tethering elite pairs until one falls.
+ * Updates Endgame Bounty Twin-Link Conduits and Card Partner wires (cat-to-cat or cat-to-chip).
  */
 export function updateTwinLinkConduits(
   world: EngineWorldState,
@@ -1812,9 +1910,205 @@ export function updateTwinLinkConduits(
 ): void {
   if (world.twinLinkConduits.length === 0) return;
   const p = world.player;
+  const ab = world.arenaBounds;
 
   for (let i = world.twinLinkConduits.length - 1; i >= 0; i -= 1) {
     const link = world.twinLinkConduits[i];
+    if (link.style === 'card_wire') {
+      const eA = world.enemies.find((e) => e.id === link.enemyAId && e.hp > 0 && !e.pendingRemoval);
+      const eB =
+        link.enemyBId >= 0
+          ? world.enemies.find((e) => e.id === link.enemyBId && e.hp > 0 && !e.pendingRemoval)
+          : undefined;
+      if (!eA || (link.enemyBId >= 0 && !eB) || (link.enemyBId < 0 && !link.chip)) {
+        const heldLock = link.phase === 'warning' || link.phase === 'live';
+        world.twinLinkConduits.splice(i, 1);
+        if (heldLock) releaseCardTableAttackLock(world);
+        continue;
+      }
+
+      const slackSec = link.slackSec ?? 2.2;
+      const warningSec = link.warningSec ?? 0.7;
+      const liveSec = link.liveSec ?? 1.6;
+      const maxLength = link.maxLength ?? 280;
+      const sweepSpeed = link.sweepSpeed ?? 110;
+      const phase = link.phase ?? 'slack';
+
+      link.age += dt;
+      link.phaseTimer = (link.phaseTimer ?? 0) + dt;
+
+      // Update floating poker chip position when solo.
+      if (!eB && link.chip) {
+        const chip = link.chip;
+        const desiredSpan = Math.min(240, maxLength - 20);
+        if (phase === 'slack') {
+          const toPlayerX = p.x - eA.x;
+          const toPlayerY = p.y - eA.y;
+          const d = Math.hypot(toPlayerX, toPlayerY) || 1;
+          // Pick the perpendicular side that stays closest to the chip's current side (no cross-through on orbitDir flips).
+          const p1x = -toPlayerY / d;
+          const p1y = toPlayerX / d;
+          const curDot = (chip.x - eA.x) * p1x + (chip.y - eA.y) * p1y;
+          let side = Math.abs(curDot) > 10 ? (curDot >= 0 ? 1 : -1) : eA.orbitDir >= 0 ? 1 : -1;
+          let tx = eA.x + p1x * side * desiredSpan;
+          let ty = eA.y + p1y * side * desiredSpan;
+          if (tx < ab.minX + 54 || tx > ab.maxX - 54 || ty < ab.minY + 54 || ty > ab.maxY - 54) {
+            side = -side;
+            tx = eA.x + p1x * side * desiredSpan;
+            ty = eA.y + p1y * side * desiredSpan;
+          }
+          tx = clampCoord(tx, ab.minX + 44, ab.maxX - 44);
+          ty = clampCoord(ty, ab.minY + 44, ab.maxY - 44);
+          const follow = Math.min(1, 5.5 * dt);
+          chip.vx = (tx - chip.x) * 4.2;
+          chip.vy = (ty - chip.y) * 4.2;
+          chip.x += (tx - chip.x) * follow;
+          chip.y += (ty - chip.y) * follow;
+        } else if (phase === 'warning') {
+          // Glide gently in sync with eA while keeping separation in [200, maxLength] and >= 180px from player.
+          chip.x = clampCoord(chip.x + eA.vx * dt, ab.minX + 38, ab.maxX - 38);
+          chip.y = clampCoord(chip.y + eA.vy * dt, ab.minY + 38, ab.maxY - 38);
+          const dx = chip.x - eA.x;
+          const dy = chip.y - eA.y;
+          const sep = Math.hypot(dx, dy) || 1;
+          if (sep > maxLength) {
+            chip.x = clampCoord(eA.x + (dx / sep) * maxLength, ab.minX + 38, ab.maxX - 38);
+            chip.y = clampCoord(eA.y + (dy / sep) * maxLength, ab.minY + 38, ab.maxY - 38);
+          } else if (sep < 190) {
+            chip.x = clampCoord(eA.x + (dx / sep) * 190, ab.minX + 38, ab.maxX - 38);
+            chip.y = clampCoord(eA.y + (dy / sep) * 190, ab.minY + 38, ab.maxY - 38);
+          }
+          const pdx = chip.x - p.x;
+          const pdy = chip.y - p.y;
+          const pDist = Math.hypot(pdx, pdy) || 1;
+          if (pDist < CARD_WIRE_MIN_WARN_DIST) {
+            chip.x = clampCoord(p.x + (pdx / pDist) * CARD_WIRE_MIN_WARN_DIST, ab.minX + 38, ab.maxX - 38);
+            chip.y = clampCoord(p.y + (pdy / pDist) * CARD_WIRE_MIN_WARN_DIST, ab.minY + 38, ab.maxY - 38);
+          }
+          chip.vx = eA.vx;
+          chip.vy = eA.vy;
+        } else if (phase === 'live') {
+          const svx = (link.sweepDx ?? 0) * sweepSpeed;
+          const svy = (link.sweepDy ?? 1) * sweepSpeed;
+          chip.vx = svx;
+          chip.vy = svy;
+          chip.x = clampCoord(chip.x + svx * dt, ab.minX + 34, ab.maxX - 34);
+          chip.y = clampCoord(chip.y + svy * dt, ab.minY + 34, ab.maxY - 34);
+        }
+      }
+
+      // Enforce maxLength between endpoints during warning and live.
+      if (phase === 'warning' || phase === 'live') {
+        const bx = eB ? eB.x : link.chip!.x;
+        const by = eB ? eB.y : link.chip!.y;
+        const dx = bx - eA.x;
+        const dy = by - eA.y;
+        const sep = Math.hypot(dx, dy);
+        if (sep > maxLength && sep > 1e-6) {
+          const excess = sep - maxLength;
+          const ux = dx / sep;
+          const uy = dy / sep;
+          if (eB) {
+            eA.x = clampCoord(eA.x + ux * excess * 0.5, ab.minX + 34, ab.maxX - 34);
+            eA.y = clampCoord(eA.y + uy * excess * 0.5, ab.minY + 34, ab.maxY - 34);
+            eB.x = clampCoord(eB.x - ux * excess * 0.5, ab.minX + 34, ab.maxX - 34);
+            eB.y = clampCoord(eB.y - uy * excess * 0.5, ab.minY + 34, ab.maxY - 34);
+          } else if (link.chip) {
+            link.chip.x = clampCoord(eA.x + ux * maxLength, ab.minX + 34, ab.maxX - 34);
+            link.chip.y = clampCoord(eA.y + uy * maxLength, ab.minY + 34, ab.maxY - 34);
+          }
+        }
+      }
+
+      const ax = eA.x;
+      const ay = eA.y;
+      const bx = eB ? eB.x : link.chip!.x;
+      const by = eB ? eB.y : link.chip!.y;
+      const segDist = pointToSegmentDistance(p.x, p.y, ax, ay, bx, by);
+      const sep = Math.hypot(bx - ax, by - ay);
+      const bothInside =
+        ax >= ab.minX + 20 &&
+        ax <= ab.maxX - 20 &&
+        ay >= ab.minY + 20 &&
+        ay <= ab.maxY - 20 &&
+        bx >= ab.minX + 20 &&
+        bx <= ab.maxX - 20 &&
+        by >= ab.minY + 20 &&
+        by <= ab.maxY - 20;
+
+      if (phase === 'slack') {
+        const readyByDist = segDist >= CARD_WIRE_MIN_WARN_DIST && (segDist <= 260 || link.phaseTimer >= slackSec + 1.0);
+        const readyBySpan = sep >= 140 && sep <= maxLength + 45;
+        if (link.phaseTimer >= slackSec && bothInside && readyByDist && readyBySpan && canStartCardTableAttack(world)) {
+          link.phase = 'warning';
+          link.phaseTimer = 0;
+          link.hasHitPlayer = false;
+          // Lock broadside sweep direction toward player.
+          const mx = (ax + bx) * 0.5;
+          const my = (ay + by) * 0.5;
+          const wdx = bx - ax;
+          const wdy = by - ay;
+          const wlen = Math.hypot(wdx, wdy) || 1;
+          let nx = -wdy / wlen;
+          let ny = wdx / wlen;
+          if ((p.x - mx) * nx + (p.y - my) * ny < 0) {
+            nx = -nx;
+            ny = -ny;
+          }
+          link.sweepDx = nx;
+          link.sweepDy = ny;
+          if (!link.warningSoundPlayed) {
+            link.warningSoundPlayed = true;
+            soundEngine.playThermalCharge();
+          }
+        }
+      } else if (phase === 'warning') {
+        // Keep sweep normal aligned perpendicular toward player while tightening.
+        const mx = (ax + bx) * 0.5;
+        const my = (ay + by) * 0.5;
+        const wdx = bx - ax;
+        const wdy = by - ay;
+        const wlen = Math.hypot(wdx, wdy) || 1;
+        let nx = -wdy / wlen;
+        let ny = wdx / wlen;
+        if ((p.x - mx) * nx + (p.y - my) * ny < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        link.sweepDx = nx;
+        link.sweepDy = ny;
+
+        if (link.phaseTimer >= warningSec) {
+          link.phase = 'live';
+          link.phaseTimer = 0;
+          link.hasHitPlayer = false;
+          if (!link.liveSoundPlayed) {
+            link.liveSoundPlayed = true;
+            soundEngine.playShot('beam');
+          }
+        }
+      } else if (phase === 'live') {
+        if (!link.hasHitPlayer && p.invulnTimer <= 0) {
+          if (segmentHitsPlayerHitbox(p, ax, ay, bx, by, 7)) {
+            link.hasHitPlayer = true;
+            soundEngine.playShot('arc');
+            damagePlayer(link.damage, link.accuracy, false, false, link.sourceLabel ?? 'card_partner.wire');
+          }
+        }
+        if (link.phaseTimer >= liveSec) {
+          link.phase = 'slack';
+          link.phaseTimer = 0;
+          link.hasHitPlayer = false;
+          link.warningSoundPlayed = false;
+          link.liveSoundPlayed = false;
+          eA.cardShotFired = false;
+          if (eB) eB.cardShotFired = false;
+          releaseCardTableAttackLock(world);
+        }
+      }
+      continue;
+    }
+
     const eA = world.enemies.find((e) => e.id === link.enemyAId && e.hp > 0);
     const eB = world.enemies.find((e) => e.id === link.enemyBId && e.hp > 0);
     if (!eA || !eB) {
@@ -1833,6 +2127,91 @@ export function updateTwinLinkConduits(
         soundEngine.playShot('arc');
         damagePlayer(link.damage, link.accuracy, false, false, 'bounty.twin_link');
       }
+    }
+  }
+}
+
+/**
+ * Updates Card Dealer three-card monte lanes and ticks the shared Rook-pack big-attack cooldown.
+ */
+export function updateCardDealerLanes(
+  world: EngineWorldState,
+  dt: number,
+  damagePlayer: DamagePlayerFn
+): void {
+  if (!hasActiveCardTableAttack(world) && world.cardTableCooldown > 0) {
+    world.cardTableCooldown = Math.max(0, world.cardTableCooldown - dt);
+  }
+  if (world.cardDealerLanes.length === 0) return;
+
+  const p = world.player;
+
+  for (let i = world.cardDealerLanes.length - 1; i >= 0; i -= 1) {
+    const h = world.cardDealerLanes[i];
+    const owner = world.enemies.find(
+      (e) => e.id === h.ownerEnemyId && e.hp > 0 && !e.pendingRemoval
+    );
+    if (!owner) {
+      world.cardDealerLanes.splice(i, 1);
+      releaseCardTableAttackLock(world);
+      continue;
+    }
+
+    h.age += dt;
+    const nx = -h.dirY;
+    const ny = h.dirX;
+    const playerPerp = (p.x - h.originX) * nx + (p.y - h.originY) * ny;
+
+    // Reveal beat: choose the live lane honestly at the reveal moment (60% player's own lane, 40% another).
+    if (!h.revealed && h.age >= h.dealSec) {
+      h.revealed = true;
+      const halfW = h.laneWidth * 0.5;
+      const playerLaneIdx = h.lanes.findIndex((lane) => Math.abs(playerPerp - lane.offset) <= halfW);
+      let liveIdx: number;
+      if (playerLaneIdx >= 0 && h.lanes.length > 1) {
+        if (Math.random() < 0.6) {
+          liveIdx = playerLaneIdx;
+        } else {
+          const others: number[] = [];
+          for (let k = 0; k < h.lanes.length; k += 1) {
+            if (k !== playerLaneIdx) others.push(k);
+          }
+          liveIdx = others[Math.floor(Math.random() * others.length)];
+        }
+      } else {
+        liveIdx = Math.floor(Math.random() * h.lanes.length);
+      }
+      for (let k = 0; k < h.lanes.length; k += 1) {
+        h.lanes[k].isLive = k === liveIdx;
+      }
+      if (!h.revealSoundPlayed) {
+        h.revealSoundPlayed = true;
+        soundEngine.playThermalCharge();
+      }
+    }
+
+    const strikeStart = h.dealSec + h.revealSec;
+    const strikeEnd = strikeStart + h.strikeSec;
+    if (h.age >= strikeStart && h.age < strikeEnd) {
+      if (!h.strikeSoundPlayed) {
+        h.strikeSoundPlayed = true;
+        soundEngine.playShot('beam');
+      }
+      if (!h.hasHitPlayer && p.invulnTimer <= 0) {
+        const hitHalfW = h.laneWidth * 0.5 + PLAYER_HITBOX_RADIUS;
+        const hit = h.lanes.some(
+          (lane) => lane.isLive && Math.abs(playerPerp - lane.offset) <= hitHalfW
+        );
+        if (hit) {
+          h.hasHitPlayer = true;
+          damagePlayer(h.damage, h.accuracy, false, false, h.sourceLabel);
+        }
+      }
+    }
+
+    if (h.age >= strikeEnd) {
+      world.cardDealerLanes.splice(i, 1);
+      releaseCardTableAttackLock(world);
     }
   }
 }

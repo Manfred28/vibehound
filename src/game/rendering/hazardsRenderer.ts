@@ -2650,6 +2650,210 @@ export function renderEmpSqualls(
   for (const sq of world.empSqualls) {
     const isTelegraph = sq.age < sq.telegraphSec;
     const t = Math.max(0, Math.min(1, sq.age / Math.max(0.1, sq.telegraphSec)));
+
+    if (sq.style === 'card_wall') {
+      const gapLo = sq.gapCenter - sq.gapHalfWidth;
+      const gapHi = sq.gapCenter + sq.gapHalfWidth;
+      const pulse = 0.5 + 0.5 * Math.sin(world.totalTime * 11);
+      const dir = sq.speed >= 0 ? 1 : -1;
+      ctx.save();
+
+      const drawCardRun = (start: number, end: number) => {
+        if (end - start < 4) return;
+        const cardPitch = 28;
+        const cardW = 24;
+        const cardH = 32;
+        if (isTelegraph) {
+          // Warm crimson-gold illuminated edge warning strip + cards fanning into place.
+          const edgeY = sq.pos;
+          const bandH = 18 + t * 14;
+          const grad = ctx.createLinearGradient(0, edgeY, 0, edgeY + dir * bandH * 1.9);
+          grad.addColorStop(0, `rgba(244, 63, 94, ${(0.32 + t * 0.34).toFixed(2)})`);
+          grad.addColorStop(0.55, `rgba(212, 160, 72, ${(0.18 + t * 0.22).toFixed(2)})`);
+          grad.addColorStop(1, 'rgba(212, 160, 72, 0)');
+          ctx.fillStyle = grad;
+          if (sq.axis === 'horizontal') {
+            ctx.fillRect(start, dir > 0 ? edgeY : edgeY - bandH * 1.9, end - start, bandH * 1.9);
+          } else {
+            ctx.fillRect(dir > 0 ? edgeY : edgeY - bandH * 1.9, start, bandH * 1.9, end - start);
+          }
+
+          // Crisp dashed warning border along wall segments.
+          ctx.strokeStyle = `rgba(254, 240, 138, ${(0.55 + t * 0.4).toFixed(2)})`;
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([12, 7]);
+          ctx.lineDashOffset = -world.totalTime * 70;
+          ctx.beginPath();
+          if (sq.axis === 'horizontal') {
+            ctx.moveTo(start, edgeY + dir * 10);
+            ctx.lineTo(end, edgeY + dir * 10);
+          } else {
+            ctx.moveTo(edgeY + dir * 10, start);
+            ctx.lineTo(edgeY + dir * 10, end);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Preview card silhouettes emerging from the edge.
+          const slide = dir * (-10 + t * 16);
+          for (let pos = start + 14; pos < end - 8; pos += cardPitch) {
+            ctx.save();
+            if (sq.axis === 'horizontal') {
+              ctx.translate(pos, edgeY + slide);
+            } else {
+              ctx.translate(edgeY + slide, pos);
+              ctx.rotate(Math.PI / 2);
+            }
+            ctx.globalAlpha = 0.45 + t * 0.45;
+            ctx.fillStyle = '#FFFDF5';
+            ctx.strokeStyle = '#18100A';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.roundRect(-cardW * 0.5, -cardH * 0.5, cardW, cardH, 3);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#9F1239';
+            ctx.fillRect(-cardW * 0.5 + 3, -cardH * 0.5 + 3, cardW - 6, cardH - 6);
+            ctx.restore();
+          }
+          return;
+        }
+
+        // Active sweeping wall: dark backing glow + tight overlapping playing cards.
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.34)';
+        ctx.lineWidth = sq.halfThickness * 2.4;
+        ctx.lineCap = 'butt';
+        ctx.beginPath();
+        if (sq.axis === 'horizontal') {
+          ctx.moveTo(start, sq.pos);
+          ctx.lineTo(end, sq.pos);
+        } else {
+          ctx.moveTo(sq.pos, start);
+          ctx.lineTo(sq.pos, end);
+        }
+        ctx.stroke();
+
+        let cardIdx = 0;
+        for (let pos = start + 12; pos < end - 6; pos += cardPitch) {
+          const tilt = ((cardIdx % 3) - 1) * 0.08 + Math.sin(world.totalTime * 6 + cardIdx) * 0.03;
+          const isRedSuit = cardIdx % 2 === 0;
+          ctx.save();
+          if (sq.axis === 'horizontal') {
+            ctx.translate(pos, sq.pos);
+            ctx.rotate(tilt);
+          } else {
+            ctx.translate(sq.pos, pos);
+            ctx.rotate(Math.PI / 2 + tilt);
+          }
+          // Ivory card body with crisp dark edge so it reads against every backdrop.
+          ctx.fillStyle = '#FEF9EC';
+          ctx.strokeStyle = '#140E0A';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.roundRect(-cardW * 0.5, -cardH * 0.5, cardW, cardH, 3.5);
+          ctx.fill();
+          ctx.stroke();
+
+          // Crimson or obsidian inner card-back panel with gilt frame.
+          ctx.fillStyle = isRedSuit ? '#9F1239' : '#1E293B';
+          ctx.fillRect(-cardW * 0.5 + 3.2, -cardH * 0.5 + 3.2, cardW - 6.4, cardH - 6.4);
+          ctx.strokeStyle = '#F5B041';
+          ctx.lineWidth = 1.1;
+          ctx.strokeRect(-cardW * 0.5 + 4.4, -cardH * 0.5 + 4.4, cardW - 8.8, cardH - 8.8);
+
+          // Center diamond pip.
+          ctx.fillStyle = '#FDE68A';
+          ctx.beginPath();
+          ctx.moveTo(0, -5);
+          ctx.lineTo(4, 0);
+          ctx.lineTo(0, 5);
+          ctx.lineTo(-4, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+          cardIdx += 1;
+        }
+      };
+
+      const drawGapMarker = (gx: number, gy: number) => {
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.fillStyle = '#0F172A';
+        ctx.strokeStyle = '#FDE047';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FEF9C3';
+        ctx.beginPath();
+        ctx.arc(0, 0, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+
+      if (sq.axis === 'horizontal') {
+        drawCardRun(bounds.minX, Math.max(bounds.minX, gapLo));
+        drawCardRun(Math.min(bounds.maxX, gapHi), bounds.maxX);
+
+        // Open gap guide rails: subtle emerald-gold corridor showing the 150px safe doorway.
+        const railLen = isTelegraph ? 120 + t * 90 : 74;
+        ctx.fillStyle = isTelegraph
+          ? `rgba(52, 211, 153, ${(0.08 + pulse * 0.06).toFixed(2)})`
+          : 'rgba(52, 211, 153, 0.11)';
+        ctx.fillRect(gapLo, sq.pos - (isTelegraph ? 0 : 14), gapHi - gapLo, isTelegraph ? dir * railLen : 28);
+
+        ctx.strokeStyle = `rgba(110, 231, 183, ${(0.55 + pulse * 0.35).toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([8, 6]);
+        ctx.lineDashOffset = -world.totalTime * 64 * dir;
+        for (const gx of [gapLo, gapHi]) {
+          ctx.beginPath();
+          ctx.moveTo(gx, sq.pos);
+          ctx.lineTo(gx, sq.pos + dir * railLen);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Forward direction chevrons inside the gap during warning so sweep direction is instant.
+        if (isTelegraph) {
+          ctx.strokeStyle = `rgba(167, 243, 208, ${(0.62 + pulse * 0.34).toFixed(2)})`;
+          ctx.lineWidth = 2.4;
+          for (let c = 0; c < 2; c += 1) {
+            const cy = sq.pos + dir * (28 + c * 24 + ((world.totalTime * 48) % 24));
+            ctx.beginPath();
+            ctx.moveTo(sq.gapCenter - 16, cy - dir * 8);
+            ctx.lineTo(sq.gapCenter, cy + dir * 6);
+            ctx.lineTo(sq.gapCenter + 16, cy - dir * 8);
+            ctx.stroke();
+          }
+        }
+
+        drawGapMarker(gapLo, sq.pos);
+        drawGapMarker(gapHi, sq.pos);
+      } else {
+        drawCardRun(bounds.minY, Math.max(bounds.minY, gapLo));
+        drawCardRun(Math.min(bounds.maxY, gapHi), bounds.maxY);
+
+        const railLen = isTelegraph ? 120 + t * 90 : 74;
+        ctx.strokeStyle = `rgba(110, 231, 183, ${(0.55 + pulse * 0.35).toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([8, 6]);
+        for (const gy of [gapLo, gapHi]) {
+          ctx.beginPath();
+          ctx.moveTo(sq.pos, gy);
+          ctx.lineTo(sq.pos + dir * railLen, gy);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        drawGapMarker(sq.pos, gapLo);
+        drawGapMarker(sq.pos, gapHi);
+      }
+
+      ctx.restore();
+      continue;
+    }
+
     ctx.save();
 
     const drawSegment = (x1: number, y1: number, x2: number, y2: number) => {
@@ -2798,12 +3002,219 @@ export function renderEmpSqualls(
   }
 }
 
+function drawPokerChip(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  phase: 'slack' | 'warning' | 'live',
+  totalTime: number
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  const spin = totalTime * (phase === 'live' ? 5.2 : phase === 'warning' ? 3.2 : 1.1);
+
+  // Subtle aura when warning or live.
+  if (phase !== 'slack') {
+    const rGlow = phase === 'live' ? 24 : 20;
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, rGlow);
+    g.addColorStop(0, phase === 'live' ? 'rgba(244, 63, 94, 0.65)' : 'rgba(251, 113, 133, 0.45)');
+    g.addColorStop(1, 'rgba(244, 63, 94, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, rGlow, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.rotate(spin);
+  const r = 13.5;
+  // Crimson clay chip body with dark rim.
+  ctx.fillStyle = '#9F1239';
+  ctx.strokeStyle = '#140E0A';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // 6 crisp ivory edge stripes so it reads unmistakably as a poker chip.
+  ctx.strokeStyle = '#FEF9EC';
+  ctx.lineWidth = 3.2;
+  for (let k = 0; k < 6; k += 1) {
+    const a = (k / 6) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * (r - 4.2), Math.sin(a) * (r - 4.2));
+    ctx.lineTo(Math.cos(a) * (r - 0.8), Math.sin(a) * (r - 0.8));
+    ctx.stroke();
+  }
+
+  // Inner ivory inlay disc with brass ring.
+  ctx.fillStyle = '#FEF3C7';
+  ctx.strokeStyle = '#D97706';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Center spade/diamond pip.
+  ctx.fillStyle = phase === 'live' ? '#E11D48' : '#1E293B';
+  ctx.beginPath();
+  ctx.moveTo(0, -4);
+  ctx.lineTo(3.4, 0);
+  ctx.lineTo(0, 4);
+  ctx.lineTo(-3.4, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
 export function renderTwinLinkConduits(
   ctx: CanvasRenderingContext2D,
   world: EngineWorldState
 ): void {
   if (world.twinLinkConduits.length === 0) return;
   for (const link of world.twinLinkConduits) {
+    if (link.style === 'card_wire') {
+      const eA = world.enemies.find((e) => e.id === link.enemyAId && e.hp > 0 && !e.pendingRemoval);
+      const eB =
+        link.enemyBId >= 0
+          ? world.enemies.find((e) => e.id === link.enemyBId && e.hp > 0 && !e.pendingRemoval)
+          : undefined;
+      if (!eA || (link.enemyBId >= 0 && !eB) || (link.enemyBId < 0 && !link.chip)) continue;
+
+      const ax = eA.x;
+      const ay = eA.y;
+      const bx = eB ? eB.x : link.chip!.x;
+      const by = eB ? eB.y : link.chip!.y;
+      const phase = link.phase ?? 'slack';
+      const phaseTimer = link.phaseTimer ?? 0;
+      const warningSec = link.warningSec ?? 0.7;
+      const pulse = 0.5 + 0.5 * Math.sin(world.totalTime * 16);
+
+      ctx.save();
+      if (phase === 'slack') {
+        // Faint, sagging catenary wire: obviously loose and harmless (distinct from Calico's amber yarn).
+        const mx = (ax + bx) * 0.5;
+        const my = (ay + by) * 0.5 + 24 + Math.sin(world.totalTime * 3.5 + link.enemyAId) * 3;
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.36)';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.quadraticCurveTo(mx, my, bx, by);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (phase === 'warning') {
+        // Snaps taut over the first 0.2s, brightens crimson-coral, and shows sweep direction chevrons.
+        const frac = Math.min(1, phaseTimer / Math.max(0.05, warningSec));
+        const sag = Math.max(0, 1 - frac * 3.2) * 18;
+        const mx = (ax + bx) * 0.5;
+        const my = (ay + by) * 0.5 + sag;
+
+        // Soft warning halo along the taut line.
+        ctx.strokeStyle = `rgba(244, 63, 94, ${(0.18 + frac * 0.32).toFixed(2)})`;
+        ctx.lineWidth = 10 + frac * 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.quadraticCurveTo(mx, my, bx, by);
+        ctx.stroke();
+
+        // Crisp tightening crimson-ivory strand.
+        ctx.strokeStyle = `rgba(253, 164, 175, ${(0.65 + frac * 0.35).toFixed(2)})`;
+        ctx.lineWidth = 2.6 + frac * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.quadraticCurveTo(mx, my, bx, by);
+        ctx.stroke();
+
+        // Anchor rings around both ends so player notices it arming immediately.
+        ctx.strokeStyle = `rgba(251, 113, 133, ${(0.55 + pulse * 0.4).toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        const ringR = 26 - frac * 6;
+        for (const [ex, ey] of [[ax, ay], [bx, by]]) {
+          ctx.beginPath();
+          ctx.arc(ex, ey, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Sweep direction chevrons projecting forward from the wire midpoint.
+        const sdx = link.sweepDx ?? 0;
+        const sdy = link.sweepDy ?? 1;
+        const sAng = Math.atan2(sdy, sdx);
+        ctx.save();
+        ctx.translate((ax + bx) * 0.5, (ay + by) * 0.5);
+        ctx.rotate(sAng);
+        ctx.strokeStyle = `rgba(254, 205, 211, ${(0.55 + frac * 0.45).toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        for (let c = 0; c < 2; c += 1) {
+          const ox = 16 + c * 14 + frac * 10;
+          ctx.beginPath();
+          ctx.moveTo(ox - 7, -9);
+          ctx.lineTo(ox, 0);
+          ctx.lineTo(ox - 7, 9);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else {
+        // LIVE WIRE: razor-bright crimson-white sweeping beam + faint trailing wake behind it.
+        const sdx = link.sweepDx ?? 0;
+        const sdy = link.sweepDy ?? 1;
+        const wakeX = -sdx * 16;
+        const wakeY = -sdy * 16;
+
+        // Trailing crimson motion wake so sweep motion reads unmistakably.
+        ctx.fillStyle = 'rgba(225, 29, 72, 0.18)';
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.lineTo(bx + wakeX, by + wakeY);
+        ctx.lineTo(ax + wakeX, ay + wakeY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Dark contrast casing.
+        ctx.strokeStyle = '#1C0A10';
+        ctx.lineWidth = 10.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+
+        // Bright crimson outer glow.
+        ctx.strokeStyle = `rgba(244, 63, 94, ${(0.68 + pulse * 0.25).toFixed(2)})`;
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+
+        // Core razor line + hot ivory center.
+        ctx.strokeStyle = '#FB7185';
+        ctx.lineWidth = 5.4;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#FFF1F2';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Draw floating poker chip on top when solo.
+      if (!eB && link.chip) {
+        drawPokerChip(ctx, link.chip.x, link.chip.y, phase, world.totalTime);
+      }
+      continue;
+    }
+
     const eA = world.enemies.find((e) => e.id === link.enemyAId && e.hp > 0);
     const eB = world.enemies.find((e) => e.id === link.enemyBId && e.hp > 0);
     if (!eA || !eB) continue;
@@ -2845,6 +3256,213 @@ export function renderTwinLinkConduits(
       ctx.lineTo(eB.x, eB.y);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+}
+
+/**
+ * Renders Card Dealer's three-card monte lanes across the sky.
+ * Uses clear shape differences (folding cards vs filled face-up danger lane with inward chevrons & crosshatch),
+ * not colour alone, so the reveal is unmistakable at a glance.
+ */
+export function renderCardDealerLanes(
+  ctx: CanvasRenderingContext2D,
+  world: EngineWorldState
+): void {
+  if (world.cardDealerLanes.length === 0) return;
+
+  const span = 1600;
+  const pulse = 0.5 + 0.5 * Math.sin(world.totalTime * 15);
+
+  for (const h of world.cardDealerLanes) {
+    const angle = Math.atan2(h.dirY, h.dirX);
+    const dealFrac = Math.min(1, h.age / Math.max(0.05, h.dealSec));
+    const inReveal = h.revealed && h.age < h.dealSec + h.revealSec;
+    const inStrike = h.age >= h.dealSec + h.revealSec;
+    const revealFrac = h.revealed
+      ? Math.min(1, (h.age - h.dealSec) / Math.max(0.05, h.revealSec))
+      : 0;
+    const strikeFrac = inStrike
+      ? Math.min(1, (h.age - h.dealSec - h.revealSec) / Math.max(0.05, h.strikeSec))
+      : 0;
+
+    ctx.save();
+    ctx.translate(h.originX, h.originY);
+    ctx.rotate(angle);
+
+    for (const lane of h.lanes) {
+      const yCenter = lane.offset;
+      const halfW = h.laneWidth * 0.5;
+
+      if (!h.revealed) {
+        // DEAL BEAT: three identical face-down card corridors (no hint of which is live).
+        const alpha = 0.22 + dealFrac * 0.14;
+        ctx.fillStyle = `rgba(212, 160, 72, ${(0.07 + dealFrac * 0.06).toFixed(3)})`;
+        ctx.fillRect(-span, yCenter - halfW + 2, span * 2, h.laneWidth - 4);
+
+        // Dashed gilt card-back lane edges.
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(alpha + 0.25).toFixed(2)})`;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath();
+        ctx.moveTo(-span, yCenter - halfW + 2);
+        ctx.lineTo(span, yCenter - halfW + 2);
+        ctx.moveTo(-span, yCenter + halfW - 2);
+        ctx.lineTo(span, yCenter + halfW - 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Face-down playing card emblems spaced down the lane (visually distinct from Rook's strafing rails).
+        const cardSpacing = 170;
+        const slideIn = Math.min(1, dealFrac * 2.2);
+        for (let cx = -510; cx <= 510; cx += cardSpacing) {
+          ctx.save();
+          ctx.translate(cx, yCenter);
+          ctx.scale(slideIn, 1);
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.72)';
+          ctx.strokeStyle = `rgba(253, 224, 71, ${(0.55 + dealFrac * 0.35).toFixed(2)})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.roundRect(-24, -17, 48, 34, 4);
+          ctx.fill();
+          ctx.stroke();
+          // Lattice diamond back pattern.
+          ctx.strokeStyle = 'rgba(212, 160, 72, 0.45)';
+          ctx.lineWidth = 1.1;
+          ctx.strokeRect(-19, -12, 38, 24);
+          ctx.beginPath();
+          ctx.moveTo(-19, 0);
+          ctx.lineTo(0, -12);
+          ctx.lineTo(19, 0);
+          ctx.lineTo(0, 12);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else if (!lane.isLive) {
+        // FOLDED SAFE LANE: cards visibly fold flat and fade out -> clean empty safe space!
+        const fold = Math.max(0, 1 - revealFrac * 2.6);
+        if (fold > 0.02 && !inStrike) {
+          const cardSpacing = 170;
+          for (let cx = -510; cx <= 510; cx += cardSpacing) {
+            ctx.save();
+            ctx.translate(cx, yCenter);
+            ctx.scale(1, Math.max(0.08, fold));
+            ctx.globalAlpha = fold * 0.55;
+            ctx.fillStyle = '#334155';
+            ctx.strokeStyle = '#94A3B8';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.roundRect(-24, -17, 48, 34, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        // Very faint dotted safe outline so players see the safe step-off corridor.
+        if (!inStrike) {
+          ctx.strokeStyle = `rgba(148, 163, 184, ${(0.18 * (1 - revealFrac * 0.5)).toFixed(2)})`;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 12]);
+          ctx.beginPath();
+          ctx.moveTo(-span, yCenter - halfW + 4);
+          ctx.lineTo(span, yCenter - halfW + 4);
+          ctx.moveTo(-span, yCenter + halfW - 4);
+          ctx.lineTo(span, yCenter + halfW - 4);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      } else if (inReveal) {
+        // LIVE LANE REVEALED: bold filled crimson-gold hazard with solid double border,
+        // diagonal hazard stripes, inward edge triangles, and face-up card pips (shape + contrast!).
+        const fillAlpha = 0.24 + revealFrac * 0.26 + pulse * 0.06;
+        ctx.fillStyle = `rgba(225, 29, 72, ${fillAlpha.toFixed(3)})`;
+        ctx.fillRect(-span, yCenter - halfW, span * 2, h.laneWidth);
+
+        // Diagonal hazard stripes inside the live lane (readable without color!).
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-span, yCenter - halfW, span * 2, h.laneWidth);
+        ctx.clip();
+        ctx.strokeStyle = `rgba(254, 240, 138, ${(0.14 + revealFrac * 0.2).toFixed(3)})`;
+        ctx.lineWidth = 6;
+        const stripeStep = 44;
+        const shift = (world.totalTime * 60) % stripeStep;
+        for (let sx = -span; sx < span; sx += stripeStep) {
+          ctx.beginPath();
+          ctx.moveTo(sx + shift - halfW, yCenter - halfW);
+          ctx.lineTo(sx + shift + halfW, yCenter + halfW);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Solid crisp double borders + inward-pointing warning teeth.
+        ctx.strokeStyle = '#FFF1F2';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-span, yCenter - halfW + 1.5);
+        ctx.lineTo(span, yCenter - halfW + 1.5);
+        ctx.moveTo(-span, yCenter + halfW - 1.5);
+        ctx.lineTo(span, yCenter + halfW - 1.5);
+        ctx.stroke();
+
+        ctx.fillStyle = '#FDE047';
+        for (let tx = -640; tx <= 640; tx += 64) {
+          ctx.beginPath();
+          ctx.moveTo(tx - 6, yCenter - halfW + 2);
+          ctx.lineTo(tx + 6, yCenter - halfW + 2);
+          ctx.lineTo(tx, yCenter - halfW + 11);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(tx - 6, yCenter + halfW - 2);
+          ctx.lineTo(tx + 6, yCenter + halfW - 2);
+          ctx.lineTo(tx, yCenter + halfW - 11);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Face-up turned card emblems flipping open at Reveal!
+        const flipScale = Math.min(1, revealFrac * 3.2);
+        for (let cx = -510; cx <= 510; cx += 170) {
+          ctx.save();
+          ctx.translate(cx, yCenter);
+          ctx.scale(Math.max(0.15, flipScale), 1);
+          ctx.fillStyle = '#FFFDF5';
+          ctx.strokeStyle = '#18100A';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.roundRect(-24, -18, 48, 36, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#E11D48';
+          ctx.font = '700 20px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(lane.suit, 0, 1);
+          ctx.restore();
+        }
+      } else if (inStrike) {
+        // STRIKE BEAT (0.15s): hot crimson-ivory blast filling the live lane.
+        const fade = 1 - strikeFrac * 0.45;
+        ctx.fillStyle = `rgba(244, 63, 94, ${(0.72 * fade).toFixed(2)})`;
+        ctx.fillRect(-span, yCenter - halfW, span * 2, h.laneWidth);
+
+        ctx.fillStyle = `rgba(255, 251, 235, ${(0.88 * fade).toFixed(2)})`;
+        ctx.fillRect(-span, yCenter - halfW * 0.45, span * 2, h.laneWidth * 0.45);
+
+        ctx.strokeStyle = `rgba(254, 240, 138, ${fade.toFixed(2)})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-span, yCenter - halfW);
+        ctx.lineTo(span, yCenter - halfW);
+        ctx.moveTo(-span, yCenter + halfW);
+        ctx.lineTo(span, yCenter + halfW);
+        ctx.stroke();
+      }
+    }
+
     ctx.restore();
   }
 }

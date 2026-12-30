@@ -192,7 +192,7 @@ export interface SirenBeaconHazard {
   state: 'drifting' | 'charging' | 'awakened' | 'expired';
 }
 
-/** Endgame Bounty Mutator: Periodic sweeping lightning wall with a navigable copper grounding gap. */
+/** Endgame Bounty Mutator / Card Bouncer: Sweeping wall with a navigable gap. */
 export interface EmpSquallHazard {
   /** Axis of sweep: 'horizontal' line travels along Y; 'vertical' line travels along X. Sign of `speed` sets direction. */
   axis: 'horizontal' | 'vertical';
@@ -200,9 +200,9 @@ export interface EmpSquallHazard {
   pos: number;
   /** Travel velocity along axis (px/s). */
   speed: number;
-  /** Center coordinate of the copper grounding safe gap perpendicular to travel. */
+  /** Center coordinate of the safe gap perpendicular to travel. */
   gapCenter: number;
-  /** Half-width of the copper grounding safe gap (px). */
+  /** Half-width of the safe gap (px). */
   gapHalfWidth: number;
   /** Telegraph countdown before sweep moves. */
   age: number;
@@ -211,17 +211,83 @@ export interface EmpSquallHazard {
   damage: number;
   accuracy: number;
   triggeredPlayer: boolean;
+  /** 'card_wall' disables EMP jam/shield/overcharge side effects and renders playing cards. */
+  style?: 'emp' | 'card_wall';
+  ownerEnemyId?: number;
+  ownerKind?: EnemyKind;
+  sourceLabel?: string;
 }
 
-/** Endgame Bounty Mutator: High-voltage volatile beam linking paired elites until one falls. */
+/** Floating unshootable poker chip anchor for a solo Card Partner wire. */
+export interface CardWireChipAnchor {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+}
+
+/** Endgame Bounty Mutator / Card Partner: Tether wire linking two cats (or a solo cat and a poker chip). */
 export interface TwinLinkConduitHazard {
   enemyAId: number;
+  /** Living partner enemy ID, or -1 when anchored to `chip`. */
   enemyBId: number;
   age: number;
   telegraphSec: number;
   damage: number;
   accuracy: number;
   hitCooldown: number;
+  style?: 'bounty' | 'card_wire';
+  ownerKind?: EnemyKind;
+  /** Card-wire cycle: harmless slack -> tightening warning -> sweeping live wire. */
+  phase?: 'slack' | 'warning' | 'live';
+  phaseTimer?: number;
+  slackSec?: number;
+  warningSec?: number;
+  liveSec?: number;
+  maxLength?: number;
+  sweepSpeed?: number;
+  sweepDx?: number;
+  sweepDy?: number;
+  spinSpeed?: number;
+  chip?: CardWireChipAnchor;
+  hasHitPlayer?: boolean;
+  sourceLabel?: string;
+  warningSoundPlayed?: boolean;
+  liveSoundPlayed?: boolean;
+}
+
+/** Single lane in a Card Dealer's three-card monte hand. */
+export interface CardDealerLaneItem {
+  /** Lateral offset from the set's center line (px), e.g. -92, 0, +92. */
+  offset: number;
+  /** Set only when `revealed` becomes true; never exposed beforehand. */
+  isLive: boolean;
+  suit: '♠' | '♥' | '♦' | '♣';
+}
+
+/** Card Dealer (`card_dealer`) three-card monte lanes across the sky. */
+export interface CardDealerLanesHazard {
+  ownerEnemyId: number;
+  ownerKind: EnemyKind;
+  /** Locked center point through which the middle lane passes. */
+  originX: number;
+  originY: number;
+  /** Unit vector along the lanes. */
+  dirX: number;
+  dirY: number;
+  laneWidth: number;
+  lanes: CardDealerLaneItem[];
+  age: number;
+  dealSec: number;
+  revealSec: number;
+  strikeSec: number;
+  damage: number;
+  accuracy: number;
+  revealed: boolean;
+  hasHitPlayer: boolean;
+  revealSoundPlayed?: boolean;
+  strikeSoundPlayed?: boolean;
+  sourceLabel: string;
 }
 
 /** Endgame Bounty Variant (Black-Market Heist): Mid-stage crimson flare to double Escrow spoils & add 2nd Mutator. */

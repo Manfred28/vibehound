@@ -1,6 +1,7 @@
 import type { EngineWorldState } from '../engineState';
 import {
   renderBossBeams,
+  renderCardDealerLanes,
   renderEmpSqualls,
   renderEnemyHooks,
   renderHaloMines,
@@ -25,6 +26,7 @@ import { renderTrick, TRICK_REST_SEC } from '../tricks/tricks';
 import {
   type DamagePlayerFn,
   updateBossBeams,
+  updateCardDealerLanes,
   updateEmpSqualls,
   updateEnemyHooks,
   updateHaloMines,
@@ -178,6 +180,17 @@ export const HAZARD_REGISTRY: readonly HazardDescriptor[] = [
     render: renderTwinLinkConduits,
     reset: (w) => {
       w.twinLinkConduits = [];
+    },
+  },
+  {
+    key: 'cardDealerLanes',
+    updatePhase: 'postBullets',
+    renderLayer: 'ground',
+    update: updateCardDealerLanes,
+    render: renderCardDealerLanes,
+    reset: (w) => {
+      w.cardDealerLanes = [];
+      w.cardTableCooldown = 0;
     },
   },
   {

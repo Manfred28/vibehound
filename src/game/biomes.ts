@@ -319,10 +319,10 @@ export const THE_BACK_ROOM_BIOME: BiomeActConfig = {
   bossWaveInterval: 4,
   bossKind: 'boss_rook',
   bossName: 'Rook Calloway · The Sable Lurcher',
-  regularEnemyKinds: ['tabby_scout', 'calico_bomber', 'siamese_sniper'],
+  regularEnemyKinds: ['card_partner', 'card_bouncer', 'card_dealer'],
   pickWaveEnemyKind: (waveNum, emphasisKind) =>
     pickWithEmphasis(
-      ['tabby_scout', 'calico_bomber', 'siamese_sniper'],
+      ['card_partner', 'card_bouncer', 'card_dealer'],
       waveNum,
       emphasisKind
     ),

@@ -57,6 +57,7 @@ import {
   tradeInModule,
 } from '../game/runMap/hangar';
 import {
+  ACT_BOSS_POOLS,
   generateRunMap,
   getActMap,
   getReachableNodeIds,
@@ -65,6 +66,7 @@ import { buildCombatEncounter } from '../game/runMap/nodeEncounters';
 import {
   AIRSPACE_FRONT_SPECS,
 } from '../game/runMap/routeFeatures';
+import { isDevSandboxEnabled } from '../game/version';
 import type {
   AscensionLevel,
   BazaarStock,
@@ -245,7 +247,18 @@ export function useRoguelikeRun(): RoguelikeRunController {
       const barrel = createStarterBarrel(planeId);
       const effectiveAscension: AscensionLevel = chillMode ? 0 : ascension;
       const seed = Math.floor(Date.now() % 2147483647) || 1337;
-      const map = generateRunMap(seed, getBossPools(landed), effectiveAscension, getBeatenBosses(landed));
+      const bossPools = { ...getBossPools(landed) };
+      if (isDevSandboxEnabled() && typeof window !== 'undefined') {
+        const forcedBoss = new URLSearchParams(window.location.search).get('boss');
+        if (forcedBoss) {
+          for (const actNum of [1, 2, 3] as const) {
+            if (ACT_BOSS_POOLS[actNum].some((b) => b.kind === forcedBoss)) {
+              bossPools[actNum] = [forcedBoss as BossKindId];
+            }
+          }
+        }
+      }
+      const map = generateRunMap(seed, bossPools, effectiveAscension, getBeatenBosses(landed));
       const draft: RunState = {
         runId: `run_${seed}_${Math.floor(Math.random() * 9999)}`,
         seed,

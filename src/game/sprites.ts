@@ -72,6 +72,9 @@ export type UnitSpriteKey =
   | 'vault_munchkin'
   | 'vault_persian'
   | 'vault_korat'
+  | 'card_partner'
+  | 'card_bouncer'
+  | 'card_dealer'
   | 'boss_solarius_light'
   | 'boss_solarius_choir'
   | 'boss_solarius_zenith'
@@ -510,6 +513,28 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     maxDim: 296,
     pivotX: 0.5,
     pivotY: 0.56,
+  },
+  // Stage 1 prototype stand-in sprites for Rook's pack (replaced with final gouache art in Stage 2).
+  card_partner: {
+    src: './src/assets/images/vault_munchkin_1798572371392.jpg',
+    articulatedKind: 'wing_dive',
+    maxDim: 288,
+    pivotX: 0.5,
+    pivotY: 0.54,
+  },
+  card_bouncer: {
+    src: './src/assets/images/vault_persian_1798572394766.jpg',
+    articulatedKind: 'shield_brace',
+    maxDim: 312,
+    pivotX: 0.5,
+    pivotY: 0.54,
+  },
+  card_dealer: {
+    src: './src/assets/images/void_tuxedo_1796389380559.jpg',
+    articulatedKind: 'sniper_tuck',
+    maxDim: 296,
+    pivotX: 0.5,
+    pivotY: 0.55,
   },
   boss_solarius_light: {
     src: './src/assets/images/boss_solarius_light_1796898492026.jpg',

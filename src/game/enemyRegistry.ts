@@ -49,6 +49,11 @@ import {
   vaultMunchkinHandler,
   vaultPersianHandler,
 } from './enemies/treasuryCats';
+import {
+  cardBouncerHandler,
+  cardDealerHandler,
+  cardPartnerHandler,
+} from './enemies/rookPackCats';
 import { bossVaultKingHandler } from './enemies/vaultKingBoss';
 import type { EnemyArchetypeHandler } from './enemies/types';
 
@@ -86,6 +91,9 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetypeHandler> = {
   vault_munchkin: vaultMunchkinHandler,
   vault_persian: vaultPersianHandler,
   vault_korat: vaultKoratHandler,
+  card_partner: cardPartnerHandler,
+  card_bouncer: cardBouncerHandler,
+  card_dealer: cardDealerHandler,
   treasure_cat: treasureCatHandler,
   boss_zeppelin: bossZeppelinHandler,
   boss_arachne: bossArachneHandler,

@@ -148,6 +148,7 @@ const LIGHT_KINDS = new Set([
   'eldritch_mawcat',
   'light_seraph_ragdoll',
   'vault_munchkin',
+  'card_partner',
   'void_mite',
   'void_locust',
 ]);
@@ -160,6 +161,7 @@ const HEAVY_KINDS = new Set([
   'void_maine_coon',
   'light_bastion_shorthair',
   'vault_persian',
+  'card_bouncer',
 ]);
 
 export function getCanonicalEnemyHp(
@@ -265,6 +267,9 @@ export const ENEMY_DROP_RATES = {
   vault_munchkin: 0.18,
   vault_persian: 0.22,
   vault_korat: 0.2,
+  card_partner: 0.16,
+  card_bouncer: 0.2,
+  card_dealer: 0.18,
   elite: 0.55,
   miniboss_primary: 1.0,
   boss_primary: 1.0,

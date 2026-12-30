@@ -462,6 +462,8 @@ export function createInitialWorldState(): EngineWorldState {
     empSqualls: [],
     empSquallTimer: 0,
     twinLinkConduits: [],
+    cardDealerLanes: [],
+    cardTableCooldown: 0,
     heistFlares: [],
     stormEye: null,
     mawVortexes: [],

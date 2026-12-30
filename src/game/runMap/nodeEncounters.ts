@@ -47,6 +47,9 @@ const BOSS_PACKS: Partial<
   boss_vault_king: {
     kinds: ['vault_munchkin', 'vault_persian', 'vault_korat'],
   },
+  boss_rook: {
+    kinds: ['card_partner', 'card_bouncer', 'card_dealer'],
+  },
 };
 
 export function bringsOwnCats(boss: BossKindId): boolean {
