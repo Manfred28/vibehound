@@ -22,6 +22,12 @@ import {
   LOCKIN_WALL_HW,
   lockInWalls,
 } from '../../src/game/tricks/treasuryTricks';
+import {
+  HOT_CHIP_RADIUS,
+  shownTheDoorLanding,
+  SWITCH_BURST_DELAY,
+  SWITCH_BURST_RADIUS,
+} from '../../src/game/tricks/rookTricks';
 import type { TrickState } from '../../src/game/tricks/trickTypes';
 import type { EnemyKind, EnemyUnit } from '../../src/game/world/enemyTypes';
 import type { EngineWorldState } from '../../src/game/world/worldTypes';
@@ -251,6 +257,33 @@ const TRICK_READERS: Partial<Record<EnemyKind, TrickReader>> = {
         });
       }
     }
+  },
+  card_partner: (s, _e, _w, out) => {
+    // Hot Chip: warn about the currently locked bounce landing ring.
+    const target = s.points[Math.min(s.points.length - 1, s.meter)];
+    if (!target) return;
+    const at = Math.max(0.01, target.at - s.t);
+    out.push({ kind: 'blast', x: target.x, y: target.y, r: HOT_CHIP_RADIUS, at, damage: s.attack.damage });
+  },
+  card_bouncer: (s, e, w, out) => {
+    // Shown the Door: if current position would be shoved into the edge, push pilot away from that edge.
+    if (s.t >= 0) return;
+    const land = shownTheDoorLanding(w, e.x, e.y);
+    if (!land.hitsEdge) return;
+    out.push({
+      kind: 'blast',
+      x: land.x,
+      y: land.y,
+      r: 220,
+      at: Math.max(0.05, -s.t),
+      damage: s.attack.damage,
+    });
+  },
+  card_dealer: (s, _e, _w, out) => {
+    // Switch Seats: once swapped, get out of the 80px burst ring at the landing spot immediately.
+    if (s.meter !== 1) return;
+    const at = Math.max(0.01, SWITCH_BURST_DELAY - s.t);
+    out.push({ kind: 'blast', x: s.x, y: s.y, r: SWITCH_BURST_RADIUS, at, damage: s.attack.damage });
   },
 };
 

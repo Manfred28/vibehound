@@ -26,18 +26,23 @@ import {
 } from './shared';
 import type { EnemyArchetypeHandler } from './types';
 
-// ==================== ROOK'S PACK (THE BACK ROOM — STAGE 1 PROTOTYPE) ====================
+// ==================== ROOK'S PACK (THE BACK ROOM) ====================
 
 const PARTNER_SLACK_SEC = 2.2;
 const PARTNER_WARNING_SEC = 0.7;
 const PARTNER_LIVE_SEC = 1.6;
 const PARTNER_WIRE_MAX_LEN = 280;
+const PARTNER_ELITE_WIRE_MAX_LEN = 340;
+const PARTNER_ELITE_SPIN_RAD_PER_SEC = 0.8;
 const PARTNER_WIRE_SWEEP_SPEED = 110;
 const PARTNER_SHOT_VISIBLE_SPEED = 215;
 
 const BOUNCER_WALL_WARNING_SEC = 1.0;
 const BOUNCER_WALL_SPEED = 240;
+const BOUNCER_ACE_SIDE_WALL_SPEED = 320;
 const BOUNCER_WALL_GAP_HALF = 75; // 150px wide gap
+const BOUNCER_ELITE_WALL_DELAY_SEC = 1.1;
+const BOUNCER_ELITE_GAP_SHIFT = 220;
 const BOUNCER_WALL_HALF_THICKNESS = 12;
 const BOUNCER_WALL_REST_SEC = 6.5;
 const BOUNCER_WALL_MAX_SIDE_OFFSET = 320;
@@ -50,6 +55,12 @@ const DEALER_DEAL_SEC = 0.9;
 const DEALER_REVEAL_SEC = 0.6;
 const DEALER_STRIKE_SEC = 0.15;
 const DEALER_REST_SEC = 4.2;
+const DEALER_ACE_FAN_INTERVAL_SEC = 1.75;
+const DEALER_ACE_FAN_VISIBLE_SPEED = 215;
+const DEALER_ACE_FIND_PEEK_SEC = 0.5;
+const DEALER_ACE_FIND_SWAP_SEC = 0.45;
+const DEALER_ACE_FIND_SETTLE_SEC = 0.5;
+const DEALER_ACE_FIND_GLINT_SEC = 0.3;
 
 function clampVal(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
@@ -140,7 +151,9 @@ function pairOrChipPartner(e: EnemyUnit, world: EngineWorldState, act: number): 
   }
 
   if (nearestFree) {
-    const atk = getScaledEnemyAttack('regular_shot', act, e.isElite || nearestFree.isElite);
+    const eliteWire =
+      e.isElite || Boolean(e.isMiniboss) || nearestFree.isElite || Boolean(nearestFree.isMiniboss);
+    const atk = getScaledEnemyAttack('regular_shot', act, eliteWire);
     const link: TwinLinkConduitHazard = {
       enemyAId: e.id,
       enemyBId: nearestFree.id,
@@ -156,8 +169,9 @@ function pairOrChipPartner(e: EnemyUnit, world: EngineWorldState, act: number): 
       slackSec: PARTNER_SLACK_SEC,
       warningSec: PARTNER_WARNING_SEC,
       liveSec: PARTNER_LIVE_SEC,
-      maxLength: PARTNER_WIRE_MAX_LEN,
+      maxLength: eliteWire ? PARTNER_ELITE_WIRE_MAX_LEN : PARTNER_WIRE_MAX_LEN,
       sweepSpeed: PARTNER_WIRE_SWEEP_SPEED,
+      spinSpeed: eliteWire ? (e.orbitDir >= 0 ? PARTNER_ELITE_SPIN_RAD_PER_SEC : -PARTNER_ELITE_SPIN_RAD_PER_SEC) : 0,
       hasHitPlayer: false,
       sourceLabel: 'card_partner.wire',
     };
@@ -186,11 +200,17 @@ function pairOrChipPartner(e: EnemyUnit, world: EngineWorldState, act: number): 
   if (nearestSoloLink) {
     nearestSoloLink.enemyBId = e.id;
     delete nearestSoloLink.chip;
+    if (e.isElite || e.isMiniboss) {
+      nearestSoloLink.maxLength = PARTNER_ELITE_WIRE_MAX_LEN;
+      nearestSoloLink.spinSpeed =
+        e.orbitDir >= 0 ? PARTNER_ELITE_SPIN_RAD_PER_SEC : -PARTNER_ELITE_SPIN_RAD_PER_SEC;
+    }
     e.cardShotFired = false;
     return nearestSoloLink;
   }
 
   // 3. Alone (odd count, lone elite, or guest): toss an unshootable floating poker chip.
+  const eliteWire = e.isElite || Boolean(e.isMiniboss);
   const p = world.player;
   const ab = world.arenaBounds;
   const toPlayerX = p.x - e.x;
@@ -198,7 +218,7 @@ function pairOrChipPartner(e: EnemyUnit, world: EngineWorldState, act: number): 
   const dist = Math.hypot(toPlayerX, toPlayerY) || 1;
   let perpX = (-toPlayerY / dist) * (e.orbitDir >= 0 ? 1 : -1);
   let perpY = (toPlayerX / dist) * (e.orbitDir >= 0 ? 1 : -1);
-  const span = 230;
+  const span = eliteWire ? 290 : 230;
   let cx = e.x + perpX * span;
   let cy = e.y + perpY * span;
   if (cx < ab.minX + 54 || cx > ab.maxX - 54 || cy < ab.minY + 54 || cy > ab.maxY - 54) {
@@ -210,7 +230,7 @@ function pairOrChipPartner(e: EnemyUnit, world: EngineWorldState, act: number): 
   cx = clampVal(cx, ab.minX + 44, ab.maxX - 44);
   cy = clampVal(cy, ab.minY + 44, ab.maxY - 44);
 
-  const atk = getScaledEnemyAttack('regular_shot', act, e.isElite);
+  const atk = getScaledEnemyAttack('regular_shot', act, eliteWire);
   const link: TwinLinkConduitHazard = {
     enemyAId: e.id,
     enemyBId: -1,
@@ -226,8 +246,9 @@ function pairOrChipPartner(e: EnemyUnit, world: EngineWorldState, act: number): 
     slackSec: PARTNER_SLACK_SEC,
     warningSec: PARTNER_WARNING_SEC,
     liveSec: PARTNER_LIVE_SEC,
-    maxLength: PARTNER_WIRE_MAX_LEN,
+    maxLength: eliteWire ? PARTNER_ELITE_WIRE_MAX_LEN : PARTNER_WIRE_MAX_LEN,
     sweepSpeed: PARTNER_WIRE_SWEEP_SPEED,
+    spinSpeed: eliteWire ? (e.orbitDir >= 0 ? PARTNER_ELITE_SPIN_RAD_PER_SEC : -PARTNER_ELITE_SPIN_RAD_PER_SEC) : 0,
     chip: { x: cx, y: cy, vx: 0, vy: 0 },
     hasHitPlayer: false,
     sourceLabel: 'card_partner.wire',
@@ -242,6 +263,7 @@ function pairOrChipPartner(e: EnemyUnit, world: EngineWorldState, act: number): 
  * Pairs with the nearest free Partner (or throws a floating poker chip when alone).
  * Slack (2.2s, faint harmless wire + 1 aimed shot each) -> Warning (0.7s, taut >= 180px from player)
  * -> Live (1.6s, <= 280px long, sweeps at 110 px/s, 10 damage, hits at most once).
+ * Elite: wire up to 340px, turning at 0.8 rad/s while live.
  */
 export const cardPartnerHandler: EnemyArchetypeHandler = {
   kind: 'card_partner',
@@ -271,7 +293,6 @@ export const cardPartnerHandler: EnemyArchetypeHandler = {
     const act = world.activeEncounter?.act ?? 1;
 
     e.angle = angleToPlayer;
-    e.fireCooldown = 99;
 
     let link = findPartnerWire(world, e.id);
     if (!link && e.stateTimer >= 0.4 && isInsideArena(world, e.x, e.y, 10)) {
@@ -279,6 +300,7 @@ export const cardPartnerHandler: EnemyArchetypeHandler = {
     }
 
     if (!link) {
+      e.fireCooldown = 0.85;
       steerOrbitBand(e, world, dt, 195, 250, 145);
       return 'keep';
     }
@@ -294,7 +316,6 @@ export const cardPartnerHandler: EnemyArchetypeHandler = {
 
     if (phase === 'slack') {
       if (otherCat) {
-        // Steer pair into a broadside formation ~240px apart, midpoint ~196px from player.
         const mx = (e.x + otherCat.x) * 0.5;
         const my = (e.y + otherCat.y) * 0.5;
         const fromPlayerX = mx - p.x;
@@ -302,16 +323,13 @@ export const cardPartnerHandler: EnemyArchetypeHandler = {
         const mDist = Math.hypot(fromPlayerX, fromPlayerY) || 1;
         const ux = fromPlayerX / mDist;
         const uy = fromPlayerY / mDist;
-        // Desired midpoint around 198px from player, clamped comfortably inside the sky.
         const targetMidX = clampVal(p.x + ux * 198, ab.minX + 120, ab.maxX - 120);
         const targetMidY = clampVal(p.y + uy * 198, ab.minY + 95, ab.maxY - 95);
-        // Perpendicular pair axis so wire faces the player cleanly.
         const px = -uy;
         const py = ux;
-        // Keep current side order so the two cats don't criss-cross unnecessarily.
         const curDot = (e.x - otherCat.x) * px + (e.y - otherCat.y) * py;
         const side = Math.abs(curDot) > 12 ? (curDot >= 0 ? 1 : -1) : isA ? 1 : -1;
-        const halfSpan = 120;
+        const halfSpan = Math.min(155, ((link.maxLength ?? PARTNER_WIRE_MAX_LEN) - 40) * 0.5);
         const tx = clampVal(targetMidX + px * halfSpan * side, ab.minX + 44, ab.maxX - 44);
         const ty = clampVal(targetMidY + py * halfSpan * side, ab.minY + 44, ab.maxY - 44);
 
@@ -326,19 +344,16 @@ export const cardPartnerHandler: EnemyArchetypeHandler = {
         e.x = clampArenaX(world, e.stateTimer, e.x + e.vx * dt, 0.65, 38, e.x);
         e.y = clampArenaY(world, e.stateTimer, e.y + e.vy * dt, 0.65, 38, 38, e.y);
       } else {
-        // Solo with floating poker chip: orbit around 194-224px from player.
         steerOrbitBand(e, world, dt, 194, 224, 138);
       }
 
-      // Filler shot: each Partner fires one aimed shot during Slack.
-      if (
-        canFire &&
-        !e.cardShotFired &&
-        (link.phaseTimer ?? 0) >= 0.85 &&
-        isInsideArena(world, e.x, e.y, 16)
-      ) {
+      // Filler shots continue while in Slack (once per 2.2s beat, even if waiting for the big-attack lock).
+      if (e.fireCooldown > PARTNER_SLACK_SEC) e.fireCooldown = 0.85;
+      e.fireCooldown -= dt;
+      if (canFire && e.fireCooldown <= 0 && isInsideArena(world, e.x, e.y, 16)) {
+        e.fireCooldown = PARTNER_SLACK_SEC;
         e.cardShotFired = true;
-        const atk = getScaledEnemyAttack('regular_shot', act, e.isElite);
+        const atk = getScaledEnemyAttack('regular_shot', act, e.isElite || Boolean(e.isMiniboss));
         spawnEnemyBullet(
           world,
           e.x + Math.cos(angleToPlayer) * 18,
@@ -358,7 +373,7 @@ export const cardPartnerHandler: EnemyArchetypeHandler = {
         soundEngine.playRailSnap();
       }
     } else if (phase === 'warning') {
-      // Brace taut and glide smoothly to ~184px standoff (never closer than 180px!).
+      e.fireCooldown = 0.85;
       const dx = e.x - p.x;
       const dy = e.y - p.y;
       const dist = Math.hypot(dx, dy) || 1;
@@ -378,7 +393,6 @@ export const cardPartnerHandler: EnemyArchetypeHandler = {
       e.vy += (vy - e.vy) * Math.min(1, 8.0 * dt);
       const nextX = clampVal(e.x + e.vx * dt, ab.minX + 36, ab.maxX - 36);
       const nextY = clampVal(e.y + e.vy * dt, ab.minY + 36, ab.maxY - 36);
-      // Enforce >= 180px distance to player during Warning.
       const ndx = nextX - p.x;
       const ndy = nextY - p.y;
       const nDist = Math.hypot(ndx, ndy) || 1;
@@ -390,7 +404,6 @@ export const cardPartnerHandler: EnemyArchetypeHandler = {
         e.y = nextY;
       }
     } else if (phase === 'live') {
-      // Sweep steady broadside at 110 px/s.
       const speed = link.sweepSpeed ?? PARTNER_WIRE_SWEEP_SPEED;
       const svx = (link.sweepDx ?? 0) * speed;
       const svy = (link.sweepDy ?? 1) * speed;
@@ -403,27 +416,22 @@ export const cardPartnerHandler: EnemyArchetypeHandler = {
     return 'keep';
   },
 
+  onDeath(e, ctx) {
+    return handleMinibossDeathIfApplicable(e, ctx);
+  },
+
   drawSprite(ctx, e, sprite, _flash, totalTime) {
     const aspect = sprite.height / sprite.width;
-    const drawH = e.isElite ? 92 : 70;
+    const drawH = e.isMiniboss ? 108 : e.isElite ? 92 : 70;
     const drawW = drawH / aspect;
     const spawnS = computeSpawnScale(e);
     const rec = computeRecoilKinematics(e, 4.5);
     const hit = computeHitJolt(e);
 
-    // Subtle crimson parlor rim so stand-in art reads as Rook's pack at a glance.
-    ctx.save();
-    ctx.strokeStyle = 'rgba(251, 113, 133, 0.55)';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(0, 0, e.radius + 5, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
     ctx.rotate(e.angle - Math.PI / 2);
     ctx.translate(hit.jitterX, rec.kickY);
     const bob = 1 + Math.sin(totalTime * 6 + e.id) * 0.03;
-    ctx.scale(spawnS * rec.scaleX * hit.scaleX * bob, spawnS * rec.scaleY * hit.scaleY / bob);
+    ctx.scale(spawnS * rec.scaleX * hit.scaleX * bob, (spawnS * rec.scaleY * hit.scaleY) / bob);
     drawUnitSpriteWithFlash(
       ctx,
       sprite,
@@ -451,48 +459,208 @@ export const cardPartnerHandler: EnemyArchetypeHandler = {
   },
 };
 
-function pickCardWallGapCenter(world: EngineWorldState, gapHalfWidth: number): number {
+function pickCardWallGapCenter(
+  world: EngineWorldState,
+  gapHalfWidth: number,
+  axis: 'horizontal' | 'vertical' = 'horizontal'
+): number {
   const ab = world.arenaBounds;
   const p = world.player;
-  const minGap = ab.minX + gapHalfWidth + 24;
-  const maxGap = ab.maxX - gapHalfWidth - 24;
+  const minGap = (axis === 'horizontal' ? ab.minX : ab.minY) + gapHalfWidth + 24;
+  const maxGap = (axis === 'horizontal' ? ab.maxX : ab.maxY) - gapHalfWidth - 24;
 
   // Hold the Line: gap must pass through the active hold zone.
   if (world.holdZone && !world.holdZone.completed) {
     const hz = world.holdZone;
+    const center = axis === 'horizontal' ? hz.x : hz.y;
     const jitter = (Math.random() - 0.5) * hz.radius * 0.7;
-    return clampVal(hz.x + jitter, minGap, maxGap);
+    return clampVal(center + jitter, minGap, maxGap);
   }
 
   // Airship Escort: gap must pass through the active escort aura.
   if (world.airshipEscort && !world.airshipEscort.destroyed && !world.airshipEscort.delivered) {
     const esc = world.airshipEscort;
-    const leadX = esc.x + Math.min(esc.auraRadius * 0.55, esc.speed * 0.9);
-    return clampVal(leadX, minGap, maxGap);
+    if (axis === 'horizontal') {
+      const leadX = esc.x + Math.min(esc.auraRadius * 0.55, esc.speed * 0.9);
+      return clampVal(leadX, minGap, maxGap);
+    }
+    return clampVal(esc.y, minGap, maxGap);
   }
 
-  // Standard fight: centre is at most 320px to the player's side, and far enough (>= 150px)
-  // that standing still gets hit while lining up with the gap is always fair (~1.1s needed).
-  const lo = Math.max(minGap, p.x - BOUNCER_WALL_MAX_SIDE_OFFSET);
-  const hi = Math.min(maxGap, p.x + BOUNCER_WALL_MAX_SIDE_OFFSET);
+  const pCoord = axis === 'horizontal' ? p.x : p.y;
+  const lo = Math.max(minGap, pCoord - BOUNCER_WALL_MAX_SIDE_OFFSET);
+  const hi = Math.min(maxGap, pCoord + BOUNCER_WALL_MAX_SIDE_OFFSET);
   const offset = 155 + Math.random() * 145; // [155, 300] <= 320
-  const roomRight = hi - p.x;
-  const roomLeft = p.x - lo;
+  const roomHigh = hi - pCoord;
+  const roomLow = pCoord - lo;
   let dir: 1 | -1;
-  if (roomRight < 130 && roomLeft >= 130) {
+  if (roomHigh < 130 && roomLow >= 130) {
     dir = -1;
-  } else if (roomLeft < 130 && roomRight >= 130) {
+  } else if (roomLow < 130 && roomHigh >= 130) {
     dir = 1;
   } else {
     dir = Math.random() < 0.5 ? 1 : -1;
   }
-  return clampVal(p.x + dir * offset, lo, hi);
+  return clampVal(pCoord + dir * offset, lo, hi);
+}
+
+function pickEliteSecondGap(world: EngineWorldState, gap1: number, gapHalfWidth: number): number {
+  const ab = world.arenaBounds;
+  const minGap = ab.minX + gapHalfWidth + 24;
+  const maxGap = ab.maxX - gapHalfWidth - 24;
+
+  // In held-area events, shift while still passing through the held area.
+  if (world.holdZone && !world.holdZone.completed) {
+    const hz = world.holdZone;
+    const hLo = Math.max(minGap, hz.x - hz.radius * 0.7);
+    const hHi = Math.min(maxGap, hz.x + hz.radius * 0.7);
+    const dir = gap1 <= hz.x ? 1 : -1;
+    return clampVal(gap1 + dir * BOUNCER_ELITE_GAP_SHIFT, hLo, hHi);
+  }
+  if (world.airshipEscort && !world.airshipEscort.destroyed && !world.airshipEscort.delivered) {
+    const esc = world.airshipEscort;
+    const eLo = Math.max(minGap, esc.x - esc.auraRadius * 0.65);
+    const eHi = Math.min(maxGap, esc.x + esc.auraRadius * 0.85);
+    const dir = gap1 <= esc.x ? 1 : -1;
+    return clampVal(gap1 + dir * BOUNCER_ELITE_GAP_SHIFT, eLo, eHi);
+  }
+
+  const canRight = gap1 + BOUNCER_ELITE_GAP_SHIFT <= maxGap;
+  const canLeft = gap1 - BOUNCER_ELITE_GAP_SHIFT >= minGap;
+  let dir: 1 | -1;
+  if (canRight && !canLeft) dir = 1;
+  else if (canLeft && !canRight) dir = -1;
+  else dir = Math.random() < 0.5 ? 1 : -1;
+  return clampVal(gap1 + dir * BOUNCER_ELITE_GAP_SHIFT, minGap, maxGap);
+}
+
+/** Spawns a Card Bouncer wall set (normal, Elite staggered pair, or Tiny McGraw Ace Phase 1/2). */
+export function spawnCardBouncerWallSet(world: EngineWorldState, e: EnemyUnit): void {
+  const p = world.player;
+  const ab = world.arenaBounds;
+  const act = world.activeEncounter?.act ?? 1;
+  const atk = getScaledEnemyAttack('heavy_shot', act, e.isElite || Boolean(e.isMiniboss));
+  const gap1 = pickCardWallGapCenter(world, BOUNCER_WALL_GAP_HALF, 'horizontal');
+
+  if (e.isMiniboss) {
+    if (e.phase >= 2) {
+      // Tiny McGraw Phase 2: downward wall first; only once it has passed does the sideways wall cross.
+      world.empSqualls.push({
+        axis: 'horizontal',
+        pos: ab.minY,
+        speed: BOUNCER_WALL_SPEED,
+        gapCenter: gap1,
+        gapHalfWidth: BOUNCER_WALL_GAP_HALF,
+        age: 0,
+        telegraphSec: BOUNCER_WALL_WARNING_SEC,
+        halfThickness: BOUNCER_WALL_HALF_THICKNESS,
+        damage: atk.damage,
+        accuracy: atk.accuracy,
+        triggeredPlayer: false,
+        style: 'card_wall',
+        ownerEnemyId: e.id,
+        ownerKind: 'card_bouncer',
+        sourceLabel: 'card_bouncer.wall',
+      });
+      e.cardAceState = { ...e.cardAceState, followupSideWall: true };
+    } else {
+      // Tiny McGraw Phase 1 ("Cut the Deck"): top and bottom walls with lined-up gaps.
+      world.empSqualls.push(
+        {
+          axis: 'horizontal',
+          pos: ab.minY,
+          speed: BOUNCER_WALL_SPEED,
+          gapCenter: gap1,
+          gapHalfWidth: BOUNCER_WALL_GAP_HALF,
+          age: 0,
+          telegraphSec: BOUNCER_WALL_WARNING_SEC,
+          halfThickness: BOUNCER_WALL_HALF_THICKNESS,
+          damage: atk.damage,
+          accuracy: atk.accuracy,
+          triggeredPlayer: false,
+          style: 'card_wall',
+          ownerEnemyId: e.id,
+          ownerKind: 'card_bouncer',
+          sourceLabel: 'card_bouncer.wall',
+        },
+        {
+          axis: 'horizontal',
+          pos: ab.maxY,
+          speed: -BOUNCER_WALL_SPEED,
+          gapCenter: gap1,
+          gapHalfWidth: BOUNCER_WALL_GAP_HALF,
+          age: 0,
+          telegraphSec: BOUNCER_WALL_WARNING_SEC,
+          halfThickness: BOUNCER_WALL_HALF_THICKNESS,
+          damage: atk.damage,
+          accuracy: atk.accuracy,
+          triggeredPlayer: false,
+          style: 'card_wall',
+          ownerEnemyId: e.id,
+          ownerKind: 'card_bouncer',
+          sourceLabel: 'card_bouncer.wall',
+        }
+      );
+    }
+    e.recoilTimer = 0.22;
+    soundEngine.playThermalCharge();
+    return;
+  }
+
+  const distTop = p.y - ab.minY;
+  const distBottom = ab.maxY - p.y;
+  const fromTop = distTop >= distBottom;
+
+  world.empSqualls.push({
+    axis: 'horizontal',
+    pos: fromTop ? ab.minY : ab.maxY,
+    speed: fromTop ? BOUNCER_WALL_SPEED : -BOUNCER_WALL_SPEED,
+    gapCenter: gap1,
+    gapHalfWidth: BOUNCER_WALL_GAP_HALF,
+    age: 0,
+    telegraphSec: BOUNCER_WALL_WARNING_SEC,
+    halfThickness: BOUNCER_WALL_HALF_THICKNESS,
+    damage: atk.damage,
+    accuracy: atk.accuracy,
+    triggeredPlayer: false,
+    style: 'card_wall',
+    ownerEnemyId: e.id,
+    ownerKind: 'card_bouncer',
+    sourceLabel: 'card_bouncer.wall',
+  });
+
+  if (e.isElite) {
+    // Elite: second wall 1.1s later, its gap 220px over.
+    const gap2 = pickEliteSecondGap(world, gap1, BOUNCER_WALL_GAP_HALF);
+    world.empSqualls.push({
+      axis: 'horizontal',
+      pos: fromTop ? ab.minY : ab.maxY,
+      speed: fromTop ? BOUNCER_WALL_SPEED : -BOUNCER_WALL_SPEED,
+      gapCenter: gap2,
+      gapHalfWidth: BOUNCER_WALL_GAP_HALF,
+      age: 0,
+      delaySec: BOUNCER_ELITE_WALL_DELAY_SEC,
+      telegraphSec: BOUNCER_WALL_WARNING_SEC + BOUNCER_ELITE_WALL_DELAY_SEC,
+      halfThickness: BOUNCER_WALL_HALF_THICKNESS,
+      damage: atk.damage,
+      accuracy: atk.accuracy,
+      triggeredPlayer: false,
+      style: 'card_wall',
+      ownerEnemyId: e.id,
+      ownerKind: 'card_bouncer',
+      sourceLabel: 'card_bouncer.wall',
+    });
+  }
+
+  e.recoilTimer = 0.2;
+  soundEngine.playThermalCharge();
 }
 
 /**
  * 2. Card Bouncer (`card_bouncer`) — Heavy, 160 hull in Act 1, armoured.
  * Sweeps a wall of playing cards across the whole sky from top or bottom with one 150px gap.
- * Warning (1.0s) -> Sweep (3.0s at 240 px/s, 13 damage, hits at most once) -> Rest (6.5s, two slow aimed cards every 2.4s).
+ * Elite: second wall 1.1s later, gap 220px over.
+ * Ace ("Tiny" McGraw): Phase 1 Cut the Deck (top & bottom lined up); Phase 2 downward then sideways (320 px/s).
  */
 export const cardBouncerHandler: EnemyArchetypeHandler = {
   kind: 'card_bouncer',
@@ -511,7 +679,6 @@ export const cardBouncerHandler: EnemyArchetypeHandler = {
   initSpawn: ({ world, edge, forcedPos, anchorBearing }) => ({
     ...initStandardEdgeSpawn(world, edge, forcedPos, 240 + Math.random() * 80, anchorBearing),
     extra: {
-      // Initial wall timer shorter than full 6.5s rest so the player sees the card wall promptly.
       dashTimer: 1.6 + Math.random() * 0.7,
       burstShotsLeft: 0,
       burstTimer: 0,
@@ -532,46 +699,51 @@ export const cardBouncerHandler: EnemyArchetypeHandler = {
     );
 
     if (hasOwnWall) {
-      // Rest (6.5s) starts once the sweeping wall finishes.
       e.dashTimer = BOUNCER_WALL_REST_SEC;
       return 'keep';
     }
 
-    // Tick wall rest countdown.
+    // Tiny McGraw Phase 2: launch the sideways wall ONLY once the downward wall has passed.
+    if (e.isMiniboss && e.cardAceState?.followupSideWall) {
+      if (canStartCardTableAttack(world)) {
+        const fromLeft = p.x - ab.minX >= ab.maxX - p.x;
+        const sideGap = pickCardWallGapCenter(world, BOUNCER_WALL_GAP_HALF, 'vertical');
+        const atk = getScaledEnemyAttack('heavy_shot', act, true);
+        world.empSqualls.push({
+          axis: 'vertical',
+          pos: fromLeft ? ab.minX : ab.maxX,
+          speed: fromLeft ? BOUNCER_ACE_SIDE_WALL_SPEED : -BOUNCER_ACE_SIDE_WALL_SPEED,
+          gapCenter: sideGap,
+          gapHalfWidth: BOUNCER_WALL_GAP_HALF,
+          age: 0,
+          telegraphSec: BOUNCER_WALL_WARNING_SEC,
+          halfThickness: BOUNCER_WALL_HALF_THICKNESS,
+          damage: atk.damage,
+          accuracy: atk.accuracy,
+          triggeredPlayer: false,
+          style: 'card_wall',
+          ownerEnemyId: e.id,
+          ownerKind: 'card_bouncer',
+          sourceLabel: 'card_bouncer.wall',
+        });
+        e.cardAceState.followupSideWall = false;
+        e.dashTimer = BOUNCER_WALL_REST_SEC;
+        e.recoilTimer = 0.2;
+        soundEngine.playThermalCharge();
+        return 'keep';
+      }
+      return 'keep';
+    }
+
     e.dashTimer = Math.max(0, (e.dashTimer ?? BOUNCER_WALL_REST_SEC) - dt);
 
-    // Try claiming the shared card-table lock to launch a Card Wall.
     if (
       e.dashTimer <= 0 &&
       isInsideArena(world, e.x, e.y, 14) &&
       canStartCardTableAttack(world)
     ) {
-      const distTop = p.y - ab.minY;
-      const distBottom = ab.maxY - p.y;
-      const fromTop = distTop >= distBottom;
-      const gapCenter = pickCardWallGapCenter(world, BOUNCER_WALL_GAP_HALF);
-      const atk = getScaledEnemyAttack('heavy_shot', act, e.isElite);
-
-      world.empSqualls.push({
-        axis: 'horizontal',
-        pos: fromTop ? ab.minY : ab.maxY,
-        speed: fromTop ? BOUNCER_WALL_SPEED : -BOUNCER_WALL_SPEED,
-        gapCenter,
-        gapHalfWidth: BOUNCER_WALL_GAP_HALF,
-        age: 0,
-        telegraphSec: BOUNCER_WALL_WARNING_SEC,
-        halfThickness: BOUNCER_WALL_HALF_THICKNESS,
-        damage: atk.damage,
-        accuracy: atk.accuracy,
-        triggeredPlayer: false,
-        style: 'card_wall',
-        ownerEnemyId: e.id,
-        ownerKind: 'card_bouncer',
-        sourceLabel: 'card_bouncer.wall',
-      });
+      spawnCardBouncerWallSet(world, e);
       e.dashTimer = BOUNCER_WALL_REST_SEC;
-      e.recoilTimer = 0.2;
-      soundEngine.playThermalCharge();
       return 'keep';
     }
 
@@ -579,7 +751,7 @@ export const cardBouncerHandler: EnemyArchetypeHandler = {
     if ((e.burstShotsLeft ?? 0) > 0) {
       e.burstTimer = (e.burstTimer ?? 0) - dt;
       if ((e.burstTimer ?? 0) <= 0) {
-        const atk = getScaledEnemyAttack('regular_shot', act, e.isElite);
+        const atk = getScaledEnemyAttack('regular_shot', act, e.isElite || Boolean(e.isMiniboss));
         spawnEnemyBullet(
           world,
           e.x + Math.cos(angleToPlayer) * 24,
@@ -624,15 +796,6 @@ export const cardBouncerHandler: EnemyArchetypeHandler = {
     const rec = computeRecoilKinematics(e, 5.5);
     const hit = computeHitJolt(e);
 
-    // Emerald & gold parlor trim ring on stand-in heavy sprite.
-    ctx.save();
-    ctx.strokeStyle = 'rgba(212, 160, 72, 0.72)';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.arc(0, 0, e.radius + 6, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
     ctx.rotate(e.angle - Math.PI / 2);
     ctx.translate(hit.jitterX, rec.kickY);
     const breathe = 1 + Math.sin(totalTime * 3.8 + e.id) * 0.025;
@@ -669,11 +832,113 @@ export const cardBouncerHandler: EnemyArchetypeHandler = {
 
 const DEALER_SUITS = ['♠', '♥', '♦', '♣'] as const;
 
+/** Spawns a Card Dealer monte hand (normal 3-lane, Elite 5-lane 2-live, or Queenie Vance Ace P1/P2). */
+export function spawnCardDealerHand(world: EngineWorldState, e: EnemyUnit, forceNewAngle = false): void {
+  const p = world.player;
+  const act = world.activeEncounter?.act ?? 1;
+  const dx = p.x - e.x;
+  const dy = p.y - e.y;
+  let angle = Math.hypot(dx, dy) > 1e-4 ? Math.atan2(dy, dx) : Math.PI * 0.5;
+  if (forceNewAngle && e.cardAceState?.lastHandAngle !== undefined) {
+    let diff = angle - e.cardAceState.lastHandAngle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    if (Math.abs(diff) < 0.55) {
+      angle = e.cardAceState.lastHandAngle + 0.72;
+    }
+  }
+  const dirX = Math.cos(angle);
+  const dirY = Math.sin(angle);
+  const atk = getScaledEnemyAttack('sniper_shot', act, e.isElite || Boolean(e.isMiniboss));
+  const suitOffset = Math.floor(Math.random() * DEALER_SUITS.length);
+
+  if (e.isMiniboss && e.phase >= 2) {
+    // Queenie Vance Phase 2 ("Find the Lady"): peek 0.5s -> 2 swaps (0.45s each) -> 0.5s settle (0.3s glint) -> strike.
+    const liveIdx = Math.floor(Math.random() * 3);
+    const otherA = (liveIdx + 1) % 3;
+    const otherB = (liveIdx + 2) % 3;
+    const swap1: [number, number] = Math.random() < 0.5 ? [liveIdx, otherA] : [liveIdx, otherB];
+    const swap2: [number, number] = Math.random() < 0.5 ? [liveIdx, otherB] : [otherA, otherB];
+    world.cardDealerLanes.push({
+      ownerEnemyId: e.id,
+      ownerKind: 'card_dealer',
+      originX: p.x,
+      originY: p.y,
+      dirX,
+      dirY,
+      laneWidth: DEALER_LANE_WIDTH,
+      lanes: [-DEALER_LANE_WIDTH, 0, DEALER_LANE_WIDTH].map((offset, idx) => ({
+        offset,
+        isLive: idx === liveIdx,
+        suit: idx === liveIdx ? '♥' : DEALER_SUITS[(suitOffset + idx) % DEALER_SUITS.length],
+      })),
+      liveCount: 1,
+      findTheLady: {
+        peekSec: DEALER_ACE_FIND_PEEK_SEC,
+        swapSec: DEALER_ACE_FIND_SWAP_SEC,
+        swaps: [swap1, swap2],
+        settleSec: DEALER_ACE_FIND_SETTLE_SEC,
+        glintSec: DEALER_ACE_FIND_GLINT_SEC,
+        swapsApplied: 0,
+      },
+      age: 0,
+      dealSec: DEALER_ACE_FIND_PEEK_SEC + DEALER_ACE_FIND_SWAP_SEC * 2,
+      revealSec: DEALER_ACE_FIND_SETTLE_SEC,
+      strikeSec: DEALER_STRIKE_SEC,
+      damage: atk.damage,
+      accuracy: atk.accuracy,
+      revealed: false,
+      hasHitPlayer: false,
+      sourceLabel: 'card_dealer.lanes',
+    });
+    e.cardAceState = { ...e.cardAceState, lastHandAngle: angle, handChainLeft: 0 };
+    e.recoilTimer = 0.2;
+    soundEngine.playThermalCharge();
+    return;
+  }
+
+  const isEliteFive = e.isElite && !e.isMiniboss;
+  const offsets = isEliteFive
+    ? [-DEALER_LANE_WIDTH * 2, -DEALER_LANE_WIDTH, 0, DEALER_LANE_WIDTH, DEALER_LANE_WIDTH * 2]
+    : [-DEALER_LANE_WIDTH, 0, DEALER_LANE_WIDTH];
+
+  world.cardDealerLanes.push({
+    ownerEnemyId: e.id,
+    ownerKind: 'card_dealer',
+    originX: p.x,
+    originY: p.y,
+    dirX,
+    dirY,
+    laneWidth: DEALER_LANE_WIDTH,
+    lanes: offsets.map((offset, idx) => ({
+      offset,
+      isLive: false,
+      suit: DEALER_SUITS[(suitOffset + idx) % DEALER_SUITS.length],
+    })),
+    liveCount: isEliteFive ? 2 : 1,
+    age: 0,
+    dealSec: DEALER_DEAL_SEC,
+    revealSec: DEALER_REVEAL_SEC,
+    strikeSec: DEALER_STRIKE_SEC,
+    damage: atk.damage,
+    accuracy: atk.accuracy,
+    revealed: false,
+    hasHitPlayer: false,
+    sourceLabel: 'card_dealer.lanes',
+  });
+  if (e.isMiniboss) {
+    e.cardAceState = { ...e.cardAceState, lastHandAngle: angle };
+  }
+  e.recoilTimer = 0.18;
+  soundEngine.playRailSnap();
+}
+
 /**
  * 3. Card Dealer (`card_dealer`) — Sniper, 110 hull in Act 1.
- * Holds 300-400px away and plays three-card monte:
- * Deal (0.9s, three 92px lanes centered on player) -> Reveal (0.6s, 2 fold away, 1 turns over;
- * 60% player's own lane, 40% another) -> Strike (0.15s, 13 damage) -> Rest (4.2s, nothing).
+ * Holds 300-400px away and plays three-card monte.
+ * Elite: five lanes, two live, never next to each other.
+ * Ace (Queenie Vance): 3-card fans between hands; Phase 1 deals three hands in a row at new angles;
+ * Phase 2 plays Find the Lady (0.5s peek, two 0.45s swaps, 0.5s settle with 0.3s glint, then strike).
  */
 export const cardDealerHandler: EnemyArchetypeHandler = {
   kind: 'card_dealer',
@@ -688,7 +953,7 @@ export const cardDealerHandler: EnemyArchetypeHandler = {
       : isElite
         ? ENEMY_DROP_RATES.elite
         : ENEMY_DROP_RATES.card_dealer,
-  getInitialFireCooldown: () => 99,
+  getInitialFireCooldown: () => 1.8,
   initSpawn: ({ world, edge, forcedPos, anchorBearing }) => ({
     ...initStandardEdgeSpawn(world, edge, forcedPos, 310 + Math.random() * 60, anchorBearing),
     extra: {
@@ -696,19 +961,53 @@ export const cardDealerHandler: EnemyArchetypeHandler = {
     },
   }),
 
-  update(e, ctx, dt, angleToPlayer) {
+  update(e, ctx, dt, angleToPlayer, canFire) {
     const { world } = ctx;
-    const p = world.player;
     const act = world.activeEncounter?.act ?? 1;
 
     e.angle = angleToPlayer;
-    e.fireCooldown = 99;
     steerOrbitBand(e, world, dt, 300, 400, 128);
 
     const hasOwnLanes = world.cardDealerLanes.some((h) => h.ownerEnemyId === e.id);
     if (hasOwnLanes) {
-      e.dashTimer = DEALER_REST_SEC;
+      // Wait for current hand to finish before ticking next hand or rest.
+      if (!e.isMiniboss || (e.cardAceState?.handChainLeft ?? 0) <= 0) {
+        e.dashTimer = DEALER_REST_SEC;
+      } else {
+        e.dashTimer = 0.05;
+      }
       return 'keep';
+    }
+
+    // Queenie Vance (Ace): fires three-card fans between hands so Rival Ace Duel stays active.
+    if (e.isMiniboss && canFire) {
+      e.fireCooldown -= dt;
+      if (e.fireCooldown <= 0 && isInsideArena(world, e.x, e.y, 18)) {
+        const atk = getScaledEnemyAttack('regular_shot', act, true);
+        for (const spread of [-0.26, 0, 0.26]) {
+          const a = angleToPlayer + spread;
+          spawnEnemyBullet(
+            world,
+            e.x + Math.cos(a) * 20,
+            e.y + Math.sin(a) * 20,
+            a,
+            DEALER_ACE_FAN_VISIBLE_SPEED / ENEMY_BULLET_SPEED_MULT,
+            ENEMY_BULLET_RADII.boss_diamond,
+            'boss_diamond',
+            atk,
+            5.5,
+            undefined,
+            undefined,
+            false,
+            e.kind
+          );
+        }
+        e.fireCooldown = DEALER_ACE_FAN_INTERVAL_SEC;
+        e.recoilTimer = 0.16;
+        soundEngine.playRailSnap();
+      }
+    } else {
+      e.fireCooldown = 99;
     }
 
     e.dashTimer = Math.max(0, (e.dashTimer ?? DEALER_REST_SEC) - dt);
@@ -717,40 +1016,22 @@ export const cardDealerHandler: EnemyArchetypeHandler = {
       isInsideArena(world, e.x, e.y, 14) &&
       canStartCardTableAttack(world)
     ) {
-      const dx = p.x - e.x;
-      const dy = p.y - e.y;
-      const d = Math.hypot(dx, dy);
-      const dirX = d > 1e-4 ? dx / d : 0;
-      const dirY = d > 1e-4 ? dy / d : 1;
-      const atk = getScaledEnemyAttack('sniper_shot', act, e.isElite);
-      const suitOffset = Math.floor(Math.random() * DEALER_SUITS.length);
-
-      world.cardDealerLanes.push({
-        ownerEnemyId: e.id,
-        ownerKind: 'card_dealer',
-        originX: p.x,
-        originY: p.y,
-        dirX,
-        dirY,
-        laneWidth: DEALER_LANE_WIDTH,
-        lanes: [-DEALER_LANE_WIDTH, 0, DEALER_LANE_WIDTH].map((offset, idx) => ({
-          offset,
-          isLive: false,
-          suit: DEALER_SUITS[(suitOffset + idx) % DEALER_SUITS.length],
-        })),
-        age: 0,
-        dealSec: DEALER_DEAL_SEC,
-        revealSec: DEALER_REVEAL_SEC,
-        strikeSec: DEALER_STRIKE_SEC,
-        damage: atk.damage,
-        accuracy: atk.accuracy,
-        revealed: false,
-        hasHitPlayer: false,
-        sourceLabel: 'card_dealer.lanes',
-      });
-      e.dashTimer = DEALER_REST_SEC;
-      e.recoilTimer = 0.18;
-      soundEngine.playRailSnap();
+      if (e.isMiniboss && e.phase === 1) {
+        const chainLeft = e.cardAceState?.handChainLeft ?? 0;
+        if (chainLeft > 0) {
+          spawnCardDealerHand(world, e, true);
+          e.cardAceState = { ...e.cardAceState, handChainLeft: chainLeft - 1 };
+          e.dashTimer = chainLeft - 1 > 0 ? 0.05 : DEALER_REST_SEC;
+        } else {
+          // Start a 3-hand Phase 1 set (this hand + 2 follow-ups at new angles).
+          spawnCardDealerHand(world, e, false);
+          e.cardAceState = { ...e.cardAceState, handChainLeft: 2 };
+          e.dashTimer = 0.05;
+        }
+      } else {
+        spawnCardDealerHand(world, e, false);
+        e.dashTimer = DEALER_REST_SEC;
+      }
     }
 
     return 'keep';
@@ -767,17 +1048,6 @@ export const cardDealerHandler: EnemyArchetypeHandler = {
     const spawnS = computeSpawnScale(e);
     const rec = computeRecoilKinematics(e, 4.5);
     const hit = computeHitJolt(e);
-
-    // Subtle ivory-gilt collar ring on stand-in sniper sprite.
-    ctx.save();
-    ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
-    ctx.lineWidth = 2.0;
-    ctx.setLineDash([6, 4]);
-    ctx.beginPath();
-    ctx.arc(0, 0, e.radius + 6, totalTime * 1.4, totalTime * 1.4 + Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
 
     ctx.rotate(e.angle - Math.PI / 2);
     ctx.translate(hit.jitterX, rec.kickY);

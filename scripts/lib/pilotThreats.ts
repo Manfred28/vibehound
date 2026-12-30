@@ -297,6 +297,8 @@ export const HAZARD_READERS: Record<string, HazardReader> = {
   empSqualls: (w, out) => {
     for (const sq of w.empSqualls) {
       if (sq.style !== 'card_wall') continue;
+      // Only show delayed Elite walls once their edge warning appears to a player.
+      if (sq.age < (sq.delaySec ?? 0)) continue;
       const from = Math.max(0, sq.telegraphSec - sq.age);
       out.push({
         kind: 'wall',
@@ -332,27 +334,64 @@ export const HAZARD_READERS: Record<string, HazardReader> = {
       const from = link.phase === 'warning' ? Math.max(0, warnSec - t) : 0;
       const liveLeft = link.phase === 'live' ? Math.max(0, liveSec - t) : liveSec;
       const speed = link.sweepSpeed ?? 110;
-      out.push({
-        kind: 'segment',
-        x1: ax,
-        y1: ay,
-        x2: bx,
-        y2: by,
-        vx: (link.sweepDx ?? 0) * speed,
-        vy: (link.sweepDy ?? 1) * speed,
-        hw: 7,
-        from,
-        to: from + liveLeft,
-        damage: link.damage,
-      });
+      const svx = (link.sweepDx ?? 0) * speed;
+      const svy = (link.sweepDy ?? 1) * speed;
+      const spin = link.spinSpeed ?? 0;
+
+      if (Math.abs(spin) > 1e-4) {
+        // Elite turning wire: slice into short rotated segments so SimPilot tracks the turn.
+        const mx0 = (ax + bx) * 0.5;
+        const my0 = (ay + by) * 0.5;
+        const hx0 = (bx - ax) * 0.5;
+        const hy0 = (by - ay) * 0.5;
+        const step = 0.35;
+        for (let off = 0; off < Math.min(liveLeft, 1.4); off += step) {
+          const midT = off + step * 0.5;
+          const ang = spin * midT;
+          const c = Math.cos(ang);
+          const s = Math.sin(ang);
+          const nhx = hx0 * c - hy0 * s;
+          const nhy = hx0 * s + hy0 * c;
+          const mx = mx0 + svx * midT;
+          const my = my0 + svy * midT;
+          out.push({
+            kind: 'segment',
+            x1: mx - nhx,
+            y1: my - nhy,
+            x2: mx + nhx,
+            y2: my + nhy,
+            hw: 9,
+            from: from + off,
+            to: from + Math.min(liveLeft, off + step),
+            damage: link.damage,
+          });
+        }
+      } else {
+        out.push({
+          kind: 'segment',
+          x1: ax,
+          y1: ay,
+          x2: bx,
+          y2: by,
+          vx: svx,
+          vy: svy,
+          hw: 7,
+          from,
+          to: from + liveLeft,
+          damage: link.damage,
+        });
+      }
     }
   },
   cardDealerLanes: (w, out) => {
     for (const h of w.cardDealerLanes) {
-      // Pilot must NOT see which lane is live before the reveal.
+      // Pilot must NOT see which lane is live before the reveal (or before Find the Lady swaps settle).
       if (!h.revealed) continue;
-      const from = Math.max(0, h.dealSec + h.revealSec - h.age);
-      const to = h.dealSec + h.revealSec + h.strikeSec - h.age;
+      const strikeStart = h.findTheLady
+        ? h.findTheLady.peekSec + h.findTheLady.swaps.length * h.findTheLady.swapSec + h.findTheLady.settleSec
+        : h.dealSec + h.revealSec;
+      const from = Math.max(0, strikeStart - h.age);
+      const to = strikeStart + h.strikeSec - h.age;
       if (to <= 0) continue;
       const nx = -h.dirY;
       const ny = h.dirX;

@@ -327,6 +327,12 @@ export interface EnemyUnit {
   rook?: RookDuelState;
   /** Card Partner (`card_partner`): tracks whether this unit already fired its one aimed shot during Slack. */
   cardShotFired?: boolean;
+  /** Rook pack Ace choreography ("Tiny" McGraw Phase 2 follow-up wall, Queenie Vance 3-hand chain). */
+  cardAceState?: {
+    followupSideWall?: boolean;
+    handChainLeft?: number;
+    lastHandAngle?: number;
+  };
 }
 
 /** One telegraphed strafing lane (a strip of width `halfWidth * 2` from A to B). */

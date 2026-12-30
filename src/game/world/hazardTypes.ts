@@ -213,6 +213,8 @@ export interface EmpSquallHazard {
   triggeredPlayer: boolean;
   /** 'card_wall' disables EMP jam/shield/overcharge side effects and renders playing cards. */
   style?: 'emp' | 'card_wall';
+  /** Optional silent wait (seconds) before the wall's 1.0s edge warning appears (Elite second wall). */
+  delaySec?: number;
   ownerEnemyId?: number;
   ownerKind?: EnemyKind;
   sourceLabel?: string;
@@ -256,16 +258,28 @@ export interface TwinLinkConduitHazard {
   liveSoundPlayed?: boolean;
 }
 
-/** Single lane in a Card Dealer's three-card monte hand. */
+/** Single lane in a Card Dealer's monte hand. */
 export interface CardDealerLaneItem {
   /** Lateral offset from the set's center line (px), e.g. -92, 0, +92. */
   offset: number;
-  /** Set only when `revealed` becomes true; never exposed beforehand. */
+  /** Set only when `revealed` becomes true (or during Find the Lady peek); never exposed beforehand. */
   isLive: boolean;
   suit: '♠' | '♥' | '♦' | '♣';
 }
 
-/** Card Dealer (`card_dealer`) three-card monte lanes across the sky. */
+/** Queenie Vance Phase 2 ("Find the Lady") shell-game lane swap sequence. */
+export interface FindTheLadyState {
+  peekSec: number;
+  swapSec: number;
+  /** Ordered pairs of lane indices whose lateral offsets animate and swap. */
+  swaps: Array<[number, number]>;
+  settleSec: number;
+  glintSec: number;
+  /** Number of swaps already committed to `lanes[i].offset`. */
+  swapsApplied: number;
+}
+
+/** Card Dealer (`card_dealer`) three-card / five-card monte lanes across the sky. */
 export interface CardDealerLanesHazard {
   ownerEnemyId: number;
   ownerKind: EnemyKind;
@@ -277,6 +291,10 @@ export interface CardDealerLanesHazard {
   dirY: number;
   laneWidth: number;
   lanes: CardDealerLaneItem[];
+  /** Number of live lanes revealed (1 normal, 2 elite never adjacent). */
+  liveCount?: number;
+  /** Optional Phase 2 Queenie Vance "Find the Lady" swap sequence. */
+  findTheLady?: FindTheLadyState;
   age: number;
   dealSec: number;
   revealSec: number;

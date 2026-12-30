@@ -123,15 +123,16 @@ export const STRAYS: Record<1 | 2 | 3, readonly EnemyKind[]> = {
   1: [
     'spider_skitter', 'magma_lynx', 'hell_imp', 'hell_warlock', 'magma_tortie', 'spider_weaver',
     'light_seraph_ragdoll', 'eldritch_ocular', 'void_sphynx', 'vault_munchkin',
+    'card_partner', 'card_dealer',
   ],
   2: [
     'siamese_sniper', 'hell_warlock', 'eldritch_ocular', 'light_oracle_birman', 'spider_skitter',
     'spider_weaver', 'void_maine_coon', 'hell_gargoyle', 'void_sphynx', 'tabby_scout',
-    'vault_munchkin', 'vault_persian',
+    'vault_munchkin', 'vault_persian', 'card_partner', 'card_dealer',
   ],
   3: [
     'hell_gargoyle', 'calico_bomber', 'spider_weaver', 'magma_tortie', 'void_maine_coon',
-    'siamese_sniper', 'hell_warlock',
+    'siamese_sniper', 'hell_warlock', 'card_partner', 'card_dealer',
   ],
 };
 
@@ -142,21 +143,15 @@ export const STRAYS: Record<1 | 2 | 3, readonly EnemyKind[]> = {
 export const TOO_HARD_STRAYS: Record<1 | 2 | 3, readonly EnemyKind[]> = {
   1: [
     'vault_persian', 'vault_korat', 'eldritch_mawcat', 'light_oracle_birman', 'magma_caracal',
-    'void_maine_coon', 'hell_gargoyle', 'light_bastion_shorthair', 'spider_fang',
-    // Stage 1 prototype placeholder — measured with stray-lab in Stage 2.
-    'card_partner', 'card_bouncer', 'card_dealer',
+    'void_maine_coon', 'hell_gargoyle', 'light_bastion_shorthair', 'spider_fang', 'card_bouncer',
   ],
   2: [
     'vault_korat', 'light_seraph_ragdoll', 'hell_imp', 'eldritch_mawcat', 'calico_bomber',
-    'light_bastion_shorthair', 'spider_fang',
-    // Stage 1 prototype placeholder — measured with stray-lab in Stage 2.
-    'card_partner', 'card_bouncer', 'card_dealer',
+    'light_bastion_shorthair', 'spider_fang', 'card_bouncer',
   ],
   3: [
     'light_seraph_ragdoll', 'vault_persian', 'vault_munchkin', 'spider_skitter', 'eldritch_ocular',
     'hell_imp', 'vault_korat', 'magma_caracal', 'magma_lynx', 'tabby_scout', 'eldritch_mawcat',
-    'spider_fang',
-    // Stage 1 prototype placeholder — measured with stray-lab in Stage 2.
-    'card_partner', 'card_bouncer', 'card_dealer',
+    'spider_fang', 'card_bouncer',
   ],
 };

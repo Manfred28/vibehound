@@ -49,6 +49,7 @@ const BOSS_PACKS: Partial<
   },
   boss_rook: {
     kinds: ['card_partner', 'card_bouncer', 'card_dealer'],
+    extraLight: 1,
   },
 };
 

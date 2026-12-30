@@ -1,5 +1,6 @@
 import { soundEngine } from './audio';
 import { getEnemyLevel, getScaledEnemyAttack } from './enemies/scaling';
+import { getAceMinibossProfile } from './engine/aceMiniboss';
 import { TREASURE_CAT_SPEED } from './enemyRegistry';
 import {
   CROSSWIND_MAX_STRENGTH,
@@ -1848,8 +1849,12 @@ const rivalAceDuelHandler: WaveModifierHandler = {
       const rival = world.enemies.find((e) => e.isMiniboss && e.hp > 0);
       if (rival) {
         duel.enemyId = rival.id;
-        rival.minibossName = duel.callsign;
-        rival.minibossSubtitle = 'Rival Ace Duelist';
+        const aceProfile = getAceMinibossProfile(rival.kind);
+        const hasNamedAce = aceProfile.name !== 'Ace Wing Commander';
+        const callsign = hasNamedAce ? aceProfile.name : duel.callsign;
+        duel.callsign = callsign;
+        rival.minibossName = callsign;
+        rival.minibossSubtitle = hasNamedAce ? aceProfile.subtitle : 'Rival Ace Duelist';
         // Trim HP slightly so 1v1 Sky Event duel feels snappy (~25-35s)
         rival.maxHp = Math.round(rival.maxHp * 0.78);
         rival.hp = Math.min(rival.hp, rival.maxHp);
@@ -1857,7 +1862,7 @@ const rivalAceDuelHandler: WaveModifierHandler = {
           world,
           rival.x,
           rival.y - rival.radius - 16,
-          `${duel.callsign.toUpperCase()} CHALLENGES YOU!`,
+          `${callsign.toUpperCase()} CHALLENGES YOU!`,
           '#F9A8D4',
           1.2
         );

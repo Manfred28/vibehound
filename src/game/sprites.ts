@@ -514,27 +514,27 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     pivotX: 0.5,
     pivotY: 0.56,
   },
-  // Stage 1 prototype stand-in sprites for Rook's pack (replaced with final gouache art in Stage 2).
+  // Rook's Back Room card-table pack sprites (1930s gouache, top-down facing 6 o'clock).
   card_partner: {
-    src: './src/assets/images/vault_munchkin_1798572371392.jpg',
+    src: './src/assets/images/card_partner_1798636633107.jpg',
     articulatedKind: 'wing_dive',
     maxDim: 288,
     pivotX: 0.5,
     pivotY: 0.54,
   },
   card_bouncer: {
-    src: './src/assets/images/vault_persian_1798572394766.jpg',
+    src: './src/assets/images/card_bouncer_1798636631601.jpg',
     articulatedKind: 'shield_brace',
     maxDim: 312,
     pivotX: 0.5,
     pivotY: 0.54,
   },
   card_dealer: {
-    src: './src/assets/images/void_tuxedo_1796389380559.jpg',
+    src: './src/assets/images/card_dealer_1798636629982.jpg',
     articulatedKind: 'sniper_tuck',
     maxDim: 296,
     pivotX: 0.5,
-    pivotY: 0.55,
+    pivotY: 0.56,
   },
   boss_solarius_light: {
     src: './src/assets/images/boss_solarius_light_1796898492026.jpg',
