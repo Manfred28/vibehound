@@ -146,6 +146,8 @@ describe('Combat sprite animation coverage (100% roster)', () => {
     expect(summary.articulatedOnlyUnits.length).toBe(42);
     expect(summary.articulatedOnlyUnits).toEqual(
       expect.arrayContaining([
+        'treasure_cat',
+        'boss_purrdition',
         'vault_munchkin',
         'vault_persian',
         'vault_korat',
@@ -159,10 +161,10 @@ describe('Combat sprite animation coverage (100% roster)', () => {
     expect(sheetKeys).toEqual(
       expect.arrayContaining([
         'tabby_scout',
-        'treasure_cat',
         'boss_zeppelin',
         'boss_arachne',
-        'boss_purrdition',
+        'boss_ignis',
+        'boss_rook',
         'boss_nyx_awakened',
         'boss_vault_king',
       ])

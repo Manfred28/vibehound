@@ -411,15 +411,6 @@ export const cardPartnerHandler: EnemyArchetypeHandler = {
     const rec = computeRecoilKinematics(e, 4.5);
     const hit = computeHitJolt(e);
 
-    // Subtle crimson parlor rim so stand-in art reads as Rook's pack at a glance.
-    ctx.save();
-    ctx.strokeStyle = 'rgba(251, 113, 133, 0.55)';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(0, 0, e.radius + 5, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
     ctx.rotate(e.angle - Math.PI / 2);
     ctx.translate(hit.jitterX, rec.kickY);
     const bob = 1 + Math.sin(totalTime * 6 + e.id) * 0.03;
@@ -436,7 +427,7 @@ export const cardPartnerHandler: EnemyArchetypeHandler = {
       (e.recoilTimer ?? 0) > 0 ? 2 : 0
     );
     if ((e.recoilTimer ?? 0) > 0.06) {
-      drawMuzzleFlash(ctx, 0, drawH * 0.42, 11, '#FDA4AF', (e.recoilTimer ?? 0) / 0.16);
+      drawMuzzleFlash(ctx, 0, drawH * 0.42, (e.recoilTimer ?? 0) / 0.16, '#FDA4AF', 11);
     }
   },
 
@@ -624,15 +615,6 @@ export const cardBouncerHandler: EnemyArchetypeHandler = {
     const rec = computeRecoilKinematics(e, 5.5);
     const hit = computeHitJolt(e);
 
-    // Emerald & gold parlor trim ring on stand-in heavy sprite.
-    ctx.save();
-    ctx.strokeStyle = 'rgba(212, 160, 72, 0.72)';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.arc(0, 0, e.radius + 6, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
     ctx.rotate(e.angle - Math.PI / 2);
     ctx.translate(hit.jitterX, rec.kickY);
     const breathe = 1 + Math.sin(totalTime * 3.8 + e.id) * 0.025;
@@ -652,7 +634,7 @@ export const cardBouncerHandler: EnemyArchetypeHandler = {
       (e.recoilTimer ?? 0) > 0 ? 2 : 0
     );
     if ((e.recoilTimer ?? 0) > 0.06) {
-      drawMuzzleFlash(ctx, 0, drawH * 0.44, 14, '#FDE68A', (e.recoilTimer ?? 0) / 0.16);
+      drawMuzzleFlash(ctx, 0, drawH * 0.44, (e.recoilTimer ?? 0) / 0.16, '#FDE68A', 14);
     }
   },
 
@@ -768,17 +750,6 @@ export const cardDealerHandler: EnemyArchetypeHandler = {
     const rec = computeRecoilKinematics(e, 4.5);
     const hit = computeHitJolt(e);
 
-    // Subtle ivory-gilt collar ring on stand-in sniper sprite.
-    ctx.save();
-    ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
-    ctx.lineWidth = 2.0;
-    ctx.setLineDash([6, 4]);
-    ctx.beginPath();
-    ctx.arc(0, 0, e.radius + 6, totalTime * 1.4, totalTime * 1.4 + Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-
     ctx.rotate(e.angle - Math.PI / 2);
     ctx.translate(hit.jitterX, rec.kickY);
     const sway = Math.sin(totalTime * 4.5 + e.id) * 0.04;
@@ -795,6 +766,9 @@ export const cardDealerHandler: EnemyArchetypeHandler = {
       true,
       (e.recoilTimer ?? 0) > 0 ? 2 : 0
     );
+    if ((e.recoilTimer ?? 0) > 0.06) {
+      drawMuzzleFlash(ctx, 0, drawH * 0.46, (e.recoilTimer ?? 0) / 0.18, '#FDE047', 12);
+    }
   },
 
   drawProceduralFallback(ctx, e, flash) {

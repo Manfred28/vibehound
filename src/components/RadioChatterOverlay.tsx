@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   PortraitMood,
   RADIO_SPEAKERS,
@@ -37,6 +37,65 @@ const MOOD_RIM_OVERLAY: Record<PortraitMood, string | null> = {
   alert:
     'radial-gradient(circle at 50% 50%, transparent 54%, rgba(251, 146, 60, 0.34) 100%)',
 };
+
+function FactionCrestPortrait({
+  crestId,
+  accentHex,
+}: {
+  crestId: NonNullable<(typeof RADIO_SPEAKERS)[RadioSpeakerId]['crestId']>;
+  accentHex: string;
+}) {
+  const uid = useId();
+  const bgId = `${uid}-bg`;
+  return (
+    <svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true">
+      <defs>
+        <radialGradient id={bgId} cx="38%" cy="30%" r="72%">
+          <stop offset="0%" stopColor={accentHex} stopOpacity="0.34" />
+          <stop offset="65%" stopColor="#1B130B" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#0C0A08" />
+        </radialGradient>
+      </defs>
+      <rect width="48" height="48" fill={`url(#${bgId})`} />
+      <circle cx="24" cy="24" r="19" fill="none" stroke={accentHex} strokeOpacity="0.5" strokeWidth="1.2" strokeDasharray="3 2" />
+      <circle cx="24" cy="24" r="15.5" fill="#140D07" fillOpacity="0.65" stroke={accentHex} strokeWidth="1.5" />
+      {crestId === 'post' && (
+        <g stroke="#190E05" strokeWidth="1.2" strokeLinejoin="round">
+          {/* Winged airmail post-horn */}
+          <path d="M9 21 C14 14 20 15 24 19 C28 15 34 14 39 21 C35 23 30 23 24 22 C18 23 13 23 9 21 Z" fill="#FDE68A" />
+          <circle cx="24" cy="26" r="6.5" fill="none" stroke={accentHex} strokeWidth="2.6" />
+          <path d="M29 24 L37 21 V29 L29 26 Z" fill={accentHex} />
+          <circle cx="24" cy="26" r="2.2" fill="#FFFBEB" />
+        </g>
+      )}
+      {crestId === 'underwriters' && (
+        <g stroke="#190E05" strokeWidth="1.2" strokeLinejoin="round">
+          {/* Brass balance scales over ledger seal */}
+          <path d="M24 12 V34 M18 34 H30" stroke={accentHex} strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M13 18 H35" stroke="#FEF3C7" strokeWidth="2" strokeLinecap="round" />
+          <path d="M13 18 L10 26 H16 Z M35 18 L32 26 H38 Z" fill="none" stroke="#FDE68A" strokeWidth="1.2" />
+          <path d="M9.5 26 C10.5 29.5 15.5 29.5 16.5 26 Z M31.5 26 C32.5 29.5 37.5 29.5 38.5 26 Z" fill={accentHex} />
+          <circle cx="24" cy="14" r="2.2" fill="#FEF08A" />
+        </g>
+      )}
+      {crestId === 'treasury' && (
+        <g stroke="#190E05" strokeWidth="1.2" strokeLinejoin="round">
+          {/* Crowned gilded vault key */}
+          <path d="M16 18 L18.5 12.5 L22 16 L24 11.5 L26 16 L29.5 12.5 L32 18 Z" fill="#FDE047" />
+          <circle cx="24" cy="23.5" r="4.4" fill="none" stroke={accentHex} strokeWidth="2.4" />
+          <path d="M24 28 V36.5 M24 32.5 H28.5 M24 35.5 H27.5" stroke={accentHex} strokeWidth="2.4" strokeLinecap="round" />
+        </g>
+      )}
+      {crestId === 'rook' && (
+        <g stroke="#190E05" strokeWidth="1.2" strokeLinejoin="round">
+          {/* Gilt parlor spade crest */}
+          <path d="M24 11 C19 18 13 21 13 26 C13 29.5 16.2 31.5 19.5 30.2 C21.2 29.5 22.4 28.4 23.2 27.2 L21.5 35.5 H26.5 L24.8 27.2 C25.6 28.4 26.8 29.5 28.5 30.2 C31.8 31.5 35 29.5 35 26 C35 21 29 18 24 11 Z" fill={accentHex} />
+          <circle cx="24" cy="22.5" r="1.8" fill="#FFFBEB" />
+        </g>
+      )}
+    </svg>
+  );
+}
 
 export function SpeakerPortrait({
   speakerId,
@@ -92,6 +151,10 @@ export function SpeakerPortrait({
           onError={() => setFailed(true)}
           className={`w-full h-full object-cover object-center ${imgMotionClass}`}
         />
+      ) : speaker.crestId ? (
+        <div className={`w-full h-full ${imgMotionClass}`}>
+          <FactionCrestPortrait crestId={speaker.crestId} accentHex={speaker.nameHex} />
+        </div>
       ) : (
         <div
           className="w-full h-full flex items-center justify-center font-display font-bold text-sm"

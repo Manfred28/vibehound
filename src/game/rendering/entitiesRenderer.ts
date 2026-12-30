@@ -552,8 +552,41 @@ export function renderPlayer(
     );
     ctx.stroke();
 
-    // Spinning antique-brass propeller blur disk ahead of Barnaby's nose
-    drawSpinningPropBlur(ctx, 0, oy + 5, 13, world.totalTime, 0, 56);
+    // Per-airframe spinning brass propeller blur aligned to each plane's nose cone
+    const planeId = world.activePlaneId;
+    if (planeId === 'broadhead') {
+      drawSpinningPropBlur(ctx, 0, oy + 4, 14, world.totalTime, 0, 52);
+    } else if (planeId === 'swift') {
+      drawSpinningPropBlur(ctx, 0, oy + 6, 11.5, world.totalTime, 0, 68);
+    } else if (planeId === 'moth') {
+      drawSpinningPropBlur(ctx, 0, oy + 5, 12.5, world.totalTime, 0, 60);
+    } else {
+      drawSpinningPropBlur(ctx, 0, oy + 5, 13, world.totalTime, 0, 56);
+    }
+
+    // Alchemist Moth: twin trailing emerald-gold alchemical vapor ribbons behind wing vents
+    if (planeId === 'moth') {
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        const vx = side * drawW * 0.24;
+        const vy = oy + drawH * 0.68;
+        const flutter = Math.sin(world.totalTime * 11 + side * 1.4) * 3.2;
+        ctx.strokeStyle = 'rgba(110, 231, 183, 0.36)';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(vx, vy);
+        ctx.quadraticCurveTo(vx + flutter * 0.6, vy + 9, vx + flutter, vy + 18);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(vx, vy + 1);
+        ctx.quadraticCurveTo(vx + flutter * 0.5, vy + 7, vx + flutter * 0.85, vy + 14);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // Lean into the turn as seen from the cockpit, whichever way the nose points
     const frames = barnabySprite.frames;
@@ -603,13 +636,50 @@ export function renderPlayer(
       ctx.restore();
     }
 
-    // Crisp warm-gold nose muzzle flash when firing ordnance
+    // Tesla Swift: subtle live wingtip coil crackle arcs
+    if (planeId === 'swift') {
+      const sparkPulse = Math.sin(world.totalTime * 22);
+      if (sparkPulse > -0.2 || recFrac > 0.25) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const side of [-1, 1]) {
+          const tipX = side * fW * 0.45;
+          const tipY = fOy + fH * 0.44;
+          const jitter = Math.sin(world.totalTime * 47 + side * 2.3) * 3.5;
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 2.1;
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(tipX + side * 3.5, tipY + 4 + jitter * 0.5);
+          ctx.lineTo(tipX + side * 1.2, tipY + 9 + jitter);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.88)';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // Crisp muzzle flash aligned to each airframe's gun layout
     if (recFrac > 0.3) {
-      ctx.save();
-      ctx.translate(0, oy + 2);
-      ctx.scale(1, -1);
-      drawMuzzleFlash(ctx, 0, 0, recFrac, '#F5B041', 10);
-      ctx.restore();
+      if (planeId === 'broadhead') {
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.translate(side * fW * 0.25, fOy + fH * 0.16);
+          ctx.scale(1, -1);
+          drawMuzzleFlash(ctx, 0, 0, recFrac, '#F5B041', 8.5);
+          ctx.restore();
+        }
+      } else {
+        const flashHex =
+          planeId === 'swift' ? '#7DD3FC' : planeId === 'moth' ? '#6EE7B7' : '#F5B041';
+        ctx.save();
+        ctx.translate(0, oy + 2);
+        ctx.scale(1, -1);
+        drawMuzzleFlash(ctx, 0, 0, recFrac, flashHex, 10);
+        ctx.restore();
+      }
     }
   } else {
     // Instant procedural fallback during initial image decode (nose faces +X)
@@ -1294,15 +1364,34 @@ export function renderEnemies(
       ctx.restore();
     }
 
-    // Stray relic that goes off when its ace falls (Ascension 2)
+    // Stray relic that goes off when its ace falls (Ascension 2): brass-rimmed ember orbs
     if (e.strayRelic === 'burst') {
       ctx.save();
       ctx.translate(e.x, e.y);
-      ctx.fillStyle = `rgba(251, 146, 60, ${(0.7 + 0.3 * Math.sin(world.totalTime * 7)).toFixed(2)})`;
+      const pulse = 0.72 + 0.28 * Math.sin(world.totalTime * 7);
+      const orbitR = e.radius + 13;
+      ctx.strokeStyle = `rgba(251, 146, 60, ${(0.24 * pulse).toFixed(2)})`;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, orbitR, world.totalTime * 1.1, world.totalTime * 1.1 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
       for (let k = 0; k < 5; k += 1) {
         const a = world.totalTime * 1.6 + (k * Math.PI * 2) / 5;
+        const ox = Math.cos(a) * orbitR;
+        const oyOrb = Math.sin(a) * orbitR;
+        ctx.fillStyle = '#1B0F06';
         ctx.beginPath();
-        ctx.arc(Math.cos(a) * (e.radius + 12), Math.sin(a) * (e.radius + 12), 4, 0, Math.PI * 2);
+        ctx.arc(ox, oyOrb, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(249, 115, 22, ${pulse.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(ox, oyOrb, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FEF3C7';
+        ctx.beginPath();
+        ctx.arc(ox - 1, oyOrb - 1, 1.4, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();

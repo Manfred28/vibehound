@@ -215,7 +215,7 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     pivotY: 0.48,
   },
   player_moth: {
-    src: './src/assets/images/plane_alchemist_moth_1798125435508.jpg',
+    src: './src/assets/images/plane_alchemist_moth_clean_1798635067823.jpg',
     articulatedKind: 'bank_roll',
     maxDim: 272,
     pivotX: 0.5,
@@ -247,10 +247,7 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   },
   treasure_cat: {
     src: './src/assets/images/cat_treasure_persian_1795865111285.jpg',
-    sheetSrc: './src/assets/images/treasure_cat_sheet_1797064033518.jpg',
-    sheetFrameCount: 3,
-    sheetRefFrame: 0,
-    sheetPreRotateDeg: [0, 18, 0],
+    articulatedKind: 'wing_dive',
     maxDim: 320,
     pivotX: 0.5,
     pivotY: 0.54,
@@ -326,6 +323,9 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   },
   boss_ignis: {
     src: './src/assets/images/boss_ignis_cat_v2_1796911944677.jpg',
+    sheetSrc: './src/assets/images/boss_ignis_sheet_v2_1798635072716.jpg',
+    sheetFrameCount: 3,
+    sheetRefFrame: 0,
     articulatedKind: 'ignis_bellows',
     maxDim: 496,
     pivotX: 0.5,
@@ -353,10 +353,7 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     pivotY: 0.52,
   },
   boss_purrdition: {
-    src: './src/assets/images/boss_purrdition_cat_v2_1796911948783.jpg',
-    sheetSrc: './src/assets/images/boss_purrdition_sheet_1797064024618.jpg',
-    sheetFrameCount: 3,
-    sheetRefFrame: 0,
+    src: './src/assets/images/boss_purrdition_clean_1798635071076.jpg',
     articulatedKind: 'wing_flap',
     maxDim: 496,
     pivotX: 0.5,
@@ -434,9 +431,12 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     pivotX: 0.5,
     pivotY: 0.52,
   },
-  // Rook Calloway's bespoke obsidian-lacquer & gilt-brass Sable Lurcher sprite.
+  // Rook Calloway's bespoke obsidian-lacquer & gilt-brass Sable Lurcher sprite & 3-frame sheet.
   boss_rook: {
     src: './src/assets/images/boss_rook_lurcher_1798238382309.jpg',
+    sheetSrc: './src/assets/images/boss_rook_sheet_1798635074414.jpg',
+    sheetFrameCount: 3,
+    sheetRefFrame: 0,
     articulatedKind: 'sniper_tuck',
     maxDim: 384,
     pivotX: 0.5,
@@ -459,14 +459,14 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     pivotY: 0.52,
   },
   boss_maw_awakened: {
-    src: './src/assets/images/boss_maw_leviathan_1796812372672.jpg',
+    src: './src/assets/images/boss_maw_awakened_1798635074699.jpg',
     articulatedKind: 'maw_jaw',
     maxDim: 512,
     pivotX: 0.5,
     pivotY: 0.52,
   },
   boss_maw_frenzy: {
-    src: './src/assets/images/boss_maw_leviathan_1796812372672.jpg',
+    src: './src/assets/images/boss_maw_frenzy_1798634248225.jpg',
     articulatedKind: 'maw_jaw',
     maxDim: 512,
     pivotX: 0.5,
@@ -514,23 +514,23 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     pivotX: 0.5,
     pivotY: 0.56,
   },
-  // Stage 1 prototype stand-in sprites for Rook's pack (replaced with final gouache art in Stage 2).
+  // Bespoke Rook's Back Room parlor pack sprites.
   card_partner: {
-    src: './src/assets/images/vault_munchkin_1798572371392.jpg',
+    src: './src/assets/images/card_partner_1798634240899.jpg',
     articulatedKind: 'wing_dive',
     maxDim: 288,
     pivotX: 0.5,
     pivotY: 0.54,
   },
   card_bouncer: {
-    src: './src/assets/images/vault_persian_1798572394766.jpg',
+    src: './src/assets/images/card_bouncer_1798634242903.jpg',
     articulatedKind: 'shield_brace',
     maxDim: 312,
     pivotX: 0.5,
     pivotY: 0.54,
   },
   card_dealer: {
-    src: './src/assets/images/void_tuxedo_1796389380559.jpg',
+    src: './src/assets/images/card_dealer_1798634245342.jpg',
     articulatedKind: 'sniper_tuck',
     maxDim: 296,
     pivotX: 0.5,
@@ -544,14 +544,14 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     pivotY: 0.52,
   },
   boss_solarius_choir: {
-    src: './src/assets/images/boss_solarius_light_1796898492026.jpg',
+    src: './src/assets/images/boss_solarius_choir_1798634246590.jpg',
     articulatedKind: 'wing_flap',
     maxDim: 512,
     pivotX: 0.5,
     pivotY: 0.52,
   },
   boss_solarius_zenith: {
-    src: './src/assets/images/boss_solarius_light_1796898492026.jpg',
+    src: './src/assets/images/boss_solarius_zenith_1798634246153.jpg',
     articulatedKind: 'wing_flap',
     maxDim: 512,
     pivotX: 0.5,
@@ -699,23 +699,61 @@ function applyChromaKeyInPlace(imageData: ImageData): void {
     }
   }
 
-  // 1px halo spill suppression strictly on opaque pixels touching keyed-out background
+  // 2-pixel 8-neighbor halo spill suppression strictly around keyed-out background edges
+  // Removes JPEG #00FF00 compression fringes (especially around bright coils/lanterns)
+  // while leaving interior emerald jewels, eyes, and green paint completely untouched.
+  const edgeRing = new Uint8Array(total);
   for (let y = 0; y < h; y += 1) {
     const rowOff = y * w;
     for (let x = 0; x < w; x += 1) {
-      const idx = (rowOff + x) * 4;
+      const p = rowOff + x;
+      const idx = p * 4;
       if (data[idx + 3] <= 16) continue;
-      const touchesBg =
-        (x > 0 && data[idx - 4 + 3] < 48) ||
-        (x < w - 1 && data[idx + 4 + 3] < 48) ||
-        (y > 0 && data[idx - w * 4 + 3] < 48) ||
-        (y < h - 1 && data[idx + w * 4 + 3] < 48);
+      let touchesBg = false;
+      for (let dy = -1; dy <= 1 && !touchesBg; dy += 1) {
+        const ny = y + dy;
+        if (ny < 0 || ny >= h) continue;
+        const nRow = ny * w;
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = x + dx;
+          if (nx < 0 || nx >= w) continue;
+          if (data[(nRow + nx) * 4 + 3] < 48) {
+            touchesBg = true;
+            break;
+          }
+        }
+      }
       if (touchesBg) {
+        edgeRing[p] = 1;
         const r = data[idx];
         const b = data[idx + 2];
         const maxRB = r > b ? r : b;
         if (data[idx + 1] > maxRB) {
           data[idx + 1] = maxRB;
+        }
+      }
+    }
+  }
+  for (let y = 0; y < h; y += 1) {
+    const rowOff = y * w;
+    for (let x = 0; x < w; x += 1) {
+      const p = rowOff + x;
+      if (edgeRing[p]) continue;
+      const idx = p * 4;
+      if (data[idx + 3] <= 16) continue;
+      const touchesRing1 =
+        (x > 0 && edgeRing[p - 1] === 1) ||
+        (x < w - 1 && edgeRing[p + 1] === 1) ||
+        (y > 0 && edgeRing[p - w] === 1) ||
+        (y < h - 1 && edgeRing[p + w] === 1);
+      if (touchesRing1) {
+        const r = data[idx];
+        const g = data[idx + 1];
+        const b = data[idx + 2];
+        const maxRB = r > b ? r : b;
+        if (g > maxRB + 8) {
+          data[idx + 1] = Math.round(maxRB + (g - maxRB) * 0.35);
         }
       }
     }
@@ -993,6 +1031,91 @@ function bakeArticulatedCanvases(
     });
   }
 
+  /** Extracts a sub-rectangle with optional soft alpha-feathered seams so articulated slices blend without boxy cut lines. */
+  const makeFeatheredSlice = (
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number,
+    feather: { left?: number; right?: number; top?: number; bottom?: number }
+  ): HTMLCanvasElement => {
+    const [slice, sCtx] = makeRectCanvas(sw, sh);
+    sCtx.imageSmoothingEnabled = true;
+    sCtx.imageSmoothingQuality = 'high';
+    sCtx.drawImage(trimmed, sx, sy, sw, sh, 0, 0, sw, sh);
+    sCtx.globalCompositeOperation = 'destination-in';
+
+    if (feather.left && feather.left > 0) {
+      const grad = sCtx.createLinearGradient(0, 0, feather.left, 0);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, 'rgba(0,0,0,1)');
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(0, 0, feather.left, sh);
+    }
+    if (feather.right && feather.right > 0) {
+      const grad = sCtx.createLinearGradient(sw - feather.right, 0, sw, 0);
+      grad.addColorStop(0, 'rgba(0,0,0,1)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(sw - feather.right, 0, feather.right, sh);
+    }
+    if (feather.top && feather.top > 0) {
+      const grad = sCtx.createLinearGradient(0, 0, 0, feather.top);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, 'rgba(0,0,0,1)');
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(0, 0, sw, feather.top);
+    }
+    if (feather.bottom && feather.bottom > 0) {
+      const grad = sCtx.createLinearGradient(0, sh - feather.bottom, 0, sh);
+      grad.addColorStop(0, 'rgba(0,0,0,1)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(0, sh - feather.bottom, sw, feather.bottom);
+    }
+    sCtx.globalCompositeOperation = 'source-over';
+    return slice;
+  };
+
+  /** Crops vertically tight while preserving horizontal symmetry around centerX so flapping wings never jitter the hull horizontally. */
+  const cropSymmetricHorizontal = (
+    srcCanvas: HTMLCanvasElement,
+    centerX: number,
+    pad = 2
+  ): HTMLCanvasElement => {
+    const cCtx = srcCanvas.getContext('2d');
+    if (!cCtx) return srcCanvas;
+    const cw = srcCanvas.width;
+    const ch = srcCanvas.height;
+    const data = cCtx.getImageData(0, 0, cw, ch).data;
+    let minX = cw;
+    let minY = ch;
+    let maxX = -1;
+    let maxY = -1;
+    for (let y = 0; y < ch; y += 1) {
+      const rowOff = y * cw;
+      for (let x = 0; x < cw; x += 1) {
+        if (data[(rowOff + x) * 4 + 3] > 16) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < minX || maxY < minY) return trimmed;
+    const halfW = Math.ceil(Math.max(centerX - minX, maxX - centerX)) + pad;
+    const cropLeft = Math.max(0, Math.floor(centerX - halfW));
+    const cropRight = Math.min(cw - 1, Math.ceil(centerX + halfW));
+    const cropTop = Math.max(0, minY - pad);
+    const cropBottom = Math.min(ch - 1, maxY + pad);
+    const outW = Math.max(1, cropRight - cropLeft + 1);
+    const outH = Math.max(1, cropBottom - cropTop + 1);
+    const [res, rCtx] = makeRectCanvas(outW, outH);
+    rCtx.drawImage(srcCanvas, cropLeft, cropTop, outW, outH, 0, 0, outW, outH);
+    return res;
+  };
+
   const renderWingPose = (
     leftAngleDeg: number,
     rightAngleDeg: number,
@@ -1013,63 +1136,48 @@ function bakeArticulatedCanvases(
 
     const leftSplit = Math.round(w * splitFrac);
     const rightSplit = Math.round(w * (1 - splitFrac));
-    const overlap = Math.max(3, Math.round(w * 0.04));
+    const overlap = Math.max(6, Math.round(w * 0.075));
+    const featherW = Math.max(4, Math.round(overlap * 0.78));
     const pivotY = h * 0.5;
+
+    const leftW = Math.min(w, leftSplit + overlap);
+    const leftSlice = makeFeatheredSlice(0, 0, leftW, h, { right: featherW });
+
+    const rightStart = Math.max(0, rightSplit - overlap);
+    const rightW = w - rightStart;
+    const rightSlice = makeFeatheredSlice(rightStart, 0, rightW, h, { left: featherW });
+
+    const bodyStart = Math.max(0, leftSplit - Math.round(overlap * 0.6));
+    const bodyEnd = Math.min(w, rightSplit + Math.round(overlap * 0.6));
+    const bodyW = Math.max(1, bodyEnd - bodyStart);
+    const bodyFeather = Math.max(3, Math.round(overlap * 0.45));
+    const bodySlice = makeFeatheredSlice(bodyStart, 0, bodyW, h, {
+      left: bodyFeather,
+      right: bodyFeather,
+    });
 
     // Left articulated wing / limb cluster
     ctx.save();
     ctx.translate(padX + leftSplit, padY + pivotY + h * leftDyFrac);
     ctx.rotate((leftAngleDeg * Math.PI) / 180);
-    ctx.drawImage(
-      trimmed,
-      0,
-      0,
-      leftSplit + overlap,
-      h,
-      -leftSplit,
-      -pivotY,
-      leftSplit + overlap,
-      h
-    );
+    ctx.drawImage(leftSlice, -leftSplit, -pivotY, leftW, h);
     ctx.restore();
 
     // Right articulated wing / limb cluster
     ctx.save();
     ctx.translate(padX + rightSplit, padY + pivotY + h * rightDyFrac);
     ctx.rotate((rightAngleDeg * Math.PI) / 180);
-    ctx.drawImage(
-      trimmed,
-      rightSplit - overlap,
-      0,
-      w - (rightSplit - overlap),
-      h,
-      -overlap,
-      -pivotY,
-      w - (rightSplit - overlap),
-      h
-    );
+    ctx.drawImage(rightSlice, rightStart - rightSplit, -pivotY, rightW, h);
     ctx.restore();
 
-    // Central fuselage / hull / head drawn crisply over inner wing roots
-    const bodyX = Math.max(0, leftSplit - Math.round(overlap * 0.5));
-    const bodyW = Math.min(w - bodyX, rightSplit - leftSplit + overlap);
+    // Central fuselage / hull / head feathered cleanly over inner wing roots
     ctx.save();
     ctx.translate(padX + w * 0.5, padY + h * 0.5 + h * bodyDyFrac);
     ctx.scale(bodySx, bodySy);
-    ctx.drawImage(
-      trimmed,
-      bodyX,
-      0,
-      bodyW,
-      h,
-      bodyX - w * 0.5,
-      -h * 0.5,
-      bodyW,
-      h
-    );
+    ctx.drawImage(bodySlice, bodyStart - w * 0.5, -h * 0.5, bodyW, h);
     ctx.restore();
 
-    return tightCropCanvasRegion(out, 0, 0, outW, outH, 2)?.trimmed ?? trimmed;
+    return cropSymmetricHorizontal(out, padX + w * 0.5, 2);
   };
 
   if (kind === 'wing_flap') {
@@ -1167,72 +1275,64 @@ function bakeArticulatedCanvases(
     ctx.imageSmoothingQuality = 'high';
 
     const jawSplitY = Math.round(h * 0.56);
-    const overlapY = Math.max(4, Math.round(h * 0.05));
+    const overlapY = Math.max(6, Math.round(h * 0.07));
     const finSplitL = Math.round(w * 0.28);
     const finSplitR = Math.round(w * 0.72);
-    const overlapX = Math.max(3, Math.round(w * 0.04));
+    const overlapX = Math.max(6, Math.round(w * 0.065));
+    const featherX = Math.max(4, Math.round(overlapX * 0.75));
+    const featherY = Math.max(4, Math.round(overlapY * 0.7));
+
+    const leftFinSlice = makeFeatheredSlice(0, 0, finSplitL + overlapX, h, { right: featherX });
+    const rightFinSlice = makeFeatheredSlice(
+      finSplitR - overlapX,
+      0,
+      w - (finSplitR - overlapX),
+      h,
+      { left: featherX }
+    );
 
     // Pectoral fins behind jaw/head
     ctx.save();
     ctx.translate(padX + finSplitL, padY + h * 0.48);
     ctx.rotate((finAngleDeg * Math.PI) / 180);
-    ctx.drawImage(trimmed, 0, 0, finSplitL + overlapX, h, -finSplitL, -h * 0.48, finSplitL + overlapX, h);
+    ctx.drawImage(leftFinSlice, -finSplitL, -h * 0.48, finSplitL + overlapX, h);
     ctx.restore();
 
     ctx.save();
     ctx.translate(padX + finSplitR, padY + h * 0.48);
     ctx.rotate((-finAngleDeg * Math.PI) / 180);
-    ctx.drawImage(
-      trimmed,
-      finSplitR - overlapX,
-      0,
-      w - (finSplitR - overlapX),
-      h,
-      -overlapX,
-      -h * 0.48,
-      w - (finSplitR - overlapX),
-      h
-    );
+    ctx.drawImage(rightFinSlice, -overlapX, -h * 0.48, w - (finSplitR - overlapX), h);
     ctx.restore();
 
-    // Articulated lower mandible / fangs
+    // Articulated lower mandible / fangs with feathered seam
     const coreW = finSplitR - finSplitL + overlapX * 2;
     const coreX = Math.max(0, finSplitL - overlapX);
     const lowerY = Math.max(0, jawSplitY - overlapY);
     const lowerH = h - lowerY;
+    const lowerSlice = makeFeatheredSlice(coreX, lowerY, coreW, lowerH, {
+      top: featherY,
+      left: Math.round(featherX * 0.5),
+      right: Math.round(featherX * 0.5),
+    });
     ctx.save();
     ctx.translate(padX + w * 0.5, padY + jawSplitY + h * jawDropFrac);
     ctx.scale(1 + jawDropFrac * 0.45, jawScaleY);
-    ctx.drawImage(
-      trimmed,
-      coreX,
-      lowerY,
-      coreW,
-      lowerH,
-      coreX - w * 0.5,
-      lowerY - jawSplitY,
-      coreW,
-      lowerH
-    );
+    ctx.drawImage(lowerSlice, coreX - w * 0.5, lowerY - jawSplitY, coreW, lowerH);
     ctx.restore();
 
-    // Upper dorsal skull + angler lantern lure
+    // Upper dorsal skull + angler lantern lure with feathered lower seam
+    const upperH = Math.min(h, jawSplitY + overlapY);
+    const upperSlice = makeFeatheredSlice(coreX, 0, coreW, upperH, {
+      bottom: featherY,
+      left: Math.round(featherX * 0.5),
+      right: Math.round(featherX * 0.5),
+    });
     ctx.save();
     ctx.translate(padX + w * 0.5, padY + h * 0.5 - h * jawDropFrac * 0.25);
-    ctx.drawImage(
-      trimmed,
-      coreX,
-      0,
-      coreW,
-      jawSplitY + overlapY,
-      coreX - w * 0.5,
-      -h * 0.5,
-      coreW,
-      jawSplitY + overlapY
-    );
+    ctx.drawImage(upperSlice, coreX - w * 0.5, -h * 0.5, coreW, upperH);
     ctx.restore();
 
-    return tightCropCanvasRegion(out, 0, 0, outW, outH, 2)?.trimmed ?? trimmed;
+    return cropSymmetricHorizontal(out, padX + w * 0.5, 2);
   };
 
   return [

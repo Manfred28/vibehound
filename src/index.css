@@ -175,10 +175,13 @@
 @keyframes radioPortraitTalk {
   0%,
   100% {
-    transform: scale(1.06) translate3d(0px, 0px, 0px);
+    transform: scale(1.06) translate3d(0px, 0px, 0px) rotate(0deg);
   }
-  50% {
-    transform: scale(1.068) translate3d(0px, -0.5px, 0px);
+  35% {
+    transform: scale(1.08) translate3d(0px, -1.6px, 0px) rotate(-0.6deg);
+  }
+  70% {
+    transform: scale(1.072) translate3d(0px, -0.8px, 0px) rotate(0.5deg);
   }
 }
 
@@ -187,63 +190,69 @@
   100% {
     transform: scale(1.08) translate3d(0px, 0px, 0px) rotate(0deg);
   }
-  50% {
-    transform: scale(1.09) translate3d(0px, -0.5px, 0px) rotate(-0.2deg);
+  25% {
+    transform: scale(1.11) translate3d(-0.8px, -1.5px, 0px) rotate(-1.3deg);
+  }
+  55% {
+    transform: scale(1.105) translate3d(0.8px, -1px, 0px) rotate(1deg);
   }
 }
 
 @keyframes radioPortraitProud {
   0%,
   100% {
-    transform: scale(1.06) translate3d(0px, 0px, 0px) rotate(0deg);
+    transform: scale(1.06) translate3d(0px, 0px, 0px) rotate(-0.4deg);
   }
   50% {
-    transform: scale(1.072) translate3d(0px, -0.6px, 0px) rotate(0.25deg);
+    transform: scale(1.095) translate3d(0px, -2px, 0px) rotate(1.1deg);
   }
 }
 
 @keyframes radioPortraitSmug {
   0%,
   100% {
-    transform: scale(1.06) translate3d(0px, 0px, 0px) rotate(-0.15deg);
+    transform: scale(1.06) translate3d(0px, 0px, 0px) rotate(-1.1deg);
   }
   50% {
-    transform: scale(1.07) translate3d(0px, -0.4px, 0px) rotate(0.2deg);
+    transform: scale(1.085) translate3d(0.8px, -1.2px, 0px) rotate(1.2deg);
   }
 }
 
 @keyframes radioPortraitAlert {
   0%,
   100% {
-    transform: scale(1.065) translate3d(0px, 0px, 0px);
+    transform: scale(1.07) translate3d(0px, 0px, 0px) rotate(0deg);
   }
-  50% {
-    transform: scale(1.076) translate3d(0px, -0.5px, 0px);
+  30% {
+    transform: scale(1.105) translate3d(0px, -1.8px, 0px) rotate(-0.9deg);
+  }
+  65% {
+    transform: scale(1.09) translate3d(0px, -1px, 0px) rotate(0.9deg);
   }
 }
 
 .radio-portrait-talk {
-  animation: radioPortraitTalk 2.6s ease-in-out infinite;
+  animation: radioPortraitTalk 1.8s ease-in-out infinite;
   will-change: transform;
 }
 
 .radio-portrait-fierce {
-  animation: radioPortraitFierce 2.2s ease-in-out infinite;
+  animation: radioPortraitFierce 1.45s ease-in-out infinite;
   will-change: transform;
 }
 
 .radio-portrait-proud {
-  animation: radioPortraitProud 3s ease-in-out infinite;
+  animation: radioPortraitProud 2.4s ease-in-out infinite;
   will-change: transform;
 }
 
 .radio-portrait-smug {
-  animation: radioPortraitSmug 3.4s ease-in-out infinite;
+  animation: radioPortraitSmug 2.8s ease-in-out infinite;
   will-change: transform;
 }
 
 .radio-portrait-alert {
-  animation: radioPortraitAlert 2.4s ease-in-out infinite;
+  animation: radioPortraitAlert 1.6s ease-in-out infinite;
   will-change: transform;
 }
 

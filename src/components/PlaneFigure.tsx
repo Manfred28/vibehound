@@ -2,11 +2,12 @@ import type { StarterPlaneId } from '../game/types';
 import { useChromaCutoutUrl } from '../hooks/useChromaCutout';
 import { PLANE_SPRITE_BY_PLANE } from './TactileChrome';
 
-/** Planes whose painting leaves the propeller off, and where on the nose it belongs. */
-const PROPELLER_SPOT: Partial<Record<StarterPlaneId, { top: string; width: string }>> = {
+/** Where each starter plane's live spinning propeller sits on its nose. */
+const PROPELLER_SPOT: Record<StarterPlaneId, { top: string; width: string }> = {
   terrier: { top: '4%', width: '34%' },
   broadhead: { top: '7%', width: '46%' },
   swift: { top: '6%', width: '40%' },
+  moth: { top: '5%', width: '36%' },
 };
 
 /** A starter plane seen from above, with a turning propeller where the painting has none. */
