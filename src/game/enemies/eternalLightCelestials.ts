@@ -1,3 +1,4 @@
+import { canStartProcession, startProcession } from '../engine/processionHazard';
 import { spawnImplodingHalo } from './implodingHalo';
 import { soundEngine } from '../audio';
 import {
@@ -411,13 +412,13 @@ export const lightBastionShorthairHandler: EnemyArchetypeHandler = {
 };
 
 /**
- * 3. Oracle Birman (`light_oracle_birman`) — Imploding Notched Halo-Mine & Curving Solar Sickle Caster.
+ * 3. Oracle Birman (`light_oracle_birman`) — Procession & Curving Solar Sickle Caster.
  *
  * Uniqueness contract:
  * - Hovers in graceful vertical figure-eights at mid-upper airspace.
- * - Casts Imploding Notched Halo-Mines (`world.haloMines`, `direction: 'implode'`) that spawn wide
- *   around Barnaby and collapse inward, with a bright emerald-marked 56° escape notch biased toward
- *   open arena airspace.
+ * - Calls a Procession (`world.processions`): columns of light that strike the sky in a beat of three.
+ *   One at a time; while another runs she throws sickles instead.
+ * - Only as an ace she still casts the Imploding Notched Halo-Mine (`world.haloMines`).
  * - Fires Velocity-Ramping Solar Sickles (`style: 'solar_sickle'`) that launch slowly,
  *   brake mid-lane, then curve sharply at high velocity.
  */
@@ -460,20 +461,25 @@ export const lightOracleBirmanHandler: EnemyArchetypeHandler = {
     const step = (e.bossStepIndex ?? 0) % 2;
     e.bossStepIndex = step + 1;
 
-    if (step === 0) {
+    if (step === 0 && !e.isMiniboss && canStartProcession(world)) {
+      startProcession(world, e);
+      soundEngine.playHaloMineChime();
+      e.recoilTimer = 0.17;
+      e.fireCooldown = 2.35 / cadence;
+    } else if (step === 0 && e.isMiniboss) {
       // Deploy an Imploding Notched Halo-Mine wide around Barnaby's flight vector, collapsing inward!
       const haloAtk = getScaledEnemyAttack('light_halo_mine', e.level, e.isElite || e.isMiniboss);
       spawnImplodingHalo(world, e, {
-        startRadius: e.isMiniboss ? 230 : 195,
-        speed: (e.isMiniboss ? 155 : 135) * cadence,
+        startRadius: 230,
+        speed: 155 * cadence,
         telegraphSec: 0.56,
         damage: haloAtk.damage,
         accuracy: haloAtk.accuracy,
-        isBoss: Boolean(e.isMiniboss),
+        isBoss: true,
       });
       soundEngine.playHaloMineChime();
       e.recoilTimer = 0.17;
-      e.fireCooldown = Math.max(1.45, (e.isMiniboss ? 1.8 : 2.35) / cadence);
+      e.fireCooldown = Math.max(1.45, 1.8 / cadence);
     } else {
       // Twin-arc Velocity-Ramping Solar Sickles: launch slow, brake mid-lane, then curve sharply inward!
       const sickleAtk = getScaledEnemyAttack('light_solar_sickle', e.level, e.isElite || e.isMiniboss);

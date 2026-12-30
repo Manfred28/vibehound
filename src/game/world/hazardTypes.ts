@@ -362,6 +362,28 @@ export interface FencingCutHazard {
   sourceLabel: string;
 }
 
+/**
+ * Oracle Birman (`light_oracle_birman`): light strikes the sky in columns. Every third column goes
+ * at once, then the ones to their right, so the column that just struck is safe for two beats.
+ */
+export interface ProcessionHazard {
+  ownerEnemyId: number;
+  ownerKind: EnemyKind;
+  columnCount: number;
+  age: number;
+  /** Seconds before the first strike. */
+  warnSec: number;
+  strikeCount: number;
+  beatSec: number;
+  strikeSec: number;
+  damage: number;
+  accuracy: number;
+  /** The last strike that hit the player, so each one hits once. */
+  lastHitStrike: number;
+  strikesHeard: number;
+  sourceLabel: string;
+}
+
 /** Endgame Bounty Variant (Black-Market Heist): Mid-stage crimson flare to double Escrow spoils & add 2nd Mutator. */
 export interface HeistFlareHazard {
   x: number;

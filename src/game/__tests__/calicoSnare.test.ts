@@ -205,10 +205,11 @@ describe('Calico Bomber Yarn-Snare Ring', () => {
   });
 });
 
-describe('Oracle Birman Imploding Halo-Mine', () => {
+describe('Oracle Birman Imploding Halo-Mine (as an ace)', () => {
   it('spawns wide around Barnaby with implode direction and collapses inward until minRadius', () => {
     const world = createInitialWorldState();
     const { mob, ctx } = spawnOracleBirman(world);
+    mob.isMiniboss = true;
 
     lightOracleBirmanHandler.update(mob, ctx, 1 / 60, Math.PI / 2, true);
 
@@ -239,6 +240,7 @@ describe('Oracle Birman Imploding Halo-Mine', () => {
   it('lets a player slip out through the escape notch safely while clipping the collapsing wall', () => {
     const world = createInitialWorldState();
     const { mob, ctx } = spawnOracleBirman(world);
+    mob.isMiniboss = true;
 
     lightOracleBirmanHandler.update(mob, ctx, 1 / 60, Math.PI / 2, true);
     const mine = world.haloMines[0];

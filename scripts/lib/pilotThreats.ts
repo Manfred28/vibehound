@@ -5,6 +5,7 @@
  */
 import { ENEMY_BULLET_SPEED_MULT } from '../../src/game/world/enemyBullets';
 import { getCutFuse, getEclipseTurnRate } from '../../src/game/engine/nyxHazards';
+import { getStrikeColumns, getStrikeIn } from '../../src/game/engine/processionHazard';
 import type { EnemyUnit } from '../../src/game/world/enemyTypes';
 import type { EngineWorldState } from '../../src/game/world/worldTypes';
 import { readTrick } from './trickThreats';
@@ -460,6 +461,32 @@ export const HAZARD_READERS: Record<string, HazardReader> = {
         to: fuse + h.burstSec,
         damage: h.damage,
       });
+    }
+  },
+  processions: (w, out) => {
+    const { minY, maxY } = w.arenaBounds;
+    for (const h of w.processions) {
+      // Only the two strikes that are marked.
+      const next = Array.from({ length: h.strikeCount }, (_, n) => n).filter((n) => getStrikeIn(h, n) > -h.strikeSec);
+      for (const n of next.slice(0, 2)) {
+        const { xs, width } = getStrikeColumns(w, h, n);
+        for (const x of xs) {
+          const mid = x + width / 2;
+          const from = getStrikeIn(h, n);
+          out.push({
+            kind: 'segment',
+            x1: mid,
+            y1: minY,
+            x2: mid,
+            y2: maxY,
+            // The pilot pads every shape by its wings; a column only counts the middle of the plane.
+            hw: width / 2 - 8,
+            from: Math.max(0, from),
+            to: from + h.strikeSec,
+            damage: h.damage,
+          });
+        }
+      }
     }
   },
   sirenBeacons: notInRuns,

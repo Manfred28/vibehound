@@ -186,6 +186,7 @@ export const voidEclipseHandler: EnemyArchetypeHandler = {
       world.moonEclipses.length === 0 &&
       world.eclipseCooldown <= 0 &&
       !hasActiveCardTableAttack(world) &&
+      world.processions.length === 0 &&
       Math.hypot(p.x - e.x, p.y - e.y) >= ECLIPSE_MIN_RANGE
     ) {
       raiseMoon(world, e);
