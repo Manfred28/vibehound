@@ -155,24 +155,64 @@ function renderLantern(ctx: CanvasRenderingContext2D, x: number, y: number, left
 function renderWeb(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
   ctx.save();
   ctx.translate(x, y);
-  ctx.strokeStyle = 'rgba(237, 233, 254, 0.85)';
-  ctx.lineWidth = 1.6;
+  const spokes = 8;
+
+  // Subtle violet-tinted gossamer veil behind the silk spokes
+  const veil = ctx.createRadialGradient(0, 0, radius * 0.1, 0, 0, radius);
+  veil.addColorStop(0, 'rgba(233, 213, 255, 0.22)');
+  veil.addColorStop(0.75, 'rgba(192, 132, 252, 0.1)');
+  veil.addColorStop(1, 'rgba(192, 132, 252, 0)');
+  ctx.fillStyle = veil;
   ctx.beginPath();
-  for (let i = 0; i < 6; i += 1) {
-    const a = (i / 6) * Math.PI * 2;
-    ctx.moveTo(0, 0);
-    ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
-  }
-  for (const ring of [0.45, 0.8]) {
-    for (let i = 0; i <= 6; i += 1) {
-      const a = (i / 6) * Math.PI * 2;
-      const px = Math.cos(a) * radius * ring;
-      const py = Math.sin(a) * radius * ring;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  const traceWeb = () => {
+    ctx.beginPath();
+    for (let i = 0; i < spokes; i += 1) {
+      const a = (i / spokes) * Math.PI * 2;
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
     }
-  }
+    for (const ring of [0.38, 0.68, 0.94]) {
+      const r = radius * ring;
+      for (let i = 0; i < spokes; i += 1) {
+        const a0 = (i / spokes) * Math.PI * 2;
+        const a1 = ((i + 1) / spokes) * Math.PI * 2;
+        const midA = (a0 + a1) * 0.5;
+        const sagR = r * 0.84;
+        ctx.moveTo(Math.cos(a0) * r, Math.sin(a0) * r);
+        ctx.quadraticCurveTo(
+          Math.cos(midA) * sagR,
+          Math.sin(midA) * sagR,
+          Math.cos(a1) * r,
+          Math.sin(a1) * r
+        );
+      }
+    }
+  };
+
+  // Ink shadow backing so white silk pops on bright volcanic/sanctum skies
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(26, 12, 38, 0.62)';
+  ctx.lineWidth = 3.1;
+  traceWeb();
   ctx.stroke();
+
+  // Glistening lavender-ivory silk strands
+  ctx.strokeStyle = 'rgba(245, 243, 255, 0.9)';
+  ctx.lineWidth = 1.45;
+  traceWeb();
+  ctx.stroke();
+
+  // Tiny shimmering dew-beads at outer ring intersections
+  ctx.fillStyle = '#FFFFFF';
+  for (let i = 0; i < spokes; i += 2) {
+    const a = (i / spokes) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * radius * 0.68, Math.sin(a) * radius * 0.68, 1.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 

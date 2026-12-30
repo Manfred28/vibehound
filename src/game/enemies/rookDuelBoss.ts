@@ -1176,6 +1176,8 @@ export const bossRookHandler: EnemyArchetypeHandler = {
     );
     const ox = -drawW * sprite.pivotX;
     const oy = -drawH * sprite.pivotY;
+    const rookFrame =
+      (e.recoilTimer ?? 0) > 0 ? 2 : diving || e.telegraphTimer > 0 ? 1 : 0;
     drawUnitSpriteWithFlash(
       ctx,
       sprite,
@@ -1185,7 +1187,7 @@ export const bossRookHandler: EnemyArchetypeHandler = {
       drawH,
       e.hitFlash,
       true,
-      (e.recoilTimer ?? 0) > 0 ? 2 : 0
+      rookFrame
     );
     drawBossPhaseDamageOverlay(ctx, e, drawW, drawH, totalTime, 'brass');
   },

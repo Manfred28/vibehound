@@ -11,7 +11,7 @@
   - `src/game/tricks/rookTricks.ts`, `src/game/tricks/tricks.ts`
   - `src/game/runMap/nodeEncounters.ts`, `src/game/ascension.ts`, `src/game/biomes.ts`, `src/game/waveModifiers.ts`
   - `src/game/sprites.ts`, `src/game/unitAnimations.ts`, `src/game/rendering/hazardsRenderer.ts`
-  - `src/assets/images/card_partner_1798636633107.jpg`, `src/assets/images/card_bouncer_1798636631601.jpg`, `src/assets/images/card_dealer_1798636629982.jpg`
+  - `src/assets/images/card_partner_1798634240899.jpg`, `src/assets/images/card_bouncer_1798634242903.jpg`, `src/assets/images/card_dealer_1798634245342.jpg`
   - `scripts/lib/simPilot.ts`, `scripts/lib/pilotThreats.ts`, `scripts/lib/trickThreats.ts`
   - `src/game/__tests__/rookPack.test.ts`, `src/game/__tests__/newTricks.test.ts`, `src/game/__tests__/aceMiniboss.test.ts`
   - `docs/ENEMY_RULES.md`, `src/game/version.ts`

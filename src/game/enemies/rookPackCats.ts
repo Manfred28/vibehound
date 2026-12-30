@@ -14,9 +14,12 @@ import {
 import { clampArenaX, clampArenaY, isInsideArena } from '../engine/spawnDirector';
 import {
   computeHitJolt,
+  computePreFireCharge,
   computeRecoilKinematics,
   computeSpawnScale,
   drawMuzzleFlash,
+  drawPreFireGlint,
+  drawSpinningPropBlur,
 } from '../unitAnimations';
 import { ENEMY_DROP_RATES, getScaledEnemyAttack } from './scaling';
 import {
@@ -422,29 +425,46 @@ export const cardPartnerHandler: EnemyArchetypeHandler = {
 
   drawSprite(ctx, e, sprite, _flash, totalTime) {
     const aspect = sprite.height / sprite.width;
-    const drawH = e.isMiniboss ? 108 : e.isElite ? 92 : 70;
+    const drawH = e.isMiniboss ? 108 : e.isElite ? 92 : 74;
     const drawW = drawH / aspect;
     const spawnS = computeSpawnScale(e);
     const rec = computeRecoilKinematics(e, 4.5);
     const hit = computeHitJolt(e);
+    const preCharge = computePreFireCharge(e, 0.35);
 
     ctx.rotate(e.angle - Math.PI / 2);
     ctx.translate(hit.jitterX, rec.kickY);
-    const bob = 1 + Math.sin(totalTime * 6 + e.id) * 0.03;
+    const bob = 1 + Math.sin(totalTime * 6 + e.id) * 0.028;
     ctx.scale(spawnS * rec.scaleX * hit.scaleX * bob, (spawnS * rec.scaleY * hit.scaleY) / bob);
+
+    const ox = -drawW * sprite.pivotX;
+    const oy = -drawH * sprite.pivotY;
+    const frameIdx =
+      (e.recoilTimer ?? 0) > 0
+        ? 2
+        : preCharge > 0.12 || Math.sin(totalTime * 6.5 + e.id) > 0.25
+          ? 1
+          : 0;
     drawUnitSpriteWithFlash(
       ctx,
       sprite,
-      -drawW * sprite.pivotX,
-      -drawH * sprite.pivotY,
+      ox,
+      oy,
       drawW,
       drawH,
       e.hitFlash,
-      true,
-      (e.recoilTimer ?? 0) > 0 ? 2 : 0
+      false,
+      frameIdx
     );
-    if ((e.recoilTimer ?? 0) > 0.06) {
-      drawMuzzleFlash(ctx, 0, drawH * 0.42, 11, '#FDA4AF', (e.recoilTimer ?? 0) / 0.16);
+
+    // Spinning antique-brass nose propeller blur matching the biplane nose cone
+    drawSpinningPropBlur(ctx, 0, oy + drawH * 0.87, drawW * 0.17, totalTime, e.id * 1.7, 52);
+
+    if (preCharge > 0.08) {
+      drawPreFireGlint(ctx, 0, oy + drawH * 0.88, preCharge, '#FDA4AF', e.isElite ? 10 : 8);
+    }
+    if (rec.flashFrac > 0.15) {
+      drawMuzzleFlash(ctx, 0, oy + drawH * 0.9, rec.flashFrac, '#FDA4AF', 11);
     }
   },
 
@@ -790,32 +810,55 @@ export const cardBouncerHandler: EnemyArchetypeHandler = {
 
   drawSprite(ctx, e, sprite, _flash, totalTime) {
     const aspect = sprite.height / sprite.width;
-    const drawH = e.isMiniboss ? 136 : e.isElite ? 112 : 92;
+    const drawH = e.isMiniboss ? 136 : e.isElite ? 112 : 94;
     const drawW = drawH / aspect;
     const spawnS = computeSpawnScale(e);
     const rec = computeRecoilKinematics(e, 5.5);
     const hit = computeHitJolt(e);
+    const wallCharge =
+      e.stateTimer > 0.6 && (e.dashTimer ?? 99) > 0 && (e.dashTimer ?? 99) < 0.45
+        ? 1 - (e.dashTimer ?? 0) / 0.45
+        : 0;
+    const preCharge = Math.max(computePreFireCharge(e, 0.38), wallCharge);
 
     ctx.rotate(e.angle - Math.PI / 2);
     ctx.translate(hit.jitterX, rec.kickY);
-    const breathe = 1 + Math.sin(totalTime * 3.8 + e.id) * 0.025;
+    const breathe = 1 + Math.sin(totalTime * 3.8 + e.id) * 0.025 + preCharge * 0.035;
     ctx.scale(
       spawnS * rec.scaleX * hit.scaleX * breathe,
       (spawnS * rec.scaleY * hit.scaleY) / breathe
     );
+
+    const ox = -drawW * sprite.pivotX;
+    const oy = -drawH * sprite.pivotY;
+    const frameIdx =
+      (e.recoilTimer ?? 0) > 0
+        ? 2
+        : preCharge > 0.12 || Math.sin(totalTime * 4.2 + e.id) > 0.35
+          ? 1
+          : 0;
     drawUnitSpriteWithFlash(
       ctx,
       sprite,
-      -drawW * sprite.pivotX,
-      -drawH * sprite.pivotY,
+      ox,
+      oy,
       drawW,
       drawH,
       e.hitFlash,
-      true,
-      (e.recoilTimer ?? 0) > 0 ? 2 : 0
+      false,
+      frameIdx
     );
-    if ((e.recoilTimer ?? 0) > 0.06) {
-      drawMuzzleFlash(ctx, 0, drawH * 0.44, 14, '#FDE68A', (e.recoilTimer ?? 0) / 0.16);
+
+    // Twin bottom brass cannon glints & muzzle flashes matching card_bouncer_1798634242903.jpg
+    const barrelX = drawW * 0.065;
+    const barrelY = oy + drawH * 0.94;
+    if (preCharge > 0.08) {
+      drawPreFireGlint(ctx, -barrelX, barrelY, preCharge, '#FDE68A', e.isElite ? 9 : 7.5);
+      drawPreFireGlint(ctx, barrelX, barrelY, preCharge, '#FDE68A', e.isElite ? 9 : 7.5);
+    }
+    if (rec.flashFrac > 0.15) {
+      drawMuzzleFlash(ctx, -barrelX, barrelY, rec.flashFrac, '#FDE68A', 11);
+      drawMuzzleFlash(ctx, barrelX, barrelY, rec.flashFrac, '#FDE68A', 11);
     }
   },
 
@@ -1043,28 +1086,50 @@ export const cardDealerHandler: EnemyArchetypeHandler = {
 
   drawSprite(ctx, e, sprite, _flash, totalTime) {
     const aspect = sprite.height / sprite.width;
-    const drawH = e.isMiniboss ? 116 : e.isElite ? 98 : 80;
+    const drawH = e.isMiniboss ? 116 : e.isElite ? 98 : 82;
     const drawW = drawH / aspect;
     const spawnS = computeSpawnScale(e);
-    const rec = computeRecoilKinematics(e, 4.5);
+    const rec = computeRecoilKinematics(e, 4.8);
     const hit = computeHitJolt(e);
+    const dealCharge =
+      e.stateTimer > 0.6 && (e.dashTimer ?? 99) > 0 && (e.dashTimer ?? 99) < 0.45
+        ? 1 - (e.dashTimer ?? 0) / 0.45
+        : 0;
+    const preCharge = Math.max(computePreFireCharge(e, 0.35), dealCharge);
+    const crouch = preCharge * 0.65;
 
     ctx.rotate(e.angle - Math.PI / 2);
-    ctx.translate(hit.jitterX, rec.kickY);
-    const sway = Math.sin(totalTime * 4.5 + e.id) * 0.04;
+    ctx.translate(hit.jitterX, rec.kickY - crouch * 3.5);
+    const sway = preCharge > 0.15 ? 0 : Math.sin(totalTime * 4.5 + e.id) * 0.04;
     ctx.rotate(sway);
-    ctx.scale(spawnS * rec.scaleX * hit.scaleX, spawnS * rec.scaleY * hit.scaleY);
+    ctx.scale(
+      spawnS * rec.scaleX * hit.scaleX * (1 + crouch * 0.08),
+      spawnS * rec.scaleY * hit.scaleY * (1 - crouch * 0.09)
+    );
+
+    const ox = -drawW * sprite.pivotX;
+    const oy = -drawH * sprite.pivotY;
+    const frameIdx = (e.recoilTimer ?? 0) > 0 ? 2 : preCharge > 0.12 ? 1 : 0;
     drawUnitSpriteWithFlash(
       ctx,
       sprite,
-      -drawW * sprite.pivotX,
-      -drawH * sprite.pivotY,
+      ox,
+      oy,
       drawW,
       drawH,
       e.hitFlash,
-      true,
-      (e.recoilTimer ?? 0) > 0 ? 2 : 0
+      false,
+      frameIdx
     );
+
+    // Long brass sniper barrel tip glint & flash matching card_dealer_1798634245342.jpg
+    const tipY = oy + drawH * 0.95;
+    if (preCharge > 0.08) {
+      drawPreFireGlint(ctx, 0, tipY, preCharge, '#FDE047', e.isElite ? 10 : 8);
+    }
+    if (rec.flashFrac > 0.15) {
+      drawMuzzleFlash(ctx, 0, tipY, rec.flashFrac, '#FDE047', 12);
+    }
   },
 
   drawProceduralFallback(ctx, e, flash) {
