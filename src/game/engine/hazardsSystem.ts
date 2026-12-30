@@ -1927,7 +1927,7 @@ export function updateTwinLinkConduits(
         continue;
       }
 
-      const slackSec = link.slackSec ?? 2.2;
+      const slackSec = link.openingSlackSec ?? link.slackSec ?? 2.2;
       const warningSec = link.warningSec ?? 0.7;
       const liveSec = link.liveSec ?? 1.6;
       const maxLength = link.maxLength ?? 280;
@@ -2120,6 +2120,7 @@ export function updateTwinLinkConduits(
           }
         }
         if (link.phaseTimer >= liveSec) {
+          link.openingSlackSec = undefined;
           link.phase = 'slack';
           link.phaseTimer = 0;
           link.hasHitPlayer = false;

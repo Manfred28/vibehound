@@ -168,6 +168,33 @@ describe("Rook's card-table pack (Stage 1 prototype)", () => {
     engine.destroy();
   });
 
+  it('Card Partner: a new wire warns after 1.0s, reaches a player who stays put, then waits 2.2s', () => {
+    const engine = createRookTestEngine();
+    const w = engine.world;
+    spawnCat(engine, 'card_partner', 520, 230);
+    spawnCat(engine, 'card_partner', 760, 230);
+    const x = w.player.x;
+    const y = w.player.y;
+    const secondsUntil = (phase: string) => {
+      let frames = 0;
+      while (w.twinLinkConduits[0]?.phase !== phase && frames < 60 * 8) {
+        engine.step(DT);
+        w.player.x = x;
+        w.player.y = y;
+        frames += 1;
+      }
+      return frames * DT;
+    };
+    const opening = secondsUntil('warning');
+    expect(opening).toBeGreaterThanOrEqual(1.0);
+    expect(opening).toBeLessThan(1.5);
+    secondsUntil('live');
+    secondsUntil('slack');
+    expect(w.stageDamageTakenBySource['card_partner.wire']).toBeGreaterThan(0);
+    expect(secondsUntil('warning')).toBeGreaterThanOrEqual(2.2 - DT);
+    engine.destroy();
+  });
+
   it('Card Bouncer wall sweeps from the farther edge, leaves guns/shields untouched, hits at most once, and passes through held areas', () => {
     vi.spyOn(Math, 'random').mockImplementation(createSeededRng(11));
     const engine = createRookTestEngine();
