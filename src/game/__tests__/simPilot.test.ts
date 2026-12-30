@@ -37,6 +37,30 @@ describe('run-sim pilot', () => {
     expect(readThreats(world)).toMatchObject([{ speed: -135, minR: 18 }, { speed: 135 }]);
   });
 
+  describe('Hold the Line', () => {
+    const ring = {
+      x: 926, y: 405, targetX: 926, targetY: 405, radius: 186, progress: 0.44, isPlayerInside: false, completed: false,
+      lockedWave: 2, totalRelays: 5, intensityTier: 2 as const, reinforceTimer: 3, eliteSpawnedForTier2: false, tier3ElitesSpawned: 0,
+    };
+    const flyFrom = (x: number, lockedWave: number, catX?: number) => {
+      const world = createInitialWorldState();
+      Object.assign(world.player, { x, y: 405 });
+      world.wave = 3;
+      world.holdZone = { ...ring, lockedWave };
+      if (catX !== undefined) world.enemies = [{ id: 1, x: catX, y: 405, vx: 0, vy: 0, hp: 75, radius: 18 } as never];
+      const pilot = new SimPilot();
+      return Array.from({ length: 6 }, () => pilot.decide(world)).pop()!;
+    };
+
+    it('heads for the next ring at once, or the relay never locks', () => {
+      expect(flyFrom(628, 2).moveX).toBe(1);
+    });
+
+    it('leaves a locked ring to hunt the last cat', () => {
+      expect(flyFrom(775, 3, 80).moveX).toBe(-1);
+    });
+  });
+
   it('replays the same run from the same seed', () => {
     const first = runCombatRun('terrier', 0, 1000);
     expect(first.hadNaN).toBe(false);
