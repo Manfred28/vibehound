@@ -91,6 +91,8 @@ export type Threat =
       damage: number;
     }
   | { kind: 'slow'; x: number; y: number; r: number; from: number; to: number; damage: number }
+  /** Drags the plane towards (x, y) at `strength` px/s in the middle, 45% of that at the rim. */
+  | { kind: 'pull'; x: number; y: number; r: number; strength: number; from: number; to: number; damage: number }
   | { kind: 'body'; x: number; y: number; vx: number; vy: number; r: number; damage: number };
 
 type HazardReader = (w: EngineWorldState, out: Threat[]) => void;
@@ -156,6 +158,19 @@ export const HAZARD_READERS: Record<string, HazardReader> = {
         });
       } else {
         out.push({ kind: 'blast', x: s.x, y: s.y, r: s.radius, at: left, damage: s.damage });
+      }
+      if (s.isVoidWell) {
+        // Same reach and strength as `updateRuneSeals`; `simPilot.test.ts` compares the two.
+        out.push({
+          kind: 'pull',
+          x: s.x,
+          y: s.y,
+          r: s.radius * 1.48,
+          strength: Math.min(135, s.pullStrength ?? 58),
+          from: Math.max(0, 0.3 - s.age),
+          to: left,
+          damage: 0,
+        });
       }
     }
   },
