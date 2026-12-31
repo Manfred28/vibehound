@@ -46,5 +46,13 @@
 - Fights last 2 to 3s longer in skirmishes, about the same in Elites.
 - The Sphynx does 61–68% of the skirmish damage, more than the half we aim for: the test pilot dodges marked attacks almost perfectly.
 - `nyxPack.test.ts` flies to the shade from nine places, walls and corners included, at 291px/s after 0.25s and without a roll, for regulars, elites and the ace.
-- STRAYLAB
+- `stray-lab`, 600 flights, extra hull lost per skirmish (a cat fits below 2.5):
+
+| Act | Chartreux | Tuxedo | Bastion |
+|---|---|---|---|
+| 1 | **2.49 ± 0.34** | 2.50 ± 0.34 | |
+| 2 | **0.00 ± 0.31** | **0.37 ± 0.33** | |
+| 3 | usual cat | usual cat | 7.08 ± 0.66 |
+
+  The two Act 1 results sit on the limit. The Birman is judged in `0067`; until then she stays out of Act 3 (3.09 ± 0.60).
 - **Not played by hand yet.** Revisit if following the shade feels unfair with other cats around, if cuts are forgotten before they open, or if Elite fights feel too easy.
