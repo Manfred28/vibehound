@@ -33,6 +33,7 @@ export type UnitSpriteKey =
   | 'player_broadhead'
   | 'player_swift'
   | 'player_moth'
+  | 'player_dachshund'
   | 'tabby_scout'
   | 'calico_bomber'
   | 'siamese_sniper'
@@ -216,6 +217,13 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
   },
   player_moth: {
     src: './src/assets/images/plane_alchemist_moth_clean_1798635067823.jpg',
+    articulatedKind: 'bank_roll',
+    maxDim: 272,
+    pivotX: 0.5,
+    pivotY: 0.48,
+  },
+  player_dachshund: {
+    src: './src/assets/images/plane_clockwork_dachshund_1798700000000.jpg',
     articulatedKind: 'bank_roll',
     maxDim: 272,
     pivotX: 0.5,

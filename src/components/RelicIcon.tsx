@@ -1,5 +1,5 @@
 /**
- * Bespoke 1930s aviation brass-and-enamel medallions for all 44 Winghound relics.
+ * Bespoke 1930s aviation brass-and-enamel medallions for all 46 Winghound relics.
  * Every relic has its own silhouette and cloisonne palette so charms read at a glance
  * from the 32px Flight Strip up to 56px reward plaques.
  */
@@ -133,12 +133,12 @@ function BucketRimDetail({ bucket }: { bucket: RelicBucket }) {
 }
 
 /**
- * 44 unique bespoke relic illustrations on a centered 32x32 artboard
+ * 46 unique bespoke relic illustrations on a centered 32x32 artboard
  * (safe drawing zone: roughly x/y in 4..28 so circular bezel never clips).
  */
 export const RELIC_ART: Record<RelicId, ReactNode> = {
   // ===========================================================================
-  // STARTER RELICS (4)
+  // STARTER RELICS (5)
   // ===========================================================================
   lucky_aviator_scarf: (
     <g>
@@ -277,6 +277,33 @@ export const RELIC_ART: Record<RelicId, ReactNode> = {
         strokeWidth="1.1"
       />
       <circle cx="24.8" cy="21.5" r="0.85" fill={IVORY} />
+    </g>
+  ),
+
+  twin_mainspring: (
+    <g>
+      {/* Two coiled springs in one brass drum, the second one smaller */}
+      <rect x="4.5" y="8" width="23" height="16" rx="8" fill={BRASS_LO} stroke={INK} strokeWidth="1.3" />
+      <circle cx="12" cy="16" r="6.6" fill="#2E1F5E" stroke={BRASS_HI} strokeWidth="1.1" />
+      <path
+        d="M12 16C12 14.6 14.2 14.8 14.2 16.4C14.2 18.6 10.2 18.8 9.8 16C9.4 12.8 14 11.6 16 14C18 16.8 15.4 21 11.6 20.8"
+        fill="none"
+        stroke="#C4B5FD"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <circle cx="22" cy="16" r="4.4" fill="#2E1F5E" stroke={BRASS_HI} strokeWidth="1" />
+      <path
+        d="M22 16C22 15 23.6 15.2 23.5 16.4C23.3 18 20.6 17.8 20.5 15.8C20.5 13.6 23.6 13 24.8 14.8"
+        fill="none"
+        stroke="#A78BFA"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+      {/* Ticking hands above the drum */}
+      <path d="M16 8V4.6M16 8L18.8 5.8" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M16 8V4.6M16 8L18.8 5.8" stroke={BRASS_HI} strokeWidth="1.2" strokeLinecap="round" />
+      <circle cx="16" cy="8.2" r="1.4" fill={IVORY} stroke={INK} strokeWidth="0.7" />
     </g>
   ),
 

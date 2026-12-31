@@ -16,7 +16,7 @@ import {
 describe('Radio portraits & reactive expressions', () => {
   it('assigns every radio speaker a painted portrait file on disk or an SVG insignia crest', () => {
     const speakerIds = Object.keys(RADIO_SPEAKERS) as RadioSpeakerId[];
-    expect(speakerIds.length).toBe(18);
+    expect(speakerIds.length).toBe(19);
 
     for (const id of speakerIds) {
       const profile = RADIO_SPEAKERS[id];
@@ -200,14 +200,14 @@ describe('Articulated sprite edge feathering', () => {
 });
 
 describe('Combat sprite animation coverage (100% roster)', () => {
-  it('animates 100% of all 49 combat units with 8 verified in-sync 3-frame sheets on disk and 41 articulated units', () => {
+  it('animates 100% of all 50 combat units with 8 verified in-sync 3-frame sheets on disk and 42 articulated units', () => {
     const summary = getCombatSpriteAnimationManifestSummary();
-    // 49 units: 46 previous + 3 Rook Back Room cats (card_partner, card_bouncer, card_dealer).
-    expect(summary.totalCombatUnits).toBe(49);
-    expect(summary.animatedUnits).toBe(49);
+    // 50 units: 47 with the Clockwork Dachshund + 3 Rook Back Room cats (card_partner, card_bouncer, card_dealer).
+    expect(summary.totalCombatUnits).toBe(50);
+    expect(summary.animatedUnits).toBe(50);
     expect(summary.staticUnits).toEqual([]);
     expect(summary.handPaintedSheetUnits.length).toBe(8);
-    expect(summary.articulatedOnlyUnits.length).toBe(41);
+    expect(summary.articulatedOnlyUnits.length).toBe(42);
     expect(summary.articulatedOnlyUnits).toEqual(
       expect.arrayContaining([
         'treasure_cat',

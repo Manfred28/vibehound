@@ -1,6 +1,7 @@
 /**
  * Per-enemy status decay and damage over time.
  */
+import { tickMineEchoes } from '../relics/twinMainspring';
 import { isBossKind } from '../enemies/enemyMeta';
 import { EnemyUnit, EngineWorldState, NAPALM_TICK_INTERVAL, spawnParticle } from '../engineState';
 import { FROSTBOUND_IMMUNITY_SEC } from './cryoStatus';
@@ -300,5 +301,6 @@ export function updateFireZonesAndStatus(
   if (tickVortexZones(world, dt, onEnemyDeath)) {
     shockEnemiesInVortexes(world, dt, onEnemyDeath);
   }
+  tickMineEchoes(world, dt, onEnemyDeath);
   tickEnemyStatuses(world, dt, anyActiveFireZone, onEnemyDeath);
 }

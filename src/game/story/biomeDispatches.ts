@@ -56,6 +56,7 @@ const DISPATCH_DATA: Record<
       broadhead: 'Big balloons turn slowly. We don’t.',
       swift: 'A toll? For the sky? He’ll have to catch me first!',
       moth: 'That airship is one big bag of gas. One spark would do it.',
+      dachshund: 'It takes him a full minute to turn round. I have packed for two.',
     },
   },
   boss_arachne: {
@@ -66,6 +67,7 @@ const DISPATCH_DATA: Record<
       broadhead: 'Tight walls and sticky webs. Go straight through.',
       swift: "Whoa, webs everywhere! Touch one and we're a fly.",
       moth: 'Spider silk, baked hard by the heat. It must be stronger than steel.',
+      dachshund: 'She sits still and lets them come to her. I like her already.',
     },
   },
   boss_rook: {
@@ -76,6 +78,7 @@ const DISPATCH_DATA: Record<
       broadhead: 'Card cheats with guns. Watch your pockets.',
       swift: 'Ooh, smugglers! Nobody flies faster than somebody running from the law.',
       moth: 'Oil lamps in a closed room. Bad air, fascinating company.',
+      dachshund: 'No clocks on the walls. That is how you know they are cheating.',
     },
   },
   boss_ignis: {
@@ -86,6 +89,7 @@ const DISPATCH_DATA: Record<
       broadhead: "Smells like hot iron. Good. I like it here.",
       swift: "It's like flying up a chimney! Wheee!",
       moth: 'Over a thousand degrees by the furnace. Do not touch anything.',
+      dachshund: 'Hammers, all in time. Somebody here takes care over their work.',
     },
   },
   boss_purrdition: {
@@ -96,6 +100,7 @@ const DISPATCH_DATA: Record<
       broadhead: 'Choir boys with flamethrowers. I’ve seen worse.',
       swift: 'Everything echoes down here! HELLO! Hear that? HELLO!',
       moth: 'A lot of smoke and a lot of show. I wonder what he is hiding.',
+      dachshund: 'The organ comes in late every time. Somebody ought to tell him.',
     },
   },
   boss_vault_king: {
@@ -106,6 +111,7 @@ const DISPATCH_DATA: Record<
       broadhead: "Armed guards and thick doors. It's a bank. I know banks.",
       swift: "Look at all that copper! One spark and the whole place lights up!",
       moth: 'An airship covered in gold. A terrible way to fly, and a lovely target.',
+      dachshund: 'Every door here has a clock in the lock. I made two of them.',
     },
   },
   boss_nyx_void: {
@@ -116,6 +122,7 @@ const DISPATCH_DATA: Record<
       broadhead: 'Can’t tell up from down. If it moves, shoot it.',
       swift: "So dark! So cold! Let's make our own light.",
       moth: 'Not a breath of wind, and the stars are lamps. Nyx always did like the dark.',
+      dachshund: 'Brass rings, turning round a middle. It is a clock with no face.',
     },
   },
   boss_maw_leviathan: {
@@ -126,6 +133,7 @@ const DISPATCH_DATA: Record<
       broadhead: 'Feels like flying down a throat. Stay calm and keep going.',
       swift: "Okay, yeah, no loops in here. Too quiet.",
       moth: 'We are inside something, and it is alive. Remarkable, and very unwise.',
+      dachshund: 'In, and out. One breath every nine seconds. Do not wake it.',
     },
   },
   boss_solarius_light: {
@@ -136,6 +144,7 @@ const DISPATCH_DATA: Record<
       broadhead: 'Loud and bright. Squint and shoot.',
       swift: 'Sunshine, at the bottom of everything?! This is the best place yet!',
       moth: 'Sunlight, and bells in perfect tune. How very beautiful.',
+      dachshund: 'Every bell on the same beat. I may need a minute.',
     },
   },
 };

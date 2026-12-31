@@ -85,6 +85,7 @@ export function createInitialWorldState(): EngineWorldState {
   for (let i = 0; i < MAX_VORTEX_ZONES; i += 1) {
     vortexZones.push({
       active: false,
+      isSecond: false,
       x: 0,
       y: 0,
       radius: 58,
@@ -385,6 +386,7 @@ export function createInitialWorldState(): EngineWorldState {
     defenseProfile,
     ownedRelicIds: new Set<RelicId>(),
     bossRelics: createBossRelicState(),
+    mineEchoes: [],
     playerBullets,
     enemyBullets,
     particles,
@@ -591,6 +593,7 @@ export function clearWorldPools(world: EngineWorldState): void {
     world.vortexZones[i].active = false;
     world.vortexZones[i].expireTriggers = [];
   }
+  world.mineEchoes = [];
   for (let i = 0; i < MAX_ARC_BOLTS; i += 1) world.arcBolts[i].active = false;
   for (let i = 0; i < MAX_BLAST_RINGS; i += 1) world.blastRings[i].active = false;
   for (let i = 0; i < MAX_DYING_UNITS; i += 1) world.dyingUnits[i].active = false;

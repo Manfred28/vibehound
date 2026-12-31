@@ -24,6 +24,7 @@ const PILOT_SPEAKER_BY_PLANE: Record<StarterPlaneId, RadioSpeakerId> = {
   broadhead: 'sgt_bruiser',
   swift: 'pippa_spark',
   moth: 'dr_mottle',
+  dachshund: 'tilda_tock',
 };
 
 type NyxStage = 'start' | 'S2' | 'S3' | 'S7' | 'S8' | 'S9' | 'S11';
@@ -68,6 +69,7 @@ const FIRST_WIN_TAG_BY_GUEST: Record<Exclude<StarterPlaneId, 'terrier'>, string>
   broadhead: 'Stubborn as a mule... tell the pup to ask his uncle why he never came home.',
   swift: 'Hmph. Too quick for me... fine. Go tell Barnaby to ask his uncle why he never came home.',
   moth: 'You and your bottles... tell Barnaby to ask his uncle why he never came home.',
+  dachshund: 'You waited me out... fine. Tell Barnaby to ask his uncle why he never came home.',
 };
 
 const FIRST_WIN_REPLY: Record<StarterPlaneId, string> = {
@@ -75,6 +77,7 @@ const FIRST_WIN_REPLY: Record<StarterPlaneId, string> = {
   broadhead: 'Rings, stars, tricks. None of it was armour.',
   swift: 'I lapped it! Somebody write that down!',
   moth: 'Even the dark has a boiling point. Remarkable.',
+  dachshund: 'Your ring runs two seconds slow, Baroness. I did try to say.',
 };
 
 /** Bosses whose real lines give a scene away stay vague until the beat before it has played. */
@@ -198,6 +201,7 @@ const TAGS: Partial<
       broadhead: 'Something big just groaned under us. Odile needs to hear this.',
       swift: 'Whoa—did the dark just move underneath her?!',
       moth: 'That was not her. Something enormous just moved below us.',
+      dachshund: 'One roll, very slow. Whatever that was, it is bigger than any clock I know.',
     },
   },
   boss_solarius_light: {
@@ -210,6 +214,7 @@ const TAGS: Partial<
       broadhead: 'The Keeper. Since winter. I’m taking this straight back to Odile.',
       swift: 'Wait—Keeper?! Hold everything, Barnaby needs to hear that word!',
       moth: 'The Keeper, out of tune since winter... oh, my word. Back to the Post at once.',
+      dachshund: 'The Keeper. So somebody does look after it. I must tell Odile.',
     },
   },
 };

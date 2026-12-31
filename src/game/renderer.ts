@@ -36,6 +36,7 @@ import {
 } from './rendering/entitiesRenderer';
 import { renderFireZoneBeds, renderFireZoneFlames } from './rendering/fireZoneRenderer';
 import { renderBossRelics } from './rendering/bossRelicsRenderer';
+import { renderMineEchoes } from './rendering/mineEchoRenderer';
 import { renderWorldHazards } from './engine/hazardRegistry';
 import {
   renderEnemyBullets,
@@ -175,6 +176,7 @@ export function renderGameWorld(
   renderFireZoneBeds(ctx, world);
   renderFireZoneFlames(ctx, world, 0.5);
   renderMineProximityRings(ctx, world);
+  renderMineEchoes(ctx, world);
   renderSirenDrops(ctx, world);
   renderBlastRings(ctx, world);
   renderLootDrops(ctx, world, atlas);

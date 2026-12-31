@@ -9,6 +9,7 @@ export type RadioSpeakerId =
   | 'sgt_bruiser'
   | 'pippa_spark'
   | 'dr_mottle'
+  | 'tilda_tock'
   | 'baron_whiskers'
   | 'arachne'
   | 'ignis'
@@ -120,6 +121,17 @@ export const RADIO_SPEAKERS: Record<RadioSpeakerId, RadioSpeakerProfile> = {
     borderHex: '#4ADE80',
     nameHex: '#BBF7D0',
     chirpPitchHz: 540,
+    chirpVoice: 'hero',
+  },
+  tilda_tock: {
+    id: 'tilda_tock',
+    name: 'Tilda Tock',
+    role: 'Clockmaker',
+    portraitUrl: './src/assets/images/portrait_tilda_tock_square_1798700000000.jpg',
+    initials: 'TT',
+    borderHex: '#A78BFA',
+    nameHex: '#DDD6FE',
+    chirpPitchHz: 690,
     chirpVoice: 'hero',
   },
   baron_whiskers: {

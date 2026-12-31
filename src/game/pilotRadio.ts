@@ -1,5 +1,5 @@
 /**
- * Radio voices for all four pilots.
+ * Radio voices for all five pilots.
  *
  * Every Pilot × Boss first meeting (4 lines) and first defeat (2–3 lines) now lives
  * in `story/bossMeetings.ts`, so every boss recognizes who is in the cockpit.
@@ -24,6 +24,7 @@ export const PILOT_SPEAKER: Record<StarterPlaneId, RadioSpeakerId> = {
   broadhead: 'sgt_bruiser',
   swift: 'pippa_spark',
   moth: 'dr_mottle',
+  dachshund: 'tilda_tock',
 };
 
 export const PILOT_MOTTO: Record<StarterPlaneId, string> = {
@@ -31,6 +32,7 @@ export const PILOT_MOTTO: Record<StarterPlaneId, string> = {
   broadhead: 'If it flies, it can land hard.',
   swift: "Blink and you'll miss me. They usually do.",
   moth: 'Every cloud is a reaction waiting to happen.',
+  dachshund: 'No hurry. They will come to me.',
 };
 
 /** Lines said mid-fight that single out Barnaby, reworded for any pilot. */

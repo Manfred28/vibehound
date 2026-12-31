@@ -8,6 +8,7 @@ const PROPELLER_SPOT: Record<StarterPlaneId, { top: string; width: string }> = {
   broadhead: { top: '5%', width: '38%' },
   swift: { top: '6%', width: '40%' },
   moth: { top: '5%', width: '36%' },
+  dachshund: { top: '4%', width: '34%' },
 };
 
 /** A starter plane seen from above, with a turning propeller where the painting has none. */

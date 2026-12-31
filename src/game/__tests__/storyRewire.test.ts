@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_STARTER_PLANE_IDS, STARTER_PLANES } from '../airframes/starterPlanes';
 import { BOSS_KINDS } from '../enemies/enemyMeta';
 import { FLIGHT_LOGS } from '../challenges/flightLogs';
-import { CHART_PAGES } from '../meta/chartPages';
+import { CHART_PAGES, getPageStatus } from '../meta/chartPages';
 import { createDefaultMetaSave } from '../meta/metaProgression';
 import { migrateMetaSave } from '../persistence/saveMigration';
 import {
@@ -27,6 +27,7 @@ import { getBaronGreeting, getBaronRumor, getHangarBenchNote } from '../story/hu
 import { MAIN_SCENES } from '../story/mainScenes';
 import { pickOdileLine } from '../story/odileLines';
 import { getAmbientDeskRemark, getPresentPostCast, POST_BANTER } from '../story/postBanter';
+import { getDueArc, getJoinScene } from '../story/pilotScenes';
 import { getDueScene, getLogbook } from '../story/postStory';
 import type { MetaSaveState } from '../types';
 
@@ -52,9 +53,10 @@ describe('Story Rewire & Living Post', () => {
     expect(RADIO_SPEAKERS.ignis.name).toBe('Ignis von Vulcan');
     expect(RADIO_SPEAKERS.rook_calloway.name).toBe('Rook Calloway');
     expect(STARTER_PLANES.moth.unlockRequirementText).toContain('House Call');
+    expect(STARTER_PLANES.dachshund.unlockRequirementText).toContain('Eight-Day Clock');
   });
 
-  it('provides 36 distinct bespoke Pilot x Boss first meetings (4 lines) and first defeats (2-3 lines) without pre-S9 spoilers', () => {
+  it('provides 45 distinct bespoke Pilot x Boss first meetings (4 lines) and first defeats (2-3 lines) without pre-S9 spoilers', () => {
     const seenIntros = new Set<string>();
     const seenDefeats = new Set<string>();
     for (const planeId of ALL_STARTER_PLANE_IDS) {
@@ -87,8 +89,8 @@ describe('Story Rewire & Living Post', () => {
         }
       }
     }
-    expect(seenIntros.size).toBe(36);
-    expect(seenDefeats.size).toBe(36);
+    expect(seenIntros.size).toBe(45);
+    expect(seenDefeats.size).toBe(45);
   });
 
   it('gives held/pre-gate contacts 2 lines, flags mandatory defeat tags, and fixes Nyx post-S9 & Solarius/Charybdis lines', () => {
@@ -201,11 +203,11 @@ describe('Story Rewire & Living Post', () => {
     expect(logbook.map((s) => s.id)).toEqual(['S0', 'S1', 'S2b']);
   });
 
-  it('runs the Living Post with 16 cross-cast vignettes, guest visitors, and ambient remarks', () => {
-    expect(POST_BANTER).toHaveLength(16);
+  it('runs the Living Post with 18 cross-cast vignettes, guest visitors, and ambient remarks', () => {
+    expect(POST_BANTER).toHaveLength(18);
     for (const entry of POST_BANTER) {
       expect(entry.scene.lines.length).toBeGreaterThanOrEqual(4);
-      if (['banter_01', 'banter_02', 'banter_03', 'banter_04', 'banter_05', 'banter_06', 'banter_07', 'banter_08', 'banter_09', 'banter_10', 'banter_11', 'banter_12'].includes(entry.id)) {
+      if (['banter_01', 'banter_02', 'banter_03', 'banter_04', 'banter_05', 'banter_06', 'banter_07', 'banter_08', 'banter_09', 'banter_10', 'banter_11', 'banter_12', 'banter_17', 'banter_18'].includes(entry.id)) {
         expect(entry.scene.lines.map((l) => l.text).join(' ')).not.toMatch(S9_SPOILERS);
       }
     }
@@ -221,7 +223,7 @@ describe('Story Rewire & Living Post', () => {
 
     // Full Post cast after S11
     const fullPost = makeMeta({
-      restoredPages: ['P08', 'P31', 'P33'],
+      restoredPages: ['P08', 'P31', 'P33', 'P36'],
       playedBeats: ['S5', 'S8', 'S11'],
     });
     const ids = getPresentPostCast(fullPost).map((m) => m.speakerId);
@@ -229,6 +231,7 @@ describe('Story Rewire & Living Post', () => {
     expect(ids).toContain('sgt_bruiser');
     expect(ids).toContain('pippa_spark');
     expect(ids).toContain('dr_mottle');
+    expect(ids).toContain('tilda_tock');
     expect(ids).toContain('rook_calloway');
     expect(ids).toContain('nyx_void');
     expect(ids).toContain('buster_hound');
@@ -291,7 +294,7 @@ describe('Story Rewire & Living Post', () => {
     expect(CHART_PAGES.find((p) => p.id === 'T1a')?.gate?.text).toBe('Ignis von Vulcan is beaten');
 
     // Bazaar never calls guest pilots "pup"
-    for (const guest of ['broadhead', 'swift', 'moth'] as const) {
+    for (const guest of ['broadhead', 'swift', 'moth', 'dachshund'] as const) {
       expect(getBaronGreeting(guest, 0)).not.toMatch(/\bpup\b/i);
       expect(getHangarBenchNote(guest, 2).length).toBeGreaterThan(10);
     }
@@ -375,5 +378,35 @@ describe('Story Rewire & Living Post', () => {
     expect(wires[1].pilotName).toBe('Pippa Spark');
     expect(wires[1].hasDefeat).toBe(false);
     expect(wires[1].scene.lines).toHaveLength(4);
+  });
+
+  it("lets Tilda join after Timed Fuses and Snares, and tells her story without giving anything away", () => {
+    const page = CHART_PAGES.find((p) => p.id === 'P36')!;
+    const flown = { totalRuns: 7, totalWins: 1, postmarks: 50 };
+    expect(getPageStatus(page, makeMeta({ ...flown, restoredPages: ['P02'] })).state).not.toBe('open');
+    expect(getPageStatus(page, makeMeta({ ...flown, restoredPages: ['P02', 'P09'] })).state).toBe('open');
+
+    const textOf = (playedBeats: string[]) =>
+      getJoinScene('dachshund', makeMeta({ playedBeats }))!.lines.map((l) => l.text).join(' ');
+    // Whose spring it was, and that he still needs it, is for S6 to say.
+    expect(textOf(['S1', 'S2'])).not.toMatch(S9_SPOILERS);
+    expect(textOf(['S1', 'S2'])).not.toMatch(/Buster|Treasury/);
+    expect(textOf(['S6'])).toContain('Treasury');
+    expect(textOf(['S6'])).not.toMatch(S9_SPOILERS);
+    expect(textOf(['S11'])).toContain('hear it run');
+
+    const landing = { planeId: 'dachshund' as const, outcome: 'lost' as const };
+    const arcAfter = (playedBeats: string[], landings = 0) =>
+      getDueArc(
+        makeMeta({
+          playedBeats,
+          landingsByPlane: { dachshund: landings },
+          lastLanding: landing as MetaSaveState['lastLanding'],
+        })
+      )?.id;
+    expect(arcAfter(['S1'])).toBeUndefined();
+    expect(arcAfter(['S1'], 5)).toBe('tilda_wait');
+    expect(arcAfter(['S7', 'tilda_wait'])).toBe('tilda_beat');
+    expect(arcAfter(['S7', 'S11', 'tilda_wait'])).toBe('tilda_spring');
   });
 });

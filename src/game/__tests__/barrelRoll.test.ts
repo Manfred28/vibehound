@@ -27,6 +27,10 @@ describe('Barrel-Roll & Flat Brotato Defense', () => {
     const moth = compileFlatDefenseProfile('moth', ['alchemical_condenser'], [], []);
     expect(moth.maxHull).toBe(95);
     expect(moth.dashCharges).toBe(1);
+
+    const dachshund = compileFlatDefenseProfile('dachshund', ['twin_mainspring'], [], []);
+    expect(dachshund.maxHull).toBe(110);
+    expect(dachshund.dashCharges).toBe(1);
   });
 
   it('applies Brass Bulkhead, Gilded Plating, Aerobatic Reserve, and Quick Wings cleanly', () => {

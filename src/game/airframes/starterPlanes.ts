@@ -1,5 +1,5 @@
 /**
- * Four distinct Starter Planes (docs/META_RULES.md, docs/FLIGHT_RULES.md).
+ * Five distinct Starter Planes (docs/META_RULES.md, docs/FLIGHT_RULES.md).
  */
 
 import type { StarterPlaneDef, StarterPlaneId } from '../types';
@@ -62,6 +62,21 @@ export const STARTER_PLANES: Record<StarterPlaneId, StarterPlaneDef> = {
     starterRelicId: 'alchemical_condenser',
     unlockRequirementText: "Restore House Call on Buster's Chart after beating Lord Purrdition.",
   },
+  dachshund: {
+    id: 'dachshund',
+    name: 'Clockwork Dachshund',
+    pilotName: 'Tilda Tock',
+    tagline: 'Its mines creep up on foes. Mines and whirlwinds go off twice.',
+    accentColor: '#A78BFA',
+    maxHull: 110,
+    speedMult: 0.97,
+    dashCharges: 1,
+    dashCooldownSec: 0.95,
+    heavyRoll: false,
+    startingModules: ['homing_vane', 'clockwork_mine'],
+    starterRelicId: 'twin_mainspring',
+    unlockRequirementText: "Restore Eight-Day Clock on Buster's Chart, once Timed Fuses and Snares are back.",
+  },
 };
 
 export const LAUNCH_STARTER_PLANE_IDS: readonly StarterPlaneId[] = [
@@ -75,6 +90,7 @@ export const ALL_STARTER_PLANE_IDS: readonly StarterPlaneId[] = [
   'broadhead',
   'swift',
   'moth',
+  'dachshund',
 ];
 
 export function getStarterPlane(id: StarterPlaneId): StarterPlaneDef {

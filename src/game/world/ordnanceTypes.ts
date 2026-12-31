@@ -267,6 +267,8 @@ export interface FireZone {
 
 export interface VortexZone {
   active: boolean;
+  /** Opened again by Twin Mainspring. */
+  isSecond: boolean;
   x: number;
   y: number;
   radius: number;

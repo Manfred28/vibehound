@@ -1,5 +1,5 @@
 /**
- * 44 Roguelike Relics across 7 Buckets (docs/RELIC_RULES.md).
+ * 46 Roguelike Relics across 7 Buckets (docs/RELIC_RULES.md).
  * Every relic changes how you fly, Barrel-Roll, order barrel slots, trigger elements,
  * sustain flat Hull/Shield, or route the 3-Act Sky Chart.
  */
@@ -7,7 +7,7 @@
 import type { BossKindId, RelicDef, RelicId } from '../types';
 
 export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
-  // --- STARTER RELICS (4) ---
+  // --- STARTER RELICS (5) ---
   lucky_aviator_scarf: {
     id: 'lucky_aviator_scarf',
     name: 'Lucky Aviator Scarf',
@@ -41,6 +41,15 @@ export const RELIC_CATALOG: Record<RelicId, RelicDef> = {
     bucket: 'starter',
     summary: 'Killing a foe that has Burn or Acid spreads it to the nearest enemy.',
     accentColor: '#4ADE80',
+    isStarter: true,
+    price: 0,
+  },
+  twin_mainspring: {
+    id: 'twin_mainspring',
+    name: 'Twin Mainspring',
+    bucket: 'starter',
+    summary: 'Clockwork Mines blow up twice, and each Gravity Vortex opens twice. The second time is half as strong.',
+    accentColor: '#A78BFA',
     isStarter: true,
     price: 0,
   },

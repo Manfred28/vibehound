@@ -5,7 +5,7 @@
  * `--runs N` sets the runs per plane and ascension (default 10), `--asc 0,1,2` the ranks
  * (default 0 and 3). `--ledger` gives each rank the Crew Ledger upgrades its players can own.
  *
- * Part 1 walks 200 draft-only runs across all 4 Starter Planes to verify:
+ * Part 1 walks 200 draft-only runs across all 5 Starter Planes to verify:
  *  - Act 1 DeadDraft@N3 rate (< 5% target)
  *  - Clean 4 -> 6 -> 8 barrel slot progression
  *  - How often a payoff is offered before its element (allowed, but it should stay a minority)

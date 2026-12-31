@@ -1,5 +1,5 @@
 /**
- * Complete 36 Pilot × Boss first meetings (4 lines) & first defeats (2–3 lines),
+ * Complete 45 Pilot × Boss first meetings (4 lines) & first defeats (2–3 lines),
  * 4-tier boss rematch escalation (Grudge → Respect → Lullaby-Aware → The Watch),
  * and one-time world radio calls (first Sky Event, first Altitude 1+ climb).
  *
@@ -34,13 +34,14 @@ const PILOT_SPEAKER_ID: Record<StarterPlaneId, RadioSpeakerId> = {
   broadhead: 'sgt_bruiser',
   swift: 'pippa_spark',
   moth: 'dr_mottle',
+  dachshund: 'tilda_tock',
 };
 
 const l = (speaker: RadioSpeakerId, text: string, mood?: RadioLine['mood']): RadioLine =>
   mood ? { speaker, text, mood } : { speaker, text };
 
 /**
- * All 36 bespoke Pilot × Boss first meetings (4 lines each) and first defeats (2–3 lines each).
+ * All 45 bespoke Pilot × Boss first meetings (4 lines each) and first defeats (2–3 lines each).
  */
 export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, BossMeetingScript>> = {
   boss_zeppelin: {
@@ -90,6 +91,18 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
       defeat: [
         l('baron_whiskers', 'My paint! It is bubbling! What dreadful stuff did you throw at my ship?!', 'alert'),
         l('dr_mottle', 'A mild acid, Baron. The smell of burning is your cologne.', 'proud'),
+      ],
+    },
+    dachshund: {
+      intro: [
+        l('baron_whiskers', 'What is that ridiculous long thing? You are blocking two lanes of my sky!', 'alert'),
+        l('tilda_tock', 'She is a dachshund, sir. She is meant to be long.', 'neutral'),
+        l('baron_whiskers', 'Then you shall pay the toll twice! Once for each end!', 'smug'),
+        l('tilda_tock', 'I have left something for you just there. Do come and look at it.', 'smug'),
+      ],
+      defeat: [
+        l('baron_whiskers', 'It was a bomb! I flew right up to it! I even leaned in!', 'alert'),
+        l('tilda_tock', 'Thank you for being so punctual, Baron.', 'proud'),
       ],
     },
   },
@@ -144,6 +157,18 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
         l('dr_mottle', 'It melted beautifully. I shall keep a tiny piece for my notebook.', 'proud'),
       ],
     },
+    dachshund: {
+      intro: [
+        l('arachne', 'Most guests rush about in here, dear. You are sitting perfectly still.', 'neutral'),
+        l('tilda_tock', 'So are you, ma’am. I thought we might see who gets bored first.', 'smug'),
+        l('arachne', 'I once waited a whole winter for one fly.', 'smug'),
+        l('tilda_tock', 'I once waited nine years for a clock to strike. Shall we?', 'proud'),
+      ],
+      defeat: [
+        l('arachne', 'Caught in somebody else’s trap. At my age. How embarrassing.', 'alert'),
+        l('tilda_tock', 'Yours are much prettier, ma’am. Mine only go bang.', 'proud'),
+      ],
+    },
   },
 
   boss_rook: {
@@ -194,6 +219,18 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
       defeat: [
         l('rook_calloway', "Never playing odds against a chemist again. My paint's peeling off.", 'alert'),
         l('dr_mottle', 'It is only maths, Mr. Calloway. Better luck next time.', 'proud'),
+      ],
+    },
+    dachshund: {
+      intro: [
+        l('rook_calloway', 'Tilda Tock. You fixed my roulette wheel once. It hasn’t paid me a penny since.', 'smug'),
+        l('tilda_tock', 'I fixed it, Mr. Calloway. You asked me to. It is fair now.', 'neutral'),
+        l('rook_calloway', 'Nobody wanted it fair! Boys, show the lady the door!', 'fierce'),
+        l('tilda_tock', 'I would not use that door. I was standing by it a minute ago.', 'smug'),
+      ],
+      defeat: [
+        l('rook_calloway', 'You mined the door AND the window. Who does that?', 'alert'),
+        l('tilda_tock', 'Somebody who has met you before, Mr. Calloway.', 'proud'),
       ],
     },
   },
@@ -248,6 +285,18 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
         l('dr_mottle', 'A lovely furnace, truly. I took notes the whole time.', 'proud'),
       ],
     },
+    dachshund: {
+      intro: [
+        l('ignis', 'A clockmaker? In my foundry? My smallest hammer weighs more than your plane!', 'smug'),
+        l('tilda_tock', 'It is a very good hammer. It lands a little late, though. Listen.', 'neutral'),
+        l('ignis', 'LATE?! Forty years I’ve swung that hammer!', 'fierce'),
+        l('tilda_tock', 'And forty years a little late. Hold still, I will show you.', 'smug'),
+      ],
+      defeat: [
+        l('ignis', 'Hah! Tick, tick, BOOM! Now that is honest work! Who made those casings?', 'proud'),
+        l('tilda_tock', 'I did. The steel was yours. I always buy the best.', 'proud'),
+      ],
+    },
   },
 
   boss_purrdition: {
@@ -298,6 +347,18 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
       defeat: [
         l('purrdition', 'You took the shine off! You ruined my finest piece!', 'alert'),
         l('dr_mottle', 'Bell bronze, just as I said. Whoever cast it did lovely work.', 'proud'),
+      ],
+    },
+    dachshund: {
+      intro: [
+        l('purrdition', 'Who dares to tick in my Sanctum? I hear ticking!', 'fierce'),
+        l('tilda_tock', 'That is me, Your Majesty. Your organ is half a beat behind, so I brought something to help.', 'neutral'),
+        l('purrdition', 'My organ is never behind! The world is EARLY!', 'fierce'),
+        l('tilda_tock', 'Then you will want to stand back in three, two...', 'smug'),
+      ],
+      defeat: [
+        l('purrdition', 'You blew up my organ! On the beat! That makes it worse!', 'alert'),
+        l('tilda_tock', 'It was the first time all evening that anything was on the beat.', 'proud'),
       ],
     },
   },
@@ -351,6 +412,18 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
         l('dr_mottle', 'Real gold, all of it. My compliments. Good day, sir.', 'proud'),
       ],
     },
+    dachshund: {
+      intro: [
+        l('vault_king', 'Miss Tock! You made the time locks on my vaults. Have you come to look after them?', 'neutral'),
+        l('tilda_tock', 'I have come about a parcel of mine, sir. You took it, and it never reached my customer.', 'fierce'),
+        l('vault_king', 'Goods held for debt stay held! That is what vaults are FOR!', 'fierce'),
+        l('tilda_tock', 'I built those locks, sir. I know exactly when they open.', 'smug'),
+      ],
+      defeat: [
+        l('vault_king', 'Every lock on the ship just opened at once! How did you do that?!', 'alert'),
+        l('tilda_tock', 'I set them for four minutes past. It is four minutes past.', 'proud'),
+      ],
+    },
   },
 
   boss_nyx_void: {
@@ -400,6 +473,18 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
       defeat: [
         l('nyx_void', 'Well played, doctor. Keep your bottles away from what’s below.', 'alert'),
         l('dr_mottle', 'Even the dark has a boiling point. Remarkable.', 'proud'),
+      ],
+    },
+    dachshund: {
+      intro: [
+        l('nyx_void', 'You are a long way from your workbench, clockmaker.', 'smug'),
+        l('tilda_tock', 'I heard ticking, Baroness. I followed it down. It was not yours.', 'neutral'),
+        l('nyx_void', 'Then you heard more than most. Go home, before you hear the rest.', 'fierce'),
+        l('tilda_tock', 'I never leave until I know what makes the noise.', 'fierce'),
+      ],
+      defeat: [
+        l('nyx_void', 'You let me fly into every one of those. Patient. I hate patient.', 'alert'),
+        l('tilda_tock', 'You are always in a hurry, Baroness. It is easy to plan around.', 'proud'),
       ],
     },
   },
@@ -453,6 +538,18 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
         l('dr_mottle', 'I did warn you not to swallow it.', 'proud'),
       ],
     },
+    dachshund: {
+      intro: [
+        l('charybdis', 'Tick, tick, tick. What a small loud heart you have, little one.', 'neutral'),
+        l('tilda_tock', 'That is not my heart, ma’am. I would not swallow it if I were you.', 'neutral'),
+        l('charybdis', 'I swallow everything, sooner or later.', 'fierce'),
+        l('tilda_tock', 'Later, then. I set it for later.', 'smug'),
+      ],
+      defeat: [
+        l('charybdis', 'It went off... in my cheek. Twice. Go, little ticking thing.', 'alert'),
+        l('tilda_tock', 'I am sorry about the second one. There is always a second one.', 'proud'),
+      ],
+    },
   },
 
   boss_solarius_light: {
@@ -502,6 +599,18 @@ export const PILOT_BOSS_MEETINGS: Record<ActBossKind, Record<StarterPlaneId, Bos
       defeat: [
         l('solarius', 'Green smoke, all over my gold... you are an artist of sorts, doctor.', 'proud'),
         l('dr_mottle', 'Green, as it turns out. It suits the windows.', 'proud'),
+      ],
+    },
+    dachshund: {
+      intro: [
+        l('solarius', 'Welcome, little maker of clocks! Here it is always noon!', 'proud'),
+        l('tilda_tock', 'Always? Then how do you know when to have tea?', 'alert'),
+        l('solarius', 'We do not have tea! We have GLORY!', 'fierce'),
+        l('tilda_tock', 'Oh dear. We had better get you a clock.', 'smug'),
+      ],
+      defeat: [
+        l('solarius', 'Ha! For one moment it was one o’clock! I have never seen one o’clock!', 'proud'),
+        l('tilda_tock', 'It is a very nice time. I will leave you a watch.', 'proud'),
       ],
     },
   },
@@ -741,6 +850,7 @@ const FIRST_SKY_EVENT_LINE: Record<StarterPlaneId, string> = {
   broadhead: "Nasty bit of weather. Keep calm and fly straight through it.",
   swift: "Whoa, my ears just popped! This sky's got tricks. Let's go!",
   moth: 'Fascinating. That is not normal weather at all. Do be careful.',
+  dachshund: 'The weather is early today. It is not usually like this. Mind yourselves.',
 };
 
 /** One-time radio line when launching the first Altitude 1+ ("Old Weather") climb. */
@@ -749,6 +859,7 @@ const FIRST_ALTITUDE_LINE: Record<StarterPlaneId, string> = {
   broadhead: 'Old Weather. Heavy, cold and mean. Keep your guard up.',
   swift: "Ooh, crackly clouds! And everybody up here wants a fight!",
   moth: 'The Old Weather is stronger up here, and everyone is in a foul mood. Splendid.',
+  dachshund: 'Old Weather. Everything up here runs a little fast. I shall run a little slow.',
 };
 
 export function buildFirstSkyEventChatter(planeId: StarterPlaneId): RadioTransmission {

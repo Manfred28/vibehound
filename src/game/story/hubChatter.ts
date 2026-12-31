@@ -25,6 +25,11 @@ const BARON_PILOT_GREETINGS: Record<StarterPlaneId, readonly string[]> = {
     'Ah, the doctor! It is all real gold, I promise. Please put the acid away.',
     'Fresh stock, Dr. Mottle. None of it dissolves on contact, I assure you.',
   ],
+  dachshund: [
+    'Miss Tock! My shop clock stopped in March. I do not suppose you would look at it for free?',
+    'Take your time, Miss Tock. You always do.',
+    'No ticking parcels on the counter, please. We talked about this.',
+  ],
 };
 
 export function getBaronGreeting(planeId: StarterPlaneId, turn: number): string {
@@ -83,6 +88,11 @@ const HANGAR_BENCH_NOTES: Record<StarterPlaneId, Record<1 | 2 | 3, string>> = {
     1: 'Dr. Mottle: "What a tidy workshop. Let us improve one thing before we go."',
     2: 'Dr. Mottle: "Rather warm in here. Do mind my bottles."',
     3: 'Dr. Mottle: "So quiet down here. Ideal for careful work."',
+  },
+  dachshund: {
+    1: 'Tilda Tock: "Good light, sharp files. Let me fix one thing properly."',
+    2: 'Tilda Tock: "Hot metal grows a little. I will leave the screws loose."',
+    3: 'Tilda Tock: "Hush a moment. Something down here is ticking, and it is not mine."',
   },
 };
 
