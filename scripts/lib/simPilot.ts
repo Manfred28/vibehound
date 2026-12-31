@@ -163,6 +163,7 @@ function connects(t: Threat, x0: number, y0: number, x1: number, y1: number, t0:
         t.r + HIT_PAD
       );
     case 'slow':
+    case 'pull':
       return false;
   }
 }
@@ -226,6 +227,23 @@ function lingeringCost(t: Threat, x: number, y: number): number {
   }
 }
 
+/** How far one gravity well drags a plane at (x, y) during [t0, t1]. */
+export function pullStep(
+  t: Extract<Threat, { kind: 'pull' }>,
+  x: number,
+  y: number,
+  t0: number,
+  t1: number
+): [number, number] {
+  const time = Math.min(t1, t.to) - Math.max(t0, t.from);
+  const dx = t.x - x;
+  const dy = t.y - y;
+  const dist = Math.hypot(dx, dy);
+  if (time <= 0 || dist <= 10 || dist > t.r) return [0, 0];
+  const step = (t.strength * (1 - (dist / t.r) * 0.55) * time) / dist;
+  return [dx * step, dy * step];
+}
+
 interface RolloutState {
   /** Cost of this stretch only. */
   cost: number;
@@ -262,6 +280,7 @@ export class SimPilot {
   private readonly hurt = new Float64Array(TRACKED_BULLETS);
   private bulletCount = 0;
   private threats: Threat[] = [];
+  private pulls: Extract<Threat, { kind: 'pull' }>[] = [];
   private last = 0;
   private damageSeen = 0;
   private dryDecisions = 0;
@@ -274,6 +293,7 @@ export class SimPilot {
   decide(w: EngineWorldState): PilotCommand {
     const p = w.player;
     this.threats = readThreats(w);
+    this.pulls = this.threats.filter((t) => t.kind === 'pull');
     this.readBullets(w);
 
     // Twin shots straddle a parked target at long range: after 4 s without a hit, close in over 4 s.
@@ -624,8 +644,13 @@ export class SimPilot {
         vx += (ix * norm * speed + wind - vx) * accel;
         vy += (iy * norm * speed - vy) * accel;
       }
-      const nx = Math.max(ab.minX + 22, Math.min(ab.maxX - 22, x + vx * STEP));
-      const ny = Math.max(ab.minY + 22, Math.min(ab.maxY - 22, y + vy * STEP));
+      let nx = Math.max(ab.minX + 22, Math.min(ab.maxX - 22, x + vx * STEP));
+      let ny = Math.max(ab.minY + 22, Math.min(ab.maxY - 22, y + vy * STEP));
+      for (const t of this.pulls) {
+        const [dx, dy] = pullStep(t, nx, ny, t0, t1);
+        nx += dx;
+        ny += dy;
+      }
 
       if (t1 > safeUntil) {
         let hit = 0;

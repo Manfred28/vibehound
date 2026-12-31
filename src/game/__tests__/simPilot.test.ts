@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { runCombatRun } from '../../../scripts/lib/combatRun';
 import { HAZARD_READERS, readThreats } from '../../../scripts/lib/pilotThreats';
-import { SimPilot } from '../../../scripts/lib/simPilot';
+import { pullStep, SimPilot } from '../../../scripts/lib/simPilot';
 import { HAZARD_REGISTRY } from '../engine/hazardRegistry';
+import { updateRuneSeals } from '../engine/hazardsSystem';
 import { createInitialWorldState } from '../engineState';
 
 describe('run-sim pilot', () => {
@@ -35,6 +36,20 @@ describe('run-sim pilot', () => {
     };
     world.haloMines = [{ ...halo, direction: 'implode' }, halo];
     expect(readThreats(world)).toMatchObject([{ speed: -135, minR: 18 }, { speed: 135 }]);
+  });
+
+  it.each([20, 60, 95])('feels a gravity well drag the plane as the engine does, from %ipx away', (gap) => {
+    const world = createInitialWorldState();
+    Object.assign(world.player, { x: 640 + gap, y: 432 });
+    world.runeSeals = [
+      { x: 640, y: 432, radius: 68, age: 0.5, duration: 1.45, damage: 15, accuracy: 100, isVoidWell: true, pullStrength: 88 },
+    ];
+    const pull = readThreats(world).find((t) => t.kind === 'pull')!;
+    const dt = 1 / 60;
+    const [dx] = pullStep(pull, world.player.x, world.player.y, 0, dt);
+    updateRuneSeals(world, dt, () => {});
+    expect(dx).toBeLessThan(0);
+    expect(640 + gap + dx).toBeCloseTo(world.player.x, 6);
   });
 
   describe('Hold the Line', () => {
