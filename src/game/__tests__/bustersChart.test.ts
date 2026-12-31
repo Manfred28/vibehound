@@ -9,6 +9,7 @@ import {
   getBossHullMult,
   getBossPools,
   getNewcomer,
+  getNyxTalk,
   getNewPages,
   getOpeningTab,
   getPageTab,
@@ -33,7 +34,7 @@ import { getBossRelic, NORMAL_RELIC_IDS } from '../relics/relicCatalog';
 import { isRelicUsable, rollRelicOffer } from '../relics/relicOffers';
 import { generateRunMap } from '../runMap/mapGenerator';
 import { holdsFirstMeeting, voiceForStory } from '../story/bossStoryLines';
-import { getDueScene, getLogbook, getPageScene, markScenePlayed } from '../story/postStory';
+import { getDueScene, getFlightScene, getLogbook, getPageScene, markScenePlayed } from '../story/postStory';
 import type { BossKindId, MetaSaveState, RunState, StarterPlaneId } from '../types';
 
 const save = (patch: Partial<MetaSaveState> = {}): MetaSaveState => ({
@@ -237,6 +238,33 @@ describe('Scenes at the Post', () => {
     expect(meta.lastLanding?.odileLine).toContain('Mr Calloway is at the door');
   });
 
+  it('passes on a wire from Nyx after three landings without her, once per part of the story', () => {
+    const wire = (m: MetaSaveState) => /wire from Nyx/.test(m.lastLanding?.odileLine ?? '');
+    const flyTimes = (from: MetaSaveState, n: number) => {
+      const heard: boolean[] = [];
+      let m = from;
+      for (let i = 0; i < n; i += 1) {
+        m = land(m, 'lost');
+        heard.push(wire(m));
+      }
+      return { m, heard };
+    };
+    const told = save({ totalRuns: 5, totalWins: 1, playedBeats: ['S1', 'S2', 'S3'] });
+    const first = flyTimes(told, 7);
+    expect(first.heard).toEqual([false, false, true, false, false, false, false]);
+    // The story moves on, so she has something new to say.
+    const later = flyTimes({ ...first.m, playedBeats: [...first.m.playedBeats, 'S4', 'S5', 'S7'] }, 4);
+    expect(later.heard).toEqual([false, false, true, false]);
+    expect(getNyxTalk(later.m)).toBe('nyx_S7');
+    // Meeting her settles it.
+    expect(flyTimes(land(told, 'lost', ['boss_nyx_void']), 5).heard).not.toContain(true);
+    // A more pressing remark goes first and the wire waits.
+    const two = flyTimes({ ...told, playedBeats: ['S1', 'S2'] }, 2).m;
+    const busy = land(two, 'lost', ['boss_rook']);
+    expect(busy.lastLanding?.odileLine).toContain('Mr Calloway');
+    expect(wire(land(busy, 'lost'))).toBe(true);
+  });
+
   it('reminds a player who has been away for a week', () => {
     const now = 1_800_000_000_000;
     const away = save({ totalRuns: 2, playedBeats: ['S1'], lastLandingAt: now - 8 * 86_400_000 });
@@ -331,6 +359,13 @@ describe('The story to the ending', () => {
     expect(nextMeta.playedBeats.slice(-3)).toEqual(['log_C8', 'S10', 'S11']);
     const book = getLogbook(nextMeta);
     expect(book.slice(-3).map((s) => s.id)).toEqual(['log_C8', 'S10', 'S11']);
+    // "The End" closes the last scene and nothing before it, and lists only who has joined.
+    expect(book.filter((s) => s.credits).map((s) => s.id)).toEqual(['S11']);
+    const ending = getFlightScene('C8', ready);
+    const watch = ending.credits!.watch.map((c) => c.speaker);
+    expect(watch).toEqual(expect.arrayContaining(['barnaby', 'nyx_void', 'buster_hound']));
+    expect(watch).not.toContain('pippa_spark');
+    expect(getFlightScene('C1', ready).credits).toBeUndefined();
     // Nobody is on the roster before they have joined.
     expect(textOf(book.at(-1)!)).not.toContain('Tuesdays');
     expect(getPageStatus(page('C12'), { ...nextMeta, bossKills: { boss_maw_leviathan: 1 } }).state).toBe('open');

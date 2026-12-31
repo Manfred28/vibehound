@@ -88,6 +88,35 @@ const WAITING: readonly { boss: BossKindId; needs: string; scene: string; line: 
   },
 ];
 
+/** What Nyx would say at each point of the story, for players who have not met her since. */
+const NYX_WIRES: readonly [beat: string, line: string][] = [
+  ['S11', 'A wire from Nyx, dear. "Fridays are mine. Tell him to leave the crank warm."'],
+  ['S9', 'A wire from Nyx, for Barnaby. "I didn\'t hit you on purpose in that race. I saw your compass tick."'],
+  ['S8', 'A wire from Nyx, dear. "My ship won\'t listen to me. Come and break it, and don\'t be gentle."'],
+  ['S7', 'A wire from Nyx, dear. "I\'m getting him out. Stand in front of that if you like."'],
+  ['S3', 'A wire from Nyx, for Barnaby. "Always down. Leave that compass with me and go home."'],
+  ['S2', 'A wire from Nyx. "Ask the postmistress why she never sent a search party." Drink your tea, dear.'],
+];
+const NYX_WIRE_AFTER_RUNS = 3;
+
+const getNyxStage = (meta: MetaSaveState) => NYX_WIRES.find(([beat]) => meta.playedBeats.includes(beat));
+
+/** `prev` is the save from before the landing: a scene seen at the desk counts from the next run. */
+export function countNyxWait(prev: MetaSaveState, metNyx: boolean): MetaSaveState['nyxWait'] {
+  const stage = getNyxStage(prev)?.[0];
+  if (!stage) return null;
+  if (metNyx) return { stage, runs: null };
+  const runs = prev.nyxWait?.stage === stage ? prev.nyxWait.runs : 0;
+  return { stage, runs: runs === null ? null : runs + 1 };
+}
+
+export function getNyxWire(meta: MetaSaveState): string | null {
+  const stage = getNyxStage(meta);
+  const wait = meta.nyxWait;
+  if (!stage || wait?.stage !== stage[0]) return null;
+  return (wait.runs ?? 0) >= NYX_WIRE_AFTER_RUNS ? stage[1] : null;
+}
+
 export const ODILE_WAKES_BOSS = 'You are sure? Then eat something first.';
 export const ODILE_SOLD_STRENGTH = 'I had the crew look at your plane. Do not thank me, thank them.';
 
@@ -127,6 +156,8 @@ export function pickOdileLine(
       !(needs === 'S3' && hasBeaten(meta, 'boss_arachne'))
   );
   if (waiting) return waiting.line;
+  const nyxWire = getNyxWire(meta);
+  if (nyxWire) return nyxWire;
   if (facts.outcome === 'quit') return from(LINES.quit);
   if (facts.baronCracked) return from(LINES.baronCracked);
   if (facts.firstAltitudeLanding && (facts.ascension ?? 0) >= 1) return from(LINES.firstAltitude);

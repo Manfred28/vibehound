@@ -1430,6 +1430,15 @@
   50% { box-shadow: 0 0 14px 3px rgba(255, 176, 32, 0.75); }
 }
 
+.story-end-rise {
+  animation: storyEndRise 900ms cubic-bezier(0.25, 0.9, 0.3, 1) backwards;
+}
+
+@keyframes storyEndRise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+
 .chart-unroll {
   animation: chartUnroll 1100ms cubic-bezier(0.25, 0.9, 0.3, 1) backwards;
 }

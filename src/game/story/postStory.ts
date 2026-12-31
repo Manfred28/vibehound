@@ -347,6 +347,7 @@ export function getFlightScene(id: FlightLogId, meta: MetaSaveState): PostScene 
     title: FLIGHT_LOGS[id].title,
     beats: [`log_${id}`, ...more.flatMap((scene) => scene.beats)],
     lines: [getClearedLines(id, meta), ...more.map((scene) => scene.lines)].flat(),
+    credits: more.at(-1)?.credits,
   };
 }
 

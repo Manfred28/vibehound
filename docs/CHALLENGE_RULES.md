@@ -26,7 +26,7 @@ Flight logs are short sets of prepared stages, opened from their page on Buster'
    - Front (C4): enemies are faster below four Chill. In stage 2 a gust empties every bar each 7s; frozen cats stay frozen. Freezing the boss over cancels his next attack.
    - Plate (C3): stops 80% of damage below five acid. In stage 2 an open plate grows back after 3s. The boss has three; a new one is sealed for 10s.
    - Empty slots (C6): a pick stays in for the whole flight. The first two squads swap on every other flight. Each empty slot adds 18% fire rate, against the bare plane.
-   - Cloud and wind (C8): the cloud comes down from 10s to 35s, over 40% of the sky, and drains 4 Hull a second. A new wave pushes it back. The last stage is 45s of wind with nine parts to catch and nobody to shoot.
+   - Cloud and wind (C8): the cloud comes down from 10s to 35s, over 40% of the sky, and drains 4 Hull a second. A new wave pushes it back. The last stage is 45s of wind with nine parts to catch and nobody to shoot. Nyx flies beside the player, shoots at the enemy nearest the player's aim (6 damage every 0.5s, no crits or effects), and cannot be hit. Three seconds into the last stage she turns for home. She lives in `src/game/engine/wingmate.ts`.
    - Spring (C12): five bosses share 60s. Beating a boss winds it by 42s, up to 60s. Empty, the boss speeds up until it falls. The player picks the pilot; each has a set barrel and its own boss hull.
    - All but empty slots live in `src/game/engine/flightSky.ts`; empty slots are in `flight.ts`.
 11. **Targets for the test pilot, clearing without a retry**: Easy 80%+, Medium 55–75%, Hard 15–35%. Measure with `npm run flight-sim`.

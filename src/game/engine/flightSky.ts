@@ -19,6 +19,7 @@ import {
 import type { FlightReport, FlightRules, ProjectileArchetype, WaveModifierHudInfo } from '../types';
 import { downPlayer } from './playerDamage';
 import type { EngineRuntime } from './runtime';
+import { createWingmate, tickWingmate, type Wingmate } from './wingmate';
 
 export interface MailBarge {
   x: number;
@@ -57,6 +58,7 @@ export interface FlightSky {
   /** Seconds since the spring ran out. */
   slackSec: number;
   springEmpty: boolean;
+  wingmate: Wingmate | null;
 }
 
 export interface FallingPart {
@@ -126,6 +128,7 @@ export function createFlightSky(rules: FlightRules | undefined): FlightSky | nul
     partsCaught: 0,
     slackSec: 0,
     springEmpty: false,
+    wingmate: rules.wingmate ? createWingmate(rules.wingmate) : null,
   };
 }
 
@@ -518,6 +521,7 @@ export function tickFlightSky(rt: EngineRuntime, dt: number): void {
   tickWind(w, sky, dt);
   tickSpring(w, sky, dt);
   tickBarge(rt, sky, dt);
+  tickWingmate(rt, getCloudEdge(w), dt);
   if (rt.running) tickCloud(rt, sky, dt);
   if (rt.running) tickClock(rt, sky, dt);
 }

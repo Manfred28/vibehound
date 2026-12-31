@@ -6,7 +6,7 @@
 import { hasBeaten, isPilotUnlocked } from '../meta/chartPages';
 import type { MetaSaveState } from '../types';
 import { letterLine } from './letters';
-import { narrate, played, type PostScene, say, type SceneLine } from './sceneTypes';
+import { narrate, played, type PostScene, say, type SceneLine, type StoryCredits } from './sceneTypes';
 
 type Scene = (meta: MetaSaveState) => PostScene;
 
@@ -203,6 +203,24 @@ function getRoster(meta: MetaSaveState): string {
   return ['For one of you. Now. Lullaby route. Daily service.', ...names.filter(Boolean)].join(' ');
 }
 
+/** The same days Odile reads out in the last scene. */
+function getCredits(meta: MetaSaveState): StoryCredits {
+  const watch: StoryCredits['watch'] = [
+    ...(isPilotUnlocked(meta, 'broadhead') ? [{ speaker: 'sgt_bruiser', shift: 'Mondays' } as const] : []),
+    ...(isPilotUnlocked(meta, 'swift') ? [{ speaker: 'pippa_spark', shift: 'Tuesdays, no racing' } as const] : []),
+    ...(isPilotUnlocked(meta, 'moth') ? [{ speaker: 'dr_mottle', shift: 'Wednesdays' } as const] : []),
+    { speaker: 'rook_calloway', shift: 'Thursdays' },
+    { speaker: 'nyx_void', shift: 'Fridays' },
+    { speaker: 'barnaby', shift: 'Weekends' },
+    ...(isPilotUnlocked(meta, 'dachshund')
+      ? [{ speaker: 'tilda_tock', shift: 'First of the month' } as const]
+      : []),
+    { speaker: 'odile_fairweather', shift: 'At the desk' },
+    { speaker: 'buster_hound', shift: 'On leave, twelve years' },
+  ];
+  return { watch, runs: meta.totalRuns, bosses: meta.totalBossesDefeated };
+}
+
 const S11: Scene = (meta) => {
   const rookVia = hasBeaten(meta, 'boss_rook') ? undefined : 'By wire, signed R.C.';
   const parts = isPilotUnlocked(meta, 'broadhead')
@@ -212,6 +230,7 @@ const S11: Scene = (meta) => {
     id: 'S11',
     title: 'Daily Service',
     beats: ['S11'],
+    credits: getCredits(meta),
     lines: [
       { ...say('buster_hound', "One of you takes the crank or nobody does. That's how it was put to me."), picture: 'platform' },
       say('nyx_void', 'I said no. You let me think you had too.'),

@@ -1,14 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import chartRollUrl from '../assets/images/post_chart_unrolling_1798241410396.jpg';
 import { soundEngine } from '../game/audio';
 import { RADIO_SPEAKERS } from '../game/radioChatter';
 import type { PostScene as Scene } from '../game/story/postStory';
 import { SpeakerPortrait } from './RadioChatterOverlay';
 import { ScenePicture } from './ScenePicture';
+import { StoryEnd } from './StoryEnd';
 import { BrassCornerRivets } from './TactileChrome';
 
-/** A story scene at the desk. One line at a time, always skippable, kept in the logbook. */
+/** A story scene at the desk. The ending is followed by its closing page. */
 export function PostScene({ scene, onDone }: { scene: Scene; onDone: () => void }) {
+  const [linesDone, setLinesDone] = useState(false);
+  const finishLines = useCallback(() => setLinesDone(true), []);
+  if (!scene.credits) return <SceneLines scene={scene} onDone={onDone} />;
+  return linesDone ? (
+    <StoryEnd credits={scene.credits} onDone={onDone} />
+  ) : (
+    <SceneLines scene={scene} onDone={finishLines} />
+  );
+}
+
+/** One line at a time, always skippable, kept in the logbook. */
+function SceneLines({ scene, onDone }: { scene: Scene; onDone: () => void }) {
   const [index, setIndex] = useState(0);
   const nextRef = useRef<HTMLButtonElement>(null);
   const line = scene.lines[index];
@@ -156,7 +169,7 @@ export function PostScene({ scene, onDone }: { scene: Scene; onDone: () => void 
             onClick={() => (isLast ? onDone() : setIndex(index + 1))}
             className="wh-btn-brass min-h-[44px] px-7 rounded-lg text-base font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDE047]"
           >
-            {isLast ? 'Done' : 'Next'}
+            {isLast && !scene.credits ? 'Done' : 'Next'}
           </button>
         </div>
       </section>

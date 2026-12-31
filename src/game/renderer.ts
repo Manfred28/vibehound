@@ -188,7 +188,7 @@ export function renderGameWorld(
   renderWorldHazards(ctx, world, 'aboveEnemies');
   renderBossRelics(ctx, world);
   renderPlayer(ctx, world, atlas);
-  renderFlightMarks(ctx, world);
+  renderFlightMarks(ctx, world, atlas);
   renderWorldHazards(ctx, world, 'abovePlayer');
   // Blackout Trench shroud renders BEFORE bullets so enemy & player projectiles remain 100% emissive!
   renderBlackoutTrenchOverlay(ctx, world);

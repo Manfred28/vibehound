@@ -261,7 +261,7 @@ All numbers are first guesses to be retuned from test flights. The ones that dep
 | Shared firing beat | C11 | Medium. Each enemy type has its own timer today, and only 2–3 may fire aimed shots at once. This log needs both replaced by its own one-shot rule. |
 | Closing sky | C8 | Medium |
 | Bet screen, spring timer, module offers, sorting tray rules | C7, C12, C6, C10 | Small each |
-| A wingmate who copies your target | C8 | Medium. Can be cut to radio lines only. |
+| A wingmate who copies your target | C8 | Medium. Built. |
 | Speed and armour rules | C2, C3, C4 | Small to medium |
 
 ## 7. How each one is tested

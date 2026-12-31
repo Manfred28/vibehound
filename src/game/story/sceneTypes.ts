@@ -24,6 +24,13 @@ export type ScenePictureId =
   | 'cellar_letters'
   | 'square_hole';
 
+/** The closing page after the last scene. */
+export interface StoryCredits {
+  watch: readonly { speaker: RadioSpeakerId; shift: string }[];
+  runs: number;
+  bosses: number;
+}
+
 export interface PostScene {
   id: string;
   title: string;
@@ -32,6 +39,8 @@ export interface PostScene {
   lines: readonly SceneLine[];
   /** The first win: the desk is cleared and the whole chart rolls out. */
   unrollsChart?: boolean;
+  /** Set on the ending: "The End" follows the last line, also when the scene is skipped. */
+  credits?: StoryCredits;
 }
 
 export const say = (
