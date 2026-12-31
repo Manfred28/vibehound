@@ -55,4 +55,5 @@
 | 3 | usual cat | usual cat | 7.08 ± 0.66 |
 
   The two Act 1 results sit on the limit. The Birman is judged in `0067`; until then she stays out of Act 3 (3.09 ± 0.60).
+- `run-sim -- --asc 2 --runs 75`: 140 of 300 runs won, 139 before. In Act 3, hull lost per fight went from 7 to 6 in skirmishes, 23 to 19 in Elites, and stayed at 13 in Sky Events; the share of Elites won stayed at 88 to 89%. No stalls, no NaN.
 - **Not played by hand yet.** Revisit if following the shade feels unfair with other cats around, if cuts are forgotten before they open, or if Elite fights feel too easy.
