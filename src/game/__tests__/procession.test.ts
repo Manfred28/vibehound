@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createHeadlessCanvas, installHeadlessBrowserGlobals } from '../../../scripts/lib/headlessEngine';
 import { compileBarrelPlan } from '../chainCompiler';
 import { WinghoundEngine } from '../engine';
+import { resetWorldHazards } from '../engine/hazardRegistry';
 import { getStrikeColumns, getStrikeIn } from '../engine/processionHazard';
 import { compileFlatDefenseProfile } from '../flight/defense';
 import { createStarterBarrel } from '../ordnance/draftPool';
@@ -50,7 +51,7 @@ function fly(playerX: number, birmans = 1, isMiniboss = false) {
     engine.step(DT);
     for (const b of w.enemyBullets) b.active = false;
   };
-  return { w, step, hurt: () => w.stageDamageTakenBySource[SOURCE] ?? 0 };
+  return { engine, w, step, hurt: () => w.stageDamageTakenBySource[SOURCE] ?? 0 };
 }
 
 describe("Birman's Procession", () => {
@@ -64,13 +65,23 @@ describe("Birman's Procession", () => {
   });
 
   it('lets a slow plane step aside from anywhere, without a roll', () => {
+    // One engine for all of them: building one per flight is what takes the time.
+    const { engine, w, step, hurt } = fly(640);
     for (let x = 30; x <= 1250; x += 20) {
-      const { w, step, hurt } = fly(x);
+      resetWorldHazards(w);
+      w.stageDamageTakenBySource = {};
+      w.player.x = x;
+      w.player.invulnTimer = 0;
+      w.enemies[0].fireCooldown = 0;
+      w.enemies[0].bossStepIndex = 0;
+      let struck = false;
       let threatened = 0;
       for (let i = 0; i < 60 * 5; i += 1) {
         step();
         const h = w.processions[0];
+        if (!h && struck) break;
         if (!h) continue;
+        struck = true;
         const n = Array.from({ length: h.strikeCount }, (_, k) => k).find((k) => getStrikeIn(h, k) > 0);
         if (n === undefined) continue;
         const { xs, width } = getStrikeColumns(w, h, n);
@@ -81,9 +92,11 @@ describe("Birman's Procession", () => {
         const right = mine + width > 1270 ? false : mine < 10 || w.player.x > mine + width / 2;
         w.player.x += (right ? 1 : -1) * SLOWEST * DT;
       }
+      expect(struck).toBe(true);
       expect(hurt(), `from x ${x}`).toBe(0);
     }
-  });
+    engine.destroy();
+  }, 30_000);
 
   it('hits whoever never moves, twice in six strikes', () => {
     const { step, hurt } = fly(640);
