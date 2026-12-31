@@ -10,7 +10,7 @@ import {
   type MoonEclipseHazard,
 } from '../engineState';
 import { hasActiveCardTableAttack } from '../engine/hazardsSystem';
-import { getEclipseEnd, getEclipseTurnRate } from '../engine/nyxHazards';
+import { getEclipseMaxTurn } from '../engine/nyxHazards';
 import { clampArenaX, clampArenaY, isInsideArena } from '../engine/spawnDirector';
 import {
   computeHitJolt,
@@ -36,6 +36,9 @@ import type { EnemyArchetypeHandler } from './types';
 const ECLIPSE_HALF_WIDTH = 85;
 const ECLIPSE_RISE_SEC = 1.2;
 const ECLIPSE_FLARES = 3;
+const ECLIPSE_ELITE_FLARES = 4;
+/** Contessa Corona, phase 2: the wait before the flare that burns the shade instead. */
+const ECLIPSE_TOTALITY_SEC = 0.9;
 const ECLIPSE_FLARE_GAP_SEC = 0.6;
 const ECLIPSE_BURN_SEC = 0.15;
 const ECLIPSE_REST_SEC = 6;
@@ -47,6 +50,9 @@ const ECLIPSE_REACH = 160;
 const ECLIPSE_MIN_RANGE = 200;
 const ECLIPSE_SHOTS = 3;
 const ECLIPSE_SHOT_GAP_SEC = 1.6;
+/** The ace fires threes, faster. */
+const ECLIPSE_ACE_SHOTS = 4;
+const ECLIPSE_ACE_SHOT_GAP_SEC = 1.1;
 
 const TUXEDO_EN_GARDE_SEC = 0.55;
 /** The dash line follows the player until this much of the stance is left. */
@@ -54,6 +60,11 @@ const TUXEDO_LOCK_SEC = 0.25;
 const TUXEDO_DASH_SEC = 0.75;
 const TUXEDO_DASH_LEN = 460;
 const TUXEDO_PASS_DIST = 90;
+/** Later cuts of an ace's set each open this much after the one before. */
+const TUXEDO_ACE_STAGGER_SEC = 0.35;
+const TUXEDO_ACE_EN_GARDE_SEC = 0.9;
+/** Distance from the middle of the triangle to its sides. */
+const TUXEDO_TRIANGLE_INNER = 110;
 const TUXEDO_CUT_HOLD_SEC = 0.6;
 const TUXEDO_CUT_BURST_SEC = 0.15;
 const TUXEDO_CUT_HALF_WIDTH = 26;
@@ -91,6 +102,13 @@ function getHeldArea(world: EngineWorldState): { x: number; y: number } | null {
   return ship && !ship.destroyed && !ship.delivered ? ship : null;
 }
 
+/** One moon at a time, and never together with another rule-changing attack. */
+function canRaiseMoon(world: EngineWorldState): boolean {
+  return (
+    world.moonEclipses.length === 0 && world.eclipseCooldown <= 0 && !world.trick && !hasActiveCardTableAttack(world)
+  );
+}
+
 function raiseMoon(world: EngineWorldState, e: EnemyUnit): void {
   const p = world.player;
   const dist = Math.hypot(p.x - e.x, p.y - e.y);
@@ -106,15 +124,22 @@ function raiseMoon(world: EngineWorldState, e: EnemyUnit): void {
     halfWidth: ECLIPSE_HALF_WIDTH,
     age: 0,
     riseSec: ECLIPSE_RISE_SEC,
-    flareCount: ECLIPSE_FLARES,
-    flareGapSec: ECLIPSE_FLARE_GAP_SEC,
+    flares: Array.from({ length: e.isElite && !e.isMiniboss ? ECLIPSE_ELITE_FLARES : ECLIPSE_FLARES }, (_, i) => ({
+      at: i * ECLIPSE_FLARE_GAP_SEC,
+      inverted: false,
+    })),
     burnSec: ECLIPSE_BURN_SEC,
+    // An elite's band turns back after its second flare.
+    turnBackAt: e.isElite && !e.isMiniboss ? ECLIPSE_FLARE_GAP_SEC + ECLIPSE_BURN_SEC : undefined,
+    twoSided: Boolean(e.isMiniboss),
     damage: atk.damage,
     accuracy: atk.accuracy,
     hasHitPlayer: false,
     flaresHeard: 0,
     sourceLabel: 'void_eclipse.flare',
   };
+  const turnSec = h.turnBackAt ?? h.flares.at(-1)!.at + h.burnSec;
+  if (e.isMiniboss && e.phase >= 2) h.flares.push({ at: h.flares.at(-1)!.at + ECLIPSE_TOTALITY_SEC, inverted: true });
 
   // An event's area gets the shade, as long as the player is near enough to reach it.
   const held = getHeldArea(world);
@@ -124,14 +149,13 @@ function raiseMoon(world: EngineWorldState, e: EnemyUnit): void {
   } else {
     const side = Math.min(ECLIPSE_MIN_SIDE + Math.random() * (ECLIPSE_MAX_SIDE - ECLIPSE_MIN_SIDE), dist * 0.75);
     const swing = Math.asin(side / dist);
-    const burnTime = getEclipseEnd(h) - h.riseSec;
     const first = Math.random() < 0.5 ? 1 : -1;
     // Any side and turn whose shade stays inside the sky will do; failing that, it falls on the player.
     const options = ([first, -first] as const).flatMap((s) =>
       ([h.turnDir, -h.turnDir] as (1 | -1)[]).map((turnDir) => ({ angle: toPlayer + s * swing, turnDir }))
     );
     const fair = options.find(({ angle, turnDir }) => {
-      const turned = angle + getEclipseTurnRate({ ...h, turnDir }, dist) * burnTime;
+      const turned = angle + turnDir * getEclipseMaxTurn(dist) * turnSec;
       return hasShelter(world, e, angle, ECLIPSE_REACH) && hasShelter(world, e, turned, Infinity);
     });
     if (fair) Object.assign(h, fair);
@@ -144,6 +168,8 @@ function raiseMoon(world: EngineWorldState, e: EnemyUnit): void {
 /**
  * Eclipse Chartreux (`void_eclipse`): heavy and armoured. Raises a black moon that throws a band of
  * shadow across the sky, then burns everything outside it three times while the band slowly turns.
+ * Elite: a fourth flare, and the band turns back after the second.
+ * Ace (Contessa Corona): the band runs both ways. In phase 2 one last flare burns the band instead.
  */
 export const voidEclipseHandler: EnemyArchetypeHandler = {
   kind: 'void_eclipse',
@@ -171,8 +197,10 @@ export const voidEclipseHandler: EnemyArchetypeHandler = {
       e.vx = 0;
       e.vy = 0;
       e.dashTimer = ECLIPSE_REST_SEC;
-      e.burstShotsLeft = ECLIPSE_SHOTS;
+      e.burstShotsLeft = e.isMiniboss ? ECLIPSE_ACE_SHOTS : ECLIPSE_SHOTS;
       e.fireCooldown = 1;
+      // Her signature waits for the moon to set.
+      e.aceSpecialCooldown = Math.max(e.aceSpecialCooldown ?? 0, 1.5);
       return 'keep';
     }
 
@@ -183,9 +211,8 @@ export const voidEclipseHandler: EnemyArchetypeHandler = {
     const p = world.player;
     if (
       e.dashTimer <= 0 &&
-      world.moonEclipses.length === 0 &&
-      world.eclipseCooldown <= 0 &&
-      !hasActiveCardTableAttack(world) &&
+      (e.aceSpecialTelegraph ?? 0) <= 0 &&
+      canRaiseMoon(world) &&
       Math.hypot(p.x - e.x, p.y - e.y) >= ECLIPSE_MIN_RANGE
     ) {
       raiseMoon(world, e);
@@ -196,23 +223,26 @@ export const voidEclipseHandler: EnemyArchetypeHandler = {
     if (e.fireCooldown <= 0 && (e.burstShotsLeft ?? 0) > 0) {
       e.burstShotsLeft = (e.burstShotsLeft ?? 1) - 1;
       // Parked once he is done: a spent cat must not hold one of the squad's turns to shoot.
-      e.fireCooldown = e.burstShotsLeft > 0 ? ECLIPSE_SHOT_GAP_SEC : 99;
+      e.fireCooldown = e.burstShotsLeft > 0 ? (e.isMiniboss ? ECLIPSE_ACE_SHOT_GAP_SEC : ECLIPSE_SHOT_GAP_SEC) : 99;
       e.recoilTimer = 0.16;
-      spawnEnemyBullet(
-        world,
-        e.x + Math.cos(angleToPlayer) * 24,
-        e.y + Math.sin(angleToPlayer) * 24,
-        angleToPlayer,
-        150,
-        ENEMY_BULLET_RADII.void_orb,
-        'void_orb',
-        getScaledEnemyAttack('regular_shot', e.level, e.isElite || Boolean(e.isMiniboss)),
-        7,
-        undefined,
-        undefined,
-        false,
-        'void_eclipse'
-      );
+      for (const off of e.isMiniboss ? [-0.28, 0, 0.28] : [0]) {
+        const aim = angleToPlayer + off;
+        spawnEnemyBullet(
+          world,
+          e.x + Math.cos(aim) * 24,
+          e.y + Math.sin(aim) * 24,
+          aim,
+          e.isMiniboss ? 185 : 150,
+          ENEMY_BULLET_RADII.void_orb,
+          'void_orb',
+          getScaledEnemyAttack('regular_shot', e.level, e.isElite || Boolean(e.isMiniboss)),
+          7,
+          undefined,
+          undefined,
+          false,
+          'void_eclipse'
+        );
+      }
     }
     return 'keep';
   },
@@ -254,13 +284,24 @@ export const voidEclipseHandler: EnemyArchetypeHandler = {
   },
 };
 
+type CutLeg = NonNullable<EnemyUnit['cutLegs']>[number];
+
+/** How far a line from (x, y) can run before it comes within 60px of a wall. */
+function roomAlong(world: EngineWorldState, x: number, y: number, angle: number): number {
+  const ab = world.arenaBounds;
+  const ux = Math.cos(angle);
+  const uy = Math.sin(angle);
+  const roomX = ux > 0 ? (ab.maxX - 60 - x) / ux : ux < 0 ? (ab.minX + 60 - x) / ux : Infinity;
+  const roomY = uy > 0 ? (ab.maxY - 60 - y) / uy : uy < 0 ? (ab.minY + 60 - y) / uy : Infinity;
+  return Math.max(0, Math.min(roomX, roomY));
+}
+
 /**
- * Aims the dash along a line that passes 90px from the player, on the side they are flying to.
+ * A dash along a line that passes 90px from the player, on the side they are flying to.
  * Tries the other side when the walls leave too little room.
  */
-function aimDash(e: EnemyUnit, world: EngineWorldState): void {
+function aimDash(e: EnemyUnit, world: EngineWorldState): CutLeg {
   const p = world.player;
-  const ab = world.arenaBounds;
   const dist = Math.hypot(p.x - e.x, p.y - e.y);
   const toPlayer = Math.atan2(p.y - e.y, p.x - e.x);
   const swing = Math.asin(Math.min(0.95, TUXEDO_PASS_DIST / Math.max(1, dist)));
@@ -270,23 +311,105 @@ function aimDash(e: EnemyUnit, world: EngineWorldState): void {
   let best = { len: -1, angle: toPlayer, side };
   for (const s of [side, -side]) {
     const angle = toPlayer + s * swing;
-    const ux = Math.cos(angle);
-    const uy = Math.sin(angle);
-    const roomX = ux > 0 ? (ab.maxX - 60 - e.x) / ux : ux < 0 ? (ab.minX + 60 - e.x) / ux : Infinity;
-    const roomY = uy > 0 ? (ab.maxY - 60 - e.y) / uy : uy < 0 ? (ab.minY + 60 - e.y) / uy : Infinity;
-    const len = Math.max(0, Math.min(TUXEDO_DASH_LEN, roomX, roomY));
+    const len = Math.min(TUXEDO_DASH_LEN, roomAlong(world, e.x, e.y, angle));
     if (len > best.len) best = { len, angle, side: s };
     if (len >= dist) break;
   }
   e.burstDir = best.side;
-  e.telegraphAngle = best.angle;
-  e.blinkTargetX = e.x + Math.cos(best.angle) * best.len;
-  e.blinkTargetY = e.y + Math.sin(best.angle) * best.len;
+  return { x1: e.x, y1: e.y, x2: e.x + Math.cos(best.angle) * best.len, y2: e.y + Math.sin(best.angle) * best.len };
+}
+
+/** An elite's second dash: square across the first, 90px from the player, from the end nearer to him. */
+function crossDash(e: EnemyUnit, world: EngineWorldState, first: CutLeg): CutLeg {
+  const p = world.player;
+  const ab = world.arenaBounds;
+  const along = Math.atan2(first.y2 - first.y1, first.x2 - first.x1);
+  const drift = p.vx * Math.cos(along) + p.vy * Math.sin(along);
+  const side = Math.abs(drift) > 30 ? Math.sign(drift) : 1;
+  const mx = clampTo(p.x + Math.cos(along) * TUXEDO_PASS_DIST * side, ab.minX + 60, ab.maxX - 60);
+  const my = clampTo(p.y + Math.sin(along) * TUXEDO_PASS_DIST * side, ab.minY + 60, ab.maxY - 60);
+  const [a, b] = [along + Math.PI / 2, along - Math.PI / 2].map((angle) => {
+    const len = Math.min(TUXEDO_DASH_LEN / 2, roomAlong(world, mx, my, angle));
+    return { x: mx + Math.cos(angle) * len, y: my + Math.sin(angle) * len };
+  });
+  const [from, to] = Math.hypot(a.x - e.x, a.y - e.y) <= Math.hypot(b.x - e.x, b.y - e.y) ? [a, b] : [b, a];
+  return { x1: from.x, y1: from.y, x2: to.x, y2: to.y };
+}
+
+/** Count Midnight: a triangle around the player, and in phase 2 one more cut through its middle. */
+function triangleDashes(e: EnemyUnit, world: EngineWorldState): CutLeg[] {
+  const p = world.player;
+  const ab = world.arenaBounds;
+  const reach = TUXEDO_TRIANGLE_INNER * 2;
+  const cx = clampTo(p.x, ab.minX + reach + 60, ab.maxX - reach - 60);
+  const cy = clampTo(p.y, ab.minY + reach + 60, ab.maxY - reach - 60);
+  const toCat = Math.atan2(e.y - cy, e.x - cx);
+  const [a, b, c] = [0, 1, 2].map((k) => {
+    const angle = toCat + (k * Math.PI * 2) / 3;
+    return { x: cx + Math.cos(angle) * reach, y: cy + Math.sin(angle) * reach };
+  });
+  const leg = (from: { x: number; y: number }, to: { x: number; y: number }): CutLeg => ({ x1: from.x, y1: from.y, x2: to.x, y2: to.y });
+  const legs = [leg(a, b), leg(b, c), leg(c, a)];
+  if (e.phase >= 2) legs.push(leg(a, { x: (b.x + c.x) / 2, y: (b.y + c.y) / 2 }));
+  return legs;
+}
+
+function clampTo(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function enGarde(e: EnemyUnit, sec: number): void {
+  e.dashState = 'telegraph';
+  e.fireCooldown = 99;
+  e.dashTimer = sec;
+  e.telegraphTimer = sec;
+  e.vx = 0;
+  e.vy = 0;
+}
+
+function startDash(e: EnemyUnit, world: EngineWorldState): void {
+  const leg = e.cutLegs![e.cutLeg ?? 0];
+  const len = Math.hypot(leg.x2 - leg.x1, leg.y2 - leg.y1);
+  const dashSec = Math.max(0.2, (TUXEDO_DASH_SEC * len) / TUXEDO_DASH_LEN);
+  const atk = getScaledEnemyAttack('regular_shot', e.level, e.isElite || Boolean(e.isMiniboss));
+  e.x = leg.x1;
+  e.y = leg.y1;
+  e.telegraphTimer = 0;
+  e.dashState = 'dash_slash';
+  e.dashTimer = dashSec;
+  e.dashVx = (leg.x2 - leg.x1) / dashSec;
+  e.dashVy = (leg.y2 - leg.y1) / dashSec;
+  world.fencingCuts.push({
+    ownerEnemyId: e.id,
+    ownerKind: 'void_tuxedo',
+    x1: leg.x1,
+    y1: leg.y1,
+    x2: leg.x1,
+    y2: leg.y1,
+    dashLeft: dashSec,
+    endX: leg.x2,
+    endY: leg.y2,
+    held: Boolean(e.isElite || e.isMiniboss),
+    age: 0,
+    holdSec: TUXEDO_CUT_HOLD_SEC,
+    burstSec: TUXEDO_CUT_BURST_SEC,
+    halfWidth: TUXEDO_CUT_HALF_WIDTH,
+    damage: atk.damage,
+    accuracy: atk.accuracy,
+    hasHitPlayer: false,
+    burstSoundPlayed: false,
+    sourceLabel: 'void_tuxedo.cut',
+  });
+  soundEngine.playCleaverSlash();
+  spawnExplosionParticles(world, e.x, e.y, '#FDE68A', 7);
 }
 
 /**
  * Eclipse Tuxedo (`void_tuxedo`): a duelist with a monocle. Salutes, dashes past the player and
  * leaves a hair-thin cut in the sky, which opens wide a moment later. Meanwhile he aims one lance.
+ * Elite: a second dash across the first; both cuts open together.
+ * Ace (Count Midnight): three cuts around the player that open in the order he drew them, so the
+ * middle is safe. In phase 2 a fourth splits the middle and opens last.
  * His sprite stands upright facing the viewer, so it is never turned toward the player.
  */
 export const voidTuxedoHandler: EnemyArchetypeHandler = {
@@ -309,6 +432,8 @@ export const voidTuxedoHandler: EnemyArchetypeHandler = {
   update(e, { world }, dt, angleToPlayer, canFire) {
     e.dashState ??= 'approach';
     e.angle = angleToPlayer;
+    // His signature volley belongs between two sets.
+    if (e.dashState !== 'approach') e.aceSpecialCooldown = Math.max(e.aceSpecialCooldown ?? 0, 0.6);
 
     if (e.dashState === 'approach') {
       steerOrbitBand(e, world, dt, 200, 310, 150);
@@ -322,51 +447,20 @@ export const voidTuxedoHandler: EnemyArchetypeHandler = {
         e.fireCooldown = 0.22 + Math.random() * 0.16;
         return 'keep';
       }
-      e.dashState = 'telegraph';
-      e.fireCooldown = 99;
-      e.dashTimer = TUXEDO_EN_GARDE_SEC;
-      e.telegraphTimer = TUXEDO_EN_GARDE_SEC;
-      e.vx = 0;
-      e.vy = 0;
-      aimDash(e, world);
+      e.cutLeg = 0;
+      e.cutLegs = e.isMiniboss ? triangleDashes(e, world) : [aimDash(e, world)];
+      enGarde(e, e.isMiniboss ? TUXEDO_ACE_EN_GARDE_SEC : TUXEDO_EN_GARDE_SEC);
       soundEngine.playRailSnap();
     } else if (e.dashState === 'telegraph') {
       e.dashTimer = (e.dashTimer ?? 0) - dt;
       e.telegraphTimer = Math.max(0, e.dashTimer);
-      if (e.dashTimer > TUXEDO_LOCK_SEC) aimDash(e, world);
-      if (e.dashTimer > 0) return 'keep';
-
-      const tx = e.blinkTargetX ?? e.x;
-      const ty = e.blinkTargetY ?? e.y;
-      const len = Math.hypot(tx - e.x, ty - e.y);
-      const dashSec = Math.max(0.2, (TUXEDO_DASH_SEC * len) / TUXEDO_DASH_LEN);
-      const atk = getScaledEnemyAttack('regular_shot', e.level, e.isElite || Boolean(e.isMiniboss));
-      e.dashState = 'dash_slash';
-      e.dashTimer = dashSec;
-      e.dashVx = (tx - e.x) / dashSec;
-      e.dashVy = (ty - e.y) / dashSec;
-      world.fencingCuts.push({
-        ownerEnemyId: e.id,
-        ownerKind: 'void_tuxedo',
-        x1: e.x,
-        y1: e.y,
-        x2: e.x,
-        y2: e.y,
-        dashLeft: dashSec,
-        endX: tx,
-        endY: ty,
-        age: 0,
-        holdSec: TUXEDO_CUT_HOLD_SEC,
-        burstSec: TUXEDO_CUT_BURST_SEC,
-        halfWidth: TUXEDO_CUT_HALF_WIDTH,
-        damage: atk.damage,
-        accuracy: atk.accuracy,
-        hasHitPlayer: false,
-        burstSoundPlayed: false,
-        sourceLabel: 'void_tuxedo.cut',
-      });
-      soundEngine.playCleaverSlash();
-      spawnExplosionParticles(world, e.x, e.y, '#FDE68A', 7);
+      if (!e.isMiniboss && !e.cutLeg && e.dashTimer > TUXEDO_LOCK_SEC) e.cutLegs = [aimDash(e, world)];
+      // Glides to where the line starts, and stands there for the last moment.
+      const leg = e.cutLegs![e.cutLeg ?? 0];
+      const left = Math.max(dt, e.dashTimer - 0.15);
+      e.x += (leg.x1 - e.x) * Math.min(1, dt / left);
+      e.y += (leg.y1 - e.y) * Math.min(1, dt / left);
+      if (e.dashTimer <= 0) startDash(e, world);
     } else if (e.dashState === 'dash_slash') {
       const step = Math.min(dt, e.dashTimer ?? 0);
       e.dashTimer = (e.dashTimer ?? 0) - dt;
@@ -384,6 +478,23 @@ export const voidTuxedoHandler: EnemyArchetypeHandler = {
         spawnParticle(world, e.x, e.y, -e.vx * 0.18, (Math.random() - 0.5) * 28, 2.2, 0.22, '#FDE68A', 0.9, 'spark');
       }
       if (e.dashTimer > 0) return 'keep';
+      e.cutLeg = (e.cutLeg ?? 0) + 1;
+      if (e.isElite && !e.isMiniboss && e.cutLeg === 1) {
+        e.cutLegs!.push(crossDash(e, world, e.cutLegs![0]));
+        enGarde(e, TUXEDO_EN_GARDE_SEC);
+        return 'keep';
+      }
+      if (e.cutLeg < e.cutLegs!.length) {
+        startDash(e, world);
+        return 'keep';
+      }
+      // The set is drawn: an elite's cuts open together, an ace's one after another.
+      world.fencingCuts
+        .filter((h) => h.ownerEnemyId === e.id && h.held)
+        .forEach((h, i) => {
+          h.held = false;
+          h.age = e.isMiniboss ? -i * TUXEDO_ACE_STAGGER_SEC : 0;
+        });
       e.dashState = 'lunge';
       e.dashTimer = TUXEDO_LANCE_SEC;
       e.telegraphTimer = TUXEDO_LANCE_SEC;
@@ -417,9 +528,8 @@ export const voidTuxedoHandler: EnemyArchetypeHandler = {
       e.recoilTimer = 0.16;
       spawnBlastRing(world, e.x, e.y, 32, '#FDE68A', false);
       e.dashState = 'approach';
-      e.blinkTargetX = undefined;
-      e.blinkTargetY = undefined;
-      e.fireCooldown = e.isMiniboss ? 1.6 : Math.max(2.3, 3 - world.wave * 0.06);
+      e.cutLegs = undefined;
+      e.fireCooldown = e.isMiniboss ? 3 : Math.max(2.3, 3 - world.wave * 0.06);
     }
     return 'keep';
   },
@@ -429,43 +539,32 @@ export const voidTuxedoHandler: EnemyArchetypeHandler = {
   },
 
   drawUnderlay(ctx, e, _totalTime, projectileOutlines) {
-    if (
-      e.dashState === 'telegraph' &&
-      e.telegraphTimer > 0 &&
-      e.blinkTargetX !== undefined &&
-      e.blinkTargetY !== undefined
-    ) {
-      const prog = 1 - Math.min(1, e.telegraphTimer / TUXEDO_EN_GARDE_SEC);
+    const dashing = e.dashState === 'dash_slash';
+    if (e.cutLegs && (dashing || e.dashState === 'telegraph')) {
+      // Every dash still to come.
+      const prog = dashing ? 1 : 1 - Math.min(1, e.telegraphTimer / TUXEDO_EN_GARDE_SEC);
       ctx.save();
-      // The dash line
+      ctx.lineWidth = 2.4;
       ctx.strokeStyle = projectileOutlines
         ? `rgba(253, 230, 138, ${(0.52 + prog * 0.44).toFixed(2)})`
         : `rgba(221, 214, 254, ${(0.42 + prog * 0.5).toFixed(2)})`;
-      ctx.lineWidth = e.isMiniboss ? 3.2 : 2.2;
-      ctx.setLineDash([12, 6]);
-      ctx.beginPath();
-      ctx.moveTo(e.x, e.y);
-      ctx.lineTo(e.blinkTargetX, e.blinkTargetY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Fencing destination chevron
-      const ang = Math.atan2(e.blinkTargetY - e.y, e.blinkTargetX - e.x);
-      ctx.strokeStyle = `rgba(253, 230, 138, ${(0.65 + prog * 0.35).toFixed(2)})`;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(
-        e.blinkTargetX - Math.cos(ang - 0.55) * 14,
-        e.blinkTargetY - Math.sin(ang - 0.55) * 14
-      );
-      ctx.lineTo(e.blinkTargetX, e.blinkTargetY);
-      ctx.lineTo(
-        e.blinkTargetX - Math.cos(ang + 0.55) * 14,
-        e.blinkTargetY - Math.sin(ang + 0.55) * 14
-      );
-      ctx.stroke();
+      for (const leg of e.cutLegs.slice((e.cutLeg ?? 0) + (dashing ? 1 : 0))) {
+        const angle = Math.atan2(leg.y2 - leg.y1, leg.x2 - leg.x1);
+        ctx.setLineDash([12, 6]);
+        ctx.beginPath();
+        ctx.moveTo(leg.x1, leg.y1);
+        ctx.lineTo(leg.x2, leg.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(leg.x2 - Math.cos(angle - 0.55) * 14, leg.y2 - Math.sin(angle - 0.55) * 14);
+        ctx.lineTo(leg.x2, leg.y2);
+        ctx.lineTo(leg.x2 - Math.cos(angle + 0.55) * 14, leg.y2 - Math.sin(angle + 0.55) * 14);
+        ctx.stroke();
+      }
       ctx.restore();
-    } else if (e.dashState === 'lunge') {
+    }
+    if (e.dashState === 'lunge') {
       const prog = 1 - e.telegraphTimer / TUXEDO_LANCE_SEC;
       ctx.save();
       ctx.strokeStyle = `rgba(253, 230, 138, ${(0.35 + prog * 0.55).toFixed(2)})`;

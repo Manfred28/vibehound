@@ -83,9 +83,9 @@ export type Threat =
       y: number;
       angle: number;
       turn: number;
-      turnFrom: number;
       hw: number;
-      flares: number[];
+      twoSided: boolean;
+      flares: { at: number; inverted: boolean }[];
       burn: number;
       damage: number;
     }
@@ -436,10 +436,10 @@ export const HAZARD_READERS: Record<string, HazardReader> = {
         x: h.x,
         y: h.y,
         angle: h.angle,
-        turn: first > 0 ? 0 : getEclipseTurnRate(h, Math.hypot(w.player.x - h.x, w.player.y - h.y)),
-        turnFrom: Math.max(0, first),
+        turn: getEclipseTurnRate(h, Math.hypot(w.player.x - h.x, w.player.y - h.y)),
         hw: h.halfWidth,
-        flares: Array.from({ length: h.flareCount }, (_, i) => first + i * h.flareGapSec).filter((t) => t + h.burnSec > 0),
+        twoSided: h.twoSided,
+        flares: h.flares.map((f) => ({ at: first + f.at, inverted: f.inverted })).filter((f) => f.at + h.burnSec > 0),
         burn: h.burnSec,
         damage: h.damage,
       });
@@ -449,6 +449,7 @@ export const HAZARD_READERS: Record<string, HazardReader> = {
     for (const h of w.fencingCuts) {
       if (h.hasHitPlayer) continue;
       const fuse = getCutFuse(h);
+      if (fuse === Infinity) continue;
       out.push({
         kind: 'segment',
         x1: h.x1,
@@ -580,8 +581,8 @@ function readEnemy(e: EnemyUnit, out: Threat[]): void {
         kind: 'segment',
         x1: e.x,
         y1: e.y,
-        x2: e.blinkTargetX ?? e.x,
-        y2: e.blinkTargetY ?? e.y,
+        x2: e.cutLegs?.at(-1)?.x2 ?? e.x,
+        y2: e.cutLegs?.at(-1)?.y2 ?? e.y,
         hw: e.radius * BODY_SCALE,
         from: t,
         to: t + 0.75,
