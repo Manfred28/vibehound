@@ -31,5 +31,5 @@
 
 - `flight-sim`: Buster's Last Flight 75% cleared before, 80% after (40 flights each, noise). Keeping Time is identical, since its cats only fire on the beat.
 - `procession.test.ts` steps aside at 291px/s from every 20px of the sky without a roll, for regulars, elites and the ace.
-- STRAYLAB
+- `stray-lab`, 600 flights: 2.19 ± 0.31 in Act 1, 2.61 ± 0.39 in Act 2, 3.06 ± 0.55 in Act 3, against a limit of 2.5. She moves from the Act 2 pool to the Act 1 pool. Both results are close to the limit.
 - **Not played by hand yet.** Revisit if players have to stare at the markings instead of feeling the beat.
