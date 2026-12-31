@@ -96,7 +96,7 @@ export function PlaneSelectScreen({
       <main className="relative z-10 flex-1 min-h-0 overflow-y-auto hangar-scroll px-3 sm:px-8 pb-3 wh-safe-bottom">
         <div className="min-h-full max-w-[1280px] mx-auto flex flex-col-reverse sm:grid sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-4 sm:gap-8 short:gap-4 sm:items-center">
           <div className="space-y-3 sm:space-y-5 short:space-y-2">
-            <div className="grid grid-cols-4 gap-2 sm:gap-3">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-3">
               {ALL_STARTER_PLANE_IDS.map((id, i) => {
                 const unlocked = isPilotUnlocked(meta, id);
                 const isSelected = selectedPlane === id;

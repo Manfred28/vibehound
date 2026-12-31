@@ -13,6 +13,7 @@ import {
   spawnFireZone,
   spawnVortexZone,
 } from '../engineState';
+import { queueMineEcho } from '../relics/twinMainspring';
 import type { TriggerBinding } from '../types';
 import type { ZoneTriggerTransfer } from '../world/ordnanceTypes';
 import { blastEnemies } from './blastHit';
@@ -166,6 +167,7 @@ export function detonateSkyMine(
     onEnemyDeath,
   });
 
+  queueMineEcho(world, b.x, b.y, rad, b.damage);
   spawnBlastRing(world, b.x, b.y, rad, '#F59E0B', true, 'mine', undefined, b.visualPower);
   spawnExplosionParticles(world, b.x, b.y, '#FBBF24', 13);
   soundEngine.playAirburstPop();

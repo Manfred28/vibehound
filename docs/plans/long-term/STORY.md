@@ -350,6 +350,13 @@ Four beats each. They play at the Post on a landing with that pilot.
 3. *After S7*. **Mottle**: "The four pieces I dissolved. I would like to be told that they were not important." **Odile**: "I would like to tell you that."
 4. *After the ending*. **Mottle**: "I have made four replacements. They are not quite right." **Solarius**: "They are a shade warm. Leave them."
 
+### Tilda Tock: "It is a clock"
+*A clockmaker who is never in a hurry. She made the mainspring in S6, and does not know whose it was.*
+1. *Joins (P36)*. **Tilda**: "Somebody once ordered a mainspring from me as long as this street. No name on the form. Paid in stamps." **Odile**: "Did they say what it was for?" **Tilda**: "No. There is no clock that big. I have been listening for one ever since." *(After S6 she knows the Treasury has it; after S11 she asks to hear it run.)*
+2. *First win with her, or her fifth landing*. **Tilda**: "Everybody up there is in such a rush. I put a thing down, I wait, and they fly into it."
+3. *After S7*. **Tilda**: "I listened to the hum all night with a stopwatch. It slows down a little every hour." **Barnaby**: "Slows down until what?" **Tilda**: "That is what I do not like about it."
+4. *After the ending*. **Tilda**: "It loses four seconds a day." **Buster**: "I never noticed." **Tilda**: "No. I left it. It sounds happier that way."
+
 ### Barnaby
 He carries the main beats. His own thread is **anger he will not admit**: "You knew he was alive" in S7, "Odile. You knew this too" in S9, and at last "I was angry" in S10. C9 Dead Stick is his quiet moment.
 

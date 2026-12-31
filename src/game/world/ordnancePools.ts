@@ -113,8 +113,10 @@ export function spawnVortexZone(
       slot = z;
       break;
     }
-    if (z.age > oldestAge) {
-      oldestAge = z.age;
+    // Twin Mainspring's second openings make room before anything the player fired.
+    const age = z.isSecond ? z.age + z.duration + 100 : z.age;
+    if (age > oldestAge) {
+      oldestAge = age;
       oldestIdx = i;
     }
   }
@@ -134,6 +136,7 @@ export function spawnVortexZone(
   }
 
   slot.active = true;
+  slot.isSecond = false;
   slot.x = Math.max(48, Math.min(WORLD_W - 48, x));
   slot.y = Math.max(48, Math.min(WORLD_H - 48, y));
   slot.radius = Math.min(112, Math.max(42, radius));

@@ -52,6 +52,7 @@ const ROWS: { label: string; logId: FlightLogId; job?: Partial<FlightJob> }[] = 
   { label: 'C12 Bruiser', logId: 'C12', job: { plane: 'broadhead' } },
   { label: 'C12 Pippa', logId: 'C12', job: { plane: 'swift' } },
   { label: 'C12 Mottle', logId: 'C12', job: { plane: 'moth' } },
+  { label: 'C12 Tilda', logId: 'C12', job: { plane: 'dachshund' } },
 ];
 const rows = ROWS.filter((r) => !only || only.split(',').includes(r.logId));
 

@@ -48,6 +48,10 @@ const PILOT_LANDING_LINES: Partial<Record<StarterPlaneId, readonly string[]>> = 
     'Leave the green bottles outside, Doctor. My desk is still fizzing.',
     'You did not spill a drop today, Doctor. Biscuit?',
   ],
+  dachshund: [
+    'You said four minutes past, Tilda, and four minutes past it is.',
+    'Whatever is ticking in your pocket, dear, please put it on the porch.',
+  ],
 };
 
 /** A beaten boss whose scene has to wait for an earlier one. */

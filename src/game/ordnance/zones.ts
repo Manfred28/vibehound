@@ -15,6 +15,7 @@ import {
   spawnParticle,
 } from '../engineState';
 import type { FireZone, VortexZone } from '../engineState';
+import { reopenVortex } from '../relics/twinMainspring';
 import { fireZoneExpireTriggers } from './bulletTriggers';
 import { triggerStaticCoilArcs } from './chargeStatus';
 import { fireTriggerPayload } from './emitCast';
@@ -184,6 +185,7 @@ export function tickVortexZones(
           vz.rootShotId
         );
       }
+      if (reopenVortex(world, vz)) anyActiveVortex = true;
       continue;
     }
     anyActiveVortex = true;

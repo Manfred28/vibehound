@@ -1,5 +1,5 @@
 /**
- * The Living Post: 16 cross-cast Post vignettes and rotating ambient desk remarks.
+ * The Living Post: 18 cross-cast Post vignettes and rotating ambient desk remarks.
  *
  * Medallions on the Post left rail reflect everyone currently stationed at or
  * visiting Winghound Post. Clicking a character with an unread vignette opens it
@@ -20,6 +20,7 @@ export type PostCastMemberId =
   | 'sgt_bruiser'
   | 'pippa_spark'
   | 'dr_mottle'
+  | 'tilda_tock'
   | 'rook_calloway'
   | 'nyx_void'
   | 'buster_hound'
@@ -317,6 +318,40 @@ export const POST_BANTER: readonly PostBanterEntry[] = [
       ],
     },
   },
+  {
+    id: 'banter_17',
+    speakers: ['tilda_tock'],
+    isAvailable: (m) => isRestored(m, 'P36'),
+    scene: {
+      id: 'banter_17',
+      title: 'The Clock Over the Desk',
+      beats: [],
+      lines: [
+        narrate('Tilda Tock stands on two mail crates and opens the clock over Odile’s desk.'),
+        say('tilda_tock', 'This has been eleven minutes slow for years. I can put it right in a moment.'),
+        say('odile_fairweather', 'Leave it, please. Buster set it. He liked to be told he was early.'),
+        narrate('Tilda closes the little glass door again, very gently.'),
+        say('tilda_tock', 'Then it is not slow. It is his.'),
+      ],
+    },
+  },
+  {
+    id: 'banter_18',
+    speakers: ['tilda_tock', 'pippa_spark'],
+    isAvailable: (m) => isRestored(m, 'P36') && isRestored(m, 'P31'),
+    scene: {
+      id: 'banter_18',
+      title: 'Once Round the Hangar',
+      beats: [],
+      lines: [
+        say('pippa_spark', 'Race you round the hangar, Tilda! Loser washes both planes!'),
+        say('tilda_tock', 'You go on ahead. I will be along.'),
+        narrate('There is a small pop behind the hangar, and then a great deal of soap.'),
+        say('pippa_spark', 'You put a mine full of SOAP on the corner?!'),
+        say('tilda_tock', 'You did say the loser washes the planes. Yours is nearly done.'),
+      ],
+    },
+  },
 ];
 
 const BANTER_BY_ID = new Map(POST_BANTER.map((b) => [b.id, b]));
@@ -345,6 +380,7 @@ const SHORT_LABELS: Record<PostCastMemberId, string> = {
   sgt_bruiser: 'Bruiser',
   pippa_spark: 'Pippa',
   dr_mottle: 'Mottle',
+  tilda_tock: 'Tilda',
   rook_calloway: 'Rook',
   nyx_void: 'Nyx',
   buster_hound: 'Buster',
@@ -372,6 +408,7 @@ export function getPresentPostCast(meta: MetaSaveState): PresentCastMember[] {
   if (isRestored(meta, 'P08')) members.push('sgt_bruiser');
   if (isRestored(meta, 'P31')) members.push('pippa_spark');
   if (isRestored(meta, 'P33')) members.push('dr_mottle');
+  if (isRestored(meta, 'P36')) members.push('tilda_tock');
   if (played(meta, 'S5')) members.push('rook_calloway');
   if (played(meta, 'S8')) members.push('nyx_void');
   if (played(meta, 'S11')) members.push('buster_hound');
@@ -412,6 +449,11 @@ const AMBIENT_DESK_REMARKS: Record<PostCastMemberId, readonly string[]> = {
     'Dr. Mottle corks a pale green phial. "No wind today. Splendid weather for acid."',
     'Dr. Mottle adjusts his spectacles over the chart. "Fascinating things down there. Do bring me some."',
     'Dr. Mottle tips his hat politely. "I have left the dangerous bottles outside."',
+  ],
+  tilda_tock: [
+    'Tilda Tock holds a pocket watch to one long ear. "Nearly. Give it a minute."',
+    'Tilda lines up six tiny screws by size. "Please do not sneeze."',
+    'Tilda pats a round brass case on her lap. "This one is only an egg timer. I think."',
   ],
   rook_calloway: [
     'Rook shuffles a worn deck by the doorway. "It’s quiet out there today. Too quiet, if you ask me."',

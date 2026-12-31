@@ -6,6 +6,7 @@ export const RELIC_LORE: Record<RelicId, string> = {
   riveted_cowling: 'The rivets are Post issue. The plate is much older.',
   slipstream_coil: 'It leans toward the ground, whichever way you hold it.',
   alchemical_condenser: 'Something was kept cool in here for a very long time.',
+  twin_mainspring: 'Two springs in one drum. When the first runs out, the second takes over.',
   afterburn_trail: 'Lamp oil, by the smell. Somebody works down there at night.',
   slipstream_spark: 'It jumps at the same moment every time. Count to four.',
   aerobatic_reserve: 'A flywheel, off something that must not stop.',

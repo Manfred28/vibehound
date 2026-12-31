@@ -8,11 +8,13 @@ import { useState } from 'react';
 import barnabyPortraitUrl from '../assets/images/barnaby_pilot_portrait_v2_1797019761337.jpg';
 import dogPlaneUrl from '../assets/images/plane_barnaby_terrier_1798241414699.jpg';
 import mothPlaneUrl from '../assets/images/plane_alchemist_moth_clean_1798635067823.jpg';
+import dachshundPlaneUrl from '../assets/images/plane_clockwork_dachshund_1798700000000.jpg';
 import broadheadPlaneUrl from '../assets/images/plane_iron_broadhead_v2_1798637634441.jpg';
 import swiftPlaneUrl from '../assets/images/plane_tesla_swift_1798125436507.jpg';
 import mottlePortraitUrl from '../assets/images/portrait_dr_mottle_square_1798526800519.jpg';
 import pippaPortraitUrl from '../assets/images/portrait_pippa_spark_square_1798526798788.jpg';
 import bruiserPortraitUrl from '../assets/images/portrait_sgt_bruiser_square_1798526798466.jpg';
+import tildaPortraitUrl from '../assets/images/portrait_tilda_tock_square_1798700000000.jpg';
 import { getStarterPlane } from '../game/airframes/starterPlanes';
 import { getRelicDef } from '../game/relics/relicCatalog';
 import type { FlatDefenseProfile, RelicId, RunState, StarterPlaneId } from '../game/types';
@@ -26,6 +28,7 @@ export const PILOT_PORTRAIT_BY_PLANE: Record<StarterPlaneId, string> = {
   broadhead: bruiserPortraitUrl,
   swift: pippaPortraitUrl,
   moth: mottlePortraitUrl,
+  dachshund: tildaPortraitUrl,
 };
 
 export const PLANE_SPRITE_BY_PLANE: Record<StarterPlaneId, string> = {
@@ -33,6 +36,7 @@ export const PLANE_SPRITE_BY_PLANE: Record<StarterPlaneId, string> = {
   broadhead: broadheadPlaneUrl,
   swift: swiftPlaneUrl,
   moth: mothPlaneUrl,
+  dachshund: dachshundPlaneUrl,
 };
 
 /** Four embossed brass rivets anchored cleanly inside the corners of a plate or card. */

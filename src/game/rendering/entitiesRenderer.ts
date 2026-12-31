@@ -392,12 +392,14 @@ export function renderPlayer(
     broadhead: atlas.units.player_broadhead,
     swift: atlas.units.player_swift,
     moth: atlas.units.player_moth,
+    dachshund: atlas.units.player_dachshund,
   } as const;
   const scarfColorByPlane = {
     terrier: '#FAF2E2',
     broadhead: '#F43F5E',
     swift: '#38BDF8',
     moth: '#34D399',
+    dachshund: '#A78BFA',
   } as const;
   const chosenSprite = planeSpriteById[world.activePlaneId] ?? atlas.units.player_barnaby;
   const barnabySprite = chosenSprite.ready ? chosenSprite : atlas.units.player_barnaby;
@@ -673,7 +675,7 @@ export function renderPlayer(
         }
       } else {
         const flashHex =
-          planeId === 'swift' ? '#7DD3FC' : planeId === 'moth' ? '#6EE7B7' : '#F5B041';
+          planeId === 'swift' ? '#7DD3FC' : planeId === 'moth' ? '#6EE7B7' : planeId === 'dachshund' ? '#C4B5FD' : '#F5B041';
         ctx.save();
         ctx.translate(0, oy + 2);
         ctx.scale(1, -1);

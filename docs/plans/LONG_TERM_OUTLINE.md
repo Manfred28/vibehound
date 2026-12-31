@@ -41,7 +41,7 @@ So progression is the spending, story is what a page says, and challenges are ho
 | Kind | Examples |
 | --- | --- |
 | Modules and relics, in themed sets | Frost, Acid, Bounce, Lightning, Mines and zones |
-| Pilots | Bruiser, Pippa, Mottle, later a fifth |
+| Pilots | Bruiser, Pippa, Mottle, Tilda Tock |
 | Bosses and enemies | Arachne in Act 1, cavern enemies as a second Act 1 squad |
 | Run options | A draft reroll, choosing the starting relic, a third Wing Reserve slot |
 | Permanent strength | A small set, capped by Ascension rank (below) |

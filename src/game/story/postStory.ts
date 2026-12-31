@@ -126,6 +126,10 @@ const GUEST_HANDOFF_OPENERS: Partial<Record<string, Partial<Record<StarterPlaneI
       'dr_mottle',
       'The Baroness left us with a question. She said to ask your uncle why he never came home.'
     ),
+    dachshund: say(
+      'tilda_tock',
+      'Nyx gave me a message for you, Barnaby. Ask your uncle why he never came home.'
+    ),
   },
   S8: {
     broadhead: say(
@@ -139,6 +143,10 @@ const GUEST_HANDOFF_OPENERS: Partial<Record<string, Partial<Record<StarterPlaneI
     moth: say(
       'dr_mottle',
       'I beat the creature, Postmistress. But then something far bigger moved, underneath her.'
+    ),
+    dachshund: say(
+      'tilda_tock',
+      'Charybdis let me by. Then something under her turned over, very slowly, all the way round.'
     ),
   },
   S9: {
@@ -154,6 +162,10 @@ const GUEST_HANDOFF_OPENERS: Partial<Record<string, Partial<Record<StarterPlaneI
       'dr_mottle',
       'Solarius spoke of a Keeper, who has been a little out of tune since winter.'
     ),
+    dachshund: say(
+      'tilda_tock',
+      'Solarius says the Keeper has been a quarter tone flat since winter. He was quite exact about it.'
+    ),
   },
 };
 
@@ -161,6 +173,7 @@ const GUEST_SHORT_NAME: Record<Exclude<StarterPlaneId, 'terrier'>, string> = {
   broadhead: 'Bruiser',
   swift: 'Pippa',
   moth: 'Mottle',
+  dachshund: 'Tilda',
 };
 
 /** What another pilot adds when they were the one who landed. */
@@ -169,46 +182,55 @@ const GUEST_LINES: Partial<Record<string, Partial<Record<StarterPlaneId, SceneLi
     broadhead: say('sgt_bruiser', "I'd like to hear him answer it."),
     swift: say('pippa_spark', 'She went quiet after. She never goes quiet.'),
     moth: say('dr_mottle', 'A rhetorical question, one hopes.'),
+    dachshund: say('tilda_tock', 'She had that one ready. She has been waiting to ask it.'),
   },
   S2b: {
     broadhead: say('sgt_bruiser', 'That’s no spare part for a plane.'),
     swift: say('pippa_spark', 'Paid in Winghound stamps? Odile, how many sheets did he take?!'),
     moth: say('dr_mottle', 'Bellows move air. Air makes sound. I wonder.'),
+    dachshund: say('tilda_tock', 'Paid in stamps? I had a customer like that once.'),
   },
   S3: {
     broadhead: say('sgt_bruiser', 'Forty yards is a heavy load. He should have asked for an escort.'),
     swift: say('pippa_spark', "Forty yards? That's a big string."),
     moth: say('dr_mottle', 'Silk that strong. I should like the recipe.'),
+    dachshund: say('tilda_tock', 'Forty yards, and every inch of it even. Lovely work.'),
   },
   S4: {
     broadhead: say('sgt_bruiser', 'Knew a bugler like that. Never knew when to stop.'),
     swift: say('pippa_spark', 'I want to hear it. Is that bad?'),
     moth: say('dr_mottle', 'Bell bronze, under all that lead. I owe him an apology.'),
+    dachshund: say('tilda_tock', 'Bells, strings and bellows. That wants something to keep it in time.'),
   },
   S5: {
     broadhead: say('sgt_bruiser', 'He was working. And I wrote him a eulogy.'),
     swift: say('pippa_spark', 'Rook knew? Rook?'),
     moth: say('dr_mottle', 'It is hard to be believed. I sympathise.'),
+    dachshund: say('tilda_tock', 'He kept that to himself all this time. I could not have.'),
   },
   S6: {
     broadhead: say('sgt_bruiser', "He's short of parts. Say where and I'll carry them."),
     swift: say('pippa_spark', "You don't wear out four hundred teeth. Something's chewing them."),
     moth: say('dr_mottle', 'This spring. Then he is in need now.'),
+    dachshund: say('tilda_tock', 'One mainspring. That is mine. I packed it myself.'),
   },
   S7: {
     broadhead: say('sgt_bruiser', 'So we put it back.'),
     swift: say('pippa_spark', "So that's why my pockets are always empty."),
     moth: say('dr_mottle', 'I dissolved four. I shall need to sit down.'),
+    dachshund: say('tilda_tock', 'One machine. So there is a clock that big after all.'),
   },
   S8: {
     broadhead: say('sgt_bruiser', 'Felt a barrage through a mountain once. That was quieter.'),
     swift: say('pippa_spark', "I don't want to go fast near it."),
     moth: say('dr_mottle', 'I tried to guess its weight by ear. I stopped at mountains.'),
+    dachshund: say('tilda_tock', 'I counted between the rolls. The gaps are getting shorter.'),
   },
   S9: {
     broadhead: say('sgt_bruiser', 'For life. And he never said a word to his own escort.'),
     swift: say('pippa_spark', 'I said there was a spring in it. I was nine.'),
     moth: say('dr_mottle', 'Every three hours. No wonder he is flat.'),
+    dachshund: say('tilda_tock', 'Every three hours, for twelve years. That is thirty-five thousand times.'),
   },
 };
 

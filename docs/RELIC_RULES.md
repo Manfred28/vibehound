@@ -1,8 +1,8 @@
 # Relic Design Rules (`RELIC_RULES`)
 
 1. **Fly, Dash, or Order Benders**: Every Relic must meaningfully alter Barrel-Roll behavior, barrel slot ordering, elemental payoff hooks, combat sustain, or Sky Chart economy — never invisible `+3%` spreadsheet filler.
-2. **Seven Relic Buckets (45 Total Relics)**:
-   - **Starter (4)**: Signature plane identity (`lucky_aviator_scarf`, `riveted_cowling`, `slipstream_coil`, `alchemical_condenser`).
+2. **Seven Relic Buckets (46 Total Relics)**:
+   - **Starter (5)**: Signature plane identity (`lucky_aviator_scarf`, `riveted_cowling`, `slipstream_coil`, `alchemical_condenser`, `twin_mainspring`).
    - **Barrel-Roll & Mobility**: `afterburn_trail`, `slipstream_spark`, `aerobatic_reserve`, `gyro_stabilizer`, `windshear_magnet`.
    - **Barrel Order & Trigger Benders**: `hairpin_capacitor`, `shrapnel_fuse`, `palindrome_feed`, `first_strike_primer`, `brass_metronome`, `deadeye_hover`, `split_manifold`, `spring_loaded_breech`, `lone_wolf`.
    - **Elemental & Crit**: `thermal_shock`, `conductive_coupling`, `cryo_prism`, `volatile_primer`, `static_siphon`, `acid_reservoir`.

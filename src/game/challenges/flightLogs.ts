@@ -697,6 +697,11 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
         modules: ['rapid_breech', 'alkahest_catalyst', 'vitriol_ampoule', 'on_hit_trigger', 'blight_wasp'],
         bossHull: 0.82,
       },
+      dachshund: {
+        relics: ['twin_mainspring'],
+        modules: ['homing_vane', 'gravity_vortex', 'on_hit_trigger', 'twin_barrel', 'clockwork_mine'],
+        bossHull: 0.42,
+      },
     },
     spring: { sec: 60, windSec: 42 },
     hull: 100,

@@ -316,7 +316,7 @@ export interface AirframeRetrofitDef {
   slotBased?: boolean;
 }
 
-export type StarterPlaneId = 'terrier' | 'broadhead' | 'swift' | 'moth';
+export type StarterPlaneId = 'terrier' | 'broadhead' | 'swift' | 'moth' | 'dachshund';
 
 export interface StarterPlaneDef {
   id: StarterPlaneId;
@@ -344,11 +344,12 @@ export type RelicBucket =
   | 'boss';
 
 export type RelicId =
-  // Starter Relics (4)
+  // Starter Relics (5)
   | 'lucky_aviator_scarf'
   | 'riveted_cowling'
   | 'slipstream_coil'
   | 'alchemical_condenser'
+  | 'twin_mainspring'
   // Barrel-Roll & Mobility (5)
   | 'afterburn_trail'
   | 'slipstream_spark'

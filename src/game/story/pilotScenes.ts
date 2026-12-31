@@ -28,12 +28,35 @@ const MOTTLE_JOIN_LINES: readonly SceneLine[] = [
   say('dr_mottle', 'I tested metals for the Baroness. One piece hummed when I warmed it. I resigned by post that evening, and did not say why. I have felt rather small about that.'),
 ];
 
+/** She packed the spring for the order in S6, and does not know whose it is until then. */
+function getTildaJoinLines(meta: MetaSaveState): SceneLine[] {
+  if (played(meta, 'S11')) {
+    return [
+      say('tilda_tock', 'I made the big spring you put in down there. I should like to hear it run, if nobody minds.'),
+      say('odile_fairweather', 'Hang your coat up, dear.'),
+    ];
+  }
+  if (played(meta, 'S6')) {
+    return [
+      say('tilda_tock', 'The Treasury has a mainspring in its vault. I made it. Nobody ever told me it had not arrived.'),
+      say('odile_fairweather', 'They did not tell us either, dear.'),
+      say('tilda_tock', 'Then I shall stay until it is delivered. I do not leave a job half done.'),
+    ];
+  }
+  return [
+    say('tilda_tock', 'Somebody once ordered a mainspring from me as long as this street. No name on the form. Paid in stamps.'),
+    say('odile_fairweather', 'Did they say what it was for?'),
+    say('tilda_tock', 'No. There is no clock that big. I have been listening for one ever since.'),
+  ];
+}
+
 export function getJoinScene(planeId: StarterPlaneId, meta: MetaSaveState): PostScene | null {
   const beats = [`join_${planeId}`];
   const id = beats[0];
   if (planeId === 'broadhead') return { id, title: 'Escort Papers', beats, lines: getBruiserJoinLines(meta) };
   if (planeId === 'swift') return { id, title: 'It Ticks', beats, lines: getPippaJoinLines(meta) };
   if (planeId === 'moth') return { id, title: 'One Piece Hummed', beats, lines: MOTTLE_JOIN_LINES };
+  if (planeId === 'dachshund') return { id, title: 'A Very Big Spring', beats, lines: getTildaJoinLines(meta) };
   return null;
 }
 
@@ -101,6 +124,21 @@ const PILOT_ARCS: readonly PilotArc[] = [
   arc('mottle_replacements', 'moth', 'A Shade Warm', (m) => played(m, 'S11'), [
     say('dr_mottle', 'I have made four replacements. They are not quite right.'),
     say('solarius', 'They are a shade warm. Leave them.', 'By wire'),
+  ]),
+  arc('tilda_wait', 'dachshund', 'Four Minutes Past', hasSettledIn('dachshund'), [
+    say('tilda_tock', 'Everybody up there is in such a rush. I put a thing down, I wait, and they fly into it.'),
+    say('odile_fairweather', 'You would have liked Buster. He was never on time in his life.'),
+    say('tilda_tock', 'I would have fixed that.'),
+  ]),
+  arc('tilda_beat', 'dachshund', 'Not a Clock', (m) => played(m, 'S7') && !played(m, 'S11'), [
+    say('tilda_tock', 'I listened to the hum all night with a stopwatch. It slows down a little every hour.'),
+    say('barnaby', 'Slows down until what?'),
+    say('tilda_tock', 'That is what I do not like about it.'),
+  ]),
+  arc('tilda_spring', 'dachshund', 'Four Seconds Slow', (m) => played(m, 'S11'), [
+    say('tilda_tock', 'I went down and listened to my spring. It loses four seconds a day.'),
+    say('buster_hound', 'I never noticed.'),
+    say('tilda_tock', 'No. I left it. It sounds happier that way.'),
   ]),
 ];
 

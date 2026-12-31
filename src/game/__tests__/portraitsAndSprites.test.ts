@@ -16,7 +16,7 @@ import {
 describe('Radio portraits & reactive expressions', () => {
   it('assigns every radio speaker a painted portrait file on disk or an SVG insignia crest', () => {
     const speakerIds = Object.keys(RADIO_SPEAKERS) as RadioSpeakerId[];
-    expect(speakerIds.length).toBe(18);
+    expect(speakerIds.length).toBe(19);
 
     for (const id of speakerIds) {
       const profile = RADIO_SPEAKERS[id];
@@ -200,14 +200,14 @@ describe('Articulated sprite edge feathering', () => {
 });
 
 describe('Combat sprite animation coverage (100% roster)', () => {
-  it('animates 100% of all 50 combat units with 8 verified in-sync 3-frame sheets on disk and 42 articulated units', () => {
+  it('animates 100% of all 51 combat units with 8 verified in-sync 3-frame sheets on disk and 43 articulated units', () => {
     const summary = getCombatSpriteAnimationManifestSummary();
-    // 50 units: 49 previous + Nyx's void_eclipse.
-    expect(summary.totalCombatUnits).toBe(50);
-    expect(summary.animatedUnits).toBe(50);
+    // 51 units: 50 previous + the Clockwork Dachshund.
+    expect(summary.totalCombatUnits).toBe(51);
+    expect(summary.animatedUnits).toBe(51);
     expect(summary.staticUnits).toEqual([]);
     expect(summary.handPaintedSheetUnits.length).toBe(8);
-    expect(summary.articulatedOnlyUnits.length).toBe(42);
+    expect(summary.articulatedOnlyUnits.length).toBe(43);
     expect(summary.articulatedOnlyUnits).toEqual(
       expect.arrayContaining([
         'treasure_cat',

@@ -197,6 +197,7 @@ function getRoster(meta: MetaSaveState): string {
     isPilotUnlocked(meta, 'broadhead') ? 'Bruiser, Mondays.' : '',
     isPilotUnlocked(meta, 'swift') ? 'Pippa, Tuesdays, and do not race it.' : '',
     isPilotUnlocked(meta, 'moth') ? 'Doctor, Wednesdays.' : '',
+    isPilotUnlocked(meta, 'dachshund') ? 'Miss Tock, first of the month, with the oil can.' : '',
     "Mr Calloway, if he'd care for his number back, Thursdays.",
   ];
   return ['For one of you. Now. Lullaby route. Daily service.', ...names.filter(Boolean)].join(' ');

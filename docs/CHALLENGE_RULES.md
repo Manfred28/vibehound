@@ -60,8 +60,9 @@ Flight logs are short sets of prepared stages, opened from their page on Buster'
 | C12 | Bruiser | 27% | 0% | 51/29/53/51/51 | 72/87/43/37/78 |
 | C12 | Pippa | 32% | 31% | 37/27/45/40/47 | 66/78/40/33/48 |
 | C12 | Mottle | 38% | 38% | 40/25/46/44/44 | 68/72/32/44/58 |
+| C12 | Tilda | 28% | 27% | 40/25/46/43/45 | 68/85/48/52/61 |
 
-100 attempts per row, 2026-12-26 (C3, C4 and Mottle 2026-12-28), so a clear rate is good to about 10 points either way. Each stage starts from a slightly different spot. Without that, spawns are seeded and the pilot never hesitates, so most attempts were the same flight and the rates meant little.
+100 attempts per row, 2026-12-26 (C3, C4 and Mottle 2026-12-28, Tilda 2026-12-31), so a clear rate is good to about 10 points either way. Each stage starts from a slightly different spot. Without that, spawns are seeded and the pilot never hesitates, so most attempts were the same flight and the rates meant little.
 
 **Known gaps**
 - Nobody has flown the three-stage versions by hand yet.
