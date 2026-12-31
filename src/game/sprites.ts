@@ -377,11 +377,10 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     pivotX: 0.5,
     pivotY: 0.52,
   },
-  // Stand-in art until Nyx's pack is finished.
   void_eclipse: {
-    src: './src/assets/images/void_maine_coon_1796389380444.jpg',
+    src: './src/assets/images/void_eclipse_1798709400000.jpg',
     articulatedKind: 'shield_brace',
-    maxDim: 310,
+    maxDim: 312,
     pivotX: 0.5,
     pivotY: 0.52,
   },

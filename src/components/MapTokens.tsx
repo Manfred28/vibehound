@@ -44,6 +44,7 @@ import vaultKoratUrl from '../assets/images/vault_korat_1798572370955.jpg';
 import vaultMunchkinUrl from '../assets/images/vault_munchkin_1798572371392.jpg';
 import vaultPersianUrl from '../assets/images/vault_persian_1798572394766.jpg';
 import voidMaineCoonUrl from '../assets/images/void_maine_coon_1796389380444.jpg';
+import voidEclipseUrl from '../assets/images/void_eclipse_1798709400000.jpg';
 import voidSphynxUrl from '../assets/images/void_sphynx_1796389377922.jpg';
 import voidTuxedoUrl from '../assets/images/void_tuxedo_1796389380559.jpg';
 import { getBossPlace, type BiomeActConfig } from '../game/biomes';
@@ -97,7 +98,7 @@ const BIOME_SQUAD_ART: Partial<Record<BossKindId, BiomeSquadArt>> = {
   boss_purrdition: { scout: hellImpUrl, heavy: hellGargoyleUrl, flanker: hellWarlockUrl },
   boss_vault_king: { scout: vaultMunchkinUrl, heavy: vaultPersianUrl, flanker: vaultKoratUrl },
   boss_solarius_light: { scout: lightSeraphUrl, heavy: lightBastionUrl, flanker: lightOracleUrl },
-  boss_nyx_void: { scout: voidSphynxUrl, heavy: voidMaineCoonUrl, flanker: voidTuxedoUrl },
+  boss_nyx_void: { scout: voidSphynxUrl, heavy: voidEclipseUrl, flanker: voidTuxedoUrl },
   boss_maw_leviathan: { scout: voidSphynxUrl, heavy: voidMaineCoonUrl, flanker: voidTuxedoUrl },
 };
 

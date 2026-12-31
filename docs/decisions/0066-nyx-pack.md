@@ -3,7 +3,7 @@
 ## Metadata
 - **Date**: `2026-12-31`
 - **Game/Balance Version**: `1.18.57`
-- **Status**: `Accepted`; the Chartreux still wears the Maine Coon's picture
+- **Status**: `Accepted`; the Chartreux's picture is a repaint of the Bastion Shorthair's
 - **Affected Files**: `src/game/enemies/nyxPackCats.ts`, `src/game/engine/nyxHazards.ts`, `src/game/rendering/nyxHazardsRenderer.ts`, `src/game/tricks/nyxTricks.ts`, `src/game/engine/aceMiniboss.ts`, `src/game/runMap/nodeEncounters.ts`, `src/game/ascension.ts`, `scripts/lib/pilotThreats.ts`
 
 ## Context & Observed Data
