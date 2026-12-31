@@ -212,10 +212,10 @@ export const ENDLESS_DARK_BIOME: BiomeActConfig = {
   bossWaveInterval: 4,
   bossKind: 'boss_nyx_void',
   bossName: 'Arch-Baroness Nyx · Eclipse Cartographer',
-  regularEnemyKinds: ['void_sphynx', 'void_maine_coon', 'void_tuxedo'],
+  regularEnemyKinds: ['void_sphynx', 'void_eclipse', 'void_tuxedo'],
   pickWaveEnemyKind: (waveNum, emphasisKind) =>
     pickWithEmphasis(
-      ['void_sphynx', 'void_maine_coon', 'void_tuxedo'],
+      ['void_sphynx', 'void_eclipse', 'void_tuxedo'],
       waveNum,
       emphasisKind
     ),

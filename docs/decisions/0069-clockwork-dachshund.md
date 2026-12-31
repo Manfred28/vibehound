@@ -1,8 +1,8 @@
-# 0066 — Clockwork Dachshund, a fifth starter plane
+# 0069 — Clockwork Dachshund, a fifth starter plane
 
 ## Metadata
 - **Date**: `2026-12-31`
-- **Game/Balance Version**: `1.18.57`
+- **Game/Balance Version**: `1.18.60`
 - **Status**: `Accepted`
 - **Affected Files**: `src/game/airframes/starterPlanes.ts`, `src/game/relics/twinMainspring.ts`, `src/game/ordnance/zones.ts`, `src/game/ordnance/detonations.ts`, `src/game/world/ordnancePools.ts`, `src/game/meta/chartPages.ts`, `src/game/challenges/flightLogs.ts`, `src/game/story/*`
 
@@ -35,6 +35,7 @@
 | Moth | 63% | 37% |
 | **Dachshund** | **53%** | **13%** |
 
+- Measured again with decisions `0066` to `0068` merged in: Dachshund 53% and 23%, Swift 47% and 17%.
 - On other seeds (50 runs each) the Dachshund won 38% at Ascension 0 and 20% at Ascension 3; Swift won 38% at Ascension 0. The two are the hardest planes to win with.
 - `flight-sim`, C12 over 100 flights: Tilda 28%, Barnaby 31%, Mottle 31%, Bruiser 22%, Pippa 18%.
 - `engine-trace`: identical to before for the four existing planes.

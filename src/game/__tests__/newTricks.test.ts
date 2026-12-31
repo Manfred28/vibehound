@@ -9,6 +9,7 @@ import { buildCombatEncounter, getRegularKinds } from '../runMap/nodeEncounters'
 import { STRAYS } from '../ascension';
 import { LEASH_LENGTH } from '../tricks/spiderTricks';
 import { HAVEN_RADIUS } from '../tricks/act3Tricks';
+import { transitMoons } from '../tricks/nyxTricks';
 import { startTrick, TRICKS } from '../tricks/tricks';
 import type { EnemyKind } from '../world/enemyTypes';
 import type { AscensionLevel, RunNodeType } from '../types';
@@ -199,6 +200,46 @@ describe('Ascension 6: New Tricks', () => {
       w.player.y = again.y;
       while (w.trick === again) engine.step(DT);
       expect(w.stageDamageTakenBySource['light_oracle_birman.trick'] ?? 0).toBe(0);
+      engine.destroy();
+    }
+  });
+
+  it('Chartreux (Transit): a dark moon lets the player through, a full one does not', () => {
+    for (const wanted of [false, true]) {
+      const { engine, w, s } = perform('void_eclipse');
+      while (w.trick === s && s.meter === 0) {
+        // Flies up through whichever moon of the kind is nearest, at the slowest plane's speed.
+        const moons = transitMoons(w, s, s.t).filter((m) => m.full === wanted);
+        const gap = moons[0].y - w.player.y;
+        if (s.t >= 0 && Math.abs(gap) < 90) {
+          const at = transitMoons(w, s, s.t + 0.2).find((m) => m.full === wanted)!;
+          const beatLeft = 0.8 - (s.t % 0.8);
+          if (Math.abs(gap) > 64 && beatLeft < 0.7) w.player.y -= s.side === 1 ? -130 * DT : 130 * DT;
+          else {
+            if (Math.abs(gap) > 62) w.player.x = at.x;
+            w.player.y -= s.side * 291 * DT;
+          }
+        }
+        w.player.vx = w.player.vy = 0;
+        engine.step(DT);
+        if (transitMoons(w, s, s.t)[0].y * s.side > w.player.y * s.side + 66) break;
+      }
+      expect(s.meter).toBe(wanted ? 1 : 0);
+      engine.destroy();
+    }
+  });
+
+  it('Tuxedo (Fencing Distance): safe close in and far out, hit in between', () => {
+    for (const [dist, hit] of [[110, false], [230, true], [350, false]] as const) {
+      const { engine, w, e, s } = perform('void_tuxedo');
+      while (w.trick === s) {
+        if (s.t > -0.2) {
+          w.player.x = e.x;
+          w.player.y = e.y + dist;
+        }
+        engine.step(DT);
+      }
+      expect((w.stageDamageTakenBySource['void_tuxedo.trick'] ?? 0) > 0).toBe(hit);
       engine.destroy();
     }
   });

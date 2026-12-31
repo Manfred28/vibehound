@@ -104,6 +104,18 @@ const ACE_MINIBOSS_PROFILES: Partial<Record<EnemyKind, AceMinibossProfile>> = {
     accentHex: '#FB7185',
     signatureLabel: 'Find the Lady',
   },
+  void_eclipse: {
+    name: 'Contessa Corona',
+    subtitle: 'Keeper of the Black Moon',
+    accentHex: '#FBBF24',
+    signatureLabel: 'Totality',
+  },
+  void_tuxedo: {
+    name: 'Count Midnight',
+    subtitle: 'First Blade of the Dark',
+    accentHex: '#C4B5FD',
+    signatureLabel: 'Midnight Volley',
+  },
 };
 
 export function getAceMinibossProfile(kind: EnemyKind): AceMinibossProfile {
@@ -588,6 +600,24 @@ function fireAceSignatureManeuver(
         }
         soundEngine.playRailSnap();
       }
+      break;
+    }
+
+    case 'void_eclipse':
+    case 'void_tuxedo': {
+      // Contessa Corona and Count Midnight: a fan between two moons, or between two sets of cuts.
+      const lance = e.kind === 'void_tuxedo';
+      const style = lance ? 'void_lance' : 'void_orb';
+      const gap = lance ? 0.2 : 0.3;
+      const count = isP2 ? 5 : 3;
+      for (let i = 0; i < count; i += 1) {
+        const a = aim + (i - (count - 1) / 2) * gap;
+        spawnEnemyBullet(
+          w, e.x + Math.cos(a) * 24, e.y + Math.sin(a) * 24, a, lance ? 270 : 165,
+          ENEMY_BULLET_RADII[style], style, atk, 6, undefined, undefined, false, e.kind
+        );
+      }
+      soundEngine.playRailSnap();
       break;
     }
 

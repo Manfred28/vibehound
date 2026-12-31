@@ -22,6 +22,8 @@ import {
   renderVolatileBlasts,
   renderWebSlowZones,
 } from '../rendering/hazardsRenderer';
+import { renderProcessions } from '../rendering/processionRenderer';
+import { renderFencingCuts, renderMoonEclipses } from '../rendering/nyxHazardsRenderer';
 import { renderTrick, TRICK_REST_SEC } from '../tricks/tricks';
 import {
   type DamagePlayerFn,
@@ -47,6 +49,8 @@ import {
   updateVolatileBlasts,
   updateWebSlowZones,
 } from './hazardsSystem';
+import { updateFencingCuts, updateMoonEclipses } from './nyxHazards';
+import { updateProcessions } from './processionHazard';
 
 export type HazardUpdatePhase = 'prePlayer' | 'postEnemies' | 'postBullets';
 export type HazardRenderLayer = 'ground' | 'aboveEnemies' | 'abovePlayer';
@@ -191,6 +195,38 @@ export const HAZARD_REGISTRY: readonly HazardDescriptor[] = [
     reset: (w) => {
       w.cardDealerLanes = [];
       w.cardTableCooldown = 0;
+    },
+  },
+  {
+    key: 'moonEclipses',
+    updatePhase: 'postBullets',
+    renderLayer: 'ground',
+    update: updateMoonEclipses,
+    render: renderMoonEclipses,
+    reset: (w) => {
+      w.moonEclipses = [];
+      w.eclipseCooldown = 0;
+    },
+  },
+  {
+    key: 'fencingCuts',
+    updatePhase: 'postBullets',
+    renderLayer: 'ground',
+    update: updateFencingCuts,
+    render: renderFencingCuts,
+    reset: (w) => {
+      w.fencingCuts = [];
+    },
+  },
+  {
+    key: 'processions',
+    updatePhase: 'postBullets',
+    renderLayer: 'ground',
+    update: updateProcessions,
+    render: renderProcessions,
+    reset: (w) => {
+      w.processions = [];
+      w.processionCooldown = 0;
     },
   },
   {

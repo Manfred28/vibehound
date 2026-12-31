@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calicoBomberHandler } from '../enemies/act1SkyArmada';
+import { spawnImplodingHalo } from '../enemies/implodingHalo';
 import { lightOracleBirmanHandler } from '../enemies/eternalLightCelestials';
 import type { EnemyBehaviorContext } from '../enemies/types';
 import { updateHaloMines } from '../engine/hazardsSystem';
@@ -205,16 +206,17 @@ describe('Calico Bomber Yarn-Snare Ring', () => {
   });
 });
 
-describe('Oracle Birman Imploding Halo-Mine', () => {
+describe('Imploding Halo-Mine (Preceptor Aurelia, Solarius)', () => {
+  const SPEC = { startRadius: 195, speed: 135, telegraphSec: 0.56, damage: 15, accuracy: 100, isBoss: false };
+
   it('spawns wide around Barnaby with implode direction and collapses inward until minRadius', () => {
     const world = createInitialWorldState();
-    const { mob, ctx } = spawnOracleBirman(world);
+    const { mob } = spawnOracleBirman(world);
 
-    lightOracleBirmanHandler.update(mob, ctx, 1 / 60, Math.PI / 2, true);
+    spawnImplodingHalo(world, mob, SPEC);
 
     expect(world.haloMines).toHaveLength(1);
     const mine = world.haloMines[0];
-    expect(mine.ownerKind).toBe('light_oracle_birman');
     expect(mine.direction).toBe('implode');
     expect(mine.visualStyle).toBe('halo');
     expect(mine.currentRadius).toBe(mine.maxRadius);
@@ -238,9 +240,9 @@ describe('Oracle Birman Imploding Halo-Mine', () => {
 
   it('lets a player slip out through the escape notch safely while clipping the collapsing wall', () => {
     const world = createInitialWorldState();
-    const { mob, ctx } = spawnOracleBirman(world);
+    const { mob } = spawnOracleBirman(world);
 
-    lightOracleBirmanHandler.update(mob, ctx, 1 / 60, Math.PI / 2, true);
+    spawnImplodingHalo(world, mob, SPEC);
     const mine = world.haloMines[0];
 
     // Positioned along the escape notch at mid-radius: 0 hits as the ring collapses past
@@ -256,9 +258,7 @@ describe('Oracle Birman Imploding Halo-Mine', () => {
     expect(world.haloMines).toHaveLength(0);
 
     // Spawn a second imploding halo and stand on the solid wall side inside the ring: must hit
-    mob.fireCooldown = 0;
-    mob.bossStepIndex = 0;
-    lightOracleBirmanHandler.update(mob, ctx, 1 / 60, Math.PI / 2, true);
+    spawnImplodingHalo(world, mob, SPEC);
     const mine2 = world.haloMines[0];
     const wallAngle = mine2.gapAngle + Math.PI;
     world.player.x = mine2.x + Math.cos(wallAngle) * 110;

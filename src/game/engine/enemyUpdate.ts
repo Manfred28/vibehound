@@ -15,6 +15,7 @@ import { isPerforming, tickTricks } from '../tricks/tricks';
 import { getAcePhasePaceMult, updateAceMiniboss } from './aceMiniboss';
 import { tickFinalVerse } from './finalVerse';
 import { getBossPace, getFrontSpeed, holdsOwnFire } from './flightSky';
+import { isEclipseBurning } from './nyxHazards';
 import type { EngineRuntime } from './runtime';
 
 function pruneExpiredFireTokens(rt: EngineRuntime): void {
@@ -75,7 +76,7 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
   rebuildEnemySpatialGrid(w);
 
   const suppressFiring = w.bossIntroHoldTimer > 0;
-  tickTricks(rt, dt, !suppressFiring);
+  tickTricks(rt, dt, !suppressFiring && w.moonEclipses.length === 0);
 
   for (let i = 0; i < w.enemies.length; i += 1) {
     const e = w.enemies[i];
@@ -104,7 +105,7 @@ export function updateEnemies(rt: EngineRuntime, dt: number): void {
         getAcePhasePaceMult(e);
     e.stateTimer += behaviorDt;
 
-    let canFire = !suppressFiring && !holdsOwnFire(w, e);
+    let canFire = !suppressFiring && !holdsOwnFire(w, e) && (isBoss || !isEclipseBurning(w));
     if (canFire && !isBoss && !e.isElite && !e.isMiniboss) {
       if (e.fireCooldown <= dt) {
         canFire = canRegularEnemyAcquireFireToken(rt, e);

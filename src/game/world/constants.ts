@@ -18,6 +18,9 @@ export const MAX_FIRE_ZONES = 24;
 
 export const MAX_VORTEX_ZONES = 6;
 
+/** Pace of enemy bullets inside a Gravity Vortex. ORD-R2: never below 0.60, and never twice. */
+export const VORTEX_BULLET_SLOW = 0.65;
+
 export const MAX_ARC_BOLTS = 44;
 
 export const MAX_BLAST_RINGS = 24;

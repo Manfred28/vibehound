@@ -36,6 +36,7 @@ const BOSS_PACKS: Partial<
 > = {
   boss_arachne: { kinds: ['spider_skitter', 'spider_weaver', 'spider_fang'], extraLight: 1 },
   boss_purrdition: { kinds: ['hell_imp', 'hell_gargoyle', 'hell_warlock'] },
+  boss_nyx_void: { kinds: ['void_sphynx', 'void_eclipse', 'void_tuxedo'], extraLight: 1 },
   boss_maw_leviathan: {
     kinds: ['eldritch_mawcat', 'void_maine_coon', 'eldritch_ocular'],
     extraLight: -1,

@@ -812,6 +812,7 @@ function getBiomeFamily(
   if (
     kind === 'void_sphynx' ||
     kind === 'void_maine_coon' ||
+    kind === 'void_eclipse' ||
     kind === 'void_tuxedo' ||
     kind === 'eldritch_mawcat' ||
     kind === 'eldritch_ocular' ||

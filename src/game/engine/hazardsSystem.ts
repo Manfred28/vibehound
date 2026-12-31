@@ -19,6 +19,7 @@ import {
   WORLD_H,
   WORLD_W,
 } from '../engineState';
+import { VORTEX_BULLET_SLOW } from '../world/constants';
 import {
   getBouncePad,
   getReboundAngle,
@@ -87,9 +88,20 @@ function returnFromEdge(world: EngineWorldState, b: EnemyBullet): void {
   b.kinSwellRate = 0;
 }
 
+/**
+ * How fast time runs for an enemy bullet here. A Gravity Vortex slows it once, however many overlap,
+ * and never clears or turns it (ORD-R2).
+ */
+function getBulletPace(world: EngineWorldState, x: number, y: number): number {
+  for (const z of world.vortexZones) {
+    if (z.active && (x - z.x) ** 2 + (y - z.y) ** 2 <= z.radius * z.radius) return VORTEX_BULLET_SLOW;
+  }
+  return 1;
+}
+
 export function updateEnemyBullets(
   world: EngineWorldState,
-  dt: number,
+  frameDt: number,
   damagePlayer: DamagePlayerFn
 ): void {
   const p = world.player;
@@ -98,14 +110,16 @@ export function updateEnemyBullets(
     const b = world.enemyBullets[i];
     if (!b.active) continue;
 
+    // Slowing its whole clock, not its speed, keeps every curve, brake and range the same.
+    const dt = frameDt * getBulletPace(world, b.x, b.y);
     b.lifetime -= dt;
     b.age += dt;
     b.kinPhaseTimer += dt;
     if (b.chaffImmuneTimer > 0) {
-      b.chaffImmuneTimer = Math.max(0, b.chaffImmuneTimer - dt);
+      b.chaffImmuneTimer = Math.max(0, b.chaffImmuneTimer - frameDt);
     }
     if (b.skimFlashTimer > 0) {
-      b.skimFlashTimer = Math.max(0, b.skimFlashTimer - dt);
+      b.skimFlashTimer = Math.max(0, b.skimFlashTimer - frameDt);
     }
     // Velocity-Ramping Solar Sickle: glides slow, brakes briefly, then curves sharply at high speed!
     if (b.sickleBrakeAt !== undefined && b.sickleBrakeAt > 0) {
@@ -1847,7 +1861,7 @@ export function hasActiveCardTableAttack(world: EngineWorldState): boolean {
 
 /** True when no Rook-pack big attack is active and the 0.6s gap since the previous one has elapsed. */
 export function canStartCardTableAttack(world: EngineWorldState): boolean {
-  return !hasActiveCardTableAttack(world) && world.cardTableCooldown <= 0;
+  return !hasActiveCardTableAttack(world) && world.cardTableCooldown <= 0 && world.moonEclipses.length === 0;
 }
 
 /** Starts the 0.6s cooldown between Rook-pack big attacks. */

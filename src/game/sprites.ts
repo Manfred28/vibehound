@@ -54,6 +54,7 @@ export type UnitSpriteKey =
   | 'boss_purrdition'
   | 'void_sphynx'
   | 'void_maine_coon'
+  | 'void_eclipse'
   | 'void_tuxedo'
   | 'eldritch_mawcat'
   | 'eldritch_ocular'
@@ -378,6 +379,14 @@ const UNIT_SPRITE_MANIFEST: Record<UnitSpriteKey, UnitSpriteManifestSpec> = {
     pivotY: 0.54,
   },
   void_maine_coon: {
+    src: './src/assets/images/void_maine_coon_1796389380444.jpg',
+    articulatedKind: 'shield_brace',
+    maxDim: 310,
+    pivotX: 0.5,
+    pivotY: 0.52,
+  },
+  // Stand-in art until Nyx's pack is finished.
+  void_eclipse: {
     src: './src/assets/images/void_maine_coon_1796389380444.jpg',
     articulatedKind: 'shield_brace',
     maxDim: 310,

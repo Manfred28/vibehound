@@ -1,5 +1,5 @@
 /**
- * Twin Mainspring, the Clockwork Dachshund's starter relic (docs/RELIC_RULES.md, decision 0066).
+ * Twin Mainspring, the Clockwork Dachshund's starter relic (docs/RELIC_RULES.md, decision 0069).
  *
  * Clockwork Mines blow up twice and Gravity Vortices open twice. The second one is half as strong,
  * fires no links and never makes a third. A mine's second blast is secondary damage (ORD-R12).

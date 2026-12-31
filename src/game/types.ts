@@ -528,7 +528,6 @@ export interface CastNode {
   vortexDps: number;
   vortexDpsMult: number;
   vortexBossBonusMult: number;
-  vortexBulletSlow: number;
   forkCount: number;
   forkDamageMult: number;
   slagSplitCount: number;

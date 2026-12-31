@@ -44,6 +44,7 @@ import type {
   CardDealerLanesHazard,
   CrackedBaronDock,
   EmpSquallHazard,
+  FencingCutHazard,
   FlakHazardZone,
   HaloMineHazard,
   HeistFlareHazard,
@@ -53,8 +54,10 @@ import type {
   MawJawRailHazard,
   MawLanternHazard,
   MawVortexHazard,
+  MoonEclipseHazard,
   PrismPylonHazard,
   PrismTripwireHazard,
+  ProcessionHazard,
   RuneSealHazard,
   SanctuaryZoneHazard,
   SirenBeaconHazard,
@@ -363,6 +366,13 @@ export interface EngineWorldState {
   cardDealerLanes: CardDealerLanesHazard[];
   /** Shared 0.6s rest between Rook-pack big attacks (live wire, card wall, dealer lanes). */
   cardTableCooldown: number;
+  moonEclipses: MoonEclipseHazard[];
+  /** Rest before any cat may raise the next moon. */
+  eclipseCooldown: number;
+  fencingCuts: FencingCutHazard[];
+  processions: ProcessionHazard[];
+  /** Rest before any cat may call the next procession. */
+  processionCooldown: number;
   heistFlares: HeistFlareHazard[];
   stormEye: StormEyeHazard | null;
   mawVortexes: MawVortexHazard[];

@@ -4,6 +4,8 @@
  * renderer already draws for a player is used (docs/VERIFICATION_RULES.md).
  */
 import { ENEMY_BULLET_SPEED_MULT } from '../../src/game/world/enemyBullets';
+import { getCutFuse, getEclipseTurnRate } from '../../src/game/engine/nyxHazards';
+import { getStrikeIn, getStrikeStrips } from '../../src/game/engine/processionHazard';
 import type { EnemyUnit } from '../../src/game/world/enemyTypes';
 import type { EngineWorldState } from '../../src/game/world/worldTypes';
 import { readTrick } from './trickThreats';
@@ -75,7 +77,22 @@ export type Threat =
       to: number;
       damage: number;
     }
+  | {
+      /** Everything outside a slowly turning band burns at each of `flares`. */
+      kind: 'shade';
+      x: number;
+      y: number;
+      angle: number;
+      turn: number;
+      hw: number;
+      twoSided: boolean;
+      flares: { at: number; inverted: boolean }[];
+      burn: number;
+      damage: number;
+    }
   | { kind: 'slow'; x: number; y: number; r: number; from: number; to: number; damage: number }
+  /** Drags the plane towards (x, y) at `strength` px/s in the middle, 45% of that at the rim. */
+  | { kind: 'pull'; x: number; y: number; r: number; strength: number; from: number; to: number; damage: number }
   | { kind: 'body'; x: number; y: number; vx: number; vy: number; r: number; damage: number };
 
 type HazardReader = (w: EngineWorldState, out: Threat[]) => void;
@@ -141,6 +158,19 @@ export const HAZARD_READERS: Record<string, HazardReader> = {
         });
       } else {
         out.push({ kind: 'blast', x: s.x, y: s.y, r: s.radius, at: left, damage: s.damage });
+      }
+      if (s.isVoidWell) {
+        // Same reach and strength as `updateRuneSeals`; `simPilot.test.ts` compares the two.
+        out.push({
+          kind: 'pull',
+          x: s.x,
+          y: s.y,
+          r: s.radius * 1.48,
+          strength: Math.min(135, s.pullStrength ?? 58),
+          from: Math.max(0, 0.3 - s.age),
+          to: left,
+          damage: 0,
+        });
       }
     }
   },
@@ -413,6 +443,66 @@ export const HAZARD_READERS: Record<string, HazardReader> = {
       }
     }
   },
+  moonEclipses: (w, out) => {
+    for (const h of w.moonEclipses) {
+      if (h.hasHitPlayer) continue;
+      const first = h.riseSec - h.age;
+      out.push({
+        kind: 'shade',
+        x: h.x,
+        y: h.y,
+        angle: h.angle,
+        turn: getEclipseTurnRate(h, Math.hypot(w.player.x - h.x, w.player.y - h.y)),
+        hw: h.halfWidth,
+        twoSided: h.twoSided,
+        flares: h.flares.map((f) => ({ at: first + f.at, inverted: f.inverted })).filter((f) => f.at + h.burnSec > 0),
+        burn: h.burnSec,
+        damage: h.damage,
+      });
+    }
+  },
+  fencingCuts: (w, out) => {
+    for (const h of w.fencingCuts) {
+      if (h.hasHitPlayer) continue;
+      const fuse = getCutFuse(h);
+      if (fuse === Infinity) continue;
+      out.push({
+        kind: 'segment',
+        x1: h.x1,
+        y1: h.y1,
+        x2: h.endX,
+        y2: h.endY,
+        hw: h.halfWidth,
+        from: Math.max(0, fuse),
+        to: fuse + h.burstSec,
+        damage: h.damage,
+      });
+    }
+  },
+  processions: (w, out) => {
+    for (const h of w.processions) {
+      // Only the two strikes that are marked.
+      const next = h.strikes.map((_, n) => n).filter((n) => getStrikeIn(h, n) > -h.strikeSec);
+      for (const n of next.slice(0, 2)) {
+        for (const r of getStrikeStrips(w, h, n)) {
+          const tall = r.h > r.w;
+          const from = getStrikeIn(h, n);
+          out.push({
+            kind: 'segment',
+            x1: tall ? r.x + r.w / 2 : r.x,
+            y1: tall ? r.y : r.y + r.h / 2,
+            x2: tall ? r.x + r.w / 2 : r.x + r.w,
+            y2: tall ? r.y + r.h : r.y + r.h / 2,
+            // The pilot pads every shape by its wings; a column only counts the middle of the plane.
+            hw: Math.min(r.w, r.h) / 2 - 8,
+            from: Math.max(0, from),
+            to: from + h.strikeSec,
+            damage: h.damage,
+          });
+        }
+      }
+    }
+  },
   sirenBeacons: notInRuns,
   heistFlares: notInRuns,
   stormEye: notInRuns,
@@ -520,6 +610,24 @@ function readEnemy(e: EnemyUnit, out: Threat[]): void {
       for (const a of e.bossSpecialLanes ?? [e.telegraphAngle]) {
         out.push(ray(e.x, e.y, a, FAR, 8, t, t + 1.2, WINDUP_DAMAGE));
       }
+      break;
+    case 'void_tuxedo':
+      if (e.dashState === 'lunge') {
+        out.push(ray(e.x, e.y, e.telegraphAngle, FAR, 8, t, t + 0.6, WINDUP_DAMAGE));
+        break;
+      }
+      // His own body, down the drawn dash line.
+      out.push({
+        kind: 'segment',
+        x1: e.x,
+        y1: e.y,
+        x2: e.cutLegs?.at(-1)?.x2 ?? e.x,
+        y2: e.cutLegs?.at(-1)?.y2 ?? e.y,
+        hw: e.radius * BODY_SCALE,
+        from: t,
+        to: t + 0.75,
+        damage: BODY_DAMAGE,
+      });
       break;
     case 'vault_munchkin': {
       const offs = e.isElite ? [-0.6, -0.3, 0, 0.3, 0.6] : [-0.35, 0, 0.35];

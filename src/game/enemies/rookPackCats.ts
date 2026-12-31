@@ -26,6 +26,7 @@ import {
   drawUnitSpriteWithFlash,
   handleMinibossDeathIfApplicable,
   initStandardEdgeSpawn,
+  steerOrbitBand,
 } from './shared';
 import type { EnemyArchetypeHandler } from './types';
 
@@ -69,57 +70,6 @@ const DEALER_ACE_FIND_GLINT_SEC = 0.3;
 
 function clampVal(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
-}
-
-function steerOrbitBand(
-  e: EnemyUnit,
-  world: EngineWorldState,
-  dt: number,
-  minDist: number,
-  maxDist: number,
-  maxSpeed: number
-): void {
-  const p = world.player;
-  const dx = e.x - p.x;
-  const dy = e.y - p.y;
-  const dist = Math.hypot(dx, dy) || 1;
-  const ux = dx / dist;
-  const uy = dy / dist;
-  const tx = -uy * e.orbitDir;
-  const ty = ux * e.orbitDir;
-
-  const mid = (minDist + maxDist) * 0.5;
-  let radial = 0;
-  if (dist < minDist) {
-    radial = Math.min(1, (minDist - dist) / 70);
-  } else if (dist > maxDist) {
-    radial = -Math.min(1, (dist - maxDist) / 70);
-  } else {
-    radial = ((mid - dist) / Math.max(1, maxDist - minDist)) * 0.25;
-  }
-
-  const ab = world.arenaBounds;
-  let wallX = 0;
-  let wallY = 0;
-  if (e.x < ab.minX + 76) wallX += (ab.minX + 76 - e.x) / 76;
-  if (e.x > ab.maxX - 76) wallX -= (e.x - (ab.maxX - 76)) / 76;
-  if (e.y < ab.minY + 70) wallY += (ab.minY + 70 - e.y) / 70;
-  if (e.y > ab.maxY - 70) wallY -= (e.y - (ab.maxY - 70)) / 70;
-
-  if (Math.hypot(wallX, wallY) > 0.75 && tx * wallX + ty * wallY < -0.3) {
-    e.orbitDir *= -1;
-  }
-
-  let vx = tx * 0.85 + ux * radial + wallX * 1.1;
-  let vy = ty * 0.85 + uy * radial + wallY * 1.1;
-  const len = Math.hypot(vx, vy) || 1;
-  vx = (vx / len) * maxSpeed;
-  vy = (vy / len) * maxSpeed;
-
-  e.vx += (vx - e.vx) * Math.min(1, 5.0 * dt);
-  e.vy += (vy - e.vy) * Math.min(1, 5.0 * dt);
-  e.x = clampArenaX(world, e.stateTimer, e.x + e.vx * dt, 0.65, 44, e.x);
-  e.y = clampArenaY(world, e.stateTimer, e.y + e.vy * dt, 0.65, 44, 44, e.y);
 }
 
 function findPartnerWire(world: EngineWorldState, enemyId: number): TwinLinkConduitHazard | undefined {
