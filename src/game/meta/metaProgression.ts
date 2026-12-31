@@ -7,7 +7,7 @@ import { SOLAR_CROWN_ASCENSIONS, TOP_ASCENSION } from '../ascension';
 import { getStarterPlane } from '../airframes/starterPlanes';
 import { MODULE_BLUEPRINTS } from '../ordnance/moduleCatalog';
 import { getBossRelic, getRelicDef } from '../relics/relicCatalog';
-import { pickOdileLine } from '../story/odileLines';
+import { countNyxWait, getNyxWire, pickOdileLine } from '../story/odileLines';
 import type {
   AscensionLevel,
   BossKindId,
@@ -99,6 +99,7 @@ export function createDefaultMetaSave(): MetaSaveState {
     chillMode: false,
     lossStreak: 0,
     lastLandingAt: 0,
+    nyxWait: null,
     lastLanding: null,
     flightLogs: {},
     runHistory: [],
@@ -233,6 +234,7 @@ export function landRun(
   const newlyUnlocked: string[] = [];
   const unlockAwards: RunUnlockAward[] = [];
   const nyxTalk = getNyxTalk(prev);
+  const metNyx = run.bossesBeaten.includes('boss_nyx_void') || lostTo === 'boss_nyx_void';
 
   let maxUnlockedAscension = prev.maxUnlockedAscension;
   if (
@@ -286,8 +288,9 @@ export function landRun(
     postmarks: prev.postmarks + total,
     bossKills: countBosses(prev.bossKills, run.bossesBeaten),
     bossLosses: countBosses(prev.bossLosses, lostTo ? [lostTo] : []),
+    nyxWait: countNyxWait(prev, metNyx),
     playedBeats:
-      nyxTalk && (run.bossesBeaten.includes('boss_nyx_void') || lostTo === 'boss_nyx_void')
+      nyxTalk && metNyx
         ? [...prev.playedBeats, nyxTalk]
         : prev.playedBeats,
     landingsByPlane: {
@@ -364,5 +367,9 @@ export function landRun(
         !prev.runHistory.some((h) => h.ascension >= 1),
     }),
   };
+  // A more pressing remark can go first. The wire then waits for the next landing.
+  if (nextMeta.nyxWait && nextMeta.lastLanding.odileLine === getNyxWire(nextMeta)) {
+    nextMeta.nyxWait = { ...nextMeta.nyxWait, runs: null };
+  }
   return { nextMeta, newlyUnlocked, unlockAwards };
 }

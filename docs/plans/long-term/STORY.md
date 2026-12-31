@@ -1,6 +1,6 @@
 # Story: The Lullaby
 
-**Built:** scenes S1 to S11, the five letters, pilot scenes, boss lines and relic lore, in `src/game/story/`. The game's text wins over this draft. Not built: Nyx as a real wingmate in C8 (radio lines only), and Odile passing on Nyx's line by wire. The two ending pictures are drawn stand-ins.
+**Built:** scenes S1 to S11, the five letters, pilot scenes, boss lines and relic lore, in `src/game/story/`. The game's text wins over this draft. Nyx flies beside Buster in C8, Odile passes on Nyx's line by wire after three landings without her, the two ending pictures are painted, and "The End" with the watch roster closes S11.
 
 Design draft. Dialogue here is first-pass script, ready to edit. Voice rules in [story.md](../../../story.md) section 1 still apply: no game jargon in anyone's mouth, one short line at a time in flight, played straight.
 

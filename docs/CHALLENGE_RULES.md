@@ -26,7 +26,7 @@ Flight logs are short sets of prepared stages, opened from their page on Buster'
    - Front (C4): enemies are faster below four Chill. In stage 2 a gust empties every bar each 7s; frozen cats stay frozen. Freezing the boss over cancels his next attack.
    - Plate (C3): stops 80% of damage below five acid. In stage 2 an open plate grows back after 3s. The boss has three; a new one is sealed for 10s.
    - Empty slots (C6): a pick stays in for the whole flight. The first two squads swap on every other flight. Each empty slot adds 18% fire rate, against the bare plane.
-   - Cloud and wind (C8): the cloud comes down from 10s to 35s, over 40% of the sky, and drains 4 Hull a second. A new wave pushes it back. The last stage is 45s of wind with nine parts to catch and nobody to shoot.
+   - Cloud and wind (C8): the cloud comes down from 10s to 35s, over 40% of the sky, and drains 4 Hull a second. A new wave pushes it back. The last stage is 45s of wind with nine parts to catch and nobody to shoot. Nyx flies beside the player, shoots at the enemy nearest the player's aim (9 damage every 0.5s, no crits or effects), and cannot be hit. Three seconds into the last stage she turns for home. She lives in `src/game/engine/wingmate.ts`.
    - Spring (C12): five bosses share 60s. Beating a boss winds it by 42s, up to 60s. Empty, the boss speeds up until it falls. The player picks the pilot; each has a set barrel and its own boss hull.
    - All but empty slots live in `src/game/engine/flightSky.ts`; empty slots are in `flight.ts`.
 11. **Targets for the test pilot, clearing without a retry**: Easy 80%+, Medium 55–75%, Hard 15–35%. Measure with `npm run flight-sim`.
@@ -55,14 +55,14 @@ Flight logs are short sets of prepared stages, opened from their page on Buster'
 | C6 | Takes only the first marked | 52% | 13% | 29/29/54 | 15/16/106 |
 | C6 | Takes every bad one | 17% | 10% | 38/45/78 | 26/27/114 |
 | C6 | Picks at random | 34% | 21% | 33/36/64 | 17/17/106 |
-| C8 | Normal | 75% | 75% | 34/34/32/47 | 14/12/64/38 |
+| C8 | Normal | 82% | 82% | 33/33/32/47 | 11/10/54/37 |
 | C12 | Barnaby | 29% | 29% | 42/27/48/44/45 | 75/82/48/50/57 |
 | C12 | Bruiser | 27% | 0% | 51/29/53/51/51 | 72/87/43/37/78 |
 | C12 | Pippa | 32% | 31% | 37/27/45/40/47 | 66/78/40/33/48 |
 | C12 | Mottle | 38% | 38% | 40/25/46/44/44 | 68/72/32/44/58 |
 | C12 | Tilda | 28% | 27% | 40/25/46/43/45 | 68/85/48/52/61 |
 
-100 attempts per row, 2026-12-26 (C3, C4 and Mottle 2026-12-28, Tilda 2026-12-31), so a clear rate is good to about 10 points either way. Each stage starts from a slightly different spot. Without that, spawns are seeded and the pilot never hesitates, so most attempts were the same flight and the rates meant little.
+100 attempts per row, 2026-12-26 (C3, C4 and Mottle 2026-12-28, Tilda and C8 2026-12-31, C8 over 200), so a clear rate is good to about 10 points either way. Each stage starts from a slightly different spot. Without that, spawns are seeded and the pilot never hesitates, so most attempts were the same flight and the rates meant little.
 
 **Known gaps**
 - Nobody has flown the three-stage versions by hand yet.

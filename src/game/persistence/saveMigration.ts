@@ -83,6 +83,7 @@ export function migrateMetaSave(raw: unknown): MetaSaveState {
     seenBanterIds: asStrings(obj.seenBanterIds),
     seenRelicLoreBadge: Boolean(obj.seenRelicLoreBadge ?? false),
     seenWorldChatter: asStrings(obj.seenWorldChatter),
+    nyxWait: obj.nyxWait ?? null,
     lastPlaneId: isPilotUnlocked({ ...defaults, ...obj, restoredPages }, obj.lastPlaneId ?? 'terrier')
       ? (obj.lastPlaneId ?? 'terrier')
       : 'terrier',

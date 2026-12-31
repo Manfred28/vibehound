@@ -834,6 +834,8 @@ export interface FlightRules {
   closingSky?: { fromSec: number; toSec: number; share: number; drain: number };
   /** No enemies: hold out in the wind and catch what falls. */
   wind?: { sec: number; parts: number };
+  /** Nyx flies beside the player and shoots at the same target, for a while or for the whole fight. */
+  wingmate?: { leavesAfterSec?: number };
   /** The Lullaby's spring runs down. Once it is empty the boss gets faster and faster. */
   spring?: { sec: number; fullSec: number };
   /** Counts down. Bullets rolled through give a second back; at zero the hull drains. */
@@ -1044,6 +1046,11 @@ export interface MetaSaveState {
   landingsByPlane: Partial<Record<StarterPlaneId, number>>;
   lossStreak: number;
   lastLandingAt: number;
+  /**
+   * Landings since the story last moved without meeting Nyx. After three, Odile passes on her line.
+   * `runs` is null once she has been met or her wire was read out.
+   */
+  nyxWait: { stage: string; runs: number | null } | null;
   lastLanding: PostLanding | null;
   /** How each flight log went (`challenges/flightLogs.ts`), by log id. */
   flightLogs: Record<string, FlightRecord>;

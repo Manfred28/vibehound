@@ -30,6 +30,7 @@ import { checkSorting } from '../challenges/sorting';
 import { compileBarrelPlan } from '../chainCompiler';
 import { WinghoundEngine } from '../engine';
 import { getBossPace, getCloudEdge, getShotDamage, holdsOwnFire } from '../engine/flightSky';
+import { findSharedTarget } from '../engine/wingmate';
 import { dealEnemyDamage } from '../ordnance/enemyDamage';
 import { updateEnemyBullets } from '../engine/hazardsSystem';
 import { spawnEnemyBullet } from '../engineState';
@@ -427,6 +428,38 @@ describe('Flight rules in the engine', () => {
     });
     expect(before - w.player.hp).toBeCloseTo(4, 0);
     engine.destroy();
+  });
+
+  it('flies Nyx beside Buster, shooting at his target, until she turns for home', () => {
+    const engine = startEngine(startFlight('C8'));
+    const w = engine.world;
+    const mate = w.flightSky!.wingmate!;
+    w.castPlan = null;
+    fly(engine, 12, () => {
+      w.player.invulnTimer = 1;
+    });
+    expect(Math.hypot(mate.x - w.player.x, mate.y - w.player.y)).toBeLessThan(200);
+    // The player's own guns are silent, so any damage is hers.
+    expect(w.stageDamageDealt).toBeGreaterThan(0);
+    const [ahead, behind] = w.enemies;
+    Object.assign(w.player, { x: 600, y: 500, aimAngle: 0 });
+    w.enemies = [ahead, behind];
+    Object.assign(ahead, { x: 900, y: 500, hp: 50 });
+    Object.assign(behind, { x: 500, y: 500, hp: 50 });
+    expect(findSharedTarget(w)).toBe(ahead);
+    engine.destroy();
+
+    const last = startEngine({ ...startFlight('C8'), fight: 3 });
+    const nyx = last.world.flightSky!.wingmate!;
+    fly(last, 2.5);
+    expect(nyx.gone).toBe(false);
+    fly(last, 5);
+    expect(nyx.gone).toBe(true);
+    last.destroy();
+
+    const other = startEngine(startFlight('C5'));
+    expect(other.world.flightSky!.wingmate).toBeNull();
+    other.destroy();
   });
 
   it('ends the wind after 45 seconds, and counts the parts that were caught', () => {

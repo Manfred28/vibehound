@@ -1,4 +1,6 @@
 import type { EngineWorldState } from '../engineState';
+import type { SpriteAtlas } from '../sprites';
+import { renderWingmate } from './wingmateRenderer';
 import { BARGE_RADIUS, BARGE_RING, FRONT_CHILL, getBeatSec, getCloudEdge, hasClosedPlate } from '../engine/flightSky';
 
 function ring(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, from = 0, to = Math.PI * 2) {
@@ -127,13 +129,14 @@ function renderFallingParts(ctx: CanvasRenderingContext2D, world: EngineWorldSta
 }
 
 /** Marks on enemies and the plane that explain the log's rule. */
-export function renderFlightMarks(ctx: CanvasRenderingContext2D, world: EngineWorldState): void {
+export function renderFlightMarks(ctx: CanvasRenderingContext2D, world: EngineWorldState, atlas: SpriteAtlas): void {
   const sky = world.flightSky;
   const rules = world.activeEncounter?.flight;
   if (!sky || !rules) return;
   const p = world.player;
   ctx.save();
   ctx.lineCap = 'round';
+  if (sky.wingmate) renderWingmate(ctx, sky.wingmate, atlas.units.player_barnaby, world.totalTime);
   renderCloud(ctx, world);
   renderFallingParts(ctx, world);
 

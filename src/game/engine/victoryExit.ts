@@ -19,6 +19,7 @@ import { emitHudSnapshot } from './hudSnapshot';
 import { updateLoot } from './lootSystem';
 import type { EngineRuntime } from './runtime';
 import { buildRunStats } from './stageFlow';
+import { tickWingmate } from './wingmate';
 
 /** Quiet moment to read "Skies clear" and sweep up loot. Bosses already have a loot window. */
 export const VICTORY_BEAT_SEC = 0.8;
@@ -90,6 +91,7 @@ export function tickVictoryExit(rt: EngineRuntime, dt: number): boolean {
   p.x = Math.max(w.arenaBounds.minX + 22, Math.min(w.arenaBounds.maxX - 22, p.x));
 
   scatterStragglers(w, dt);
+  tickWingmate(rt, null, dt);
   updateWorldClouds(w, dt);
   updatePlayerBullets(w, dt, rt.onEnemyDeath);
   updateFireZonesAndStatus(w, dt, rt.onEnemyDeath);

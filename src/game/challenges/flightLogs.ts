@@ -173,6 +173,7 @@ const LAST_FLIGHT: Partial<FlightRules> = {
   damageMult: 3.6,
   enemyHullMult: 2.25,
   enemyPace: 1.7,
+  wingmate: {},
   twist: { name: "Buster's Last Flight", rule: 'Stay below the cloud.' },
 };
 
@@ -656,6 +657,8 @@ export const FLIGHT_LOGS: Record<FlightLogId, FlightLog> = {
         rules: {
           waves: [[0, 0, 0]],
           wind: { sec: 45, parts: 9 },
+          // She has said so on the briefing page. Now she turns for home, sure of him.
+          wingmate: { leavesAfterSec: 3 },
           closingSky: { fromSec: 4, toSec: 40, share: 0.5, drain: 4 },
           twist: { name: 'The wind', rule: 'Stay below the cloud. Catch what falls.' },
         },
