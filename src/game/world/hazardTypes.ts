@@ -327,9 +327,13 @@ export interface MoonEclipseHazard {
   age: number;
   /** Seconds before the first flare. */
   riseSec: number;
-  flareCount: number;
-  flareGapSec: number;
+  /** `at` counts from the first flare. An inverted flare burns the band and spares the light. */
+  flares: { at: number; inverted: boolean }[];
   burnSec: number;
+  /** Turns back this long after the first flare (elites). */
+  turnBackAt?: number;
+  /** An ace's band runs both ways from the cat. */
+  twoSided: boolean;
   damage: number;
   accuracy: number;
   hasHitPlayer: boolean;
@@ -350,7 +354,9 @@ export interface FencingCutHazard {
   dashLeft: number;
   endX: number;
   endY: number;
-  /** Counts up once the cut is finished. */
+  /** Finished, but waiting for the rest of its set. */
+  held: boolean;
+  /** Counts up once the cut, or its whole set, is finished. Starts below 0 for the later ones of an ace's set. */
   age: number;
   holdSec: number;
   burstSec: number;

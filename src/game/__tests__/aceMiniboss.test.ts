@@ -59,6 +59,8 @@ describe('Ace Minibosses', () => {
       'vault_persian',
       'card_bouncer',
       'card_dealer',
+      'void_eclipse',
+      'void_tuxedo',
     ];
     const names = new Set(aceKinds.map((k) => getAceMinibossProfile(k).name));
     expect(names.size).toBe(aceKinds.length);

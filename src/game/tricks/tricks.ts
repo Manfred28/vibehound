@@ -18,6 +18,7 @@ import { gargoyleTrick, impTrick, warlockTrick } from './sanctumTricks';
 import { fangTrick, skitterTrick, weaverTrick } from './spiderTricks';
 import { koratTrick, munchkinTrick, persianTrick } from './treasuryTricks';
 import { cardBouncerTrick, cardDealerTrick, cardPartnerTrick } from './rookTricks';
+import { eclipseTrick, tuxedoTrick } from './nyxTricks';
 import { ring } from './trickKit';
 import type { Trick, TrickState } from './trickTypes';
 
@@ -47,6 +48,8 @@ export const TRICKS: Partial<Record<EnemyKind, Trick>> = {
   card_partner: cardPartnerTrick,
   card_bouncer: cardBouncerTrick,
   card_dealer: cardDealerTrick,
+  void_eclipse: eclipseTrick,
+  void_tuxedo: tuxedoTrick,
 };
 
 /** Seconds between two tricks, and before the first of a wave. */
