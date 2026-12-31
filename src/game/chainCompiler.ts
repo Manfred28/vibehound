@@ -437,7 +437,6 @@ function buildCastNode(
     vortexDps: bp.isVortex ? Math.max(8, Math.round(damage * 0.65)) : 0,
     vortexDpsMult: bp.isVortex ? 0.5 : 0,
     vortexBossBonusMult: bp.isVortex ? 0.2 : 0,
-    vortexBulletSlow: bp.isVortex ? 0.65 : 0,
     forkCount: 0,
     forkDamageMult: 0,
     slagSplitCount: 0,
