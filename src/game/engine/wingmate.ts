@@ -39,7 +39,7 @@ const RANGE = 620;
 /** How far off the player's aim an enemy can be and still count as the player's target. */
 const AIM_CONE = 0.6;
 const RELOAD_SEC = 0.5;
-export const WINGMATE_DAMAGE = 6;
+export const WINGMATE_DAMAGE = 9;
 const TRACER_SPEED = 780;
 const HOME_ACCEL = 620;
 
