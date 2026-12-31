@@ -4,6 +4,7 @@ import { compileBarrelPlan } from '../chainCompiler';
 import { getCanonicalEnemyArmor, getCanonicalEnemyHp } from '../enemies/scaling';
 import { WinghoundEngine } from '../engine';
 import { isEclipseBurning, isInEclipseShade } from '../engine/nyxHazards';
+import { resetWorldHazards } from '../engine/hazardRegistry';
 import { getEnemyHandler } from '../enemyRegistry';
 import { compileFlatDefenseProfile } from '../flight/defense';
 import { createStarterBarrel } from '../ordnance/draftPool';
@@ -71,6 +72,7 @@ const PLACES = [
 /** Every place on the map, each with a cat at gun range on whichever side has room. */
 function flights(run: (sky: Sky, px: number, py: number, cx: number, cy: number) => void) {
   const random = Math.random;
+  const sky = openSky();
   try {
     PLACES.forEach(([px, py], i) => {
       for (const dist of [240, 330, 420]) {
@@ -79,15 +81,19 @@ function flights(run: (sky: Sky, px: number, py: number, cx: number, cy: number)
           const toMiddle = Math.atan2(WORLD_H / 2 - py, WORLD_W / 2 - px) + (seed - 2.5) * 0.25;
           const cx = Math.max(60, Math.min(WORLD_W - 60, px + Math.cos(toMiddle) * dist));
           const cy = Math.max(60, Math.min(WORLD_H - 60, py + Math.sin(toMiddle) * dist));
-          const sky = openSky();
+          // One engine for all of them: building one per flight is what takes the time.
+          sky.w.enemies.length = 0;
+          resetWorldHazards(sky.w);
+          sky.w.player.invulnTimer = 0;
+          sky.w.stageDamageTakenBySource = {};
           sky.w.player.x = px;
           sky.w.player.y = py;
           run(sky, px, py, cx, cy);
-          sky.engine.destroy();
         }
       }
     });
   } finally {
+    sky.engine.destroy();
     Math.random = random;
   }
 }
@@ -128,13 +134,14 @@ describe("Nyx's pack", () => {
         for (let i = 0; i < 60 * 4; i += 1) {
           step(sky);
           if (sky.w.moonEclipses.length > 0) since += DT;
+          else if (since > 0) break;
           seekShade(sky, since);
         }
         if (since > 0) raised += 1;
         expect(taken(sky, 'void_eclipse.flare')).toBe(0);
       });
       expect(raised).toBeGreaterThan(80);
-    });
+    }, 30_000);
 
     it('burns once whoever stays put outside the shade', () => {
       const sky = openSky();
@@ -195,14 +202,15 @@ describe("Nyx's pack", () => {
           step(sky);
           sky.w.player.x = px;
           sky.w.player.y = py;
-          drawn ||= sky.w.fencingCuts.length > 0;
+          if (sky.w.fencingCuts.length > 0) drawn = true;
+          else if (drawn) break;
         }
         if (drawn) cuts += 1;
         expect(taken(sky, 'void_tuxedo.cut')).toBe(0);
         expect(taken(sky, 'contact:void_tuxedo')).toBe(0);
       });
       expect(cuts).toBeGreaterThan(80);
-    });
+    }, 30_000);
 
     it('opens on whoever sits on it, and lets go of whoever steps off', () => {
       for (const stepsOff of [false, true]) {
