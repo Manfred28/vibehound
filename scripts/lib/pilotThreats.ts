@@ -5,6 +5,7 @@
  */
 import { ENEMY_BULLET_SPEED_MULT } from '../../src/game/world/enemyBullets';
 import { getCutFuse, getEclipseTurnRate } from '../../src/game/engine/nyxHazards';
+import { getStrikeIn, getStrikeStrips } from '../../src/game/engine/processionHazard';
 import type { EnemyUnit } from '../../src/game/world/enemyTypes';
 import type { EngineWorldState } from '../../src/game/world/worldTypes';
 import { readTrick } from './trickThreats';
@@ -461,6 +462,30 @@ export const HAZARD_READERS: Record<string, HazardReader> = {
         to: fuse + h.burstSec,
         damage: h.damage,
       });
+    }
+  },
+  processions: (w, out) => {
+    for (const h of w.processions) {
+      // Only the two strikes that are marked.
+      const next = h.strikes.map((_, n) => n).filter((n) => getStrikeIn(h, n) > -h.strikeSec);
+      for (const n of next.slice(0, 2)) {
+        for (const r of getStrikeStrips(w, h, n)) {
+          const tall = r.h > r.w;
+          const from = getStrikeIn(h, n);
+          out.push({
+            kind: 'segment',
+            x1: tall ? r.x + r.w / 2 : r.x,
+            y1: tall ? r.y : r.y + r.h / 2,
+            x2: tall ? r.x + r.w / 2 : r.x + r.w,
+            y2: tall ? r.y + r.h : r.y + r.h / 2,
+            // The pilot pads every shape by its wings; a column only counts the middle of the plane.
+            hw: Math.min(r.w, r.h) / 2 - 8,
+            from: Math.max(0, from),
+            to: from + h.strikeSec,
+            damage: h.damage,
+          });
+        }
+      }
     }
   },
   sirenBeacons: notInRuns,

@@ -56,6 +56,7 @@ import type {
   MoonEclipseHazard,
   PrismPylonHazard,
   PrismTripwireHazard,
+  ProcessionHazard,
   RuneSealHazard,
   SanctuaryZoneHazard,
   SirenBeaconHazard,
@@ -366,6 +367,9 @@ export interface EngineWorldState {
   /** Rest before any cat may raise the next moon. */
   eclipseCooldown: number;
   fencingCuts: FencingCutHazard[];
+  processions: ProcessionHazard[];
+  /** Rest before any cat may call the next procession. */
+  processionCooldown: number;
   heistFlares: HeistFlareHazard[];
   stormEye: StormEyeHazard | null;
   mawVortexes: MawVortexHazard[];

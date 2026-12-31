@@ -123,10 +123,10 @@ export const STRAYS: Record<1 | 2 | 3, readonly EnemyKind[]> = {
   1: [
     'spider_skitter', 'magma_lynx', 'hell_imp', 'hell_warlock', 'magma_tortie', 'spider_weaver',
     'light_seraph_ragdoll', 'eldritch_ocular', 'void_sphynx', 'vault_munchkin',
-    'card_partner', 'card_dealer', 'void_eclipse',
+    'card_partner', 'card_dealer', 'void_eclipse', 'light_oracle_birman',
   ],
   2: [
-    'siamese_sniper', 'hell_warlock', 'eldritch_ocular', 'light_oracle_birman', 'spider_skitter',
+    'siamese_sniper', 'hell_warlock', 'eldritch_ocular', 'spider_skitter',
     'spider_weaver', 'void_maine_coon', 'hell_gargoyle', 'void_sphynx', 'tabby_scout',
     'vault_munchkin', 'vault_persian', 'card_partner', 'card_dealer', 'void_eclipse', 'void_tuxedo',
   ],
@@ -142,13 +142,13 @@ export const STRAYS: Record<1 | 2 | 3, readonly EnemyKind[]> = {
  */
 export const TOO_HARD_STRAYS: Record<1 | 2 | 3, readonly EnemyKind[]> = {
   1: [
-    'vault_persian', 'vault_korat', 'eldritch_mawcat', 'light_oracle_birman', 'magma_caracal',
+    'vault_persian', 'vault_korat', 'eldritch_mawcat', 'magma_caracal',
     'void_maine_coon', 'hell_gargoyle', 'light_bastion_shorthair', 'spider_fang', 'card_bouncer',
     'void_tuxedo',
   ],
   2: [
     'vault_korat', 'light_seraph_ragdoll', 'hell_imp', 'eldritch_mawcat', 'calico_bomber',
-    'light_bastion_shorthair', 'spider_fang', 'card_bouncer',
+    'light_bastion_shorthair', 'spider_fang', 'card_bouncer', 'light_oracle_birman',
   ],
   3: [
     'light_seraph_ragdoll', 'vault_persian', 'vault_munchkin', 'spider_skitter', 'eldritch_ocular',

@@ -467,6 +467,8 @@ export function createInitialWorldState(): EngineWorldState {
     moonEclipses: [],
     eclipseCooldown: 0,
     fencingCuts: [],
+    processions: [],
+    processionCooldown: 0,
     heistFlares: [],
     stormEye: null,
     mawVortexes: [],

@@ -105,7 +105,11 @@ function getHeldArea(world: EngineWorldState): { x: number; y: number } | null {
 /** One moon at a time, and never together with another rule-changing attack. */
 function canRaiseMoon(world: EngineWorldState): boolean {
   return (
-    world.moonEclipses.length === 0 && world.eclipseCooldown <= 0 && !world.trick && !hasActiveCardTableAttack(world)
+    world.moonEclipses.length === 0 &&
+    world.eclipseCooldown <= 0 &&
+    world.processions.length === 0 &&
+    !world.trick &&
+    !hasActiveCardTableAttack(world)
   );
 }
 
