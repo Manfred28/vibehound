@@ -369,17 +369,17 @@ export interface FencingCutHazard {
 }
 
 /**
- * Oracle Birman (`light_oracle_birman`): light strikes the sky in columns. Every third column goes
- * at once, then the ones to their right, so the column that just struck is safe for two beats.
+ * Oracle Birman (`light_oracle_birman`): light strikes the sky in columns, every third one at once.
+ * One strike per beat, so whoever is in the way can always step into the next column over.
  */
 export interface ProcessionHazard {
   ownerEnemyId: number;
   ownerKind: EnemyKind;
-  columnCount: number;
   age: number;
   /** Seconds before the first strike. */
   warnSec: number;
-  strikeCount: number;
+  /** In order. `group` is which of the three sets of columns, or of rows, goes. */
+  strikes: { axis: 'column' | 'row'; group: number }[];
   beatSec: number;
   strikeSec: number;
   damage: number;

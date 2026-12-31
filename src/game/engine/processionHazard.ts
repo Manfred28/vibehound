@@ -5,10 +5,18 @@ import { getScaledEnemyAttack } from '../enemies/scaling';
 import type { DamagePlayerFn } from './hazardsSystem';
 
 const COLUMNS = 10;
-/** Every third column strikes together. */
-const BEATS = 3;
+const ROWS = 6;
+/** Every third column, or row, strikes together. */
+const GROUPS = 3;
 const WARN_SEC = 0.9;
-const STRIKES = 6;
+type Strike = ProcessionHazard['strikes'][number];
+const columns = (...groups: number[]): Strike[] => groups.map((group) => ({ axis: 'column', group }));
+/** Left to right, twice. */
+const REGULAR = columns(0, 1, 2, 0, 1, 2);
+/** Turns back halfway. */
+const ELITE = columns(0, 1, 2, 1, 0, 2);
+/** Columns and rows by turns, never both at once. */
+const ACE = [0, 1, 2].flatMap((group): Strike[] => [{ axis: 'column', group }, { axis: 'row', group }]);
 const BEAT_SEC = 0.7;
 const STRIKE_SEC = 0.12;
 const REST_SEC = 3;
@@ -22,10 +30,9 @@ export function startProcession(world: EngineWorldState, e: EnemyUnit): void {
   world.processions.push({
     ownerEnemyId: e.id,
     ownerKind: e.kind,
-    columnCount: COLUMNS,
     age: 0,
     warnSec: WARN_SEC,
-    strikeCount: STRIKES,
+    strikes: e.isMiniboss ? ACE : e.isElite ? ELITE : REGULAR,
     beatSec: BEAT_SEC,
     strikeSec: STRIKE_SEC,
     damage: atk.damage,
@@ -41,13 +48,21 @@ export function getStrikeIn(h: ProcessionHazard, n: number): number {
   return h.warnSec + n * h.beatSec - h.age;
 }
 
-/** Left edges and width of the columns that go in strike number `n`. */
-export function getStrikeColumns(world: EngineWorldState, h: ProcessionHazard, n: number): { xs: number[]; width: number } {
-  const ab = world.arenaBounds;
-  const width = (ab.maxX - ab.minX) / h.columnCount;
-  const xs: number[] = [];
-  for (let c = n % BEATS; c < h.columnCount; c += BEATS) xs.push(ab.minX + c * width);
-  return { xs, width };
+/** The strips of sky that strike number `n` covers. */
+export function getStrikeStrips(world: EngineWorldState, h: ProcessionHazard, n: number): { x: number; y: number; w: number; h: number }[] {
+  const { minX, maxX, minY, maxY } = world.arenaBounds;
+  const { axis, group } = h.strikes[n];
+  const count = axis === 'column' ? COLUMNS : ROWS;
+  const size = (axis === 'column' ? maxX - minX : maxY - minY) / count;
+  const strips = [];
+  for (let i = group; i < count; i += GROUPS) {
+    strips.push(
+      axis === 'column'
+        ? { x: minX + i * size, y: minY, w: size, h: maxY - minY }
+        : { x: minX, y: minY + i * size, w: maxX - minX, h: size }
+    );
+  }
+  return strips;
 }
 
 export function updateProcessions(world: EngineWorldState, dt: number, damagePlayer: DamagePlayerFn): void {
@@ -60,18 +75,18 @@ export function updateProcessions(world: EngineWorldState, dt: number, damagePla
     if (!world.enemies.some((e) => e.id === h.ownerEnemyId && e.hp > 0 && !e.pendingRemoval)) return false;
     h.age += dt;
     const n = Math.floor((h.age - h.warnSec) / h.beatSec);
-    if (n >= 0 && n < h.strikeCount && -getStrikeIn(h, n) <= h.strikeSec) {
+    if (n >= 0 && n < h.strikes.length && -getStrikeIn(h, n) <= h.strikeSec) {
       if (n >= h.strikesHeard) {
         h.strikesHeard = n + 1;
         soundEngine.playHaloMineChime();
       }
-      const { xs, width } = getStrikeColumns(world, h, n);
-      if (h.lastHitStrike !== n && p.invulnTimer <= 0 && xs.some((x) => p.x >= x && p.x < x + width)) {
+      const hit = getStrikeStrips(world, h, n).some((r) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h);
+      if (hit && h.lastHitStrike !== n && p.invulnTimer <= 0) {
         h.lastHitStrike = n;
         damagePlayer(h.damage, h.accuracy, false, false, h.sourceLabel);
       }
     }
-    return getStrikeIn(h, h.strikeCount - 1) > -h.strikeSec;
+    return getStrikeIn(h, h.strikes.length - 1) > -h.strikeSec;
   });
   if (world.processions.length === 0) world.processionCooldown = REST_SEC;
 }

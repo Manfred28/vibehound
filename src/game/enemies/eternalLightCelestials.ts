@@ -1,5 +1,4 @@
 import { canStartProcession, startProcession } from '../engine/processionHazard';
-import { spawnImplodingHalo } from './implodingHalo';
 import { soundEngine } from '../audio';
 import {
   ENEMY_BULLET_RADII,
@@ -418,7 +417,7 @@ export const lightBastionShorthairHandler: EnemyArchetypeHandler = {
  * - Hovers in graceful vertical figure-eights at mid-upper airspace.
  * - Calls a Procession (`world.processions`): columns of light that strike the sky in a beat of three.
  *   One at a time; while another runs she throws sickles instead.
- * - Only as an ace she still casts the Imploding Notched Halo-Mine (`world.haloMines`).
+ *   Elite: the order turns back halfway. Ace: columns and rows by turns.
  * - Fires Velocity-Ramping Solar Sickles (`style: 'solar_sickle'`) that launch slowly,
  *   brake mid-lane, then curve sharply at high velocity.
  */
@@ -461,25 +460,11 @@ export const lightOracleBirmanHandler: EnemyArchetypeHandler = {
     const step = (e.bossStepIndex ?? 0) % 2;
     e.bossStepIndex = step + 1;
 
-    if (step === 0 && !e.isMiniboss && canStartProcession(world)) {
+    if (step === 0 && canStartProcession(world)) {
       startProcession(world, e);
       soundEngine.playHaloMineChime();
       e.recoilTimer = 0.17;
       e.fireCooldown = 2.35 / cadence;
-    } else if (step === 0 && e.isMiniboss) {
-      // Deploy an Imploding Notched Halo-Mine wide around Barnaby's flight vector, collapsing inward!
-      const haloAtk = getScaledEnemyAttack('light_halo_mine', e.level, e.isElite || e.isMiniboss);
-      spawnImplodingHalo(world, e, {
-        startRadius: 230,
-        speed: 155 * cadence,
-        telegraphSec: 0.56,
-        damage: haloAtk.damage,
-        accuracy: haloAtk.accuracy,
-        isBoss: true,
-      });
-      soundEngine.playHaloMineChime();
-      e.recoilTimer = 0.17;
-      e.fireCooldown = Math.max(1.45, 1.8 / cadence);
     } else {
       // Twin-arc Velocity-Ramping Solar Sickles: launch slow, brake mid-lane, then curve sharply inward!
       const sickleAtk = getScaledEnemyAttack('light_solar_sickle', e.level, e.isElite || e.isMiniboss);
@@ -518,7 +503,6 @@ export const lightOracleBirmanHandler: EnemyArchetypeHandler = {
   },
 
   onDeath(e, ctx) {
-    ctx.world.haloMines = ctx.world.haloMines.filter((h) => h.ownerEnemyId !== e.id);
     return handleMinibossDeathIfApplicable(e, ctx);
   },
 

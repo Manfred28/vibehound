@@ -3,7 +3,7 @@ import { createHeadlessCanvas, installHeadlessBrowserGlobals } from '../../../sc
 import { compileBarrelPlan } from '../chainCompiler';
 import { WinghoundEngine } from '../engine';
 import { resetWorldHazards } from '../engine/hazardRegistry';
-import { getStrikeColumns, getStrikeIn } from '../engine/processionHazard';
+import { getStrikeIn, getStrikeStrips } from '../engine/processionHazard';
 import { compileFlatDefenseProfile } from '../flight/defense';
 import { createStarterBarrel } from '../ordnance/draftPool';
 import { generateRunMap, getActMap } from '../runMap/mapGenerator';
@@ -16,7 +16,7 @@ const SLOWEST = 291;
 const REACTION = 0.25;
 const SOURCE = 'light_oracle_birman.procession';
 
-function fly(playerX: number, birmans = 1, isMiniboss = false) {
+function fly(playerX: number, birmans = 1, rank: { isElite?: boolean; isMiniboss?: boolean } = {}) {
   const actMap = getActMap(generateRunMap(7, { 3: ['boss_solarius_light'] }, 0), 3);
   const node = { ...actMap.nodes.find((n) => n.type === 'skirmish')!, airspaceFront: undefined, skirmishIntel: undefined };
   const engine = new WinghoundEngine(createHeadlessCanvas(), { onHudUpdate: () => {}, onVictoryReady: () => {}, onGameOver: () => {} });
@@ -44,7 +44,8 @@ function fly(playerX: number, birmans = 1, isMiniboss = false) {
       radius: 23, hp: 420, maxHp: 420, armor: 0, maxArmor: 0, armorBrokenTimer: 0, fireCooldown: 0, stateTimer: 2,
       telegraphTimer: 0, telegraphAngle: 0, hitFlash: 0, igniteDps: 0, igniteTimer: 0, igniteTickAccum: 0,
       napalmTickAccum: 0, scorchedTimer: 0, scorchedBonus: 0, sunderTimer: 0, sunderBonus: 0, phase: 1, spiralAngle: 0,
-      orbitDir: 1, targetX: 400 + i * 400, targetY: 150, scoreValue: 1, dropChance: 0, isElite: false, isMiniboss,
+      orbitDir: 1, targetX: 400 + i * 400, targetY: 150, scoreValue: 1, dropChance: 0, isElite: false, isMiniboss: false,
+      aceSpecialCooldown: 99, ...rank,
     } as never);
   }
   const step = () => {
@@ -55,42 +56,58 @@ function fly(playerX: number, birmans = 1, isMiniboss = false) {
 }
 
 describe("Birman's Procession", () => {
-  it('strikes six times in a beat of three, never two neighbours at once', () => {
-    const { w, step } = fly(640);
-    step();
-    const h = w.processions[0];
-    const beats = [0, 1, 2, 3].map((n) => getStrikeColumns(w, h, n).xs.map((x) => x / 128 + 1));
-    expect(beats).toEqual([[1, 4, 7, 10], [2, 5, 8], [3, 6, 9], [1, 4, 7, 10]]);
-    expect(h.strikeCount).toBe(6);
+  it('strikes six times, never two neighbours at once; an elite turns back, an ace adds rows', () => {
+    const beats = (rank = {}) => {
+      const { w, step } = fly(640, 1, rank);
+      step();
+      const h = w.processions[0];
+      return h.strikes.map((_, n) => getStrikeStrips(w, h, n).map((r) => (r.h > r.w ? r.x / r.w + 1 : `row ${r.y / r.h + 1}`)));
+    };
+    const [a, b, c] = [[1, 4, 7, 10], [2, 5, 8], [3, 6, 9]];
+    expect(beats()).toEqual([a, b, c, a, b, c]);
+    expect(beats({ isElite: true })).toEqual([a, b, c, b, a, c]);
+    expect(beats({ isMiniboss: true })).toEqual([a, ['row 1', 'row 4'], b, ['row 2', 'row 5'], c, ['row 3', 'row 6']]);
   });
 
-  it('lets a slow plane step aside from anywhere, without a roll', () => {
+  it.each([
+    ['a regular', {}],
+    ['an elite', { isElite: true }],
+    ['an ace', { isMiniboss: true }],
+  ])('%s: a slow plane can step aside from anywhere, without a roll', (_, rank) => {
     // One engine for all of them: building one per flight is what takes the time.
-    const { engine, w, step, hurt } = fly(640);
+    const { engine, w, step, hurt } = fly(640, 1, rank);
     for (let x = 30; x <= 1250; x += 20) {
       resetWorldHazards(w);
       w.stageDamageTakenBySource = {};
       w.player.x = x;
+      w.player.y = 60 + ((x * 7) % 600);
       w.player.invulnTimer = 0;
       w.enemies[0].fireCooldown = 0;
       w.enemies[0].bossStepIndex = 0;
       let struck = false;
       let threatened = 0;
+      let last = -1;
       for (let i = 0; i < 60 * 5; i += 1) {
         step();
         const h = w.processions[0];
         if (!h && struck) break;
         if (!h) continue;
         struck = true;
-        const n = Array.from({ length: h.strikeCount }, (_, k) => k).find((k) => getStrikeIn(h, k) > 0);
-        if (n === undefined) continue;
-        const { xs, width } = getStrikeColumns(w, h, n);
-        const mine = xs.find((c) => w.player.x >= c - 6 && w.player.x <= c + width + 6);
-        threatened = mine === undefined ? 0 : threatened + DT;
-        if (mine === undefined || threatened < REACTION) continue;
+        const n = h.strikes.findIndex((_, k) => getStrikeIn(h, k) > -h.strikeSec);
+        if (n !== last) threatened = 0;
+        last = n;
+        threatened += DT;
+        const p = w.player;
+        const mine = getStrikeStrips(w, h, n).find((r) => p.x >= r.x - 6 && p.x <= r.x + r.w + 6 && p.y >= r.y - 6 && p.y <= r.y + r.h + 6);
+        if (!mine || threatened < (n === 0 ? REACTION : 0.1)) continue;
         // To the nearer side, unless that is the wall.
-        const right = mine + width > 1270 ? false : mine < 10 || w.player.x > mine + width / 2;
-        w.player.x += (right ? 1 : -1) * SLOWEST * DT;
+        if (mine.h > mine.w) {
+          const right = mine.x + mine.w > 1270 ? false : mine.x < 10 || p.x > mine.x + mine.w / 2;
+          p.x += (right ? 1 : -1) * SLOWEST * DT;
+        } else {
+          const down = mine.y + mine.h > 710 ? false : mine.y < 10 || p.y > mine.y + mine.h / 2;
+          p.y += (down ? 1 : -1) * SLOWEST * DT;
+        }
       }
       expect(struck).toBe(true);
       expect(hurt(), `from x ${x}`).toBe(0);
