@@ -1847,7 +1847,7 @@ export function hasActiveCardTableAttack(world: EngineWorldState): boolean {
 
 /** True when no Rook-pack big attack is active and the 0.6s gap since the previous one has elapsed. */
 export function canStartCardTableAttack(world: EngineWorldState): boolean {
-  return !hasActiveCardTableAttack(world) && world.cardTableCooldown <= 0;
+  return !hasActiveCardTableAttack(world) && world.cardTableCooldown <= 0 && world.moonEclipses.length === 0;
 }
 
 /** Starts the 0.6s cooldown between Rook-pack big attacks. */

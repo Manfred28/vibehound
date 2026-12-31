@@ -67,6 +67,7 @@ export const ENEMY_THREAT_TAGS: Record<EnemyKind, readonly ScenarioId[]> = {
   // Endless Dark
   void_sphynx: ['ring_360', 'divers'],
   void_maine_coon: ['armored', 'bullet_hell'],
+  void_eclipse: ['armored', 'pack_front'],
   void_tuxedo: ['ring_360', 'snipers'],
   eldritch_mawcat: ['divers', 'pack_front'],
   eldritch_ocular: ['snipers', 'bullet_hell'],

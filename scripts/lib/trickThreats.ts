@@ -28,6 +28,15 @@ import {
   SWITCH_BURST_DELAY,
   SWITCH_BURST_RADIUS,
 } from '../../src/game/tricks/rookTricks';
+import {
+  FENCING_FAR,
+  FENCING_MARK_SEC,
+  FENCING_NEAR,
+  TRANSIT_RADIUS,
+  TRANSIT_SPEED,
+  TRANSIT_SWAP_SEC,
+  transitMoons,
+} from '../../src/game/tricks/nyxTricks';
 import type { TrickState } from '../../src/game/tricks/trickTypes';
 import type { EnemyKind, EnemyUnit } from '../../src/game/world/enemyTypes';
 import type { EngineWorldState } from '../../src/game/world/worldTypes';
@@ -116,6 +125,31 @@ const TRICK_READERS: Partial<Record<EnemyKind, TrickReader>> = {
       if (s.t + ahead < 0) continue;
       out.push({ kind: 'blast', x: at.x, y: at.y, r: THROWN_SHIELD_RADIUS, at: ahead + 0.01, damage: s.attack.damage * 1.2 });
     }
+  },
+  void_eclipse: (s, _e, w, out) => {
+    if (s.meter > 0) return;
+    // This beat and the next one: which moons are full, and how far they get.
+    const now = Math.max(0, s.t);
+    for (const beat of [0, 1]) {
+      const start = beat === 0 ? now : (Math.floor(now / TRANSIT_SWAP_SEC) + 1) * TRANSIT_SWAP_SEC;
+      const end = (Math.floor(start / TRANSIT_SWAP_SEC + 1e-6) + 1) * TRANSIT_SWAP_SEC;
+      for (const m of transitMoons(w, s, start + 1e-6)) {
+        if (!m.full) continue;
+        out.push({
+          kind: 'segment', x1: m.x, y1: m.y, x2: m.x, y2: m.y, vy: s.side * TRANSIT_SPEED,
+          // The pilot pads every shape by its wings; without this no gap would look open.
+          hw: TRANSIT_RADIUS - 12, from: start - s.t, to: end - s.t, damage: s.attack.damage,
+        });
+      }
+    }
+  },
+  void_tuxedo: (s, e, _w, out) => {
+    if (s.t < -FENCING_MARK_SEC || s.t > 0) return;
+    out.push({
+      kind: 'ring', x: e.x, y: e.y, r0: (FENCING_NEAR + FENCING_FAR) / 2, speed: 0, maxR: FENCING_FAR,
+      half: (FENCING_FAR - FENCING_NEAR) / 2 - 4, from: -s.t, to: -s.t + 0.05,
+      gaps: [], gapHalf: 0, gapSpin: 0, safeR: 0, damage: s.attack.damage,
+    });
   },
   light_oracle_birman: (s, e, _w, out) => {
     out.push({

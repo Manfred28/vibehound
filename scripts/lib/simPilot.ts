@@ -8,6 +8,7 @@
  * is calibrated against real players.
  */
 import { getCloudEdge, getGunRate } from '../../src/game/engine/flightSky';
+import { isInEclipseShade } from '../../src/game/engine/nyxHazards';
 import { ENEMY_BULLET_CAP, WORLD_H, WORLD_W } from '../../src/game/world/constants';
 import type { EnemyBullet } from '../../src/game/world/enemyBullets';
 import type { EngineWorldState } from '../../src/game/world/worldTypes';
@@ -91,6 +92,12 @@ function outsideSanctuary(t: Extract<Threat, { kind: 'outside' }>, x: number, y:
   return angleGap(Math.atan2(dy, dx), spun) > z.sectorHalfAngle - 0.06;
 }
 
+/** Where a flare burns, with a small margin, as a careful player would treat it. */
+function burnsAt(t: Extract<Threat, { kind: 'shade' }>, inverted: boolean, x: number, y: number, time: number): boolean {
+  const band = { x: t.x, y: t.y, twoSided: t.twoSided, halfWidth: t.hw + (inverted ? 10 : -10) };
+  return isInEclipseShade(band, t.angle + t.turn * time, x, y) === inverted;
+}
+
 /** Whether a threat connects while flying (x0, y0) -> (x1, y1) during [t0, t1]. */
 function connects(t: Threat, x0: number, y0: number, x1: number, y1: number, t0: number, t1: number): boolean {
   switch (t.kind) {
@@ -148,6 +155,8 @@ function connects(t: Threat, x0: number, y0: number, x1: number, y1: number, t0:
     }
     case 'outside':
       return t.from <= t1 && t.to >= t0 && outsideSanctuary(t, x1, y1, t1);
+    case 'shade':
+      return t.flares.some((f) => f.at <= t1 && f.at + t.burn >= t0 && burnsAt(t, f.inverted, x1, y1, t1));
     case 'body':
       return (
         sweptDist(x0 - t.x - t.vx * t0, y0 - t.y - t.vy * t0, x1 - t.x - t.vx * t1, y1 - t.y - t.vy * t1) <=
@@ -204,6 +213,13 @@ function lingeringCost(t: Threat, x: number, y: number): number {
       const z = t.zone;
       if (z.kind === 'ring') return 6 + (Math.hypot(x - z.x, y - z.y) - z.radius) * 0.03;
       return 6 + angleGap(Math.atan2(y - z.y, x - z.x), z.sectorAngle) * 5;
+    }
+    case 'shade': {
+      // Head for the shade before the flares, and stay while any are left.
+      const next = t.flares.find((f) => f.at + t.burn >= HORIZON);
+      if (!next || !burnsAt(t, next.inverted, x, y, HORIZON)) return 0;
+      const across = Math.abs((y - t.y) * Math.cos(t.angle) - (x - t.x) * Math.sin(t.angle));
+      return 6 + Math.abs(across - t.hw) * 0.03;
     }
     default:
       return 0;

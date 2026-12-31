@@ -19,6 +19,7 @@ export type EnemyKind =
   | 'hell_warlock'
   | 'void_sphynx'
   | 'void_maine_coon'
+  | 'void_eclipse'
   | 'void_tuxedo'
   | 'eldritch_mawcat'
   | 'eldritch_ocular'
@@ -327,6 +328,9 @@ export interface EnemyUnit {
   rook?: RookDuelState;
   /** Card Partner (`card_partner`): tracks whether this unit already fired its one aimed shot during Slack. */
   cardShotFired?: boolean;
+  /** Eclipse Tuxedo: the dashes of this set, and the one he is on. */
+  cutLegs?: { x1: number; y1: number; x2: number; y2: number }[];
+  cutLeg?: number;
   /** Rook pack Ace choreography ("Tiny" McGraw Phase 2 follow-up wall, Queenie Vance 3-hand chain). */
   cardAceState?: {
     followupSideWall?: boolean;
